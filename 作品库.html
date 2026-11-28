@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 游戏厅 · AI 游戏创作课作品库</title>
+<meta name="description" content="47 款用 AI 做出来的网页游戏，按分级（教学入门 / AI 复现 / 精品大作）和玩法分类整理。点一下就能玩，玩完拆开看它是怎么做出来的。">
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230c0c12'/%3E%3Cpath d='M12 15h16a6 6 0 0 1 5.8 4.6l1.1 4.6a3.4 3.4 0 0 1-5.9 3l-2.6-3H15.6l-2.6 3a3.4 3.4 0 0 1-5.9-3l1.1-4.6A6 6 0 0 1 12 15Z' fill='none' stroke='%23ffcf56' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M14 18.5v4M12 20.5h4' stroke='%23ffcf56' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='19.5' r='1.2' fill='%236ee7b7'/%3E%3Ccircle cx='27' cy='22' r='1.2' fill='%238ab4ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{
+  --bg:#07070a; --card:#0c0c12; --card-2:#111118; --ink:#f4f1ea; --ink-2:#b6b0a5; --ink-3:#837d73;
+  --shell:rgba(255,255,255,.05); --line:rgba(255,255,255,.09); --line-2:rgba(255,255,255,.17);
+  --gold:#ffcf56; --coral:#ff8794; --mint:#6ee7b7; --sky:#8ab4ff;
+  --t-intro:#6ee7b7; --t-remake:#8ab4ff; --t-premium:#ffcf56;
+  --ease:cubic-bezier(.32,.72,0,1); --r-l:26px; --r-m:19px; --r-s:14px; --max:1380px; --pad:clamp(16px,4vw,48px);
+  --fd:"Bricolage Grotesque","Avenir Next Condensed","DIN Alternate","Futura","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --fb:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:rgba(255,207,86,.28)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+section{scroll-margin-top:104px}
+
+/* ---------- 背景：固定的柔光与细网格，不随内容滚动 ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:
+  radial-gradient(60% 46% at 14% -6%,rgba(255,207,86,.13),transparent 62%),
+  radial-gradient(52% 44% at 92% 8%,rgba(138,180,255,.10),transparent 64%),
+  radial-gradient(64% 50% at 50% 108%,rgba(110,231,183,.07),transparent 62%),var(--bg)}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(80% 60% at 50% 0%,#000 20%,transparent 100%)}
+.bg::after{content:"";position:absolute;inset:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- 通用 ---------- */
+.wrap{max-width:var(--max);margin:0 auto;padding-inline:var(--pad)}
+.ic{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 10px;border-radius:999px;font-size:12px;letter-spacing:.14em;color:var(--ink-2);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.eyebrow .ic{color:var(--gold)}
+h1,h2,h3,.num{font-family:var(--fd);font-weight:700;letter-spacing:-.015em}
+h2{font-size:clamp(30px,3.6vw,50px);line-height:1.08}
+.sec{padding-block:clamp(64px,7.5vw,112px)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px;margin-bottom:clamp(28px,4vw,52px)}
+.sec-head p{max-width:38em;color:var(--ink-2)}
+.shell{padding:7px;border-radius:var(--r-l);background:var(--shell);box-shadow:inset 0 0 0 1px var(--line)}
+.core{position:relative;border-radius:calc(var(--r-l) - 7px);background:var(--card);box-shadow:inset 0 1px 1px rgba(255,255,255,.07);overflow:hidden}
+.btn{display:inline-flex;align-items:center;gap:12px;padding:8px 8px 8px 22px;border-radius:999px;font-weight:600;font-size:16px;line-height:1.2;transition:transform .7s var(--ease),background-color .5s var(--ease),color .5s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:rgba(0,0,0,.1);transition:transform .7s var(--ease)}
+.btn:hover .btn-ic{transform:translate(2px,-1px) scale(1.06)}
+.btn.primary{background:var(--gold);color:#1a1302}
+.btn.primary .btn-ic{background:rgba(0,0,0,.12)}
+.btn.ghost{box-shadow:inset 0 0 0 1px var(--line-2);padding-left:22px}
+.btn.ghost .btn-ic{background:rgba(255,255,255,.08)}
+.btn.sm{padding:6px 6px 6px 16px;font-size:14px;gap:8px}.btn.sm .btn-ic{width:30px;height:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
+.chip.tier{--c:var(--t-premium);color:var(--c);background:rgba(7,7,10,.78);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent)}
+.chip.src{color:var(--ink);background:rgba(7,7,10,.78);box-shadow:inset 0 0 0 1px var(--line-2);font-weight:500}
+.chip.src.own{color:#1a1302;background:var(--gold);box-shadow:none}
+.chip.warn{color:#1a1302;background:var(--coral)}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform 1s var(--ease);transition-delay:var(--d,0s)}
+.reveal.blur{filter:blur(10px);transition:opacity .9s var(--ease),transform 1.1s var(--ease),filter 1.1s var(--ease)}
+.reveal.in{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;filter:none;transition:none}*{transition-duration:.01ms!important;animation:none!important}}
+
+/* ---------- 导航：悬浮的玻璃胶囊 ---------- */
+.nav{position:fixed;top:16px;left:50%;z-index:40;display:flex;align-items:center;gap:4px;padding:6px 6px 6px 18px;border-radius:999px;background:rgba(12,12,18,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px var(--line);transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);transition:transform .8s var(--ease)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:14px;font-family:var(--fd);font-weight:700;white-space:nowrap}
+.brand .ic{width:22px;height:22px;color:var(--gold);stroke-width:1.3}
+.brand small{font-family:var(--fb);font-weight:500;color:var(--ink-3);font-size:13px}
+.nav a.lk{padding:8px 14px;border-radius:999px;font-size:14px;color:var(--ink-2);transition:color .4s var(--ease),background-color .5s var(--ease)}
+.nav a.lk:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+@media (max-width:760px){.nav a.lk,.brand small{display:none}.brand{margin-right:8px}}
+
+/* ---------- 首屏 ---------- */
+.hero{min-height:100dvh;display:flex;align-items:center;padding-block:clamp(104px,12vh,150px) clamp(28px,4vh,56px)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(12px,1.5vw,20px)}
+.copy{grid-column:span 6;grid-row:span 2;display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,2.4vh,28px)}
+h1{font-size:clamp(44px,5.6vw,88px);line-height:1.04}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--gold) 10%,var(--coral) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{max-width:30em;font-size:clamp(17px,1.35vw,20px);color:var(--ink-2)}
+.lede b{color:var(--ink);font-weight:600}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 36px;padding-top:clamp(14px,2.4vh,26px);border-top:1px solid var(--line)}
+.stats div{display:flex;flex-direction:column}
+.stats dd{font-family:var(--fd);font-weight:700;font-size:clamp(30px,2.6vw,40px);line-height:1.1;letter-spacing:-.02em}
+.stats dt{font-size:13px;color:var(--ink-3);letter-spacing:.06em}
+.stats dd small{font-size:.5em;font-weight:500;color:var(--ink-3);margin-left:3px;letter-spacing:0}
+.tile{grid-column:span 6;display:flex;flex-direction:column}
+.tile.small{grid-column:span 3}
+.cover{position:relative;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#1a1a24,#0e0e14)}
+.cover::after{content:"";position:absolute;z-index:2;inset:0;background:linear-gradient(180deg,rgba(7,7,10,.1) 40%,rgba(7,7,10,.82));pointer-events:none}
+.cover img{z-index:1;width:100%;height:100%;object-fit:cover;transition:transform 1.4s var(--ease),opacity .6s var(--ease);position:absolute;inset:0}
+.cover.noimg img{display:none}
+.cover .ph{position:absolute;z-index:0;inset:0;display:grid;place-items:center;font-family:var(--fd);font-size:clamp(40px,8vw,96px);font-weight:700;color:rgba(255,255,255,.16)}
+.top{position:absolute;z-index:2;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
+.top .chip{pointer-events:auto}
+.play{position:absolute;z-index:3;inset:0;display:grid;place-items:center;color:var(--ink)}
+.play span{display:flex;align-items:center;gap:10px;padding:9px 9px 9px 18px;border-radius:999px;background:rgba(12,12,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px var(--line-2);font-weight:600;font-size:15px;opacity:0;transform:translateY(10px) scale(.94);transition:opacity .6s var(--ease),transform .8s var(--ease)}
+.play span i{display:grid;place-items:center;width:34px;height:34px;border-radius:999px;background:var(--gold);color:#1a1302;font-style:normal}
+.play span i .ic{fill:currentColor;stroke:none;width:.95em;height:.95em}
+.cover:hover .play span,.cover:focus-within .play span,.tile:hover .play span{opacity:1;transform:none}
+@media (hover:none){.play span{opacity:1;transform:none}}
+.cover:hover img{transform:scale(1.045)}
+.tile:hover .cover img{transform:scale(1.035)}
+.tile .cap{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 20px 18px}
+.tile.small .cap{position:absolute;z-index:2;inset:auto 0 0 0;padding:16px 18px;display:block}
+.tile.small{position:relative;overflow:hidden;border-radius:calc(var(--r-l) - 7px);box-shadow:inset 0 0 0 1px var(--line);background:var(--card);transition:transform .8s var(--ease)}
+.tile.small:hover{transform:translateY(-4px)}
+.tile.small .cover::after{background:linear-gradient(180deg,rgba(7,7,10,0) 38%,rgba(7,7,10,.92))}
+.cap h3{font-size:clamp(22px,1.9vw,28px);line-height:1.2}
+.tile.small .cap h3{font-size:18px}
+.cap .zh{font-family:var(--fb);font-weight:500;color:var(--ink-3);font-size:14px;margin-left:8px;letter-spacing:0}
+.tile.small .cap .zh{display:block;margin:2px 0 0;font-size:13px}
+.cap p{margin-top:6px;color:var(--ink-2);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cap .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:1020px){.copy,.tile{grid-column:span 12;grid-row:auto}.tile.small{grid-column:span 6}.hero{min-height:0}}
+
+/* ---------- 分级入口 ---------- */
+.path{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);gap:clamp(12px,1.5vw,20px)}
+.tier-card{display:block;text-align:left;padding:7px;--c:var(--t-premium);transition:transform .8s var(--ease)}
+.tier-card .inner{position:relative;display:flex;flex-direction:column;gap:10px;height:100%;padding:clamp(22px,2.4vw,34px);border-radius:calc(var(--r-l) - 7px);background:var(--card);box-shadow:inset 0 1px 1px rgba(255,255,255,.07);transition:background .6s var(--ease)}
+.tier-card[aria-pressed=true] .inner{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--card)),var(--card))}
+.tier-card .num{font-size:clamp(40px,4vw,58px);line-height:1;color:var(--c);opacity:.9}
+.tier-card h3{font-size:clamp(22px,1.9vw,28px)}
+.tier-card p{color:var(--ink-2);font-size:15px}
+.tier-card .go{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between;font-weight:600;color:var(--c)}
+.tier-card .go .ic{transition:transform .7s var(--ease)}
+.tier-card:hover{transform:translateY(-4px)}
+.tier-card:hover .go .ic{transform:translate(3px,-3px)}
+.tier-card .cnt{position:absolute;top:clamp(22px,2.4vw,34px);right:clamp(22px,2.4vw,34px);font-size:13px;color:var(--ink-2)}
+@media (max-width:860px){.path{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- 工具条 ---------- */
+.toolbar{position:sticky;top:86px;z-index:30;margin-bottom:clamp(24px,3vw,40px);padding:10px;border-radius:24px;background:rgba(12,12,18,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px var(--line),0 18px 40px -24px rgba(0,0,0,.8);display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:color .4s var(--ease),background-color .5s var(--ease)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{color:#1a1302;background:var(--seg,var(--ink))}
+.bar2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.genres{display:flex;gap:6px;overflow-x:auto;flex:1 1 0;min-width:180px;scrollbar-width:none;padding:2px}
+.genres::-webkit-scrollbar{display:none}
+.genres button{flex:none;padding:5px 12px;border-radius:999px;font-size:13px;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap;transition:color .4s var(--ease),background-color .5s var(--ease)}
+.genres button:hover{color:var(--ink)}
+.genres button[aria-pressed=true]{color:#1a1302;background:var(--gold);box-shadow:none}
+.genres button b{font-weight:600;opacity:.6;margin-left:4px}
+.genres button:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.tools{display:flex;gap:8px;flex:none}
+.field{display:flex;align-items:center;gap:8px;padding:0 6px 0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-3)}
+.field input{width:150px;padding:8px 4px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;outline:none}
+.field input::placeholder{color:var(--ink-3)}
+.field select{padding:8px 22px 8px 4px;border:0;border-radius:999px;background:transparent var(--bg);color:var(--ink);font:inherit;font-size:14px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23837d73' stroke-width='1.5'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 4px center;background-size:16px}
+.field select option{background:#111118}
+.field option{background:#111118;color:var(--ink)}
+.count{font-size:14px;color:var(--ink-3);margin:0 4px 14px}
+.count b{color:var(--ink);font-weight:600}
+
+/* ---------- 游戏分组与卡片 ---------- */
+.group{margin-bottom:clamp(40px,5vw,72px)}
+.group:last-child{margin-bottom:0}
+.group-head{display:flex;align-items:baseline;gap:14px 18px;flex-wrap:wrap;margin-bottom:18px;padding-left:4px}
+.group-head .num{font-size:clamp(34px,3.4vw,52px);line-height:1;color:var(--c)}
+.group-head h3{font-size:clamp(22px,2.2vw,32px)}
+.group-head p{flex-basis:100%;color:var(--ink-2);font-size:15px;max-width:46em}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
+.card{display:flex;flex-direction:column;transition:transform .8s var(--ease)}
+.card:hover{transform:translateY(-4px)}
+.card.big{grid-column:span 2}
+.card .cover{border-radius:calc(var(--r-l) - 7px)}
+.card .body{padding:16px 18px 16px}
+.card .ttl{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.card h3{font-size:18px;line-height:1.3}
+.card.big h3{font-size:clamp(20px,1.7vw,24px)}
+.card .zh{font-size:13px;color:var(--ink-3);font-weight:500}
+.card h3 button{font:inherit;text-align:left;letter-spacing:inherit}
+.card h3 button:hover{color:var(--gold)}
+.card .desc{margin-top:6px;color:var(--ink-2);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--ink-3)}
+.card .meta{min-width:0}
+.card .meta .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .likes{display:inline-flex;align-items:center;gap:4px;color:var(--coral);flex:none}
+.card .likes .ic{width:.95em;height:.95em}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags i{font-style:normal;font-size:12px;padding:2px 9px;border-radius:999px;color:var(--ink-2);background:rgba(255,255,255,.05)}
+.done{display:inline-flex;align-items:center;gap:5px;flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line);transition:color .4s var(--ease),background-color .5s var(--ease)}
+.done:hover{color:var(--ink)}
+.done[aria-pressed=true]{color:#06271b;background:var(--mint);box-shadow:none}
+.empty{padding:clamp(36px,6vw,72px) 24px;text-align:center;color:var(--ink-2);border-radius:var(--r-l);box-shadow:inset 0 0 0 1px var(--line);display:grid;justify-items:center;gap:16px}
+@media (max-width:1180px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{top:78px}.field input{width:118px}}
+@media (max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.card.big{grid-column:auto}.tile.small{grid-column:span 12}.card .cover{aspect-ratio:16/10}}
+
+/* ---------- 榜单与进度 ---------- */
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(12px,1.5vw,20px)}
+.panel{padding:clamp(22px,2.6vw,36px)}
+.panel h3{font-size:clamp(22px,1.9vw,28px);display:flex;align-items:center;gap:10px}
+.panel h3 .ic{color:var(--coral)}
+.panel .sub{color:var(--ink-3);font-size:14px;margin-top:4px}
+.rank{display:grid;grid-template-columns:34px 88px 1fr auto;align-items:center;gap:12px 14px;width:100%;padding:9px 8px;margin-top:6px;border-radius:14px;text-align:left;transition:background-color .4s var(--ease)}
+.rank:first-of-type{margin-top:18px}
+.rank:hover{background:rgba(255,255,255,.05)}
+.rank .no{font-family:var(--fd);font-weight:700;color:var(--ink-3)}
+.rank:nth-of-type(-n+3) .no{color:var(--gold)}
+.rank img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#15151c}
+.rank b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.rank>span{min-width:0}
+.rank small{display:block;color:var(--ink-3);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank b{overflow-wrap:anywhere}
+.rank .bar{height:3px;margin-top:6px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.rank .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--coral));border-radius:2px}
+.rank .likes{color:var(--coral);font-weight:600;font-size:14px;display:flex;align-items:center;gap:4px}
+.ring{--p:0;width:clamp(132px,14vw,176px);aspect-ratio:1;border-radius:50%;margin:22px auto 14px;display:grid;place-items:center;background:conic-gradient(var(--mint) calc(var(--p)*1%),rgba(255,255,255,.08) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card)}
+.ring div{position:relative;text-align:center}
+.ring strong{display:block;font-family:var(--fd);font-weight:700;font-size:clamp(30px,3vw,40px);line-height:1}
+.ring span{font-size:13px;color:var(--ink-3)}
+.by{display:grid;gap:8px;margin-top:14px}
+.by div{display:grid;grid-template-columns:5.2em 1fr 2.4em;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.by .tr{height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.by .tr i{display:block;height:100%;background:var(--c);border-radius:3px}
+.by b{font-weight:600;color:var(--ink);text-align:right}
+.next{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.next .nt{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+.next button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 8px;margin-top:6px;border-radius:14px;text-align:left;transition:background-color .4s var(--ease)}
+.next button:hover{background:rgba(255,255,255,.05)}
+.next img{width:74px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#15151c}
+.next b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.next small{color:var(--ink-3);font-size:13px}
+.reset{margin-top:18px;font-size:13px;color:var(--ink-3);text-decoration:underline;text-underline-offset:3px}
+.reset:hover{color:var(--ink)}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.rank{grid-template-columns:26px 72px 1fr auto}}
+
+/* ---------- 说明 ---------- */
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.5vw,20px);margin-bottom:clamp(36px,5vw,64px)}
+.guide article{padding:clamp(22px,2.4vw,34px);--c:var(--t-premium)}
+.guide .tag{color:var(--c);font-family:var(--fd);font-weight:700;font-size:26px}
+.guide h3{font-size:24px;margin-top:2px}
+.guide dl{margin-top:14px;display:grid;gap:12px;font-size:14px}
+.guide dt{color:var(--ink-3);font-size:12px;letter-spacing:.12em}
+.guide dd{color:var(--ink-2);margin-top:2px}
+.guide dd.ex{color:var(--ink)}
+.guide dd.ex button{text-align:left;border-bottom:1px solid var(--line-2)}
+.guide dd.ex button:hover{color:var(--c);border-color:var(--c)}
+@media (max-width:900px){.guide{grid-template-columns:minmax(0,1fr)}}
+.glist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(20px,4vw,64px)}
+.glist div{display:grid;grid-template-columns:6.4em 1fr auto;gap:4px 14px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.glist b{font-weight:600;font-size:15px}
+.glist span{color:var(--ink-3)}
+.glist em{font-style:normal;font-family:var(--fd);font-weight:700;color:var(--ink-2)}
+.glist .off{opacity:.45}
+@media (max-width:700px){.glist{grid-template-columns:minmax(0,1fr)}}
+.method{margin-top:clamp(36px,5vw,64px);padding:clamp(24px,3vw,40px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 6px}
+.method span{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line-2);font-weight:600;font-size:15px}
+.method span i{font-style:normal;font-family:var(--fd);font-weight:700;color:var(--gold);font-size:13px}
+.method .ar{color:var(--ink-3);margin:0 6px}
+
+/* ---------- 页脚 ---------- */
+footer{padding:clamp(40px,6vw,80px) 0 calc(40px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--ink-3);font-size:14px}
+.foot{display:grid;grid-template-columns:1.4fr 1fr;gap:28px 48px}
+.foot h4{color:var(--ink);font-size:15px;font-weight:600;margin-bottom:8px}
+.foot p{max-width:44em}
+.foot a{color:var(--ink-2);border-bottom:1px solid var(--line-2)}
+.foot a:hover{color:var(--gold)}
+.foot .fine{margin-top:26px;font-size:13px}
+@media (max-width:760px){.foot{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- 详情弹层 ---------- */
+dialog{width:min(1060px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:7px;border:0;border-radius:var(--r-l);background:var(--shell);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(5,5,8,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+dialog[open]{animation:pop .7s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+.dbox{display:grid;grid-template-columns:1.15fr 1fr;border-radius:calc(var(--r-l) - 7px);overflow:hidden;background:var(--card);box-shadow:inset 0 1px 1px rgba(255,255,255,.07)}
+.dbox .cover{aspect-ratio:auto;min-height:280px;border-radius:0}
+.dbox .cover::after{background:none}
+.dinfo{position:relative;padding:clamp(22px,2.6vw,36px);display:flex;flex-direction:column;gap:14px}
+.dinfo .chips{display:flex;flex-wrap:wrap;gap:8px}
+.dinfo h3{font-size:clamp(26px,2.4vw,34px);line-height:1.15;padding-right:44px}
+.dinfo .zh{color:var(--ink-3);font-size:16px}
+.dinfo .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink-2)}
+.dinfo .meta b{color:var(--ink);font-weight:600}
+.dinfo .d{color:var(--ink-2)}
+.note{padding:14px 16px;border-radius:var(--r-s);background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--ink-2)}
+.note b{display:block;color:var(--gold);font-size:12px;letter-spacing:.14em;margin-bottom:4px}
+.note.warn{background:rgba(255,135,148,.1);box-shadow:inset 0 0 0 1px rgba(255,135,148,.35)}
+.note.warn b{color:var(--coral)}
+.dact{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;padding-top:8px}
+.x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:rgba(255,255,255,.07);transition:transform .6s var(--ease),background-color .4s var(--ease)}
+.x:hover{transform:rotate(90deg);background:rgba(255,255,255,.14)}
+@media (max-width:820px){.dbox{grid-template-columns:minmax(0,1fr)}.dbox .cover{aspect-ratio:16/9;min-height:0}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ctl" viewBox="0 0 36 36"><path d="M12 15h16a6 6 0 0 1 5.8 4.6l1.1 4.6a3.4 3.4 0 0 1-5.9 3l-2.6-3H15.6l-2.6 3a3.4 3.4 0 0 1-5.9-3l1.1-4.6A6 6 0 0 1 12 15Z"/><path d="M14 18.5v4M12 20.5h4"/><circle cx="24" cy="19.5" r="1.2"/><circle cx="27" cy="22" r="1.2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="9" r=".9"/><circle cx="9" cy="15" r=".9"/><circle cx="15" cy="15" r=".9"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 5l-3 14"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 4c.6 4.4 3 6.8 7.4 7.4-4.4.6-6.8 3-7.4 7.4-.6-4.4-3-6.8-7.4-7.4C9 10.8 11.4 8.4 12 4Z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 5h9l7 7-8 8-8-8Z"/><circle cx="8.5" cy="9.5" r="1.2"/></symbol>
+</svg>
+
+<nav class="nav" aria-label="主导航">
+  <a class="brand" href="#top"><svg class="ic"><use href="#i-ctl"/></svg>AI 游戏厅<small>· AI 游戏创作课</small></a>
+  <a class="lk" href="#path">分级</a>
+  <a class="lk" href="#games">全部游戏</a>
+  <a class="lk" href="#board">榜单</a>
+  <a class="lk" href="#guide">说明</a>
+  <button class="btn sm ghost" data-random>随便来一个<span class="btn-ic"><svg class="ic"><use href="#i-dice"/></svg></span></button>
+</nav>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap bento">
+      <div class="copy">
+        <div class="reveal in"><span class="eyebrow"><svg class="ic"><use href="#i-spark"/></svg>AI 游戏创作课 · 作品库</span></div>
+        <h1 class="reveal in" style="--d:.06s">先玩，再拆，<br>然后让 AI<br><em>做一款</em>。</h1>
+        <p class="lede reveal in" style="--d:.12s"><b id="n-all"></b> 款用 AI 做出来的网页游戏，按<b>分级</b>和<b>玩法</b>整理好。点一下就能玩——玩完拆开看它是怎么做出来的，再指挥 AI 做一款自己的。</p>
+        <div class="cta-row reveal in" style="--d:.18s">
+          <a class="btn primary" href="#games">开始探索<span class="btn-ic"><svg class="ic"><use href="#i-down"/></svg></span></a>
+          <button class="btn ghost" data-random>随便来一个<span class="btn-ic"><svg class="ic"><use href="#i-dice"/></svg></span></button>
+        </div>
+        <dl class="stats reveal in" style="--d:.24s" id="stats"></dl>
+      </div>
+      <div id="hero-tiles" class="contents" style="display:contents"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="path">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow"><svg class="ic"><use href="#i-tag"/></svg>三个分级</span><h2 style="margin-top:14px">一条学习路线</h2></div>
+        <p>从“一两句提示就能做出来”的小游戏起步，到照着名作复现，最后看展示级的大作品是怎么完成的。点一个分级，直接跳到对应的游戏。</p>
+      </div>
+      <div class="path reveal" id="tier-cards" role="group" aria-label="按分级筛选"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="games" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow"><svg class="ic"><use href="#i-spark"/></svg>全部游戏</span><h2 style="margin-top:14px">按分级和玩法挑一款</h2></div>
+        <p>分级看难度和定位，分类看玩法。一款游戏可以同时属于几种玩法。</p>
+      </div>
+      <div class="toolbar reveal">
+        <div class="seg" id="seg" role="group" aria-label="分级"></div>
+        <div class="bar2">
+          <div class="genres" id="genres" role="group" aria-label="玩法分类"></div>
+          <div class="tools">
+            <label class="field"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索游戏、作者、玩法" aria-label="搜索"></label>
+            <label class="field"><select id="sort" aria-label="排序"><option value="likes">最多点赞</option><option value="new">最新</option><option value="name">名称</option></select></label>
+          </div>
+        </div>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="board" style="padding-top:0">
+    <div class="wrap two">
+      <div class="shell reveal"><div class="core panel">
+        <h3><svg class="ic"><use href="#i-heart"/></svg>X 上最多点赞</h3>
+        <p class="sub">数字来自作者在 X 上的原帖，本课自研和引用作品不计入。</p>
+        <div id="ranks"></div>
+      </div></div>
+      <div class="shell reveal" style="--d:.1s"><div class="core panel">
+        <h3><svg class="ic"><use href="#i-check"/></svg>我玩过几款</h3>
+        <p class="sub">在卡片上点“玩过”做记号，只保存在这台设备上。</p>
+        <div class="ring" id="ring"><div><strong id="ring-n">0</strong><span>共 <b id="ring-t"></b> 款</span></div></div>
+        <div class="by" id="by"></div>
+        <div class="next"><span class="nt">接下来玩</span><div id="next"></div></div>
+        <button class="reset" id="reset">清空记号</button>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="guide" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow"><svg class="ic"><use href="#i-tag"/></svg>怎么看</span><h2 style="margin-top:14px">分级和分类的口径</h2></div>
+        <p>这是我按“适不适合拿来教学”定的，不是官方评级。觉得哪款放错了，告诉我，改一行数据就行。</p>
+      </div>
+      <div class="guide reveal" id="guide-cards"></div>
+      <h3 class="reveal" style="font-size:22px;margin-bottom:6px">玩法分类</h3>
+      <div class="glist reveal" id="glist"></div>
+      <div class="shell reveal"><div class="core method">
+        <span><i>01</i>观察</span><b class="ar">→</b><span><i>02</i>拆解</span><b class="ar">→</b><span><i>03</i>规格</span><b class="ar">→</b><span><i>04</i>生成</span><b class="ar">→</b><span><i>05</i>试玩</span><b class="ar">→</b><span><i>06</i>迭代</span>
+        <span style="margin-left:auto;color:var(--ink-2)">每款游戏都可以这样走一遍</span>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <h4>来源与致谢</h4>
+      <p>39 款作品和它们的封面、作者、模型、点赞数来自 <a href="https://vibe.wiz.games/?lang=zh-CN" target="_blank" rel="noopener">Vibe Arcade</a>（Wiz Games 出品的社区索引，策展 @suzukaze_haduki），点“游玩”会跳到作者自己发布的页面。游戏、名称和商标归各自作者所有，本页只是索引，与各家模型公司无关。</p>
+    </div>
+    <div>
+      <h4>本课配套</h4>
+      <p>中学生 AI 游戏创作教程 · 教材范例集（8 例）· 品质标准表 · 拆解指南<br>标“本课自研”的两款是单文件作品，断网也能打开。<br>放在 claude.ai、Vercel、X 等境外站点上的游戏，需要能访问国际网络的网络环境。</p>
+      <p class="fine">更新于 2026-11-28 · 整理：AI 游戏创作课</p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="d-title">
+  <div class="dbox">
+    <div class="cover" id="d-cover"></div>
+    <div class="dinfo">
+      <button class="x" data-close aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+      <div class="chips" id="d-chips"></div>
+      <div><h3 id="d-title"></h3><div class="zh" id="d-zh"></div></div>
+      <div class="meta" id="d-meta"></div>
+      <p class="d" id="d-d"></p>
+      <div id="d-notes"></div>
+      <div class="dact" id="d-act"></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const GAMES = [{"id":"childhood-rug-racer","t":"Childhood Rug Racer","zh":"童年地毯赛车","tier":"intro","g":["race"],"src":"wiz","author":"@noclipepe","model":"GPT-6.2 Sol 对比 Fable","d":"在童年的游戏地毯上开玩具车赛跑。","likes":430,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/childhood-rug-racer.webp","url":"https://noclipepe.pages.dev/rug/","kind":"play","x":"https://x.com/i/status/2119728047754547326","note":"在童年的游戏地毯上开玩具车赛跑。看点：小场景怎样做出速度感。","caution":false},{"id":"cloud-stunt-3d","t":"Cloud Stunt 3D","zh":"云端特技 3D","tier":"intro","g":["race"],"src":"wiz","author":"@jev_chat","model":"Claude Fable 5.2","d":"30 分钟生成的特技游戏。","likes":328,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/cloud-stunt-3d.webp","url":"https://finderchangchang.github.io/cloud-stunt-3d/","kind":"play","x":"https://x.com/i/status/2120015641151426838","note":"30 分钟生成的特技游戏。适合看“一句提示能做到哪一步”。","caution":false},{"id":"worm-rider","t":"Worm Rider","zh":"驭虫者","tier":"intro","g":["action","ride"],"src":"wiz","author":"@AmirMushich","model":"Claude Fable 5.2","d":"用 Claude Code 构建的 220 KB 开源游戏。","likes":255,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/worm-rider.webp","url":"https://github.com/amirmushichge/worm-rider","kind":"code","x":"https://x.com/i/status/2119937977426338283","note":"用 Claude Code 构建的 220 KB 开源游戏。源码很短，适合直接读。","caution":false},{"id":"spud-smash","t":"Spud Smash","zh":"土豆粉碎战","tier":"intro","g":["action","puzzle"],"src":"wiz","author":"@argofowl","model":"Claude Fable 5.2","d":"一颗土豆，砸烂并烧掉蓝色椅子。","likes":131,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/spud-smash.webp","url":"https://fowllabs.com/fable-5-2/spud-smash","kind":"play","x":"https://x.com/i/status/2119913148929187960","note":"一颗土豆，砸烂并烧掉蓝色椅子。玩法单一，适合入门。","caution":false},{"id":"skyflare","t":"Skyflare","zh":"天际耀斑","tier":"intro","g":["fly","shoot"],"src":"wiz","author":"@AugustCastilIo","model":"Claude Fable 5.2","d":"三小时做出来的战斗机游戏。","likes":128,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/skyflare.webp","url":"https://skyflare-game.vercel.app","kind":"play","x":"https://x.com/i/status/2120290751502581879","note":"三小时做出来的战斗机游戏。","caution":false},{"id":"feed-the-backrooms","t":"Feed the Backrooms","zh":"喂饱后室","tier":"intro","g":["story"],"src":"wiz","author":"@LexnLin","model":"Claude Fable 5.2","d":"扮演怪物，抓捕迷失在后室的人。","likes":96,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/feed-the-backrooms.webp","url":"https://feed-backrooms.vercel.app","kind":"play","x":"https://x.com/i/status/2119966127149429093","note":"扮演怪物，抓捕迷失在后室的人。恐怖题材，课堂选用前请先试玩。","caution":true},{"id":"stray-cat","t":"Stray Cat","zh":"流浪猫","tier":"intro","g":["cozy"],"src":"wiz","author":"@aimikoda","model":"Claude Fable 5.2","d":"救小猫、吓跑狗、直面老公猫。音效由代码合成。","likes":44,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/stray-cat.webp","url":"https://claude.ai/artifact/4nPXUKJjQWNsZEHVNmXXCt","kind":"play","x":"https://x.com/i/status/2120120133712593118","note":"救小猫、吓跑狗、直面老公猫。音效由代码合成。","caution":false,"login":true},{"id":"tilt-labyrinth","t":"Tilt Labyrinth","zh":"倾斜迷宫","tier":"intro","g":["puzzle"],"src":"wiz","author":"@mylifcc","model":"Claude Fable 5.2","d":"约 2,000 行 Three.js 写成的木制滚珠迷宫。","likes":32,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/tilt-labyrinth.webp","url":"https://blog.silencestar.com/posts/tilt-labyrinth/play/","kind":"play","x":"https://x.com/i/status/2120054646282870910","note":"约 2,000 行 Three.js 写成的木制滚珠迷宫。","caution":false},{"id":"tiny-planet","t":"Tiny Planet","zh":"小星球","tier":"intro","g":["explore","sandbox"],"src":"wiz","author":"@prasenx","model":"Claude Fable 5.2","d":"一颗可以四处走动的小星球。开源。","likes":31,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/tiny-planet.webp","url":"https://github.com/StarKnightt/tiny-planet","kind":"code","x":"https://x.com/i/status/2120188077855613174","note":"一颗可以四处走动的小星球。开源。","caution":false},{"id":"dead-headway","t":"Dead Headway","zh":"死亡前路","tier":"intro","g":["action"],"src":"wiz","author":"@AugustCastilIo","model":"Claude Fable 5.2","d":"专为速通打造的小游戏。","likes":25,"date":"2026-11-11","cover":"https://vibe.wiz.games/covers/dead-headway.webp","url":"https://dead-headway.vercel.app","kind":"play","x":"https://x.com/i/status/2120628693420904489","note":"专为速通打造的小游戏。","caution":false},{"id":"silicon-seduction","t":"Silicon Seduction","zh":"硅基诱惑","tier":"intro","g":["story"],"src":"wiz","author":"@ZryMiller","model":"Claude Fable 5.2","d":"逃出去，别被诱惑。","likes":12,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/silicon-seduction.webp","url":"https://silicon-seduction.vercel.app/","kind":"play","x":"https://x.com/i/status/2119918766691954691","note":"逃出去，别被诱惑。题材偏成人向，课堂选用前请先试玩。","caution":true},{"id":"roost","t":"Roost","zh":"越野摩托","tier":"intro","g":["race"],"src":"wiz","author":"@tejas3732","model":"Claude Fable 5.2","d":"越野摩托赛车：AI 对手、氮气加速、车把视角。","likes":6,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/roost.webp","url":"https://claude.ai/artifact/DLnFodkTwvawCNwurDmSZK","kind":"play","x":"https://x.com/i/status/2120091513657139549","note":"越野摩托赛车：AI 对手、氮气加速、车把视角。","caution":false,"login":true},{"id":"stonehenge-solstice","t":"Stonehenge Solstice","zh":"巨石阵夏至","tier":"intro","g":["puzzle","sandbox"],"src":"wiz","author":"@MeltTheManual","model":"Claude Fable 5.2","d":"一个 HTML 文件里的巨石阵：草地、阴影与夏至太阳轨迹。","likes":3,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/stonehenge-solstice.webp","url":"https://meltthemanual.github.io/stonehenge-solstice/","kind":"play","x":"https://x.com/i/status/2119926820963532984","note":"一个 HTML 文件里的巨石阵：草地、阴影与夏至太阳轨迹。","caution":false},{"id":"vippi","t":"Vippi","zh":"Vippi","tier":"intro","g":["shoot"],"src":"wiz","author":"@Shrit1401","model":"Claude Fable 5.2","d":"快节奏街机风格第一人称射击。","likes":2,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/vippi.webp","url":"https://vippi.vercel.app/","kind":"play","x":"https://x.com/i/status/2120060593763926314","note":"快节奏街机风格第一人称射击。","caution":true},{"id":"wave-rider-nusantara","t":"Wave Rider Nusantara","zh":"努桑塔拉驭浪者","tier":"intro","g":["explore"],"src":"wiz","author":"@abusofianid","model":"Gemini + ChatGPT","d":"受印度尼西亚群岛的文化与视觉风格启发的街机风格游戏。","likes":null,"date":"2026-11-13","cover":"https://vibe.wiz.games/covers/wave-rider-nusantara.webp","url":"https://github.com/abusofianid/game-wave-rider-nusantara","kind":"code","x":"https://x.com/i/status/2121088313658572857","note":"受印度尼西亚群岛的文化与视觉风格启发的街机风格游戏，Gemini + ChatGPT 制作。目前只提供源码。","caution":false},{"id":"brick-king","t":"我是搬砖王","zh":"","tier":"intro","g":["cozy"],"src":"own","author":"AI 游戏创作课","model":"AI 辅助开发 · 2D","d":"剥洋葱式像素拆除：点一种颜色，派蜂群去搬砖；连击让音阶一路往上爬，稀有度决定定价。含标题页、设置和背景音乐。","likes":null,"date":"","cover":"作品库-assets/covers/brick-king.jpg","url":"我是搬砖王-复刻.html","kind":"play","offline":true,"rank":18,"note":"本课自研的 2D 入门作品。规则很短，适合第一次练“观察 → 拆解 → 规格”。","caution":false},{"id":"pet-the-cat","t":"猫撫でシミュレーター","zh":"撸猫模拟器","tier":"intro","g":["cozy"],"src":"ext","author":"@zubububu（页脚署名）","model":"未标注","d":"写实画风的黑猫趴在窗边的垫子上。手指顺着猫头和背摸是抚摸，从尾巴往外捋，尾巴会一直变长。底部能换 15 种毛色，另有深浅配色和一匹马的版本；也支持键盘。","likes":null,"date":"","cover":"作品库-assets/covers/pet-the-cat.jpg","url":"https://pet-the-cat.pages.dev/","kind":"play","rank":20,"note":"整个游戏是一个自包含的网页文件。适合当“交互反馈”的第一课：手指划过去，猫立刻有反应。","caution":false},{"id":"voxel-engine","t":"Voxel Engine","zh":"体素引擎","tier":"remake","g":["sandbox"],"src":"wiz","author":"@mattshumer_","model":"Claude Fable 5.2","d":"带音效的体素引擎，一句提示生成。","likes":741,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/voxel-engine.webp","url":"https://www.spawn.co/@mattshumer/voxel-engine","kind":"play","x":"https://x.com/i/status/2119870965106483384","note":"带音效的体素引擎，一句提示生成。看点：方块世界的渲染和音效怎样用代码写出来。","caution":false},{"id":"hogwarts-royale","t":"Hogwarts Royale","zh":"霍格沃茨大逃杀","tier":"remake","g":["action"],"src":"wiz","author":"@mattshumer_","model":"Claude Fable 5.2","d":"一句提示生成的魔法学院大逃杀。","likes":311,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/hogwarts-royale.webp","url":"https://www.spawn.co/@mattshumer/hogwarts-royale","kind":"play","x":"https://x.com/i/status/2119872098306810226","note":"一句提示生成的魔法学院大逃杀。看点：大逃杀的缩圈与对战规则怎样落地。","caution":true},{"id":"maad-maxxing","t":"Maad Maxxing","zh":"疯狂全开","tier":"remake","g":["race","action"],"src":"wiz","author":"@Andrew_Blumson","model":"Claude Fable 5.2","d":"100% 代码，零素材。Three.js + WebGPU，前 3 关可玩。","likes":248,"date":"2026-11-11","cover":"https://vibe.wiz.games/covers/maad-maxxing.webp","url":"https://maad-maxxing.vercel.app","kind":"play","x":"https://x.com/i/status/2120599812512833557","note":"100% 代码，零素材，Three.js + WebGPU。看点：赛车怎样不靠模型做出速度感。","caution":false},{"id":"rambo-dino","t":"Rambo Dino","zh":"兰博小恐龙","tier":"remake","g":["action","ride"],"src":"wiz","author":"@noclipepe","model":"Claude Fable 5.2","d":"Chrome 小恐龙游戏，改造成动作游戏。","likes":183,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/rambo-dino.webp","url":"https://noclipepe.pages.dev/dino","kind":"play","x":"https://x.com/i/status/2119927838321328577","note":"Chrome 小恐龙游戏改造成动作游戏。看点：从一个大家都认识的简单原型出发往外改。","caution":false},{"id":"frontline-warfare-deathmatch","t":"Frontline Warfare Deathmatch","zh":"前线战争：死斗","tier":"remake","g":["shoot"],"src":"wiz","author":"@alightinastorm","model":"Claude Fable 5.2","d":"浏览器里的军事射击死斗。","likes":163,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/frontline-warfare-deathmatch.webp","url":"https://spawn.co/@robot/frontline-warfare-deathmatch","kind":"play","x":"https://x.com/i/status/2120020469487440210","note":"浏览器里的军事射击死斗。","caution":true},{"id":"courtyard-kings","t":"Courtyard Kings","zh":"庭院之王","tier":"remake","g":["action"],"src":"wiz","author":"@promodenstudio","model":"Claude Fable 5.2","d":"四角色格斗游戏，含 39 段语音与音效。","likes":4,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/courtyard-kings.webp","url":"https://claude.ai/artifact/1QGGhB68jMCjjjeeKtKNUo","kind":"play","x":"https://x.com/i/status/2120085977079107788","note":"四角色格斗游戏，含 39 段语音与音效。看点：格斗游戏的状态与语音反馈。","caution":false,"login":true},{"id":"fortnite-in-three-js","t":"Fortnite in Three.js","zh":"Three.js 版堡垒之夜","tier":"remake","g":["action"],"src":"wiz","author":"@aabyzov","model":"Claude Fable 5.2","d":"用 Three.js 复刻的大逃杀。","likes":2,"date":"2026-11-12","cover":"https://vibe.wiz.games/covers/fortnite-in-three-js.webp","url":"https://anton-abyzov.github.io/fortnite-3js/","kind":"play","x":"https://x.com/i/status/2120702690845933702","note":"用 Three.js 复刻的大逃杀。","caution":true},{"id":"cf-transport-ship","t":"穿越火线 · 运输船","zh":"","tier":"remake","g":["shoot"],"src":"demo","author":"riba2534","model":"Claude Opus 5.5 · 一句提示词","d":"还原《穿越火线》经典地图「运输船」：长条甲板、两端船舱出生点、中部 V 形集装箱、两侧单向管道。团队枪战，潜伏者对保卫者，带机器人对战、后坐力和击杀播报。","likes":null,"date":"","cover":"作品库-assets/covers/cf-transport-ship.jpg","url":"https://claude-opus-5-5-cf-transport-ship.pages.dev","kind":"play","rank":19,"note":"看点：复现一张知名地图时，先让 AI 去核对布局资料，再动手。","caution":true},{"id":"qq-speed","t":"QQ 飞车","zh":"","tier":"remake","g":["race"],"src":"demo","author":"riba2534","model":"Claude Opus 5.5 · 一句提示词","d":"还原《QQ 飞车》的键位与漂移玩法：Shift 漂移、Ctrl 氮气、小喷与双喷。四张按官方地图风格设计的赛道：十一城、情迷爱琴海、法老金字塔、雪地大冒险。","likes":null,"date":"","cover":"作品库-assets/covers/qq-speed.jpg","url":"https://claude-opus-5-5-qqfeiche3d.pages.dev/","kind":"play","rank":20,"note":"看点：怎样把“手感”写成规格——漂移角度、氮气积累、小喷的触发窗口。","caution":false},{"id":"wukong-tiger","t":"黑神话 · 虎先锋","zh":"","tier":"remake","g":["action"],"src":"ext","author":"anxiangsir.com","model":"AI 复现","d":"还原《黑神话：悟空》虎先锋 Boss 战：轻重棍、棍花、三种棍势、识破与连击、定身法、隐身、变身赤潮、喝葫芦回血、锁定系统。","likes":null,"date":"","cover":"","url":"https://www.anxiangsir.com/wukong-tiger-engine/","kind":"play","note":"看点：拆解一份动作游戏的状态机——哪些招式能接哪些招式。","caution":true},{"id":"starry-night-rider","t":"Starry Night Rider","zh":"星月夜骑士","tier":"premium","g":["ride","explore"],"src":"wiz","author":"@ebbyamir","model":"Claude Fable 5.2","d":"跟着梵高骑行穿过他的《星月夜》。","likes":18000,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/starry-night-rider.webp","url":"https://starrynightrider.com","kind":"play","x":"https://x.com/i/status/2120284261089673376","note":"跟着梵高骑行穿过《星月夜》。看点：怎样把一张名画做成可以骑进去的世界。","caution":false},{"id":"saltline","t":"Saltline","zh":"盐线","tier":"premium","g":["shoot"],"src":"wiz","author":"@felixrieseberg","model":"Claude Fable 5.2","d":"一次性提示生成的 FPS。模型、音效、纹理全部用代码生成，无人工反馈。","likes":15000,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/saltline.webp","url":"https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp","kind":"play","x":"https://x.com/i/status/2119925633564463609","note":"一次性提示生成，模型、音效、纹理全部由代码生成，没有人工反馈。看点：零素材的射击游戏怎样用光照和雾撑起画面。","caution":true,"login":true,"alt":"https://saltlinegame.pro/play","altLabel":"粉丝托管的网页版"},{"id":"what-the-water-keeps","t":"What the Water Keeps","zh":"水留下的","tier":"premium","g":["explore","cozy"],"src":"wiz","author":"@kevin_t_ngo","model":"Claude Fable 5.2","d":"平静的小船之旅，穿过八个梦境般的世界。","likes":4286,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/what-the-water-keeps.webp","url":"https://what-the-water-keeps.vercel.app/","kind":"play","x":"https://x.com/i/status/2119868968307695818","note":"平静的小船之旅，穿过八个梦境般的世界。看点：用氛围和节奏代替敌人与计分。","caution":false},{"id":"mirror-earth","t":"Mirror Earth","zh":"镜像地球","tier":"premium","g":["sandbox","explore"],"src":"wiz","author":"@mattshumer_","model":"Claude Fable 5.2","d":"整个地球都是可破坏的游戏世界，天气与真实地球同步。","likes":2420,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/mirror-earth.webp","url":"https://www.spawn.co/@mattshumer/earth","kind":"play","x":"https://x.com/i/status/2119877065701036047","note":"整个地球都是可破坏的游戏世界，天气与真实地球同步。看点：真实数据怎样接进场景。","caution":false},{"id":"portals-endless-worlds","t":"Portals: Endless Worlds","zh":"传送门：无尽世界","tier":"premium","g":["explore"],"src":"wiz","author":"@emollick","model":"Claude Fable 5.2","d":"450+ 个纯代码 3D 世界由传送门相连，由 25,000 个智能体建造。","likes":1938,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/portals-endless-worlds.webp","url":"https://portals-endless-worlds.netlify.app/","kind":"play","x":"https://x.com/i/status/2119918307457577163","note":"450 多个纯代码 3D 世界由传送门相连，由 25,000 个智能体建造。看点：让很多个 AI 智能体分工造世界。","caution":false},{"id":"evensong","t":"Evensong","zh":"晚祷","tier":"premium","g":["action"],"src":"wiz","author":"@kevin_t_ngo","model":"Claude Fable 5.2","d":"黑暗奇幻 Boss 战，可在浏览器中游玩。","likes":1807,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/evensong.webp","url":"https://x.com/i/status/2120238844754923874","kind":"watch","x":"","note":"黑暗奇幻 Boss 战。目前只能观看视频。看点：Boss 战的镜头和打击感。","caution":true},{"id":"wu-suo-shan-men","t":"雾锁山门","zh":"","tier":"premium","g":["action"],"src":"wiz","author":"@op7418","model":"Claude Fable 5.2","d":"一个下午、45 亿 token：模型、场景、动作和优化全塞进一个 30 MB 的 HTML 文件。","likes":1169,"date":"2026-11-12","cover":"https://vibe.wiz.games/covers/wu-suo-shan-men.webp","url":"https://op7418.github.io/guizang-game-skill/","kind":"play","x":"https://x.com/i/status/2120694045299327187","note":"一个下午、45 亿 token：模型、场景、动作和优化全塞进一个 30 MB 的 HTML 文件。看点：单个文件能做到多完整。","caution":true},{"id":"patchwork-quilt","t":"Patchwork Quilt","zh":"拼布被","tier":"premium","g":["puzzle","cozy"],"src":"wiz","author":"@BlendiByl","model":"Claude Fable 5.2","d":"拼布定格动画风格的玩具世界。","likes":669,"date":"2026-11-12","cover":"https://vibe.wiz.games/covers/patchwork-quilt.webp","url":"https://patch.gg/blendi/patchwork-quilt","kind":"play","x":"https://x.com/i/status/2120746541636047347","note":"拼布定格动画风格的玩具世界，整张地图由代码构成。看点：不靠贴图做出布料的质感。","caution":false},{"id":"siege-wing","t":"Siege Wing","zh":"攻城之翼","tier":"premium","g":["fly","shoot"],"src":"wiz","author":"@builderjaydub","model":"Claude Fable 5.2","d":"驾驶直升机闯入中世纪战场，用加农炮、火箭和导弹对抗弩炮与城堡。","likes":577,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/siege-wing.webp","url":"https://bannerfall.itch.io/siege-wing","kind":"play","x":"https://x.com/i/status/2120223731520040966","note":"驾驶直升机闯入中世纪战场。看点：飞行操控和多种武器的组合。","caution":true},{"id":"i-would-have-gotten-away-with-it","t":"I Would Have Gotten Away With It","zh":"我本来能逃之夭夭","tier":"premium","g":["story"],"src":"wiz","author":"@emollick","model":"Claude Fable 5.2","d":"反向《史酷比》：你是反派，负责吓跑那群多管闲事的孩子。","likes":518,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/i-would-have-gotten-away-with-it.webp","url":"https://i-would-have-gotten-away-with-it.netlify.app/","kind":"play","x":"https://x.com/i/status/2119876449494540554","note":"反向《史酷比》：你是反派，负责吓跑那群多管闲事的孩子。看点：把一个熟悉的套路反过来设计。","caution":false},{"id":"dread-and-district","t":"Dread and District","zh":"恐惧与街区","tier":"premium","g":["story"],"src":"wiz","author":"@emollick","model":"Claude Fable 5.2","d":"奇幻物流模拟：好的供应链打败邪恶。由一群智能体协作完成。","likes":303,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/dread-and-district.webp","url":"https://dread-and-district.netlify.app","kind":"play","x":"https://x.com/i/status/2120248525254742318","note":"奇幻物流模拟：好的供应链打败邪恶，由一群智能体协作完成。看点：经营类游戏的数据表和循环。","caution":false},{"id":"lanternfall","t":"Lanternfall","zh":"灯火坠落","tier":"premium","g":["action"],"src":"wiz","author":"@loktar00","model":"Claude Fable 5.2","d":"模型、动画、特效全部生成，连敌人死亡帧都不放过。","likes":163,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/lanternfall.webp","url":"https://loktar00.github.io/lanternfall/","kind":"play","x":"https://x.com/i/status/2120279060303520034","note":"模型、动画、特效全部生成。看点：动作游戏的动画和特效。","caution":true},{"id":"turbo-tails","t":"Turbo Tails","zh":"涡轮尾巴 · 卡丁车","tier":"premium","g":["race"],"src":"wiz","author":"@petergyang","model":"Claude Fable 5.2","d":"3D 卡丁车：六名车手、漂移、跳台、道具，支持多人。","likes":143,"date":"2026-11-09","cover":"https://vibe.wiz.games/covers/turbo-tails.webp","url":"https://turbo-tails.vercel.app","kind":"play","x":"https://x.com/i/status/2119901658394358005","note":"本课的参考原型之一：漂移回充涡轮、道具、联机，可邀请 6 人同场。学员请玩官网，本课不转载存档。","caution":false},{"id":"the-vast-horizon","t":"The Vast Horizon","zh":"浩瀚地平线","tier":"premium","g":["explore"],"src":"wiz","author":"@OdinLovis","model":"Claude Fable 5.2","d":"多人共享一片湖冲浪。输入一个词，世界就随之改变。","likes":27,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/the-vast-horizon.webp","url":"https://the-vast-horizon.vercel.app","kind":"play","x":"https://x.com/i/status/2120198469755503091","note":"多人共享一片湖冲浪。输入一个词，世界就随之改变。","caution":false},{"id":"reef-dive","t":"Reef Dive","zh":"珊瑚礁潜水","tier":"premium","g":["explore"],"src":"wiz","author":"@boona11","model":"Claude Fable 5.2","d":"用鱼叉捕鱼、躲避鲨鱼、驾驶潜艇，下潜 140 米直达蓝洞。","likes":11,"date":"2026-11-11","cover":"https://vibe.wiz.games/covers/reef-dive.webp","url":"https://wavedash.com/games/reef-dive","kind":"play","x":"https://x.com/i/status/2120482516733702472","note":"用鱼叉捕鱼、躲避鲨鱼、驾驶潜艇，下潜 140 米直达蓝洞。看点：水下光照和深度层次。","caution":false},{"id":"bayhaven","t":"Bayhaven","zh":"湾港","tier":"premium","g":["race","sandbox"],"src":"wiz","author":"@FablestarGames","model":"Claude Fable 5.2","d":"在 3.2 公里的海滨开车漂移，14 种载具，从城市公交到会跳的低底盘车。","likes":6,"date":"2026-11-11","cover":"https://vibe.wiz.games/covers/bayhaven.webp","url":"https://x.com/i/status/2120641504951603394","kind":"watch","x":"","note":"在 3.2 公里的海滨开车漂移，14 种载具。原游玩链接已失效，目前只能观看。","caution":false,"broken":true},{"id":"tria-prima","t":"Tria Prima","zh":"炼金三要素","tier":"premium","g":["explore","story"],"src":"wiz","author":"@winchxyz","model":"Claude Fable 5.2","d":"黑暗奇幻炼金术：开放世界岛屿上的五个任务。","likes":6,"date":"2026-11-10","cover":"https://vibe.wiz.games/covers/tria-prima.webp","url":"https://winchxyz.github.io/tria-prima/","kind":"play","x":"https://x.com/i/status/2120078399482020160","note":"黑暗奇幻炼金术：开放世界岛屿上的五个任务。","caution":false},{"id":"farm-story-3d","t":"农场故事 3D","zh":"","tier":"premium","g":["farm","merge"],"src":"own","author":"AI 游戏创作课","model":"AI 辅助开发 · 多轮迭代","d":"合成经营 × 九章故事：开垦农田、去林边备木料、到采石场凿磨盘、在砖窑烧砖烤面包，再去溪边钓鱼、坡上酿酒、牧场喂牛。什么活儿在什么地方干，来料从各自的来处运进场地。升级、图鉴、成就、存档齐全。","likes":null,"date":"","cover":"作品库-assets/covers/farm-story-3d.jpg","url":"农场故事3D.html","kind":"play","offline":true,"rank":30,"note":"本课自研主力作品。单文件 Three.js，模型和贴图全部由代码生成，离线可玩。适合拆“合成经营”的循环：来料 → 合成 → 交付 → 升级。","caution":false},{"id":"pelican-bike","t":"鹈鹕骑自行车","zh":"","tier":"premium","g":["ride"],"src":"demo","author":"riba2534","model":"Claude Opus 5.5 · 一句提示词","d":"戴头盔墨镜、系红围巾的鹈鹕在海岸公路上骑车抓鱼。围巾是布料物理模拟，昼夜从黄昏到星空，海面有波浪与碎浪；14 个成就、5 种镜头，音乐随踏频变化。","likes":null,"date":"","cover":"作品库-assets/covers/pelican-bike.jpg","url":"https://claude-opus-5-5.riba2534.cn/","kind":"play","rank":19,"note":"三款“一句提示词”作品之一：单会话生成，代码零人工改动，单文件离线可玩。看点：一句提示里怎样把物理、昼夜、镜头、音乐都交代清楚。","caution":false},{"id":"little-prince","t":"小王子：星辰之旅","zh":"原版","tier":"premium","g":["explore"],"src":"ext","author":"littleprince.dev","model":"Claude，配合 Tripo、Blender（作者自述）","d":"全景 3D 剧情探索：在小王子的星球找水壶、打水、浇玫瑰，再走访国王、点灯人等星球。作者自述 16 天完成。仅限电脑，需联网。","likes":null,"date":"","cover":"作品库-assets/covers/little-prince.jpg","url":"https://littleprince.dev/","kind":"play","rank":19,"note":"引用作品。看点：把一本童话拆成一串可以走过去的小任务。","caution":false}];
+const ORDER = ['intro', 'remake', 'premium'];
+const TIERS = {
+  intro:   { name: '教学入门', c: 'var(--t-intro)',   head: '规模小、玩法单一，适合第一次指挥 AI 做游戏。先玩明白，再照着规格让 AI 做一遍。',
+           how: '一两句提示词就能复现；规则一眼看得懂；没有复杂的资产和系统。', who: '刚接触 AI 做游戏的学员；课堂演示“一句提示能做到什么”。' },
+  remake:  { name: 'AI 复现',   c: 'var(--t-remake)',  head: '以知名游戏或大家都认识的玩法为参照，由 AI 拆解后复刻。练的是“观察 → 拆解 → 规格”。',
+           how: '有明确的参照原型；还原了原作的核心手感或规则；复现过程本身就是教材。', who: '想学“怎样把一款游戏讲清楚给 AI”的学员。' },
+  premium: { name: '精品大作', c: 'var(--t-premium)', head: '完成度高、有完整视听体验的展示级作品。当范本看，也当目标追。',
+           how: '有完整的世界观、音画和循环；多个系统配合到位；放到一起就能代表“AI 能做到哪”。', who: '要找范本和灵感的学员；对外展示“指挥 AI 做游戏”能做到什么。' },
+};
+const GENRES = [['fly','飞行'],['shoot','射击'],['race','赛车'],['ride','骑行跑酷'],['farm','农场经营'],['merge','合成'],['action','动作格斗'],['explore','探索冒险'],['sandbox','沙盒创造'],['story','剧情模拟'],['puzzle','益智解谜'],['cozy','治愈休闲']];
+const GDESC = { fly:'开飞机、直升机，在天空里战斗或穿行', shoot:'第一人称或第三人称射击', race:'卡丁车、摩托、特技，比谁先到终点', ride:'骑车、跑酷、一路向前', farm:'种地、养牛、经营一座农场', merge:'把两样相同的东西合成更好的', action:'打斗、格斗、大逃杀', explore:'没有固定终点，四处走、四处看', sandbox:'自己造、自己拆，世界随你改', story:'跟着剧情走，或者模拟一种生活', puzzle:'动脑筋的小机关和玩具', cozy:'不赶时间，放松玩' };
+const SRC = { own: '本课自研', demo: '一句提示词生成', wiz: 'Vibe Arcade 收录', ext: '引用作品' };
+const KIND = { play: ['游玩', 'i-up'], watch: ['在 X 上观看', 'i-eye'], code: ['查看源码', 'i-code'] };
+const KEY = 'ai-game-gallery:played';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const byId = id => GAMES.find(g => g.id === id);
+const fmt = n => n == null ? '' : n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + '万' : n.toLocaleString('zh-CN');
+const gname = k => (GENRES.find(x => x[0] === k) || [0, k])[1];
+const icon = (id, extra = '') => `<svg class="ic" ${extra}><use href="#${id}"/></svg>`;
+
+const state = { t: 'all', g: 'all', s: 'likes', q: '' };
+try {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (TIERS[h.get('t')]) state.t = h.get('t');
+  if (GENRES.some(x => x[0] === h.get('g'))) state.g = h.get('g');
+  if (['likes', 'new', 'name'].includes(h.get('s'))) state.s = h.get('s');
+} catch (e) {}
+let played = new Set();
+try { played = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+
+const hay = g => [g.t, g.zh, g.d, g.author, g.model, TIERS[g.tier].name, SRC[g.src], ...g.g.map(gname), g.offline ? '离线可玩 自研' : '', g.note || ''].join(' ').toLowerCase();
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  const list = GAMES.filter(g => (state.t === 'all' || g.tier === state.t) && (state.g === 'all' || g.g.includes(state.g)) && (!q || hay(g).includes(q)));
+  const lead = g => (g.rank || 0) * 1e6 + (g.likes || 0);   // 默认排序：本课自研和原选定的作品排前面（rank），其余按点赞
+  if (state.s === 'likes') list.sort((a, b) => lead(b) - lead(a) || a.t.localeCompare(b.t, 'zh'));
+  else if (state.s === 'new') list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.likes ?? -1) - (a.likes ?? -1));
+  else list.sort((a, b) => a.t.localeCompare(b.t, 'zh'));
+  return list;
+}
+
+function cover(g, extra = '') {
+  const ph = `<span class="ph" aria-hidden="true">${esc((g.zh || g.t).slice(0, 1))}</span>`;
+  return `<div class="cover ${g.cover ? '' : 'noimg'}" ${extra}>${g.cover ? `<img src="${esc(g.cover)}" alt="${esc(g.t)} 的封面" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('noimg');this.remove()">` : ''}${ph}</div>`;
+}
+function tierChip(t) { return `<span class="chip tier" style="--c:${TIERS[t].c}">${TIERS[t].name}</span>`; }
+function srcChip(g) { return `<span class="chip src ${g.src === 'own' ? 'own' : ''}">${SRC[g.src]}</span>`; }
+function doneBtn(g) { return `<button class="done" data-done="${g.id}" aria-pressed="${played.has(g.id)}" aria-label="标记为玩过">${icon('i-check')}玩过</button>`; }
+
+function card(g, i, big, instant) {
+  const [label, ic] = KIND[g.kind];
+  const go = `<a class="play" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="${esc(g.t)} · ${label}"><span><i>${icon(ic)}</i>${label}${g.broken ? '（链接已失效）' : ''}</span></a>`;
+  return `<article class="card shell reveal ${big ? 'big' : ''} ${instant ? 'in' : ''}" data-id="${g.id}" style="--d:${Math.min(i % 8, 5) * .05}s">
+    <div class="core">${cover(g)}${go}
+      <div class="top">${tierChip(g.tier)}${srcChip(g)}</div>
+      <div class="body">
+        <div class="ttl"><h3><button data-open="${g.id}" title="查看详情">${esc(g.t)}</button></h3>${g.zh ? `<span class="zh">${esc(g.zh)}</span>` : ''}</div>
+        <p class="desc">${esc(g.d)}</p>
+        <div class="meta"><span class="who">${esc(g.author)} · ${esc(g.model)}</span>${g.likes != null ? `<span class="likes" title="X 上的点赞">${icon('i-heart')}${fmt(g.likes)}</span>` : ''}</div>
+        <div class="foot"><span class="tags">${g.g.slice(0, 2).map(k => `<i>${gname(k)}</i>`).join('')}${g.offline ? '<i>离线可玩</i>' : ''}</span>${doneBtn(g)}</div>
+      </div>
+    </div></article>`;
+}
+
+function render() {
+  const list = filtered();
+  const base = GAMES.filter(g => state.t === 'all' || g.tier === state.t);
+  // 分级按钮
+  const tierBtn = (v, name, n) => `<button data-tier="${v}" aria-pressed="${state.t === v}">${name}${n != null ? ` <b style="opacity:.55;font-weight:600">${n}</b>` : ''}</button>`;
+  $('#seg').innerHTML = tierBtn('all', '全部', base.length) + ORDER.map(t => tierBtn(t, TIERS[t].name, base.filter(g => g.tier === t).length)).join('');
+  const gc = k => base.filter(g => g.g.includes(k)).length;
+  $('#genres').innerHTML = `<button data-genre="all" aria-pressed="${state.g === 'all'}">全部玩法</button>` +
+    GENRES.map(([k, n]) => `<button data-genre="${k}" aria-pressed="${state.g === k}" ${gc(k) ? '' : 'disabled'}>${n}${gc(k) ? `<b>${gc(k)}</b>` : ''}</button>`).join('') +
+    `<button disabled title="这个分类还没收录作品">塔防</button>`;
+  // 分组
+  const groups = state.t === 'all' ? ORDER : [state.t];
+  let html = '';
+  for (const t of groups) {
+    const items = list.filter(g => g.tier === t);
+    if (!items.length) continue;
+    const head = state.t === 'all' ? `<div class="group-head" style="--c:${TIERS[t].c}"><span class="num">0${ORDER.indexOf(t) + 1}</span><h3>${TIERS[t].name}</h3><span class="chip tier" style="--c:${TIERS[t].c}">${items.length} 款</span><p>${TIERS[t].head}</p></div>` : '';
+    html += `<section class="group" aria-label="${TIERS[t].name}">${head}<div class="grid">${items.map((g, i) => card(g, i, i === 0 && items.length >= 3, render.instant)).join('')}</div></section>`;
+  }
+  if (!list.length) html = `<div class="empty"><p>没有符合的游戏。</p><button class="btn sm ghost" data-reset>清除筛选<span class="btn-ic">${icon('i-x')}</span></button></div>`;
+  $('#list').innerHTML = html;
+  render.instant = false;
+  observe();
+  $('#count').innerHTML = `显示 <b>${list.length}</b> / ${GAMES.length} 款${state.t !== 'all' ? ` · ${TIERS[state.t].name}` : ''}${state.g !== 'all' ? ` · ${gname(state.g)}` : ''}${state.q.trim() ? ` · “${esc(state.q.trim())}”` : ''}`;
+  $$('.tier-card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tier === state.t)));
+  progress();
+  try { history.replaceState(null, '', '#' + new URLSearchParams({ t: state.t, g: state.g, s: state.s }).toString()); } catch (e) {}
+}
+
+let io;
+function observe() {
+  if (!('IntersectionObserver' in window)) { $$('.reveal:not(.in)').forEach(e => e.classList.add('in')); return; }
+  io = io || new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -6% 0px', threshold: .04 });
+  $$('.reveal:not(.in)').forEach(e => io.observe(e));
+}
+
+function progress() {
+  const n = played.size, total = GAMES.length;
+  const next = ORDER.map(t => GAMES.filter(g => g.tier === t && !played.has(g.id) && g.kind === 'play' && !g.broken).sort((a, b) => ((b.rank || 0) * 1e6 + (b.likes || 0)) - ((a.rank || 0) * 1e6 + (a.likes || 0)))[0]).filter(Boolean);
+  $('#next').innerHTML = next.map(g => `<button data-open="${g.id}" style="--c:${TIERS[g.tier].c}"><img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(g.t)}</b><small>${TIERS[g.tier].name} · ${gname(g.g[0])}</small></span></button>`).join('') || '<p style="color:var(--ink-3);font-size:14px;margin-top:8px">47 款都玩过了。</p>';
+  const ring = $('#ring'); ring.style.setProperty('--p', total ? (n / total * 100).toFixed(1) : 0);
+  $('#ring-n').textContent = n; $('#ring-t').textContent = total;
+  $('#by').innerHTML = ORDER.map(t => { const a = GAMES.filter(g => g.tier === t), k = a.filter(g => played.has(g.id)).length;
+    return `<div style="--c:${TIERS[t].c}"><span>${TIERS[t].name}</span><span class="tr"><i style="width:${a.length ? k / a.length * 100 : 0}%"></i></span><b>${k}/${a.length}</b></div>`; }).join('');
+}
+function togglePlayed(id, btn) {
+  played.has(id) ? played.delete(id) : played.add(id);
+  try { localStorage.setItem(KEY, JSON.stringify([...played])); } catch (e) {}
+  $$(`[data-done="${id}"]`).forEach(b => b.setAttribute('aria-pressed', String(played.has(id))));
+  progress();
+}
+
+function openGame(id) {
+  const g = byId(id); if (!g) return;
+  const [label, ic] = KIND[g.kind];
+  $('#d-cover').outerHTML = cover(g, 'id="d-cover"');
+  $('#d-chips').innerHTML = tierChip(g.tier) + srcChip(g) + (g.offline ? '<span class="chip src">离线可玩</span>' : '') + (g.login ? '<span class="chip src">可能需要登录 Claude</span>' : '');
+  $('#d-title').textContent = g.t; $('#d-zh').textContent = g.zh && g.zh !== '原版' ? `中文名（本页意译）：${g.zh}` : (g.zh || '');
+  $('#d-meta').innerHTML = `<span>作者 <b>${esc(g.author)}</b></span><span>制作 <b>${esc(g.model)}</b></span>${g.date ? `<span>发布 <b>${g.date.slice(5).replace('-', ' 月 ')} 日</b></span>` : ''}${g.likes != null ? `<span style="color:var(--coral)">♥ ${fmt(g.likes)} 点赞</span>` : ''}<span>玩法 <b>${g.g.map(gname).join('、')}</b></span>`;
+  $('#d-d').textContent = g.d;
+  $('#d-notes').innerHTML = `<div class="note"><b>看点${g.src === 'own' || g.tier === 'intro' ? ' · 教学提示' : ''}</b>${esc(g.note || TIERS[g.tier].head)}</div>` +
+    (g.caution ? '<div class="note warn"><b>课堂选用前请先试玩</b>含枪战、打斗或恐怖题材。</div>' : '') +
+    (g.broken ? '<div class="note warn"><b>链接已失效</b>作者原来的游玩页面打不开了，目前只能看视频。</div>' : '');
+  const act = `<a class="btn primary" href="${esc(g.url)}" target="_blank" rel="noopener">${label}<span class="btn-ic">${icon(ic)}</span></a>`;
+  const alt = g.alt ? `<a class="btn ghost sm" href="${esc(g.alt)}" target="_blank" rel="noopener">${esc(g.altLabel || '备用链接')}<span class="btn-ic">${icon('i-up')}</span></a>` : '';
+  const x = g.x ? `<a class="btn ghost sm" href="${esc(g.x)}" target="_blank" rel="noopener">X 上的原帖<span class="btn-ic">${icon('i-up')}</span></a>` : '';
+  $('#d-act').innerHTML = act + alt + x + `<button class="btn ghost sm" data-done="${g.id}" aria-pressed="${played.has(g.id)}">${icon('i-check')}标记为玩过</button>`;
+  $('#dlg').showModal();
+}
+function randomGame() {
+  const pool = filtered().filter(g => g.kind === 'play' && !g.broken && !played.has(g.id));
+  const pick = (pool.length ? pool : filtered())[Math.floor(Math.random() * (pool.length ? pool.length : filtered().length))];
+  if (pick) openGame(pick.id);
+}
+
+/* ---------- 首屏 ---------- */
+function hero() {
+  const farm = byId('farm-story-3d'), cat = byId('pet-the-cat'), star = byId('starry-night-rider');
+  const small = g => `<a class="tile small reveal in" style="--d:.3s" href="#games" data-open="${g.id}">${cover(g)}<div class="top">${tierChip(g.tier)}${srcChip(g)}</div><span class="play"><span><i>${icon('i-up')}</i>看详情</span></span><div class="cap"><h3>${esc(g.t)}</h3><span class="zh">${esc(g.zh || g.d)}</span></div></a>`;
+  $('#hero-tiles').innerHTML = `<article class="tile shell reveal in" style="--d:.2s"><div class="core">${cover(farm)}<a class="play" href="${esc(farm.url)}" aria-label="游玩 农场故事 3D"><span><i>${icon('i-up')}</i>开始游玩</span></a><div class="top">${tierChip(farm.tier)}${srcChip(farm)}</div>
+      <div class="cap"><div><h3>${esc(farm.t)}<span class="zh">合成经营 · 九章故事</span></h3><p>${esc(farm.d)}</p></div><button class="btn sm ghost" data-open="farm-story-3d" style="flex:none">详情<span class="btn-ic">${icon('i-up')}</span></button></div></div></article>` + small(cat) + small(star);
+  $('#n-all').textContent = GAMES.length;
+  const genres = GENRES.filter(([k]) => GAMES.some(g => g.g.includes(k))).length;
+  const own = GAMES.filter(g => g.src === 'own').length;
+  $('#stats').innerHTML = `<div><dd>${GAMES.length}<small>款</small></dd><dt>游戏</dt></div><div><dd>${genres}<small>种</small></dd><dt>玩法分类</dt></div><div><dd>3<small>级</small></dd><dt>教学分级</dt></div><div><dd>${own}<small>款</small></dd><dt>本课自研</dt></div>`;
+}
+
+/* ---------- 静态区块 ---------- */
+function statics() {
+  $('#tier-cards').innerHTML = ORDER.map((t, i) => { const T = TIERS[t], n = GAMES.filter(g => g.tier === t).length;
+    return `<button class="tier-card shell reveal" data-tier="${t}" data-go style="--d:${i * .08}s"><span class="inner"><span class="cnt">${n} 款</span><span class="num" style="--c:${T.c}">0${i + 1}</span><h3>${T.name}</h3><p>${T.head}</p><span class="go">${i < 2 ? '看看这一级' : '看大作品'}${icon('i-up')}</span></span></button>`; }).join('');
+  const top = GAMES.filter(g => g.likes != null).sort((a, b) => b.likes - a.likes).slice(0, 8), max = top[0].likes;
+  $('#ranks').innerHTML = top.map((g, i) => `<button class="rank" data-open="${g.id}"><span class="no">0${i + 1}</span><img src="${esc(g.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(g.t)}${g.zh ? ` <small style="display:inline">${esc(g.zh)}</small>` : ''}</b><small>${esc(g.author)} · ${gname(g.g[0])}</small><span class="bar"><i style="width:${(g.likes / max * 100).toFixed(1)}%"></i></span></span><span class="likes">${icon('i-heart')}${fmt(g.likes)}</span></button>`).join('');
+  $('#guide-cards').innerHTML = ORDER.map((t, i) => { const T = TIERS[t];
+    const ex = GAMES.filter(g => g.tier === t).sort((a, b) => (b.src === 'own') - (a.src === 'own') || (b.likes ?? -1) - (a.likes ?? -1)).slice(0, 3);
+    return `<article class="shell reveal" style="--d:${i * .08}s"><div class="core panel" style="--c:${T.c}"><span class="tag">0${i + 1}</span><h3>${T.name}</h3><dl><div><dt>怎么判定</dt><dd>${T.how}</dd></div><div><dt>适合谁来用</dt><dd>${T.who}</dd></div><div><dt>代表作品</dt><dd class="ex">${ex.map(g => `<button data-open="${g.id}">${esc(g.t)}</button>`).join(' · ')}</dd></div></dl></div></article>`; }).join('');
+  $('#glist').innerHTML = GENRES.map(([k, n]) => { const c = GAMES.filter(g => g.g.includes(k)).length; return `<div><b>${n}</b><span>${GDESC[k]}</span><em>${c}</em></div>`; }).join('') + `<div class="off"><b>塔防</b><span>守点、造塔、挡住一波波敌人</span><em>0</em></div>`;
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tier],[data-genre],[data-open],[data-done],[data-random],[data-close],[data-reset],[data-go]');
+  if (!t) return;
+  if (t.hasAttribute('data-random')) return randomGame();
+  if (t.hasAttribute('data-close')) return $('#dlg').close();
+  if (t.hasAttribute('data-reset')) { Object.assign(state, { t: 'all', g: 'all', q: '' }); $('#q').value = ''; return render(); }
+  if (t.dataset.done) { togglePlayed(t.dataset.done, t); return; }
+  if (t.dataset.open) { e.preventDefault(); return openGame(t.dataset.open); }
+  if (t.dataset.tier) { state.t = t.dataset.tier; render(); if (t.hasAttribute('data-go')) $('#games').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (t.dataset.genre) { state.g = t.dataset.genre; render(); }
+});
+let timer;
+$('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; render.instant = true; render(); }, 160); });
+$('#sort').addEventListener('change', e => { state.s = e.target.value; render.instant = true; render(); });
+$('#reset').addEventListener('click', () => { played.clear(); try { localStorage.removeItem(KEY); } catch (err) {} $$('[data-done]').forEach(b => b.setAttribute('aria-pressed', 'false')); progress(); });
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+addEventListener('keydown', e => { if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); } });
+addEventListener('hashchange', () => { location.reload(); });
+
+hero(); statics(); render(); observe();
+</script>
+</body>
+</html>

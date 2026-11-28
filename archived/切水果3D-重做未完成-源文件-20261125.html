@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>切水果 3D · 一刀两断</title>
+<!--GK:HEAD-->
+<!--GK:CSS-->
+<style>
+/* ---------- 切水果专属：夜色道场 + 亮色界面。金色只做强调，其余交给画面里的灯 ---------- */
+:root{--gk-font:"Yuanti SC","YouYuan","幼圆","Hiragino Maru Gothic ProN","Varela Round","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --gk-acc:#ffcf3f;--gk-acc-2:#ff9a1f;--gk-acc-ink:#2d1602;--gk-bg-0:rgba(22,20,40,.5);--gk-bg-1:rgba(24,22,44,.8);--gk-bg-2:rgba(30,28,54,.95)}
+.fn-brush{font-family:"Xingkai SC","STXingkai","Baoli SC","STBaoli","KaiTi","STKaiti","Yuanti SC","YouYuan","PingFang SC",serif;font-weight:900}
+#gk-stage canvas:first-child{cursor:crosshair}
+/* 叠在 3D 画面上的二维画布：刀光、果汁、星星都画在这里，不增加任何界面元素 */
+#fn-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gk-ui .gk-vignette{background:radial-gradient(ellipse at center,transparent 62%,rgba(8,6,20,.42) 100%)}
+
+/* ---------- 游玩时的界面：左上分数和命，正中计时，右上按钮 ---------- */
+#fn-hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+#fn-hud.is-on{opacity:1}
+#fn-hud .score{position:absolute;top:12px;left:16px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 22px rgba(0,0,0,.4)}
+#fn-hud .score b{display:block;font-size:clamp(38px,6vw,60px);font-weight:900;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em;transform-origin:0 60%}
+#fn-hud .score span{display:block;margin-top:5px;font-size:12px;font-weight:800;letter-spacing:.32em;color:#ffe7a6}
+#fn-hud .score.bump b{animation:fn-bump .22s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fn-bump{40%{transform:scale(1.13)}}
+#fn-hud .lives{position:absolute;top:92px;left:17px;display:flex;gap:5px}
+#fn-hud .lives i{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:rgba(10,10,24,.5);border:1.5px solid rgba(255,255,255,.3);color:rgba(255,255,255,.34);font-style:normal;font-weight:900;font-size:15px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+#fn-hud .lives i.x{color:#fff;background:linear-gradient(180deg,#ff6a5a,#d8202a);border-color:#ffb0a0;box-shadow:0 0 16px rgba(255,60,50,.6);animation:fn-x .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fn-x{0%{transform:scale(2.3)}100%{transform:scale(1)}}
+#fn-hud .mid{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+#fn-hud .mid .gk-chip{font-size:19px;padding:7px 18px}
+#fn-hud .mid .gk-chip.low{color:#ff8a7a;animation:fn-low 1s ease-in-out infinite}
+#fn-hud .mid .gk-chip.low b{color:#ff8a7a}
+@keyframes fn-low{50%{transform:scale(1.09)}}
+#fn-hud .btns{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+#fn-hud .btns button{pointer-events:auto}
+#fn-hud .pow{display:none;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:900;color:#fff;background:rgba(10,10,24,.6);border:1.5px solid rgba(255,255,255,.3);text-shadow:0 2px 2px rgba(0,0,0,.5);animation:fn-pop .35s cubic-bezier(.2,1.6,.4,1)}
+#fn-hud .pow.is-on{display:inline-flex}
+#fn-hud .pow svg{width:20px;height:20px}
+#fn-hud .pow .bar{width:64px;height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+#fn-hud .pow .bar i{display:block;height:100%;width:100%;background:currentColor;border-radius:99px}
+@keyframes fn-pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+#fn-hint{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;color:#fff;font-size:17px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 16px rgba(0,0,0,.5)}
+#fn-hint.is-on{opacity:1}
+#fn-hint svg{display:block;width:150px;height:150px;margin:0 auto 4px;overflow:visible}
+#fn-hint .st{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:190;stroke-dashoffset:190;filter:drop-shadow(0 0 8px rgba(255,220,120,.9))}
+.is-on #fn-hint .st{animation:fn-swipe 1.5s ease-in-out infinite}
+@keyframes fn-swipe{30%{stroke-dashoffset:190}62%{stroke-dashoffset:0;opacity:1}88%,100%{stroke-dashoffset:0;opacity:0}}
+
+/* ---------- 大字播报：连斩、会心、炸弹、特殊香蕉 ---------- */
+#fn-call{position:absolute;left:50%;top:29%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;opacity:0;white-space:nowrap}
+#fn-call.is-on{animation:fn-call 1.15s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes fn-call{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-5deg)}13%{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(-3deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}78%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-64%) scale(1.04) rotate(-3deg)}}
+#fn-call b{display:block;font-size:clamp(42px,7.2vw,78px);line-height:1;color:#fff;-webkit-text-stroke:2px #b3261a;text-shadow:0 5px 0 #b3261a,0 10px 0 rgba(0,0,0,.28),0 0 34px rgba(255,120,40,.65)}
+#fn-call span{display:block;margin-top:7px;font-size:clamp(18px,3vw,27px);font-weight:900;color:#ffe45c;text-shadow:0 3px 0 rgba(120,60,0,.6),0 0 18px rgba(0,0,0,.4)}
+#fn-call.gold b{color:#fff6c8;-webkit-text-stroke-color:#a86a00;text-shadow:0 5px 0 #a86a00,0 10px 0 rgba(0,0,0,.28),0 0 38px rgba(255,200,40,.85)}
+#fn-call.ice b{color:#e6f7ff;-webkit-text-stroke-color:#1f6fb8;text-shadow:0 5px 0 #1f6fb8,0 10px 0 rgba(0,0,0,.28),0 0 38px rgba(120,200,255,.9)}
+#fn-call.dark b{color:#ffd9c2;-webkit-text-stroke-color:#1a0a06;text-shadow:0 5px 0 #1a0a06,0 10px 0 rgba(0,0,0,.4),0 0 42px rgba(255,90,20,.9)}
+#fn-ice{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,rgba(160,220,255,0) 45%,rgba(150,215,255,.5) 100%)}
+#fn-ice.is-on{opacity:1}
+
+/* ---------- 标题页：三个模式做成三张牌 ---------- */
+.fn-modes{display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap;justify-content:center;margin:2px 0 4px}
+.fn-mode{position:relative;width:158px;padding:14px 13px 12px;border-radius:20px;cursor:pointer;text-align:left;color:#fff;border:2px solid rgba(255,255,255,.16);font-family:inherit;
+  background:linear-gradient(180deg,rgba(22,20,44,.74),rgba(16,14,34,.92));box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .18s cubic-bezier(.2,1.4,.4,1),border-color .18s,box-shadow .18s}
+.fn-mode:hover{transform:translateY(-3px)}
+.fn-mode.is-on{border-color:var(--c,#ffcf3f);box-shadow:0 0 0 4px color-mix(in srgb,var(--c,#ffcf3f) 26%,transparent),0 14px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);transform:translateY(-4px)}
+.fn-mode .ico{width:46px;height:46px;margin-bottom:8px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.fn-mode b{display:block;font-size:21px;letter-spacing:.08em}
+.fn-mode small{display:block;margin-top:4px;font-size:12px;line-height:1.55;color:#ddd6ec;font-weight:600}
+.fn-mode .best{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;color:#ffe7a6;background:rgba(0,0,0,.34);padding:3px 8px;border-radius:99px;font-variant-numeric:tabular-nums}
+.fn-logo{width:clamp(112px,13vw,150px);margin-bottom:-6px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+.gk-screen.poster .gk-h1.fn-brush{letter-spacing:.1em;color:#fff7dc;-webkit-text-fill-color:#fff7dc;background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  text-shadow:0 3px 0 #e0561a,0 7px 0 #8a2410,0 12px 0 rgba(60,10,4,.45),0 20px 40px rgba(0,0,0,.55)}
+.gk-screen.poster .gk-eyebrow{color:#ffdf7a}
+.gk-screen.poster .gk-sub{background:rgba(10,10,26,.55);padding:9px 20px;border-radius:16px;font-size:14px;line-height:1.65;max-width:min(92vw,560px);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#gk-ui .gk-screen.poster .gk-stats .gk-stat{background:linear-gradient(180deg,rgba(22,20,44,.8),rgba(16,14,34,.92))}
+#gk-ui .gk-screen.poster .gk-fine{color:#f4ecd8}
+.gk-screen.poster .gk-btn{font-size:19px;padding:15px 40px}
+.gk-screen.poster .gk-btn span{font-family:"Xingkai SC","STXingkai","Baoli SC","STBaoli","KaiTi","STKaiti","Yuanti SC",serif;font-size:24px;letter-spacing:.12em}
+
+/* ---------- 图鉴 / 成就 / 玩法：一本深色册子 ---------- */
+.fn-card{padding:18px 20px 14px;width:min(94vw,580px);overflow:hidden}
+.fn-tabs{margin:4px 0 12px}
+.fn-tabs button{display:inline-flex;align-items:center;gap:6px}
+.fn-tabs svg{width:16px;height:16px}
+.fn-body{max-height:60vh;overflow:auto;pointer-events:auto;padding-right:6px}
+.fn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:none}
+.fn-item{display:flex;gap:9px;align-items:center;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--gk-line);text-align:left}
+.fn-item img{width:68px;height:68px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.fn-item .ph{width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:900;color:var(--gk-ink-3);background:rgba(255,255,255,.07)}
+.fn-item b{display:block;font-size:14px}
+.fn-item small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:var(--gk-ink-2);font-weight:600}
+.fn-item.locked{opacity:.55}
+.fn-item .ct{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;color:var(--gk-acc);background:rgba(0,0,0,.3);padding:1px 7px;border-radius:99px;font-variant-numeric:tabular-nums}
+.fn-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
+.fn-row:first-of-type{border-top:0}
+.fn-row .ic{display:flex;color:var(--gk-acc);flex:none}
+.fn-row .ic svg{width:22px;height:22px}
+.fn-row .tx{flex:1;min-width:0}
+.fn-row .tx small{display:block;font-size:11.5px;color:var(--gk-ink-3);font-weight:600;margin-top:2px}
+.fn-h{font-weight:800;font-size:13px;margin:12px 0 8px;color:var(--gk-acc)}
+.fn-k{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:800;color:#fff;line-height:1.4}
+.fn-how{font-size:13px;line-height:1.85;color:var(--gk-ink-2);font-weight:600}
+.fn-how b{color:var(--gk-ink)}
+/* ---------- 结算页 ---------- */
+.gk-screen.result .gk-h2{font-size:clamp(30px,5vw,48px)}
+.gk-screen.result .gk-rating{margin:4px 0 6px;text-shadow:0 0 46px rgba(255,207,63,.55),0 8px 0 rgba(0,0,0,.25),0 16px 34px rgba(255,150,30,.35)}
+.gk-screen.result .gk-stat{background:linear-gradient(180deg,rgba(22,20,44,.7),rgba(16,14,34,.9))}
+.gk-screen.result .gk-sub{max-width:min(90vw,480px);font-size:14px}
+.gk-screen.result .gk-btn{padding:13px 28px;font-size:16px}
+.gk-screen.result .new{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:99px;font-size:13px;letter-spacing:.1em;color:#2d1602;background:linear-gradient(180deg,#ffe98f,#ffb347);vertical-align:middle;animation:fn-low 1s ease-in-out infinite}
+/* ---------- 竖屏 ---------- */
+@media (orientation:portrait){
+  #fn-hud .score b{font-size:40px}
+  #fn-hud .lives{top:70px;left:17px}
+  #fn-hud .lives i{width:23px;height:23px;font-size:13px}
+  #fn-hud .mid .gk-chip{font-size:15px;padding:5px 12px}
+  #fn-call{top:26%}
+  .fn-mode{width:100%;max-width:300px;display:grid;grid-template-columns:46px 1fr;column-gap:10px;padding:10px 12px}
+  .fn-mode .ico{grid-row:1/3;margin:0}
+  .fn-mode small{margin-top:2px}
+  .gk-screen.poster .gk-sub{font-size:12.5px}
+}
+@media (max-width:640px){.gk-screen.poster .gk-fine{display:none}.gk-screen .gk-stats .gk-stat{min-width:70px;padding:7px 10px}}
+</style>
+</head>
+<body>
+<!--GK:LIB-->
+<!--GK:JS-->
+<script>
+/* ===================================================================
+ * 切水果 3D —— 一刀两断
+ * 结构：可调参数 → 水果（外形 + 果肉截面）→ 真实切开 → 场景 → 特效 → 规则 → 界面 → 主循环
+ * 所有模型、贴图、音效都由代码生成，不引用外部图片、模型或音频文件。
+ * 和常见的"切开就换成两张半成品贴图"不同：这里的水果是沿挥刀平面真正切开的几何体，
+ * 切口是一块多边形，果肉、瓜子、果核由着色器按位置画出来，所以任何角度切都成立。
+ * =================================================================== */
+(function () {
+  "use strict";
+  const C = GK3, T = THREE, UI = GK.ui, H = GK.h;
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  GK.init({ id: "fruit-slash3d", title: "切水果 3D" });
+  if (/[?&]qa=1/.test(location.search)) GK.wipeSave();
+
+  /* ===================== 可调参数 ===================== */
+  const CFG = {
+    viewH: 13,              // 游玩平面（z=0）上的可见高度，世界单位。其它尺寸都按它折算
+    gravity: 11.5,          // 重力
+    upTime: [1.0, 1.5],     // 从抛出到最高点的时间（秒）：决定水果飞多高、在空中停多久
+    waveGap: [1.9, .8],     // 两波水果的间隔：开局 1.9 秒，90 秒后收到 0.8 秒
+    waveMost: 5,            // 一波最多几个
+    bombFrom: 9, bombMost: .22,   // 几秒后开始出炸弹；最大出炸弹的比例
+    timeLimit: 60,          // 街机、禅模式的时长
+    lives: 3, comboWin: .36, critChance: .55, critBonus: 10,
+    powerTime: 5,           // 特殊香蕉的持续时间
+    rate: [150, 90, 45],    // 经典模式 S / A / B 评级的分数线
+  };
+
+  /* ===================== 存档 ===================== */
+  const fresh = () => ({ best: { classic: 0, arcade: 0, zen: 0 }, gal: {}, ach: {}, tot: { sliced: 0, crit: 0, comboBest: 0, bombs: 0, games: 0, missed: 0 }, tut: 0 });
+  let S = GK.loadSave(fresh());
+  S.best = Object.assign({ classic: 0, arcade: 0, zen: 0 }, S.best || {}); S.gal = S.gal || {}; S.ach = S.ach || {}; S.tot = Object.assign(fresh().tot, S.tot || {});
+  const save = () => GK.save(S);
+
+  /* ===================== 模式 ===================== */
+  const MODES = {
+    classic: { nm: "经典", icon: "sword", c: "#ffcf3f", music: "play", desc: "三条命。漏掉水果扣一条，切到炸弹立刻结束。" },
+    arcade: { nm: "街机", icon: "bolt", c: "#ff8a3a", music: "tense", desc: "60 秒限时。三种特殊香蕉：狂热、双倍、冰冻。炸弹扣 10 分。" },
+    zen: { nm: "禅", icon: "leaf", c: "#7ee0a8", music: "calm", desc: "60 秒限时。没有炸弹也没有命，安安静静切个痛快。" },
+  };
+  const MODE_LIST = Object.keys(MODES);
+  const rateOf = (m) => m === "classic" ? CFG.rate : m === "arcade" ? [420, 270, 160] : [210, 140, 85];
+
+  /* ===================== 水果：外形 + 果肉截面 ===================== */
+  // kind 决定切口怎么画：0 带籽的瓜瓤  1 橘子瓣  2 苹果核  3 核果（桃、李）  4 椰子  5 菠萝
+  // cs 是着色器的参数：A 内果皮/橘络  B 果肉  C 籽/瓣膜  D 果心/核  E 最外层的皮；P、Q 是各画法的尺寸（按半径 = 1 折算）
+  const FRUITS = [
+    { id: "melon", nm: "西瓜", r: .8, kind: 0, juice: 0xff3f52, fact: "西瓜的 92% 都是水，是夏天的天然饮料。",
+      cs: { A: 0xf6f1d8, B: 0xff4153, C: 0x241a14, D: 0xff6a78, E: 0x2f7a33, P: [.1, 0, .3, .84], Q: [.05, 7, .022, 0] } },
+    { id: "kiwi", nm: "猕猴桃", r: .42, kind: 0, juice: 0x9ad12f, fact: "猕猴桃的维生素 C 比橙子还多，毛茸茸的皮也能吃。",
+      cs: { A: 0xb98a52, B: 0x8cc92e, C: 0x1e160c, D: 0xf2eecb, E: 0x6e4c28, P: [.05, .22, .27, .37], Q: [.05, 7.4, .02, 0] } },
+    { id: "dragon", nm: "火龙果", r: .52, kind: 0, juice: 0xff5c9e, fact: "火龙果其实是仙人掌的果实，籽和芝麻一样小。",
+      cs: { A: 0xff86b8, B: 0xf8f4ee, C: 0x1c1410, D: 0xf8f4ee, E: 0xe23a78, P: [.05, 0, .04, .93], Q: [.15, 0, .02, 1] } },
+    { id: "orange", nm: "橙子", r: .45, kind: 1, juice: 0xff9a1c, fact: "一个橙子能榨出大约 60 毫升果汁。",
+      cs: { A: 0xffe9b8, B: 0xffa21c, C: 0xffe2a0, D: 0xffffff, E: 0xff8a0a, P: [.15, 10, 0, 0], Q: [0, 0, .035, 0] } },
+    { id: "lemon", nm: "柠檬", r: .4, kind: 1, juice: 0xffe14a, fact: "柠檬是橙子和枸橼的杂交后代，酸得让蜜蜂都绕着走。",
+      cs: { A: 0xfff5cc, B: 0xffdf52, C: 0xfff1b8, D: 0xffffff, E: 0xffd21f, P: [.2, 9, 0, 0], Q: [0, 0, .03, 0] } },
+    { id: "apple", nm: "苹果", r: .46, kind: 2, juice: 0xf7f0cf, fact: "苹果能浮在水上，因为它有 25% 是空气。",
+      cs: { A: 0xe8262c, B: 0xfbf2d2, C: 0x5a3418, D: 0xe2cf92, E: 0xd9242a, P: [.025, .2, .36], Q: [.085, .038, 0, 0] } },
+    { id: "peach", nm: "桃子", r: .48, kind: 3, juice: 0xffc24a, fact: "桃核很硬，是桃树留给自己的种子。",
+      cs: { A: 0xff8a5a, B: 0xffc84e, C: 0xff7f8c, D: 0x8a2f26, E: 0xff5f74, P: [.02, .2, .3], Q: [0, 0, 0, 0] } },
+    { id: "plum", nm: "李子", r: .36, kind: 3, juice: 0xffd65a, fact: "李子表面那层白霜是它自己分泌的果粉，不是灰尘。",
+      cs: { A: 0x8a2be2, B: 0xffd65a, C: 0xffb347, D: 0x5a2a1e, E: 0x5a1f8a, P: [.02, .17, .27], Q: [0, 0, 0, 0] } },
+    { id: "coco", nm: "椰子", r: .52, kind: 4, juice: 0xf6f1e4, fact: "椰子水在椰子里是无菌的，野外紧急时可以当输液用。",
+      cs: { A: 0xfbf7ee, B: 0xfbf7ee, C: 0x4a2e1a, D: 0x8a6a48, E: 0x2e1a0e, P: [.07, .5, 0, 0], Q: [0, 0, .02, 0] } },
+    { id: "pine", nm: "菠萝", r: .62, kind: 5, juice: 0xffd94a, fact: "菠萝里有一种能分解蛋白质的酶，所以吃多了舌头会麻。",
+      cs: { A: 0x9a6a2a, B: 0xffd84a, C: 0xe0a020, D: 0xfff0a8, E: 0x6a4418, P: [.045, .1, 0, 0], Q: [0, 0, 0, 0] } },
+  ];
+  const BYID = {}; FRUITS.forEach((f, i) => { f.i = i; BYID[f.id] = f; });
+
+  // 身体都是单位球的变形（半径 1，切开后整组再按 r 缩放）
+  const SHAPES = {
+    melon: (x, y, z) => [x * .84, y, z * .84],
+    kiwi: (x, y, z) => [x * .8, y, z * .8],
+    dragon: (x, y, z) => { const k = .88 * (1 - .14 * y); return [x * k, y, z * k]; },
+    orange: (x, y, z) => [x, y * .94, z],
+    lemon: (x, y, z) => [x * .78, y * (1 + .12 * Math.pow(Math.abs(y), 6)), z * .78],
+    apple: (x, y, z) => [x, y * .9, z],
+    peach: (x, y, z) => [x, y * .94, z],
+    plum: (x, y, z) => [x, y * .93, z],
+    coco: (x, y, z) => [x, y * .92, z],
+  };
+
+  /* ---------- 果皮贴图：全部用 Canvas 画 ---------- */
+  // 左右各多画一份，贴图在接缝处才不会断
+  const dot = (x, w, cx, cy, rx, ry) => { for (const ox of [-w, 0, w]) { x.beginPath(); x.ellipse(cx + ox, cy, rx, ry, 0, 0, 7); x.fill(); } };
+  const line = (x, w, x1, y1, x2, y2) => { for (const ox of [-w, 0, w]) { x.beginPath(); x.moveTo(x1 + ox, y1); x.lineTo(x2 + ox, y2); x.stroke(); } };
+  const SKIN = {
+    melon: (x, w, h) => {
+      x.fillStyle = "#a9d459"; x.fillRect(0, 0, w, h);
+      for (let k = 0; k < 14; k++) { const cx = (k + .5) / 14 * w, L = [], R = [];
+        for (let y = -8; y <= h + 8; y += 8) { const ww = 13 + 5 * Math.sin(y * .07 + k * 2.1) + Math.sin(y * .31 + k) * 3, off = Math.sin(y * .05 + k * 1.3) * 9; L.push([cx + off - ww, y]); R.push([cx + off + ww, y]); }
+        x.beginPath(); x.moveTo(L[0][0], L[0][1]); for (const p of L) x.lineTo(p[0], p[1]); for (let i = R.length - 1; i >= 0; i--) x.lineTo(R[i][0], R[i][1]); x.closePath(); x.fillStyle = "#2f7d33"; x.fill(); }
+      x.fillStyle = "rgba(232,255,176,.3)"; for (let i = 0; i < 420; i++) dot(x, w, Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    },
+    orange: (x, w, h) => {
+      x.fillStyle = "#ff9a1f"; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1500; i++) { x.fillStyle = i % 3 ? "rgba(196,82,0,.3)" : "rgba(255,214,130,.34)"; const r = .7 + Math.random() * 1.1; dot(x, w, Math.random() * w, Math.random() * h, r, r); }
+      for (let i = 0; i < 24; i++) { x.fillStyle = "rgba(150,60,0,.16)"; dot(x, w, Math.random() * w, Math.random() * h, 5 + Math.random() * 9, 5 + Math.random() * 9); }
+    },
+    lemon: (x, w, h) => {
+      x.fillStyle = "#ffd52a"; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1900; i++) { x.fillStyle = i % 3 ? "rgba(206,146,0,.3)" : "rgba(255,244,170,.4)"; const r = .6 + Math.random() * .9; dot(x, w, Math.random() * w, Math.random() * h, r, r); }
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(150,200,60,.5)"); g.addColorStop(.14, "rgba(150,200,60,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    },
+    apple: (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#e62a31"); g.addColorStop(.5, "#cf1f2a"); g.addColorStop(1, "#c9352c"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      const b = x.createRadialGradient(w * .5, h * .86, 4, w * .5, h * .86, w * .42); b.addColorStop(0, "rgba(216,224,74,.9)"); b.addColorStop(1, "rgba(216,224,74,0)"); x.fillStyle = b; x.fillRect(0, 0, w, h);
+      x.strokeStyle = "rgba(120,0,14,.065)"; x.lineWidth = 1; for (let i = 0; i < 46; i++) { const sx = Math.random() * w; line(x, w, sx, Math.random() * h * .3, sx + GK.rand(-5, 5), h * (.6 + Math.random() * .4)); }
+      x.fillStyle = "rgba(255,232,190,.4)"; for (let i = 0; i < 260; i++) { const r = .5 + Math.random() * .8; dot(x, w, Math.random() * w, Math.random() * h, r, r); }
+    },
+    kiwi: (x, w, h) => {
+      x.fillStyle = "#9a7850"; x.fillRect(0, 0, w, h);
+      x.lineWidth = .9; const cols = ["#c9ab7c", "#7a5e3a", "#b5966a", "#6a5232"];
+      for (let i = 0; i < 3200; i++) { const sx = Math.random() * w, sy = Math.random() * h, an = GK.rand(-.6, .6), l = 3 + Math.random() * 4; x.strokeStyle = cols[i % 4]; line(x, w, sx, sy, sx + Math.sin(an) * l, sy + Math.cos(an) * l); }
+    },
+    peach: (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#ff6679"); g.addColorStop(.45, "#ff9a6a"); g.addColorStop(1, "#ffd870"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 34; i++) { const cx = Math.random() * w, cy = Math.random() * h, r = 10 + Math.random() * 26, b = x.createRadialGradient(cx, cy, 1, cx, cy, r); b.addColorStop(0, i % 2 ? "rgba(255,255,255,.2)" : "rgba(230,60,90,.2)"); b.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = b; x.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    },
+    plum: (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#4a1f86"); g.addColorStop(1, "#7a35c4"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 11; i++) { const cx = Math.random() * w, cy = h * (.2 + Math.random() * .6), r = 22 + Math.random() * 34, b = x.createRadialGradient(cx, cy, 1, cx, cy, r); b.addColorStop(0, "rgba(226,220,255,.4)"); b.addColorStop(1, "rgba(226,220,255,0)"); x.fillStyle = b; x.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    },
+    dragon: (x, w, h) => {
+      x.fillStyle = "#e8326f"; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? "rgba(255,120,170,.34)" : "rgba(150,10,60,.3)"; dot(x, w, Math.random() * w, Math.random() * h, 6 + Math.random() * 16, 4 + Math.random() * 9); }
+    },
+    coco: (x, w, h) => {
+      x.fillStyle = "#7a5232"; x.fillRect(0, 0, w, h); x.lineWidth = 1.6; const cols = ["#55371e", "#94683c", "#a87a4c", "#6a4626"];
+      for (let i = 0; i < 760; i++) { const sx = Math.random() * w, sy = Math.random() * h, an = GK.rand(-.4, .4), l = 10 + Math.random() * 26; x.lineWidth = 1 + Math.random() * 1.5; x.strokeStyle = cols[i % 4]; line(x, w, sx, sy, sx + Math.sin(an) * l, sy + Math.cos(an) * l); }
+      x.fillStyle = "#24140a"; for (const [ex, ey] of [[w * .5, h * .15], [w * .35, h * .24], [w * .65, h * .24]]) dot(x, w, ex, ey, 9, 12);
+      x.strokeStyle = "rgba(170,130,84,.6)"; x.lineWidth = 2; for (const [ex, ey] of [[w * .5, h * .15], [w * .35, h * .24], [w * .65, h * .24]]) { for (const ox of [-w, 0, w]) { x.beginPath(); x.ellipse(ex + ox, ey, 10.5, 13.5, 0, 0, 7); x.stroke(); } }
+    },
+    pine: (x, w, h) => {
+      x.fillStyle = "#c98a2e"; x.fillRect(0, 0, w, h); x.strokeStyle = "#7a5218"; x.lineWidth = 4;
+      for (let k = -h; k < w + h; k += 40) { line(x, w, k, 0, k + h, h); line(x, w, k, 0, k - h, h); }
+      for (let j = 0; j < 7; j++) for (let k = 0; k < 7; k++) { const cx = 20 + k * 40 + (j % 2 ? 20 : 0), cy = 20 + j * 40; x.fillStyle = "#4a2e0c"; dot(x, w, cx, cy, 4, 4); x.strokeStyle = "rgba(255,222,150,.5)"; x.lineWidth = 2; for (const ox of [-w, 0, w]) { x.beginPath(); x.moveTo(cx + ox - 9, cy - 4); x.lineTo(cx + ox - 3, cy - 10); x.stroke(); } }
+    },
+  };
+  const ROUGH = { melon: .36, orange: .62, lemon: .6, apple: .3, kiwi: .95, peach: .88, plum: .42, dragon: .48, coco: .95, pine: .8 };
+  const BUMP = { orange: .035, lemon: .03, kiwi: .05, pine: .06, coco: .05 };
+
+  /* ---------- 果肉截面：一段着色器，按水果的种类和位置画出果肉、籽和果核 ---------- */
+  const CAP_GLSL = `
+    uniform int uKind; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uD; uniform vec3 uE;
+    uniform vec4 uP; uniform vec4 uQ; uniform vec3 uU; uniform vec3 uW;
+    varying vec3 vLoc;
+    float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    vec3 interior(vec3 p) {
+      float rho = length(p);                                    // 到水果中心的距离（半径 = 1）
+      vec2 q = vec2(dot(p, uU), dot(p, uW));                     // 切口平面里的二维坐标
+      float rr = length(q), a = atan(q.y, q.x);
+      vec3 col = uB;
+      if (uKind == 0) {                                         // 瓜瓤：一圈圈排整齐的籽，或者撒满小籽
+        col = uB * (1.0 - 0.14 * smoothstep(0.4, 1.0, rho));
+        if (rho < uP.y) col = uD;
+        if (rr > uP.z && rr < uP.w) {
+          if (uQ.w > 0.5) {
+            vec2 g = q * 30.0; vec2 id = floor(g);
+            vec2 f = fract(g) - 0.5 - (vec2(hash21(id), hash21(id + 7.3)) - 0.5) * 0.6;
+            if (hash21(id + 3.1) > 0.28 && length(f) < uQ.x) col = uC;
+          } else {
+            float ring = floor(rr * uQ.y), cells = uQ.y * 2.4;
+            vec2 f = vec2(fract(rr * uQ.y) - 0.5, (fract((a / 6.28318 + 0.5) * cells + ring * 0.5) - 0.5) * 6.28318 * rr / cells);
+            if (ring >= 1.0 && length(f) < uQ.x) col = uC;
+          }
+        }
+        if (rho > 1.0 - uP.x) col = uA;
+        if (rho > 1.0 - uQ.z) col = uE;
+      } else if (uKind == 1) {                                  // 橘子瓣：从中心放射的瓣膜 + 细密的果肉颗粒
+        float w = 6.28318 / uP.y, f = abs(fract(a / w + 0.5) - 0.5) * w * rr;
+        col = uB * (1.0 + 0.07 * sin(a * 140.0) * smoothstep(0.2, 0.45, rr) + 0.04 * sin(rr * 80.0));
+        if (rr < 0.08 || (rr > 0.07 && f < 0.013)) col = uC;
+        if (rho > 1.0 - uP.x) col = uA;
+        if (rho > 1.0 - uQ.z) col = uE;
+      } else if (uKind == 2) {                                  // 苹果：两头尖的果核里藏着两粒籽
+        float l = q.y / uP.z, s = q.x;
+        if (abs(l) < 1.0 && abs(s) < uP.y * pow(max(0.0, 1.0 - l * l), 0.6)) {
+          col = uD;
+          vec2 d = vec2(abs(s) - uP.y * 0.42, q.y * 1.6);
+          if (length(d) < uQ.y) col = uC;
+        }
+        if (rho > 1.0 - uP.x) col = uE;
+      } else if (uKind == 3) {                                  // 桃、李：果肉越靠近核越红，核上有一道道皱纹
+        float e = (q.x / uP.y) * (q.x / uP.y) + (q.y / uP.z) * (q.y / uP.z);
+        col = mix(uC, uB, smoothstep(uP.y * 1.05, 0.5, rr));
+        if (e < 1.0) col = uD * (1.0 + 0.12 * sin(a * 11.0));
+        if (rho > 1.0 - uP.x) col = uE;
+      } else if (uKind == 4) {                                  // 椰子：厚厚的白色椰肉，中间是空的
+        if (rho < uP.y) col = uD;
+        if (rho > 1.0 - uP.x) col = uC;
+        if (rho > 1.0 - uQ.z) col = uE;
+        col *= 1.0 + 0.03 * sin(a * 60.0);
+      } else {                                                  // 菠萝：一条果心，往外是一根根纤维
+        float ro = 0.62 * sqrt(max(0.0, 1.0 - p.y * p.y));
+        float dx = length(p.xz), w = 6.28318 / 30.0, f = abs(fract(a / w + 0.5) - 0.5) * w * rr;
+        col = uB * (1.0 - 0.06 * step(f, 0.006) * smoothstep(uP.y, ro, rr));
+        if (abs(q.x) < uP.y) col = uD;
+        if (dx > ro - uP.x) col = uA;
+        if (dx > ro - 0.012) col = uE;
+      }
+      return col;
+    }`;
+  const PROTO = {};
+  function capMat(def, U, W) {
+    const c = def.cs, m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .42, metalness: 0, envMapIntensity: .55 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uKind: { value: def.kind }, uA: { value: new T.Color(c.A) }, uB: { value: new T.Color(c.B) }, uC: { value: new T.Color(c.C) }, uD: { value: new T.Color(c.D) }, uE: { value: new T.Color(c.E) },
+        uP: { value: new T.Vector4(c.P[0], c.P[1], c.P[2], c.P[3]) }, uQ: { value: new T.Vector4(c.Q[0], c.Q[1], c.Q[2], c.Q[3]) }, uU: { value: U.clone() }, uW: { value: W.clone() } });
+      sh.vertexShader = "varying vec3 vLoc;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLoc = position;");
+      sh.fragmentShader = CAP_GLSL + "\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = interior(vLoc);");
+    };
+    m.customProgramCacheKey = () => "fn-cap";
+    return m;
+  }
+
+  /* ---------- 点缀：果柄、叶子、菠萝冠、火龙果的鳞片（不切开，跟着自己那一侧走） ---------- */
+  function leafy(len, wid, bend, c, pos, yaw, tilt, order) {
+    const pv = new T.Group(); pv.position.set(pos[0], pos[1], pos[2]); pv.rotation.order = "YXZ"; pv.rotation.set(tilt, yaw, order || 0);
+    pv.add(C.leaf(len, wid, bend, c, { side: T.DoubleSide, cast: false })); return pv;
+  }
+  const DECOR = {
+    apple: () => new T.Group().add(C.tube([[0, .78, 0], [.03, 1.0, 0], [.1, 1.18, .02]], .035, 0x5a3a1e, { rough: .9 }), leafy(.44, .2, .14, 0x4a9a2a, [.04, .98, 0], 1.1, 1.0)),
+    peach: () => new T.Group().add(C.tube([[0, .9, 0], [.02, 1.1, 0]], .04, 0x6a4424, { rough: .9 }), leafy(.5, .2, .12, 0x4f9e34, [0, .96, 0], -.6, 1.15)),
+    plum: () => new T.Group().add(C.tube([[0, .9, 0], [.03, 1.14, .01], [.08, 1.2, .04]], .04, 0x6a4a2a, { rough: .9 })),
+    orange: () => { const g = new T.Group(); for (let i = 0; i < 5; i++) g.add(leafy(.2, .09, .02, 0x4f8a2c, [0, .93, 0], i / 5 * 6.283, 1.35)); return g; },
+    lemon: () => new T.Group().add(leafy(.24, .1, .03, 0x5f9a30, [0, 1.04, 0], .4, 1.2)),
+    kiwi: () => new T.Group().add(C.tube([[0, .96, 0], [.02, 1.06, 0]], .05, 0x5a4428, { rough: 1 })),
+    coco: () => { const g = new T.Group(); for (let i = 0; i < 4; i++) g.add(leafy(.3, .06, .08, 0x7a5a34, [0, .9, 0], i / 4 * 6.283, .7)); return g; },
+    melon: () => new T.Group().add(C.tube([[0, .96, 0], [.05, 1.12, 0], [.2, 1.2, .05], [.3, 1.12, .02]], .04, 0x5f8a2c, { rough: .8 }), C.tube([[.3, 1.12, .02], [.42, 1.18, .04], [.46, 1.08, .06], [.38, 1.04, .05]], .022, 0x6a9a34, { rough: .8 })),
+    dragon: () => { const g = new T.Group(); for (const [y, n, tilt, len] of [[-.5, 6, .6, .5], [-.05, 6, .5, .54], [.4, 5, .34, .46]]) for (let i = 0; i < n; i++) { const ph = i / n * 6.283 + y * 3, k = .88 * (1 - .14 * y), ox = Math.cos(ph), oz = Math.sin(ph), bend = .3;
+      const at = (t) => [ox * (k * .84 + bend * t * t + Math.sin(tilt) * len * t), y + Math.cos(tilt) * len * t, oz * (k * .84 + bend * t * t + Math.sin(tilt) * len * t)];
+      g.add(leafy(len, .34, bend, 0xd92c68, [ox * k * .84, y, oz * k * .84], Math.PI / 2 - ph, tilt), leafy(.2, .13, .07, 0x74c93e, at(.64), Math.PI / 2 - ph, tilt + .45)); } return g; },
+    pine: () => { const g = new T.Group(); for (let i = 0; i < 11; i++) { const ph = i * 2.399; g.add(leafy(.72 + (i % 3) * .16, .19, .22, i % 2 ? 0x3f9a3a : 0x2f7d2e, [Math.cos(ph) * .08, .9, Math.sin(ph) * .08], Math.PI / 2 - ph, .3 + (i % 4) * .17)); } return g; },
+  };
+
+  /* ---------- 身体几何 ---------- */
+  function bodyGeo(def) {
+    if (def.id === "pine") { const pts = []; for (let i = 0; i <= 18; i++) { const a = -Math.PI / 2 + Math.PI * i / 18; pts.push(new T.Vector2(Math.max(0, .62 * Math.cos(a)), Math.sin(a))); } return new T.LatheGeometry(pts, 28); }
+    const g = new T.SphereGeometry(1, 30, 22), f = SHAPES[def.id];
+    if (!f) return g;
+    const p = g.attributes.position, n = g.attributes.normal, e = 1e-3;
+    const S = (th, ph) => f(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), th = Math.acos(GK.clamp(y, -1, 1)), ph = Math.atan2(z, x), o = f(x, y, z);
+      p.setXYZ(i, o[0], o[1], o[2]);
+      if (th < 1e-3 || Math.PI - th < 1e-3) { n.setXYZ(i, 0, y < 0 ? -1 : 1, 0); continue; }   // 两极的点求不出切向量，直接给竖直方向
+      // 变形之后用法线会不准，直接用"经纬度各挪一点点"求出两个切向量再叉乘
+      const a = S(th + e, ph), a2 = S(th - e, ph), b = S(th, ph + e), b2 = S(th, ph - e), tu = [(a[0] - a2[0]), (a[1] - a2[1]), (a[2] - a2[2])], tv = [(b[0] - b2[0]), (b[1] - b2[1]), (b[2] - b2[2])];
+      const nx = tv[1] * tu[2] - tv[2] * tu[1], ny = tv[2] * tu[0] - tv[0] * tu[2], nz = tv[0] * tu[1] - tv[1] * tu[0], l = Math.hypot(nx, ny, nz) || 1;
+      n.setXYZ(i, nx / l, ny / l, nz / l);
+    }
+    return g;
+  }
+  function buildProtos() {
+    for (const def of FRUITS) {
+      const w = def.id === "melon" ? 512 : 256, map = C.canvasTex(w, w / 2, (x) => SKIN[def.id](x, w, w / 2));
+      if (def.id === "pine") { map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(4, 2.2); }
+      const mat = new T.MeshStandardMaterial({ map, roughness: ROUGH[def.id], metalness: 0, envMapIntensity: def.id === "kiwi" || def.id === "coco" || def.id === "peach" ? .25 : .7 });
+      if (BUMP[def.id]) { mat.bumpMap = map; mat.bumpScale = BUMP[def.id]; }
+      PROTO[def.id] = { geo: bodyGeo(def), mat, decor: DECOR[def.id] ? DECOR[def.id]() : null };
+    }
+  }
+  function makeFruit(def) {
+    const g = new T.Group(), body = new T.Mesh(PROTO[def.id].geo, PROTO[def.id].mat);
+    body.castShadow = true; g.add(body);
+    const d = PROTO[def.id].decor; if (d) { const c = d.clone(); c.traverse((o) => { o.castShadow = true; }); g.add(c); }
+    g.scale.setScalar(def.r); g.userData.body = body; return g;
+  }
+
+  /* ===================== 真实切开：把凸多面体沿平面切成两块 ===================== */
+  /** 平面 n·x = d（水果自己的坐标，未缩放）。返回两侧的几何体，以及切口上所有交点 */
+  function cutConvex(geo, n, d) {
+    const P = geo.attributes.position, NR = geo.attributes.normal, UV = geo.attributes.uv, ix = geo.index;
+    const plus = { p: [], n: [], u: [] }, minus = { p: [], n: [], u: [] }, cut = [];
+    const v = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], nv = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], uv = [[0, 0], [0, 0], [0, 0]], s = [0, 0, 0];
+    const tri = ix ? ix.array : null, total = tri ? tri.length : P.count;
+    const T3 = (o, A, B, Cc) => { for (const Q of [A, B, Cc]) { o.p.push(Q[0], Q[1], Q[2]); o.n.push(Q[3], Q[4], Q[5]); o.u.push(Q[6], Q[7]); } };
+    for (let t = 0; t < total; t += 3) {
+      for (let k = 0; k < 3; k++) { const i = tri ? tri[t + k] : t + k;
+        v[k][0] = P.getX(i); v[k][1] = P.getY(i); v[k][2] = P.getZ(i); nv[k][0] = NR.getX(i); nv[k][1] = NR.getY(i); nv[k][2] = NR.getZ(i);
+        uv[k][0] = UV ? UV.getX(i) : 0; uv[k][1] = UV ? UV.getY(i) : 0; s[k] = n.x * v[k][0] + n.y * v[k][1] + n.z * v[k][2] - d; }
+      const cnt = (s[0] >= 0) + (s[1] >= 0) + (s[2] >= 0);
+      if (cnt === 3 || cnt === 0) { T3(cnt === 3 ? plus : minus, [...v[0], ...nv[0], ...uv[0]], [...v[1], ...nv[1], ...uv[1]], [...v[2], ...nv[2], ...uv[2]]); continue; }
+      // 单独在一侧的那个顶点转到第 0 位：它那一侧切成一个三角，另一侧切成一个四边形
+      const lone = cnt === 1 ? (s[0] >= 0 ? 0 : s[1] >= 0 ? 1 : 2) : (s[0] < 0 ? 0 : s[1] < 0 ? 1 : 2), a = lone, b = (lone + 1) % 3, c = (lone + 2) % 3;
+      const oL = cnt === 1 ? plus : minus, oO = cnt === 1 ? minus : plus;
+      const I = (i, j) => { const k = s[i] / (s[i] - s[j]);
+        const px = v[i][0] + (v[j][0] - v[i][0]) * k, py = v[i][1] + (v[j][1] - v[i][1]) * k, pz = v[i][2] + (v[j][2] - v[i][2]) * k;
+        cut.push(px, py, pz);
+        return [px, py, pz, nv[i][0] + (nv[j][0] - nv[i][0]) * k, nv[i][1] + (nv[j][1] - nv[i][1]) * k, nv[i][2] + (nv[j][2] - nv[i][2]) * k, uv[i][0] + (uv[j][0] - uv[i][0]) * k, uv[i][1] + (uv[j][1] - uv[i][1]) * k]; };
+      const iab = I(a, b), iac = I(a, c), A = [...v[a], ...nv[a], ...uv[a]], B = [...v[b], ...nv[b], ...uv[b]], Cc = [...v[c], ...nv[c], ...uv[c]];
+      T3(oL, A, iab, iac); T3(oO, B, Cc, iac); T3(oO, B, iac, iab);
+    }
+    const mk = (o) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(o.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(o.n, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(o.u, 2)); return g; };
+    return { plus: mk(plus), minus: mk(minus), cut };
+  }
+  /** 切口：交点的凸包，从中心连成一把扇形。sign = +1 给"负侧"那块用（切口朝 +n），-1 反之 */
+  function capGeo(cut, n, sign) {
+    let W = V(0, 1, 0).addScaledVector(n, -n.y);               // 尽量让切口的"竖直方向"对准水果的果轴
+    if (W.lengthSq() < .06) W = V(1, 0, 0).addScaledVector(n, -n.x);
+    W.normalize(); const U = new T.Vector3().crossVectors(W, n);
+    const pts = []; for (let i = 0; i < cut.length; i += 3) pts.push([cut[i] * U.x + cut[i + 1] * U.y + cut[i + 2] * U.z, cut[i] * W.x + cut[i + 1] * W.y + cut[i + 2] * W.z, i]);
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 1e-9) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 1e-9) up.pop(); up.push(p); }
+    const hull = lo.slice(0, -1).concat(up.slice(0, -1)); if (hull.length < 3) return null;
+    const P3 = (p) => [cut[p[2]], cut[p[2] + 1], cut[p[2] + 2]], pos = [], nor = [], cx = [0, 0, 0];
+    for (const p of hull) { const q = P3(p); cx[0] += q[0] / hull.length; cx[1] += q[1] / hull.length; cx[2] += q[2] / hull.length; }
+    const push = (p, nn) => { pos.push(p[0], p[1], p[2]); nor.push(nn[0], nn[1], nn[2]); };
+    const nn = sign > 0 ? [n.x, n.y, n.z] : [-n.x, -n.y, -n.z];
+    for (let i = 0; i < hull.length; i++) { const A = P3(hull[i]), B = P3(hull[(i + 1) % hull.length]);
+      if (sign > 0) { push(cx, nn); push(A, nn); push(B, nn); } else { push(cx, nn); push(B, nn); push(A, nn); } }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+    return { geo: g, U, W };
+  }
+  /** 把一个水果沿世界坐标里的平面 n·(x - 中心) = 0 切开，返回两半（各自是一个 Group，坐标和原水果相同）。keep: 'both' | 'minus' | 'plus' */
+  function cutFruit(group, def, nWorld, keep) {
+    group.updateMatrixWorld(true);
+    const inv = group.quaternion.clone().invert(), n = nWorld.clone().applyQuaternion(inv).normalize();
+    const out = [], body = group.userData.body, r = cutConvex(body.geometry, n, 0), cap = capGeo(r.cut, n, 1), capM = capGeo(r.cut, n, -1);
+    for (const side of ["minus", "plus"]) {
+      if (keep && keep !== "both" && keep !== side) continue;
+      const g = new T.Group(); g.position.copy(group.position); g.quaternion.copy(group.quaternion); g.scale.copy(group.scale);
+      const geo = side === "plus" ? r.plus : r.minus; if (!geo.attributes.position.count) continue;
+      const m = new T.Mesh(geo, body.material); m.castShadow = true; g.add(m);
+      const cp = side === "plus" ? capM : cap; if (cp) { const cm = new T.Mesh(cp.geo, capMat(def, cp.U, cp.W)); cm.castShadow = false; g.add(cm); }
+      // 点缀不切开：看它的根在哪一侧，就整块跟过去
+      group.children.forEach((ch) => { if (ch === body) return; const sideOf = (c) => { const p = new T.Box3().setFromObject(c).getCenter(V(0, 0, 0)); group.worldToLocal(p); return n.dot(p); };
+        const clone = ch.clone(); clone.traverse((o) => { if (o.isMesh) { const sg = sideOf(o); o.visible = sg * (side === "plus" ? 1 : -1) >= -.02; } });
+        if (clone.children.length) { let any = false; clone.traverse((o) => { if (o.isMesh && o.visible) any = true; }); if (any) g.add(clone); } });
+      out.push(g);
+    }
+    return out;
+  }
+  /* ===================== 场景：黄昏的山间道场 =====================
+   * 坐标：水果在 z≈0 的平面上飞，这个平面上的可见高度固定是 CFG.viewH，别处的尺寸都按它折算。
+   * 镜头稍微俯视，画面下半是庭院和廊台，上半是天空、月亮和远山。 */
+  const G = {};
+  let scene, camera, orbit, sun;
+  const WOOD = 0x3a2418, WOOD2 = 0x5c3a20, STONE = 0x8e8c98;
+  const portrait = () => innerHeight > innerWidth * 1.1;
+  const viewH = () => (portrait() ? 15.6 : CFG.viewH);
+  const FOV = 50, camDist = () => viewH() / 2 / Math.tan(FOV / 2 * Math.PI / 180);
+  const loader = UI.loader("切水果 3D");
+
+  function tSetup() {
+    const o = C.setup({ fov: FOV, fog: [0x5c4272, 24, 96], exposure: 1.06 }); camera = o.camera; scene = o.scene;
+    C.grade({ saturate: 1.1, contrast: 1.04 });
+    sun = C.lights({ pos: [8, 14, 14], sun: 0xffc08a, sunI: 2.0, sky: 0x7a86d8, ground: 0x4a2a28, hemi: .85, shadow: 17, fill: .75, fillColor: 0x8098e0 });
+    const rim = new T.DirectionalLight(0xff7a4a, 1.25); rim.position.set(-6, 8, -16); scene.add(rim);          // 背后最后一抹夕阳，给竹林和树勾边
+    orbit = C.orbit({ theta: 0, phi: .1, dist: camDist(), target: [0, 0, 0], minDist: 1, maxDist: 90, minPhi: .02, maxPhi: .42, canDrag: (e) => e.button === 2 || e.ctrlKey });
+  }
+  function fitCamera() {       // 窗口比例变了（竖屏、缩放）：重新算距离和缩放范围
+    const d = camDist(); if (!orbit) return; orbit.minDist = d * .84; orbit.maxDist = d * 1.3;
+    if (orbit.tDist < orbit.minDist || orbit.tDist > orbit.maxDist || orbit._fit !== d) { orbit.tDist = d; orbit._fit = d; }
+  }
+  function tSky() {
+    G.sky = C.sky(0x141a3e, 0xffa060, { lo: -.02, hi: .46 });
+    const n = 240, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const a = GK.rand(-1.7, 1.7), e = GK.rand(.3, 1.25), r = 270; pos[i * 3] = r * Math.cos(e) * Math.sin(a); pos[i * 3 + 1] = r * Math.sin(e); pos[i * 3 + 2] = -r * Math.cos(e) * Math.cos(a); }
+    const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.BufferAttribute(pos, 3));
+    G.stars = new T.Points(sg, new T.PointsMaterial({ color: 0xfff4d0, size: 1.7, sizeAttenuation: false, transparent: true, opacity: .75, fog: false, depthWrite: false }));
+    G.stars.renderOrder = -19; scene.add(G.stars);
+    const moonTex = C.canvasTex(256, 256, (x) => { const g = x.createRadialGradient(128, 128, 60, 128, 128, 128); g.addColorStop(0, "rgba(255,236,180,0)"); g.addColorStop(.82, "rgba(255,220,150,.34)"); g.addColorStop(1, "rgba(255,210,140,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = "#ffe9b8"; x.beginPath(); x.arc(128, 128, 62, 0, 7); x.fill();
+      x.fillStyle = "rgba(214,176,120,.5)"; for (const [cx, cy, r] of [[108, 112, 16], [146, 140, 12], [124, 156, 9], [150, 104, 7], [96, 140, 7]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); } });
+    const moon = new T.Sprite(new T.SpriteMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false, toneMapped: false }));
+    moon.scale.setScalar(23); moon.position.set(17, 12.5, -95); moon.renderOrder = -18; scene.add(moon);
+    for (let i = 0; i < 8; i++) { const c = C.glow(i % 2 ? 0xff9a8a : 0xc98ac0, GK.rand(26, 48), { opacity: GK.rand(.14, .28) }); c.scale.y *= GK.rand(.09, .16); c.position.set(GK.rand(-52, 52), GK.rand(5, 24), -88); c.renderOrder = -17; scene.add(c); }
+  }
+  /** 一层山的剪影：山脊线是几个正弦波叠出来的 */
+  function ridge(z, y0, amp, col, seed) {
+    const n = 56, w = 300, pos = [], idx = [];
+    for (let i = 0; i <= n; i++) { const x = -w / 2 + w * i / n, h = y0 + amp * (.5 + .3 * Math.sin(i * .55 + seed) + .2 * Math.sin(i * 1.7 + seed * 2.3) + .12 * Math.sin(i * 3.9 + seed)); pos.push(x, h, 0, x, -16, 0); }
+    for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: col })); m.position.z = z; scene.add(m); return m;
+  }
+  function tFar() { G.ridge = [ridge(-74, 1, 7, 0x6a4a7e, 1.3), ridge(-56, -2.5, 6, 0x3e2a5c, 4.1)]; }
+  function tBamboo() {
+    const sg = new T.CylinderGeometry(.13, .17, 1, 7, 1, true); sg.translate(0, .5, 0);
+    const tex = C.canvasTex(64, 128, (x) => { x.fillStyle = "#eceadc"; x.fillRect(0, 0, 64, 128); for (let i = 0; i < 70; i++) { x.fillStyle = "rgba(40,60,20,.2)"; x.fillRect(Math.random() * 64, 0, 1 + Math.random() * 2, 128); } x.fillStyle = "rgba(30,40,14,.75)"; x.fillRect(0, 0, 64, 5); x.fillRect(0, 7, 64, 2); x.fillStyle = "rgba(255,255,255,.4)"; x.fillRect(0, 10, 64, 3); }, { repeat: [1, 7] });
+    const N = 104, stalks = new T.InstancedMesh(sg, new T.MeshStandardMaterial({ map: tex, roughness: .62, side: T.DoubleSide }), N), d = new T.Object3D(), c = new T.Color();
+    const leafG = C.leaf(1, .2, .12, 0xffffff, { cast: false }).geometry, leaves = new T.InstancedMesh(leafG, new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide }), 300);
+    stalks.castShadow = true; const spots = [];
+    for (let i = 0; i < N; i++) { const side = i % 2 ? 1 : -1, x = side * GK.rand(11.5, 27), z = GK.rand(-8.5, -33), h = GK.rand(11, 21);
+      d.position.set(x, -5.6, z); d.rotation.set(GK.rand(-.06, .06), GK.rand(0, 6.28), GK.rand(-.06, .06)); d.scale.set(GK.rand(.85, 1.3), h, GK.rand(.85, 1.3)); d.updateMatrix(); stalks.setMatrixAt(i, d.matrix);
+      stalks.setColorAt(i, c.setHex([0x7fae4a, 0x9cc456, 0x6a9a3c, 0xb8cc62][i % 4])); spots.push([x, z, h]); }
+    for (let i = 0; i < 300; i++) { const s = spots[i % N], a = GK.rand(0, 6.283), r = GK.rand(.2, 2.1), y = -5.6 + s[2] * GK.rand(.45, .99);
+      d.position.set(s[0] + Math.cos(a) * r, y, s[1] + Math.sin(a) * r); d.rotation.set(GK.rand(-.9, .9), GK.rand(0, 6.283), GK.rand(-.9, .9)); d.scale.setScalar(GK.rand(.7, 1.25)); d.updateMatrix(); leaves.setMatrixAt(i, d.matrix);
+      leaves.setColorAt(i, c.setHex([0x3f7a2e, 0x5a9a3a, 0x2f6a2a, 0x74b04a][i % 4])); }
+    G.bamboo = new T.Group().add(stalks, leaves); scene.add(G.bamboo);
+  }
+  /** 道场：廊台、柱子、发光的障子墙、门帘、屋檐和檐口瓦当 */
+  function tDojo() {
+    const g = G.dojo = new T.Group(); scene.add(g);
+    const wood = (m, rx, ry) => C.texUse(m, "wood", rx || 2, ry || 1), plank = (m, rx, ry) => C.texUse(m, "plank", rx || 4, ry || 1);
+    g.add(plank(C.box(25, .42, 4.6, WOOD2, { pos: [0, -4.4, -7.3] }), 13, 2));                 // 廊台地板
+    g.add(wood(C.box(25, 1.3, .3, WOOD, { pos: [0, -5.0, -5.05] }), 10, 1));                   // 廊台前脸
+    for (const sx of [-1, 1]) g.add(plank(C.box(5, .2, 1.2, WOOD2, { pos: [sx * 7.4, -5.3, -4.6] }), 3, 1), plank(C.box(5, .2, 1.2, WOOD2, { pos: [sx * 7.4, -5.05, -4.2] }), 3, 1));   // 踏脚
+    for (const x of [-11.6, -7.0, -2.9, 2.9, 7.0, 11.6]) g.add(wood(C.cyl(.2, .23, 6.9, 10, WOOD, { pos: [x, -.95, -5.4] }), 2, 3));   // 柱子
+    g.add(wood(C.box(25.4, .5, .42, WOOD, { pos: [0, 2.15, -5.4] }), 12, 1), wood(C.box(25.4, .3, .34, WOOD, { pos: [0, 1.72, -5.4] }), 12, 1));   // 檐下两道横梁
+    // 障子墙：纸是暖黄的、会发光；木格子在贴图里
+    const shoji = C.canvasTex(256, 256, (x) => { x.fillStyle = "#ffe3b4"; x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 500; i++) { x.fillStyle = "rgba(190,140,80,.08)"; x.fillRect(Math.random() * 256, Math.random() * 256, GK.rand(6, 26), 1); }
+      x.fillStyle = "#4a2e1a"; for (let i = 0; i <= 8; i++) { x.fillRect(i * 32 - 1.5, 0, 3, 256); x.fillRect(0, i * 32 - 1.5, 256, 3); } x.lineWidth = 10; x.strokeStyle = "#3a2212"; x.strokeRect(0, 0, 256, 256); });
+    const paper = new T.MeshStandardMaterial({ map: shoji, emissive: 0xffc06a, emissiveMap: shoji, emissiveIntensity: 1.15, roughness: .9 });
+    for (const x of [-9.3, -4.95, 4.95, 9.3]) g.add(new T.Mesh(new T.BoxGeometry(4.2, 5.5, .12), paper).translateX(x).translateY(-1.3).translateZ(-9.3));
+    g.add(wood(C.box(25, 1.0, .3, WOOD, { pos: [0, -3.9, -9.3] }), 10, 1), wood(C.box(25, 6.2, .3, 0x2a1a10, { pos: [0, -.9, -9.6] }), 10, 3));   // 墙裙和墙后的暗板
+    for (const x of [-11.6, -7.0, -2.9, 2.9, 7.0, 11.6]) g.add(wood(C.box(.34, 6.2, .34, WOOD, { pos: [x, -.9, -9.3] }), 1, 3));
+    // 门帘：靛蓝布，中间一块画一个白圈
+    const norenTex = C.canvasTex(96, 128, (x, w, h) => { x.fillStyle = "#2c3f8f"; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = "rgba(255,255,255,.05)"; x.fillRect(Math.random() * w, 0, 1, h); }
+      if (w > 90) { x.strokeStyle = "#f4f0e4"; x.lineWidth = 7; x.beginPath(); x.arc(w / 2, h * .42, 22, 0, 7); x.stroke(); x.fillStyle = "#e04a3a"; x.beginPath(); x.arc(w / 2, h * .42, 7, 0, 7); x.fill(); } });
+    for (const [x, o] of [[-1.05, 0], [0, 1], [1.05, 0]]) { const p = new T.Mesh(new T.PlaneGeometry(1.0, 1.55), new T.MeshStandardMaterial({ map: o ? norenTex : norenTex.clone(), roughness: .95, side: T.DoubleSide }));
+      p.position.set(x, .85, -9.18); g.add(p); }
+    // 匾额：木底金字
+    const plaque = C.canvasTex(512, 128, (x) => { x.fillStyle = "#2a180c"; x.fillRect(0, 0, 512, 128); x.strokeStyle = "#c9962e"; x.lineWidth = 8; x.strokeRect(8, 8, 496, 112);
+      x.font = "900 86px 'Xingkai SC','STXingkai','KaiTi','STKaiti','Yuanti SC',serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#f2c14e"; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 6; x.fillText("果 心 道 场", 256, 70); });
+    const pl = new T.Mesh(new T.BoxGeometry(4.6, 1.15, .16), [C.mat(WOOD), C.mat(WOOD), C.mat(WOOD), C.mat(WOOD), new T.MeshStandardMaterial({ map: plaque, roughness: .6 }), C.mat(WOOD)]); pl.position.set(0, 1.95, -9.1); g.add(pl);
+    // 屋檐：一块斜面板 + 一排椽子 + 檐口瓦当，两头微微翘起
+    const roof = C.rbox(27.5, .34, 7.4, .08, 0x2a2e3c, { pos: [0, 4.3, -8.6], rot: [.3, 0, 0], rough: .8 }); C.texUse(roof, "tile", 14, 3); g.add(roof);
+    for (const sx of [-1, 1]) { const w = C.rbox(5.6, .3, 7.2, .08, 0x2a2e3c, { pos: [sx * 15.2, 4.62, -8.6], rot: [.3, 0, sx * -.13], rough: .8 }); C.texUse(w, "tile", 3, 3); g.add(w); }
+    g.add(wood(C.box(27.6, .42, .22, WOOD, { pos: [0, 3.16, -5.12] }), 13, 1));                 // 檐口封檐板
+    for (let i = 0; i < 19; i++) g.add(wood(C.box(.16, .2, 4.6, 0x4a2e1a, { pos: [-12.6 + i * 1.4, 3.02, -7.3], rot: [.3, 0, 0] }), 1, 2));   // 椽子
+    const end = new T.InstancedMesh(new T.CylinderGeometry(.15, .15, .1, 12), C.mat(0x5a6078, { rough: .6 }), 62), d = new T.Object3D();
+    for (let i = 0; i < 62; i++) { d.position.set(-13.4 + i * .438, 3.24, -4.93); d.rotation.set(Math.PI / 2, 0, 0); d.updateMatrix(); end.setMatrixAt(i, d.matrix); }
+    end.castShadow = false; g.add(end);
+    // 两盏红灯笼：自己发光，各带一圈光晕和一盏点光源
+    G.lanterns = [];
+    const rib = C.canvasTex(64, 128, (x) => { x.fillStyle = "#ffffff"; x.fillRect(0, 0, 64, 128); for (let y = 4; y < 128; y += 7) { x.fillStyle = "rgba(120,20,0,.55)"; x.fillRect(0, y, 64, 2); } }, { repeat: [1, 1] });
+    const prof = [[.1, -.58], [.3, -.48], [.45, -.16], [.47, .1], [.36, .44], [.13, .57]].map((p) => new T.Vector2(p[0], p[1]));
+    [-7.6, 7.6].forEach((x, i) => { const L = new T.Group(); L.position.set(x, 2.2, -6.4);
+      const body = new T.Mesh(new T.LatheGeometry(prof, 22), new T.MeshStandardMaterial({ color: 0xff6a2e, map: rib, emissive: 0xff5a14, emissiveMap: rib, emissiveIntensity: 1.5, roughness: .8 })); body.position.y = -1.22; body.castShadow = false;
+      const cap = (y) => C.cyl(.17, .17, .1, 14, 0x1a1410, { pos: [0, y, 0], rough: .5, cast: false });
+      const cord = C.cyl(.018, .018, .62, 6, 0x1a1410, { pos: [0, -.31, 0], cast: false }), glow = C.glow(0xff7a3a, 3.6, { opacity: .5 }); glow.position.y = -1.22;
+      const light = new T.PointLight(0xff9a4a, 46, 15, 2); light.position.y = -1.22;
+      L.add(body, cap(-.62), cap(-1.82), cord, glow, light); g.add(L); G.lanterns.push(L); });
+  }
+  /** 庭院：碎石地、石灯笼、枫树、前景的枝叶和栏杆 */
+  function tCourt() {
+    const g = G.court = new T.Group(); scene.add(g);
+    const ground = C.plane(150, 110, 0x6c6478, { pos: [0, -5.62, -44], rough: .95 }); C.texUse(ground, "stone", 26, 20); ground.castShadow = false; g.add(ground);
+    for (let i = 0; i < 6; i++) g.add(C.rbox(1.3 + GK.rand(-.2, .2), .12, .9, .1, 0x9a94a4, { pos: [GK.rand(-.3, .3), -5.56, -4.9 + i * 1.0], rot: [0, GK.rand(-.3, .3), 0], rough: .9 }));   // 门口的踏脚石
+    // 石灯笼
+    const T2 = new T.Group(); T2.position.set(8.9, -5.6, -6.3);
+    T2.add(C.rbox(1.2, .34, 1.2, .08, STONE, { pos: [0, .17, 0], rough: .95 }), C.cyl(.16, .2, .95, 8, STONE, { pos: [0, .8, 0], rough: .95 }), C.rbox(.98, .18, .98, .06, STONE, { pos: [0, 1.36, 0], rough: .95 }));
+    T2.add(C.rbox(.66, .58, .66, .04, STONE, { pos: [0, 1.75, 0], rough: .95 }));
+    const fire = new T.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa040, emissiveIntensity: 2.2 });
+    for (const [x, z, ry] of [[0, .34, 0], [0, -.34, 0], [.34, 0, Math.PI / 2], [-.34, 0, Math.PI / 2]]) { const w = new T.Mesh(new T.PlaneGeometry(.3, .3), fire); w.position.set(x, 1.75, z); w.rotation.y = ry; T2.add(w); }
+    T2.add(C.cone(.82, .5, 4, STONE, { pos: [0, 2.28, 0], rot: [0, Math.PI / 4, 0], rough: .95 }), C.sph(.14, STONE, { pos: [0, 2.66, 0], rough: .95 }));
+    const tl = new T.PointLight(0xffb060, 26, 10, 2); tl.position.set(0, 1.8, 0); T2.add(tl); const tg = C.glow(0xffb060, 2.4, { opacity: .45 }); tg.position.set(0, 1.75, .2); T2.add(tg);
+    T2.traverse((o) => { if (o.isMesh) o.castShadow = false; }); g.add(T2); G.stoneLantern = T2;
+    // 枫树：深色树干 + 一团团红叶
+    const M = new T.Group(); g.add(M); G.maple = M;
+    const bark = 0x3a2418;
+    M.add(C.tube([[-9.8, -5.6, -6.9], [-9.4, -3.4, -6.7], [-8.4, -1.4, -7.0], [-7.3, .3, -7.5]], .27, bark, { rough: .95 }));
+    M.add(C.tube([[-9.4, -3.4, -6.7], [-10.6, -2.2, -7.9], [-11.6, -1.0, -8.4]], .12, bark, { rough: .95 }), C.tube([[-8.4, -1.4, -7.0], [-6.9, -.9, -6.3], [-5.8, -.2, -6.0]], .11, bark, { rough: .95 }), C.tube([[-8.4, -1.4, -7.0], [-8.0, -.2, -8.4], [-7.6, .9, -9.0]], .1, bark, { rough: .95 }));
+    const cols = [0xd9452b, 0xe85a2a, 0xf07a2e, 0xc93a2a, 0xe0462f];
+    G.mapleLeaves = [];
+    [[-8.2, 1.0, -7.6, 2.2], [-10.4, -.3, -8.2, 1.7], [-6.3, .5, -6.4, 1.6], [-7.4, 2.4, -8.6, 1.7], [-9.6, 1.6, -7.4, 1.5], [-5.6, 1.5, -7.2, 1.2], [-7.0, -.4, -9.2, 1.4]].forEach(([x, y, z, r], i) => {
+      const b = C.ico(r, cols[i % cols.length], { pos: [x, y, z], detail: 1, rough: .92, emissive: 0x3a0a04, glow: .5, flat: true }); b.rotation.set(i, i * .7, i * 1.3); M.add(b); G.mapleLeaves.push(b); });
+    for (let i = 0; i < 16; i++) { const l = C.leaf(.26, .14, 0, cols[i % cols.length], { pos: [GK.rand(-12.5, -5.5), -5.58, GK.rand(-9.5, -5.2)], rough: 1, cast: false }); l.rotation.set(-Math.PI / 2, 0, GK.rand(0, 6.28)); g.add(l); }   // 落在地上的叶子
+    // 前景：镜头近处的枝叶从上方两个角探进来，底下一道栏杆、两只装满水果的筐
+    const F = G.fore = new T.Group(); scene.add(F);
+    const dark = 0x7a1c1a;
+    F.add(C.tube([[-11, 7.4, 5], [-9, 6.4, 5], [-7.2, 5.8, 5]], .14, 0x2a160c, { rough: 1, cast: false }));
+    [[-7.6, 5.6, 5, 1.5], [-6.2, 6.0, 5.2, 1.2], [-8.8, 6.5, 5, 1.3], [-5.6, 5.2, 5.4, .9], [-9.8, 7.0, 5, 1.2]].forEach(([x, y, z, r], i) => { const b = C.ico(r, i % 2 ? dark : 0x9a2a1e, { pos: [x, y, z], detail: 1, rough: 1, flat: true, cast: false }); b.rotation.set(i, i * .9, i * .5); F.add(b); });
+    F.add(C.tube([[12.5, 7.6, 6], [10.6, 6.6, 6], [9.0, 6.2, 6]], .14, 0x2a160c, { rough: 1, cast: false }));
+    [[9.2, 6.0, 6, 1.5], [10.8, 6.6, 6, 1.2], [7.9, 5.9, 6.2, .9], [12.2, 7.1, 6, 1.2]].forEach(([x, y, z, r], i) => { const b = C.ico(r, i % 2 ? dark : 0x9a2a1e, { pos: [x, y, z], detail: 1, rough: 1, flat: true, cast: false }); b.rotation.set(i * 1.3, i, i * .4); F.add(b); });
+    const rail = C.rbox(26, .36, .5, .06, WOOD2, { pos: [0, -5.05, 3], rough: .8, cast: false }); C.texUse(rail, "wood", 12, 1); F.add(rail);
+    G.baskets = [];
+    for (const sx of [-1, 1]) { const B = new T.Group(); B.position.set(sx * 5.6, -4.87, 2.9);
+      const basket = C.lathe([[0, 0], [.4, 0], [.48, .1], [.56, .5], [.52, .54]].map((p) => new T.Vector2(p[0], p[1])), 16, 0x9a6a34, { rough: .95, cast: false }); C.texUse(basket, "cloth", 6, 1); B.add(basket);
+      [[-.2, .52, .05, 0xd9342b], [.18, .54, .1, 0x6fae3a], [.02, .56, -.2, 0xf0a02a], [.1, .62, -.02, 0xd9342b], [-.12, .6, -.08, 0xe85a2a]].forEach(([x, y, z, c]) => B.add(C.sph(.13, c, { pos: [x, y, z], rough: .45, cast: false })));
+      F.add(B); G.baskets.push(B); }
+  }
+  // 环境反射图：用一个程序化的小房间烘一张，水果表面才会有柔和高光
+  function tEnv() {
+    const es = new T.Scene(), g = new T.SphereGeometry(50, 24, 16), pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    const top = new T.Color(0x3a4a8a), hor = new T.Color(0xffb070), bot = new T.Color(0x2a1a20), c = new T.Color();
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; if (y >= 0) c.lerpColors(hor, top, Math.sqrt(y)); else c.lerpColors(hor, bot, Math.sqrt(-y)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute("color", new T.BufferAttribute(col, 3)); es.add(new T.Mesh(g, new T.MeshBasicMaterial({ side: T.BackSide, vertexColors: true })));
+    const lamp = (x, y, z, col2, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col2, side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+    lamp(-12, 11, 13, new T.Color(2.6, 1.9, 1.1), 8, 6); lamp(13, 7, 5, new T.Color(1.6, 1.1, .7), 5, 8); lamp(0, 18, -2, new T.Color(.7, .85, 1.5), 12, 12);
+    const pm = new T.PMREMGenerator(C.renderer), rt = pm.fromScene(es, .03, .1, 100); scene.environment = rt.texture; pm.dispose();
+  }
+  /** 萤火虫和飘落的枫叶：很便宜，但画面一下就活了 */
+  function tCritters() {
+    const n = 34, pos = new Float32Array(n * 3); G.flies = [];
+    for (let i = 0; i < n; i++) { const p = [GK.rand(-12, 12), GK.rand(-5, 3.5), GK.rand(-9.5, -4)]; G.flies.push({ p, ph: GK.rand(0, 6.28), sp: GK.rand(.3, .8) }); pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    const dotTex = C.canvasTex(32, 32, (x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.3, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+    G.fireflies = new T.Points(g, new T.PointsMaterial({ color: 0xd8ff8a, size: 11, sizeAttenuation: false, map: dotTex, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); scene.add(G.fireflies);
+    const m = 22, leafG = C.leaf(.24, .13, 0, 0xffffff, { cast: false }).geometry, im = new T.InstancedMesh(leafG, new T.MeshStandardMaterial({ roughness: 1, side: T.DoubleSide }), m), c = new T.Color();
+    G.fall = []; const cols = [0xd9452b, 0xe85a2a, 0xf07a2e, 0xb8322a];
+    for (let i = 0; i < m; i++) { G.fall.push({ x: GK.rand(-13, 2), y: GK.rand(-5.6, 8), z: GK.rand(-9, -3.5), vy: GK.rand(.35, .75), ph: GK.rand(0, 6.28), r: GK.rand(1, 3) }); im.setColorAt(i, c.setHex(cols[i % 4])); }
+    im.castShadow = false; G.falling = im; scene.add(im);
+  }
+  function updateCritters(t, dt) {
+    if (G.fireflies) { const p = G.fireflies.geometry.attributes.position;
+      G.flies.forEach((f, i) => { f.ph += dt * f.sp; p.setXYZ(i, f.p[0] + Math.sin(f.ph * 1.3) * .7, f.p[1] + Math.sin(f.ph * .9 + 1) * .4, f.p[2] + Math.cos(f.ph * .7) * .4); }); p.needsUpdate = true; }
+    if (G.falling) { const d = new T.Object3D();
+      G.fall.forEach((f, i) => { f.y -= f.vy * dt; f.ph += dt; if (f.y < -5.6) { f.y = GK.rand(7, 9); f.x = GK.rand(-13, 2); }
+        d.position.set(f.x + Math.sin(f.ph * 1.6) * .5, f.y, f.z); d.rotation.set(f.ph * f.r, f.ph * f.r * .7, f.ph * f.r * 1.3); d.updateMatrix(); G.falling.setMatrixAt(i, d.matrix); });
+      G.falling.instanceMatrix.needsUpdate = true; }
+    if (G.lanterns) G.lanterns.forEach((L, i) => { L.rotation.z = Math.sin(t * .9 + i * 2) * .035; L.rotation.x = Math.sin(t * .7 + i) * .02; });
+    if (G.mapleLeaves) G.mapleLeaves.forEach((b, i) => { b.rotation.y += dt * .02 * ((i % 2) ? 1 : -1); b.position.y += Math.sin(t * 1.1 + i) * dt * .012; });
+  }
+/*__PART_C__*/
+})();
+</script>
+</body>
+</html>

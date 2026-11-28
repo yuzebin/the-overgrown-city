@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>星园 · Star Garden</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0518;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
+canvas{display:block}
+#load{position:fixed;inset:0;background:#0a0518;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;color:#a8a8c8;gap:12px}
+#load .bar{width:200px;height:3px;background:#1a1a2e;border-radius:2px;overflow:hidden}
+#load .fill{height:100%;width:0%;background:linear-gradient(90deg,#7ec8ff,#ffd34d);transition:width .3s}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#ui .chapter{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;color:#ffd34d;text-shadow:0 2px 8px #000;font-size:15px;font-weight:700;letter-spacing:2px}
+#ui .objective{position:absolute;top:44px;left:50%;transform:translateX(-50%);color:#aab;text-shadow:0 2px 6px #000;font-size:12px}
+#dialog{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);width:min(400px,90vw);background:rgba(10,8,20,.9);border:1px solid #ffffff22;border-radius:16px;padding:16px 20px;z-index:20;display:none;color:#dde;font-size:14px;line-height:1.7;text-align:center}
+#dialog .name{color:#ffd34d;font-weight:700;font-size:13px;margin-bottom:6px}
+#title{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#1a1040,#0a0518);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:30;color:#fff}
+#title h1{font-size:38px;background:linear-gradient(135deg,#ffd34d,#ff8ab0,#7ec8ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;letter-spacing:6px}
+#title p{color:#889;font-size:13px;margin-bottom:32px;letter-spacing:2px}
+#title .go{background:linear-gradient(135deg,#ffd34d,#ff8ab0);color:#0a0518;font-size:17px;font-weight:800;padding:14px 48px;border-radius:28px;cursor:pointer;box-shadow:0 4px 24px #ffd34d44}
+#title small{margin-top:18px;color:#556;font-size:11px}
+#fade{position:fixed;inset:0;background:#0a0518;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+</head>
+<body>
+<div id="load"><div>✨ 培育星园…</div><div class="bar"><div class="fill" id="lf"></div></div></div>
+<div id="ui">
+  <div class="chapter" id="chTitle"></div>
+  <div class="objective" id="objective"></div>
+</div>
+<div id="dialog"><div class="name" id="dlgName"></div><div id="dlgText"></div></div>
+<div id="title">
+  <h1>星园</h1>
+  <p>一座漂浮在宇宙中的微型花园</p>
+  <div class="go" id="startBtn">开始旅程</div>
+  <div style="display:flex;gap:10px;margin-top:16px">
+    <button id="setBtn" style="background:none;border:1px solid #fff3;border-radius:12px;padding:8px 20px;color:#889;font-size:12px;cursor:pointer">⚙ 设置</button>
+  </div>
+  <small style="margin-top:14px;color:#556;font-size:11px">WASD 移动 · 靠近发光物体交互 · 拖动旋转视角 · Esc 暂停</small>
+</div>
+<div id="fade"></div>
+<canvas id="overlay" style="position:fixed;inset:0;pointer-events:none;z-index:15"></canvas>
+<script>
+/* =====================================================================
+ * 星园 · 单文件 Three.js 治愈系探索游戏
+ * 设计理念（源自《小王子》3D 游戏）：
+ *   简单交互 × 深度沉浸 = 情感重量
+ *   环境叙事（不用对话讲故事）· 章节结构 · 微细节感动
+ * ===================================================================== */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const L=document.getElementById('load'),LF=document.getElementById('lf');
+let lp=0;function prog(p){lp=Math.max(lp,p);LF.style.width=lp+'%';if(lp>=100)setTimeout(()=>L.style.display='none',300)}
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x120828,0.012);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+const oCv=document.createElement('canvas');oCv.id='overlay';
+oCv.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:15';
+document.body.appendChild(oCv);
+const ctx2d=oCv.getContext('2d');
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.3;
+document.body.appendChild(renderer.domElement);
+prog(10);
+/* ===== 星空背景 ===== */
+const starGeo=new THREE.BufferGeometry();
+const starPos=[];
+for(let i=0;i<800;i++){
+  const a=rnd(0,6.28),e=rnd(-.2,1.4),r=rnd(60,150);
+  starPos.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.4,transparent:true,opacity:.7}));
+scene.add(stars);
+/* 星云 */
+const nebula=new THREE.Mesh(new THREE.SphereGeometry(80,16,12),
+  new THREE.MeshBasicMaterial({color:0x1a0a30,transparent:true,opacity:.3,side:THREE.BackSide}));
+scene.add(nebula);
+prog(20);
+/* ===== 微型星球 ===== */
+const PLANET_R=12;
+const planet=new THREE.Mesh(new THREE.SphereGeometry(PLANET_R,32,24),
+  new THREE.MeshStandardMaterial({color:0x3a6a2a,roughness:.9}));
+planet.receiveShadow=true;scene.add(planet);
+/* 地表草丛 */
+for(let i=0;i<40;i++){
+  const a=rnd(0,6.28),e=rnd(.1,1.3);
+  const x=PLANET_R*Math.cos(e)*Math.cos(a);
+  const y=PLANET_R*Math.sin(e);
+  const z=PLANET_R*Math.cos(e)*Math.sin(a);
+  const grass=new THREE.Mesh(new THREE.ConeGeometry(rnd(.1,.25),rnd(.3,.6),4),
+    new THREE.MeshStandardMaterial({color:0x4a8a3a,roughness:.9}));
+  grass.position.set(x,y,z);
+  grass.lookAt(0,0,0);grass.rotateX(Math.PI/2);
+  scene.add(grass)}
+/* 地表花朵 */
+for(let i=0;i<15;i++){
+  const a=rnd(0,6.28),e=rnd(.1,1.2);
+  const x=PLANET_R*Math.cos(e)*Math.cos(a);
+  const y=PLANET_R*Math.sin(e);
+  const z=PLANET_R*Math.cos(e)*Math.sin(a);
+  const flower=new THREE.Group();
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.3,4),
+    new THREE.MeshStandardMaterial({color:0x3a7a2a}));
+  stem.position.y=.15;flower.add(stem);
+  const petal=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),
+    new THREE.MeshStandardMaterial({color:[0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4],
+    emissive:[0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4],emissiveIntensity:.3}));
+  petal.position.y=.35;flower.add(petal);
+  flower.position.set(x,y,z);
+  flower.lookAt(0,0,0);flower.rotateX(-Math.PI/2);
+  flower.userData.ph=rnd(0,6.28);
+  scene.add(flower)}
+prog(30);
+/* ===== 环境光照：黄昏+星光 ===== */
+scene.add(new THREE.AmbientLight(0x302050,.8));
+const sunset=new THREE.DirectionalLight(0xffa050,1.8);
+sunset.position.set(20,15,-10);sunset.castShadow=true;scene.add(sunset);
+const starGlow=new THREE.PointLight(0x7ec8ff,.8,40);starGlow.position.set(-10,20,10);scene.add(starGlow);
+/* 太阳（远处发光球） */
+const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(3,16,12),
+  new THREE.MeshBasicMaterial({color:0xffc880}));
+sunMesh.position.set(40,25,-30);scene.add(sunMesh);
+const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),
+  new THREE.MeshBasicMaterial({color:0xffc880,transparent:true,opacity:.2}));
+sunHalo.position.copy(sunMesh.position);scene.add(sunHalo);
+prog(40);
+/* ===== 环境粒子：飘落星光 ===== */
+const dustGeo=new THREE.BufferGeometry();
+const dustN=60;const dustPos=new Float32Array(dustN*3);
+const dustPh=new Float32Array(dustN);
+for(let i=0;i<dustN;i++){
+  const a=rnd(0,6.28),e=rnd(.1,1.4),r=PLANET_R+rnd(1,5);
+  dustPos[i*3]=r*Math.cos(e)*Math.cos(a);
+  dustPos[i*3+1]=r*Math.sin(e);
+  dustPos[i*3+2]=r*Math.cos(e)*Math.sin(a);
+  dustPh[i]=rnd(0,6.28)}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({
+  color:0xffd34d,size:.15,transparent:true,opacity:.6,blending:THREE.AdditiveBlending}));
+scene.add(dust);
+prog(50);
+/* ===== 环境丰富化 ===== */
+/* 程序化树 */
+function makeTree(scale){
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.08*scale,.12*scale,.6*scale,6),
+    new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9}));
+  trunk.position.y=.3*scale;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<3;i++){
+    const leaf=new THREE.Mesh(new THREE.ConeGeometry((.4-i*.1)*scale,(.5-i*.08)*scale,6),
+      new THREE.MeshStandardMaterial({color:[0x2a6a2a,0x3a7a3a,0x4a8a4a][i],roughness:.8}));
+    leaf.position.y=(.5+i*.3)*scale;leaf.castShadow=true;g.add(leaf)}
+  g.userData.sway=rnd(0,6.28);return g}
+/* 水晶 */
+function makeCrystal(scale){
+  const g=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const c=new THREE.Mesh(new THREE.OctahedronGeometry(rnd(.08,.15)*scale,0),
+      new THREE.MeshStandardMaterial({color:[0x7ec8ff,0xda70d6,0xffd34d][i],
+        roughness:.05,metalness:.6,emissive:[0x7ec8ff,0xda70d6,0xffd34d][i],emissiveIntensity:.3,transparent:true,opacity:.8}));
+    c.position.set(rnd(-.1,.1)*scale,.1*scale+i*.08*scale,rnd(-.1,.1)*scale);
+    c.rotation.set(rnd(-.3,.3),rnd(0,3),rnd(-.3,.3));g.add(c)}
+  return g}
+/* 石头 */
+function makeRock(scale){
+  const r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.15,.3)*scale,0),
+    new THREE.MeshStandardMaterial({color:0x6a6a7a,roughness:.85}));
+  r.castShadow=true;return r}
+/* 放置装饰 */
+const decos=[];
+for(let i=0;i<12;i++){
+  const a=rnd(0,6.28),e=rnd(.2,1.2);
+  const x=PLANET_R*Math.cos(e)*Math.cos(a);
+  const y=PLANET_R*Math.sin(e);
+  const z=PLANET_R*Math.cos(e)*Math.sin(a);
+  const type=Math.random();
+  let d;
+  if(type<.4)d=makeTree(rnd(.8,1.5));
+  else if(type<.7)d=makeCrystal(rnd(.6,1.2));
+  else d=makeRock(rnd(.8,1.5));
+  d.position.set(x,y,z);
+  d.lookAt(0,0,0);d.rotateX(-Math.PI/2);
+  scene.add(d);decos.push(d)}
+/* 远处漂浮小岛 */
+for(let i=0;i<5;i++){
+  const isl=new THREE.Group();
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(2,4),0),
+    new THREE.MeshStandardMaterial({color:0x2a2a3a,roughness:.9}));
+  isl.add(rock);
+  const grass=new THREE.Mesh(new THREE.SphereGeometry(rnd(1.5,3),8,6,0,6.28,0,1.2),
+    new THREE.MeshStandardMaterial({color:0x3a5a3a,roughness:.85}));
+  grass.position.y=rock.geometry.parameters.radius*.5;isl.add(grass);
+  const a=rnd(0,6.28),e=rnd(-.3,.8),d=rnd(25,45);
+  isl.position.set(d*Math.cos(e)*Math.cos(a),d*Math.sin(e),d*Math.cos(e)*Math.sin(a));
+  isl.userData.orbit={a,d,sp:rnd(.02,.06)};
+  scene.add(isl);decos.push(isl)}
+/* 云环绕星球 */
+const cloudGroup=[];
+for(let i=0;i<4;i++){
+  const cl=new THREE.Group();
+  for(let k=0;k<3;k++){
+    const puff=new THREE.Mesh(new THREE.SphereGeometry(rnd(.8,1.5),8,6),
+      new THREE.MeshStandardMaterial({color:0xd0c8e8,transparent:true,opacity:.3,roughness:1}));
+    puff.position.set(rnd(-1,1),rnd(-.3,.3),rnd(-.5,.5));cl.add(puff)}
+  const a=i/4*6.28;
+  cl.userData.orbit={a,d:PLANET_R+4,sp:.03};
+  scene.add(cl);cloudGroup.push(cl)}
+
+/* ===== 主角（小人） ===== */
+const hero=new THREE.Group();
+const skinMat=new THREE.MeshStandardMaterial({color:0xf0c8a0,roughness:.6});
+const clothMat=new THREE.MeshStandardMaterial({color:0x4a6ad0,roughness:.7});
+const heroHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skinMat);
+heroHead.position.y=1.35;heroHead.castShadow=true;hero.add(heroHead);
+const heroHair=new THREE.Mesh(new THREE.SphereGeometry(.26,16,12,0,6.28,0,1.2),
+  new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9}));
+heroHair.position.y=1.4;hero.add(heroHair);
+const heroBody=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.5,10),clothMat);
+heroBody.position.y=.85;heroBody.castShadow=true;hero.add(heroBody);
+for(const s of[-1,1]){
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.35,8),clothMat);
+  arm.position.set(s*.25,.9,0);arm.rotation.z=s*.3;hero.add(arm);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.3,8),
+    new THREE.MeshStandardMaterial({color:0x3a5a80}));
+  leg.position.set(s*.1,.35,0);hero.add(leg)}
+/* 眼睛 */
+const eyeM=new THREE.MeshBasicMaterial({color:0x222});
+const eL=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),eyeM);
+eL.position.set(-.09,1.38,.22);hero.add(eL);
+const eR=eL.clone();eR.position.x=.09;hero.add(eR);
+/* 围巾（飘动） */
+const scarf=new THREE.Mesh(new THREE.PlaneGeometry(.3,.1),
+  new THREE.MeshStandardMaterial({color:0xd0453a,side:THREE.DoubleSide}));
+scarf.position.set(0,1.15,.2);scarf.rotation.x=-.3;hero.add(scarf);
+scene.add(hero);
+prog(60);
+/* ===== 交互物体 ===== */
+const items={};
+/* 水壶 */
+function makeKettle(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.25,10),
+    new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:.5,metalness:.5}));
+  body.position.y=.12;g.add(body);
+  const spout=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.2,6),
+    new THREE.MeshStandardMaterial({color:0x8a7a5a,metalness:.5}));
+  spout.rotation.z=.8;spout.position.set(.16,.15,0);g.add(spout);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.1,.015,4,10,Math.PI),
+    new THREE.MeshStandardMaterial({color:0x6a5a3a}));
+  handle.position.y=.25;g.add(handle);
+  return g}
+/* 枯萎的星花 */
+function makeStarFlower(){
+  const g=new THREE.Group();
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.8,6),
+    new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:.9}));
+  stem.position.y=.4;g.add(stem);
+  const petals=new THREE.Group();
+  for(let i=0;i<6;i++){
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),
+      new THREE.MeshStandardMaterial({color:0x8a7a8a,roughness:.7}));
+    p.scale.set(1.5,.5,.8);
+    const a=i/6*Math.PI*2;
+    p.position.set(Math.cos(a)*.15,.8,Math.sin(a)*.15);
+    p.rotation.y=a;petals.add(p)}
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),
+    new THREE.MeshStandardMaterial({color:0x6a5a6a}));
+  core.position.y=.82;g.add(core);
+  g.add(petals);g.userData.petals=petals;
+  return g}
+/* 灯柱 */
+function makeLantern(){
+  const g=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,1.5,8),
+    new THREE.MeshStandardMaterial({color:0x4a3a2a,roughness:.8}));
+  pole.position.y=.75;g.add(pole);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),
+    new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.3}));
+  lamp.position.y=1.6;g.add(lamp);
+  const inner=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),
+    new THREE.MeshBasicMaterial({color:0xffe98a}));
+  inner.position.y=1.6;g.add(inner);
+  const glow=new THREE.PointLight(0xffd34d,.5,5);
+  glow.position.y=1.6;g.add(glow);
+  g.userData.lamp=lamp;g.userData.glow=glow;
+  return g}
+/* 放置物品到星球表面 */
+function placeOnPlanet(obj,angle,elev){
+  const x=PLANET_R*Math.cos(elev)*Math.cos(angle);
+  const y=PLANET_R*Math.sin(elev);
+  const z=PLANET_R*Math.cos(elev)*Math.sin(angle);
+  obj.position.set(x,y,z);
+  obj.lookAt(0,0,0);obj.rotateX(-Math.PI/2);
+  scene.add(obj);return obj}
+items.kettle=placeOnPlanet(makeKettle(),rnd(0,6.28),rnd(.3,1.0));
+items.flower=placeOnPlanet(makeStarFlower(),rnd(0,6.28),rnd(.3,1.0));
+items.lantern=placeOnPlanet(makeLantern(),rnd(0,6.28),rnd(.3,1.0));
+prog(70);
+/* ===== 章节与对话系统 ===== */
+const CHAPTERS=[
+  {title:'第一章 · 枯萎的星花',obj:'找到水壶，给星花浇水',
+   dialog:[
+    {name:'旁白',text:'这颗小星球上，最后一朵星花正在枯萎……'},
+    {name:'旁白',text:'传说只有用星光浇灌，星花才能重新绽放。'},
+    {name:'旁白',text:'找到散落在星球上的水壶吧。'}]},
+  {title:'第二章 · 熄灭的灯',obj:'重新点亮路灯',
+   dialog:[
+    {name:'旁白',text:'星花绽放了，但路灯不知何时熄灭了。'},
+    {name:'旁白',text:'没有灯光，星星找不到回家的路。'},
+    {name:'旁白',text:'靠近路灯，用星花的种子点亮它。'}]},
+  {title:'第三章 · 新的种子',obj:'欣赏星花的礼物',
+   dialog:[
+    {name:'旁白',text:'路灯亮了，星花在光芒中轻轻摇曳。'},
+    {name:'旁白',text:'它结出了一颗新的种子，随风飘向远方……'},
+    {name:'旁白',text:'也许在宇宙的某个角落，会有一座新的星园诞生。'},
+    {name:'旁白',text:'✨ 感谢游玩 ✨'}]},
+];
+let chIdx=0,gameState='title',walkPhase=0;
+const $=id=>document.getElementById(id);
+function showChapter(){
+  const ch=CHAPTERS[chIdx];
+  $('chTitle').textContent=ch.title;
+  $('objective').textContent=ch.obj;
+  showDialog(ch.dialog,0)}
+function showDialog(lines,idx){
+  if(idx>=lines.length){$('dialog').style.display='none';gameState='play';return}
+  gameState='dialog';
+  $('dialog').style.display='block';
+  $('dlgName').textContent=lines[idx].name;
+  $('dlgText').textContent=lines[idx].text;
+  $('dialog').onclick=()=>{tone(500,.05);showDialog(lines,idx+1)}}
+prog(80);
+/* ===== 控制（WASD 星球表面移动） ===== */
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let heroAngle=0; /* 在星球表面的经度角 */
+let heroElev=.8; /* 纬度角 */
+const orbit={theta:0,phi:.5,dist:25,drag:false,lx:0,ly:0};
+renderer.domElement.addEventListener('pointerdown',e=>{
+  orbit.drag=true;orbit.lx=e.clientX;orbit.ly=e.clientY;
+  if(gameState==='play')checkInteract()});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(orbit.drag){
+    orbit.theta-=(e.clientX-orbit.lx)*.005;
+    orbit.phi=Math.max(.1,Math.min(1.4,orbit.phi+(e.clientY-orbit.ly)*.004));
+    orbit.lx=e.clientX;orbit.ly=e.clientY}});
+addEventListener('pointerup',()=>orbit.drag=false);
+addEventListener('wheel',e=>{orbit.dist=Math.max(15,Math.min(40,orbit.dist+e.deltaY*.02))});
+function updateHero(dt){
+  if(gameState!=='play')return;
+  const spd=1.5;
+  if(keys['w']||keys['arrowup'])heroElev+=spd*dt*.3;
+  if(keys['s']||keys['arrowdown'])heroElev-=spd*dt*.3;
+  if(keys['a']||keys['arrowleft'])heroAngle+=spd*dt*.5;
+  if(keys['d']||keys['arrowright'])heroAngle-=spd*dt*.5;
+  heroElev=Math.max(.1,Math.min(1.3,heroElev));
+  heroAngle=(heroAngle+6.28)%6.28;
+  const r=PLANET_R+.05;
+  hero.position.set(
+    r*Math.cos(heroElev)*Math.cos(heroAngle),
+    r*Math.sin(heroElev),
+    r*Math.cos(heroElev)*Math.sin(heroAngle));
+  hero.lookAt(0,0,0);hero.rotateX(-Math.PI/2);
+  /* 走路动画 */
+  const moving=keys['w']||keys['s']||keys['a']||keys['d'];
+  if(moving){walkPhase+=dt*8;
+    hero.children.forEach((c,i)=>{if(i>=4&&i<=7)c.rotation.x=Math.sin(walkPhase+i)*.3});
+    if(Math.sin(walkPhase)>.95)tone(rnd(180,220),.04,'triangle',.015)}
+  else{hero.children.forEach(c=>{if(c.rotation)c.rotation.x*=.9})}
+  /* 围巾飘 */
+  scarf.rotation.z=Math.sin(walkPhase*.5)*.2}
+/* ===== 交互检测 ===== */
+let carrying=null;
+function dist3D(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2)}
+function checkInteract(){
+  if(gameState!=='play')return;
+  for(const[key,item]of Object.entries(items)){
+    if(!item||!item.visible)continue;
+    const d=dist3D(hero.position,item.position);
+    if(d<2.5){
+      if(chIdx===0&&key==='kettle'&&!carrying){
+        carrying='kettle';item.visible=false;
+        tone(600,.15);tone(800,.1,'triangle',.03,.1);
+        /* 拾取光效 */
+        for(let k=0;k<10;k++){
+          const spark=new THREE.Mesh(new THREE.SphereGeometry(.03,4,3),
+            new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.8}));
+          spark.position.copy(item.position);
+          spark.userData={vel:new THREE.Vector3(rnd(-1,1),rnd(1,2),rnd(-1,1)),life:.5};
+          endParts.push(spark);scene.add(spark)}
+        sayDialog('✨ 拾到了水壶！去找星花吧。');
+        $('objective').textContent='把水浇给星花'}
+      else if(chIdx===0&&key==='flower'&&carrying==='kettle'){
+        carrying=null;
+        /* 星花复活动画 */
+        const fl=item.userData.petals;
+        if(fl)fl.children.forEach((p,i)=>{
+          p.material.color.setHex([0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4]);
+          p.material.emissive.setHex([0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4]);
+          p.material.emissiveIntensity=.8});
+        const core=item.children.find(c=>c.geometry&&c.geometry.parameters.radius===.08);
+        if(core){core.material.color.setHex(0xffd34d);core.material.emissive.setHex(0xffd34d);core.material.emissiveIntensity=1}
+        tone(880,.3);tone(1100,.3,'sine',.04,.2);tone(1320,.4,'sine',.03,.4);
+        /* 水流粒子 */
+        for(let k=0;k<15;k++){
+          const drop=new THREE.Mesh(new THREE.SphereGeometry(.03,4,3),
+            new THREE.MeshBasicMaterial({color:0x7ec8ff,transparent:true,opacity:.7}));
+          drop.position.copy(item.position).add(new THREE.Vector3(0,.5,0));
+          drop.userData={vel:new THREE.Vector3(rnd(-.5,.5),rnd(-1,-.5),rnd(-.5,.5)),life:.8};
+          endParts.push(drop);scene.add(drop)}
+        /* 绽放光环 */
+        const bloomRing=new THREE.Mesh(new THREE.TorusGeometry(1,.05,4,24),
+          new THREE.MeshBasicMaterial({color:0xff6a8a,transparent:true,opacity:.6}));
+        bloomRing.position.copy(item.position);
+        bloomRing.lookAt(0,0,0);
+        bloomRing.userData={ring:true,life:1};
+        endParts.push(bloomRing);scene.add(bloomRing);
+        sayDialog('🌸 星花绽放了！但路灯熄灭了……');
+        setTimeout(()=>{chIdx=1;showChapter()},2000)}
+      else if(chIdx===1&&key==='lantern'){
+        items.lantern.userData.glow.intensity=2;
+        items.lantern.userData.lamp.material.opacity=.9;
+        tone(660,.2);tone(880,.2,'sine',.04,.1);tone(1100,.3,'sine',.04,.2);
+        sayDialog('💡 路灯重新亮起来了！');
+        setTimeout(()=>{chIdx=2;showChapter()},2000)}
+      else if(chIdx===2){
+        /* 结局粒子 */
+        for(let i=0;i<30;i++){
+          const seed=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),
+            new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.8}));
+          seed.position.copy(hero.position);
+          seed.userData={vel:new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-2,2)),life:rnd(1,3)};
+          seed.material.color.setHex([0xffd34d,0xff8ab0,0x7ec8ff,0xda70d6][i%4]);
+          endParts.push(seed);scene.add(seed)}
+        $('fade').style.opacity=1;
+        const playTime=Math.floor(clock.elapsedTime);
+        setTimeout(()=>{$('fade').style.opacity=0;
+          $('title').innerHTML=`<h1>✨ 星园</h1><p>种子随风飘向远方……</p>
+            <p style="color:#889;font-size:13px">用时 ${playTime} 秒 · 3 章 · ${endParts.length} 粒种子</p>
+            <div class="go" onclick="location.reload()">再来一次</div>`;
+          $('title').style.display='flex';musicStop()},3000)}
+      return}}
+function sayDialog(text){
+  gameState='dialog';
+  $('dialog').style.display='block';
+  $('dlgName').textContent='';
+  $('dlgText').textContent=text;
+  $('dialog').onclick=()=>{$('dialog').style.display='none';gameState='play'}}
+prog(90);
+/* ===== 音效 ===== */
+let AC;let SET={sound:true,music:true};
+try{const s=JSON.parse(localStorage.getItem('sgSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
+function saveSet(){localStorage.setItem('sgSet',JSON.stringify(SET))}
+let MUS={on:false,timer:null,step:0};
+function musicStart(){const a=AC;if(!a||MUS.on||!SET.music)return;MUS.on=true;
+  const prog=[[196,247,294],[174,220,261],[147,196,247],[164,207,247]];
+  MUS.timer=setInterval(()=>{if(!MUS.on||!AC||!SET.music)return;
+    const ch=prog[MUS.step%4];
+    ch.forEach((f,i)=>tone(f,2.5,'sine',.008,i*.6));
+    if(MUS.step%4===0)tone(98,3,'triangle',.015);
+    MUS.step++},3200)}
+function musicStop(){MUS.on=false;if(MUS.timer)clearInterval(MUS.timer)}
+function tone(f,d,t,v,dl){try{if(!AC)AC=new AudioContext();
+  if(!SET.sound&&t!=='bgm')return;
+  const tm=AC.currentTime+(dl||0);
+  const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(v||.05,tm);g.gain.exponentialRampToValueAtTime(.001,tm+d);
+  o.connect(g).connect(AC.destination);o.start(tm);o.stop(tm+d)}catch(e){}}
+/* ===== 启动 ===== */
+let endParts=[];
+$('startBtn').addEventListener('click',()=>{
+  $('title').style.display='none';
+  $('ui').style.display='block';
+  gameState='dialog';musicStart();
+  showChapter();
+  tone(660,.3);tone(880,.3,'sine',.03,.2)});
+
+/* 设置 */
+let showSet=false;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&gameState==='play'){
+    showSet=!showSet;
+    if(showSet){gameState='paused';musicStop()}
+    else{gameState='play';musicStart()}}});
+function drawSettings(){
+  if(!showSet)return;
+  const V={x:innerWidth/2-80,y:innerHeight*.3};
+  ctx2d.fillStyle='rgba(10,8,20,.92)';
+  ctx2d.fillRect(V.x,V.y,160,100);
+  ctx2d.strokeStyle='rgba(255,255,255,.2)';
+  ctx2d.strokeRect(V.x,V.y,160,100);
+  ctx2d.fillStyle='#ffd34d';ctx2d.font='bold 13px system-ui';ctx2d.textAlign='center';
+  ctx2d.fillText('⚙ 设置',V.x+80,V.y+22);
+  [['音效',SET.sound],['音乐',SET.music]].forEach((r,i)=>{
+    const ry=V.y+42+i*28;
+    ctx2d.fillStyle='#ccc';ctx2d.font='12px system-ui';ctx2d.textAlign='left';
+    ctx2d.fillText(r[0],V.x+18,ry+14);
+    ctx2d.fillStyle=r[1]?'#4a8e3a':'#444';
+    ctx2d.beginPath();ctx2d.roundRect(V.x+90,ry,44,18,9);ctx2d.fill();
+    ctx2d.fillStyle='#fff';
+    ctx2d.beginPath();ctx2d.arc(V.x+90+(r[1]?28:14),ry+9,7,0,6.28);ctx2d.fill()})}
+/* 设置点击 */
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!showSet)return;
+  const V={x:innerWidth/2-80,y:innerHeight*.3};
+  for(let i=0;i<2;i++){
+    const ry=V.y+42+i*28;
+    if(e.clientX>V.x+85&&e.clientX<V.x+140&&e.clientY>ry&&e.clientY<ry+22){
+      if(i===0)SET.sound=!SET.sound;
+      if(i===1){SET.music=!SET.music;SET.music?musicStart():musicStop()}
+      saveSet();tone(600,.05);return}}
+  showSet=false;gameState='play';musicStart()});
+prog(95);
+/* ===== 主循环 ===== */
+const clock=new THREE.Clock();
+let tGlobal=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  const t=clock.elapsedTime;tGlobal=t;
+  /* 星星闪烁 */
+  stars.material.opacity=.5+.2*Math.sin(t*2);
+  /* 太阳光晕呼吸 */
+  sunHalo.scale.setScalar(1+Math.sin(t*1.5)*.1);
+  /* 花朵摇摆 */
+  scene.children.forEach(c=>{
+    if(c.userData&&c.userData.ph){
+      c.rotation.z=Math.sin(t*2+c.userData.ph)*.1}});
+  /* 星光粒子漂浮 */
+  const dp=dustGeo.attributes.position;
+  for(let i=0;i<dustN;i++){
+    dp.array[i*3+1]+=Math.sin(t+i)*.002;
+    dp.array[i*3]+=Math.cos(t*.5+i)*.001}
+  dp.needsUpdate=true;
+  dust.material.opacity=.4+.2*Math.sin(t*3);
+  /* 围巾 */
+  scarf.rotation.z=Math.sin(t*3)*.15;
+  /* 灯光闪烁 */
+  if(items.lantern&&items.lantern.userData.glow.intensity>1){
+    items.lantern.userData.glow.intensity=1.8+Math.sin(t*5)*.3}
+  /* 树摇摆 */
+  decos.forEach(d=>{if(d.userData.sway)d.rotation.z=Math.sin(t*1.5+d.userData.sway)*.03});
+  /* 小岛漂移 */
+  decos.forEach(d=>{
+    if(d.userData.orbit){
+      d.userData.orbit.a+=d.userData.orbit.sp*dt;
+      const{o}=d.userData;
+      d.position.set(o.d*Math.cos(o.a),d.position.y,o.d*Math.sin(o.a))}});
+  /* 云环绕 */
+  cloudGroup.forEach(c=>{
+    if(c.userData.orbit){
+      c.userData.orbit.a+=c.userData.orbit.sp*dt;
+      const{o}=c.userData;
+      c.position.set(o.d*Math.cos(o.a),Math.sin(o.a*.5)*3,o.d*Math.sin(o.a))}});
+  if(gameState==='play')updateHero(dt);
+  /* 结局粒子 */
+  for(const p of endParts){
+    p.userData.life-=dt;
+    p.position.addScaledVector(p.userData.vel,dt);
+    p.material.opacity=Math.max(0,p.userData.life*.5);
+    if(p.userData.life<=0){scene.remove(p);p.userData.dead=true}}
+  endParts=endParts.filter(p=>!p.userData.dead);
+  /* 相机跟随 */
+  const camR=orbit.dist;
+  const cx=hero.position.x+Math.sin(orbit.theta)*Math.cos(orbit.phi)*camR*.3;
+  const cy=hero.position.y+Math.sin(orbit.phi)*camR*.3+5;
+  const cz=hero.position.z+Math.cos(orbit.theta)*Math.cos(orbit.phi)*camR*.3;
+  camera.position.lerp(new THREE.Vector3(cx,cy,cz),.05);
+  camera.lookAt(hero.position.x,hero.position.y+1,hero.position.z);
+  /* 环形粒子扩展 */
+  endParts.forEach(p=>{
+    if(p.userData.ring){
+      p.scale.setScalar(1+(1-p.userData.life)*3);
+      p.material.opacity=p.userData.life*.5}});
+  renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+prog(100);
+</script>
+</body>
+</html>

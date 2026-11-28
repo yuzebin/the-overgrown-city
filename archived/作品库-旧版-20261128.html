@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 游戏创作课 · 作品库</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#141020;color:#eee;font-family:system-ui,sans-serif;padding:24px 16px 60px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:26px;text-align:center;background:linear-gradient(90deg,#ffd34d,#ff8ab0,#7ec8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#889;font-size:13px;margin:8px 0 28px}
+.tier{margin:26px 0 10px;color:#ffd34d;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.tier::after{content:'';flex:1;height:1px;background:#ffffff22}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+a.card,div.card{display:block;text-decoration:none;color:#eee;background:linear-gradient(160deg,#241c33,#1a1428);
+  border:1px solid #ffffff18;border-radius:16px;padding:18px;transition:transform .12s,border-color .12s;position:relative;overflow:hidden}
+a.card:active{transform:scale(.97)}
+a.card:hover{border-color:#ffd34d88;transform:translateY(-2px)}
+.card .ico{font-size:36px}
+.card .nm{font-size:17px;font-weight:800;margin:8px 0 4px}
+.card .ds{font-size:12px;color:#9a9ab0;line-height:1.6}
+.card .tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:10px;padding:2px 8px;border-radius:8px;background:#ffffff14;color:#cfcfe0}
+.tag.hot{background:#c0392b33;color:#ff9d8a}
+.tag.star{background:#ffd34d22;color:#ffd34d}
+.tag.d3{background:#7ec8ff22;color:#7ec8ff}
+.badge{position:absolute;top:12px;right:12px;font-size:10px;font-weight:700;background:#c0392b;color:#fff;padding:2px 8px;border-radius:10px}
+.badge.gold{background:#ffd34d;color:#222}
+.foot{margin-top:40px;text-align:center;color:#667;font-size:11px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 游戏创作课 · 作品库</h1>
+  <div class="sub">从 2D 到 3D · 每一款都是 AI 辅助创作 · 数值全开放可改</div>
+
+  <div class="tier">🤖 惊艳级 · Claude Opus 一句提示词生成（零人工改动）</div>
+  <div class="cards">
+    <a class="card" href="https://riba2534.github.io/claude-opus-5-5-demo/pelican-bike/" target="_blank">
+      <div class="badge">🤯 一句提示词</div>
+      <div class="ico">🚲🕊️</div>
+      <div class="nm">鹈鹕骑自行车</div>
+      <div class="ds">戴墨镜围巾的鹈鹕在海岸公路骑行抓鱼。围巾布料物理模拟、昼夜循环从黄昏到星空、海面波浪碎浪、5 种镜头含电影运镜、随踏频变化的程序化音乐。</div>
+      <div class="tags"><span class="tag d3">Three.js</span><span class="tag star">布料物理</span><span class="tag">昼夜循环</span><span class="tag">程序化音乐</span></div>
+    </a>
+    <a class="card" href="https://riba2534.github.io/claude-opus-5-5-demo/cf-transport-ship/" target="_blank">
+      <div class="badge">🤯 一句提示词</div>
+      <div class="ico">🔫🚢</div>
+      <div class="nm">穿越火线 · 运输船</div>
+      <div class="ds">还原 CF 经典地图：长甲板、V 形集装箱、两侧单向管道。枪械弹道后坐力、Bots AI 对战、击杀播报、程序化枪声。模型生成前先联网检索官方布局图核对。</div>
+      <div class="tags"><span class="tag d3">Three.js</span><span class="tag star">Bots AI</span><span class="tag">弹道物理</span><span class="tag">经典还原</span></div>
+    </a>
+    <a class="card" href="https://riba2534.github.io/claude-opus-5-5-demo/qq-speed/" target="_blank">
+      <div class="badge">🤯 一句提示词</div>
+      <div class="ico">🏎️🏁</div>
+      <div class="nm">QQ 飞车</div>
+      <div class="ds">还原 QQ 飞车漂移玩法：Shift 漂移、Ctrl 氮气、小喷双喷。内置四张赛道：十一城夜景、爱琴海爬坡、法老金字塔跳台、雪地 8 字立交。</div>
+      <div class="tags"><span class="tag d3">Three.js</span><span class="tag star">漂移物理</span><span class="tag">四赛道</span><span class="tag">经典还原</span></div>
+    </a>
+    <a class="card" href="https://www.anxiangsir.com/wukong-tiger-engine/" target="_blank">
+      <div class="badge gold">国产 3A</div>
+      <div class="ico">🐯⚔️</div>
+      <div class="nm">黑神话 · 虎先锋</div>
+      <div class="ds">还原《黑神话：悟空》虎先锋 Boss 战：轻棍重棍蓄力、棍花、三种棍势、识破/风云转/退寸进尺连击、定身法、聚形散气隐身、变身赤潮、喝葫芦回血、锁定系统。</div>
+      <div class="tags"><span class="tag d3">Three.js</span><span class="tag star">Boss战</span><span class="tag">动作系统</span><span class="tag">法术变身</span></div>
+    </a>
+  </div>
+
+  <div class="tier">◆ 系统综合 · 自研 3D/2D 游戏</div>
+  <div class="cards">
+    <a class="card" href="农场故事3D.html">
+      <div class="badge gold">最新版</div>
+      <div class="ico">🌾🚜</div>
+      <div class="nm">农场故事 3D</div>
+      <div class="ds">合成经营 × 六章故事：开垦农田、去林边伐木场备木料修谷仓、到采石场凿磨盘建磨坊、磨面粉、在砖窑烧砖盖面包房、烤面包盛宴。什么活儿在什么地方干，来料从各自的来处运进场地。六个时段各有太阳方向和影子长短；升级、图鉴、成就、存档齐全，单文件离线可玩。</div>
+      <div class="tags"><span class="tag d3">Three.js 3D</span><span class="tag star">合成经营</span><span class="tag">六章故事</span><span class="tag">时段光照</span><span class="tag">图鉴成就</span></div>
+    </a>
+    <a class="card" href="我是搬砖王-复刻.html">
+      <div class="ico">🐜🧱</div>
+      <div class="nm">我是搬砖王</div>
+      <div class="ds">剥洋葱式像素拆除：点颜色派蜂群搬砖、连击音阶爬升、稀有度定价。含标题页/设置/BGM。</div>
+      <div class="tags"><span class="tag">满足感</span><span class="tag">指数经济</span></div>
+    </a>
+  </div>
+
+  <div class="tier">⚑ 毕设级 · 3D 引用作品</div>
+  <div class="cards">
+    <a class="card" href="https://littleprince.dev/" target="_blank" rel="noopener">
+      <div class="ico">🌹🪐</div>
+      <div class="nm">小王子：星辰之旅（原版）</div>
+      <div class="ds">全景 3D 剧情探索：在小王子的星球找水壶、打水、浇玫瑰，再走访国王、点灯人等星球。据作者自述，用 Claude Opus 5.5 配合 Tripo、Blender 等工具，16 天完成。</div>
+      <div class="tags"><span class="tag d3">3D 叙事</span><span class="tag star">治愈系</span><span class="tag">章节探索</span><span class="tag">中英双语</span></div>
+      <div class="ds" style="margin-top:8px;color:#778">网页直接游玩 · 仅限电脑（推荐 Chrome / Edge）· 需联网</div>
+    </a>
+    <a class="card" href="https://saltlinegame.pro/play" target="_blank" rel="noopener">
+      <span class="badge">宣传主打</span>
+      <div class="ico">⚓🔫</div>
+      <div class="nm">Saltline（原版）</div>
+      <div class="ds">浏览器 3D FPS：雨夜集装箱码头，切断三处中继，登船撤离。Anthropic 工程师 Felix Rieseberg 让 Claude Fable 5.2 自主运行约 8 小时做出，模型、贴图、音效全部由模型生成。剧情 + 无尽两种模式、三档难度，键鼠/手柄/触屏。</div>
+      <div class="tags"><span class="tag d3">WebGL</span><span class="tag">撤离射击</span><span class="tag">多模式</span><span class="tag">多端</span></div>
+      <div class="ds" style="margin-top:8px;color:#778">粉丝托管的网页版 · 免登录 · 首次加载 30–90 秒 · 需联网</div>
+    </a>
+    <a class="card" href="卡丁车比赛.html">
+      <div class="ico">🏎️🏁</div>
+      <div class="nm">Turbo Tails 卡丁车</div>
+      <div class="ds">3D 联机卡丁车：漂移回充涡轮、道具系统、大奖赛。链接邀请 6 人同场。</div>
+      <div class="tags"><span class="tag d3">WebRTC</span><span class="tag">漂移</span><span class="tag">联机</span></div>
+    </a>
+  </div>
+
+  <div class="foot">配套：中学生AI游戏创作教程 · 教材范例集(8例) · 品质标准表 · 拆解指南<br>
+  方法论：观察 → 拆解 → 规格 → 生成 → 试玩 → 迭代</div>
+</div>
+</body>
+</html>

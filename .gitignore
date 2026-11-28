@@ -1,0 +1,13 @@
+# 第三方内容：只留在本机，不进仓库、不转载
+# Turbo Tails 官网（https://turbo-tails.vercel.app/）的整页存档，33 MB
+卡丁车比赛.html
+# 别人仓库的源码克隆（riba2534/claude-opus-5-5-demo）
+external/
+# 别人做的小游戏
+archived/几猫国产3A大作_V1.html
+# 来源不明的参考文件，确认版权后再决定
+pelican-bicycle.html
+
+.DS_Store
+node_modules/
+*.log
