@@ -720,7 +720,7 @@ function hero() {
   const farm = byId('farm-story-3d'), cat = byId('pet-the-cat'), star = byId('starry-night-rider');
   const small = g => `<a class="tile small reveal in" style="--d:.3s" href="#games" data-open="${g.id}">${cover(g)}<div class="top">${tierChip(g.tier)}${srcChip(g)}</div><span class="play"><span><i>${icon('i-up')}</i>看详情</span></span><div class="cap"><h3>${esc(g.t)}</h3><span class="zh">${esc(g.zh || g.d)}</span></div></a>`;
   $('#hero-tiles').innerHTML = `<article class="tile shell reveal in" style="--d:.2s"><div class="core">${cover(farm)}<a class="play" href="${esc(farm.url)}" aria-label="游玩 农场故事 3D"><span><i>${icon('i-up')}</i>开始游玩</span></a><div class="top">${tierChip(farm.tier)}${srcChip(farm)}</div>
-      <div class="cap"><div><h3>${esc(farm.t)}<span class="zh">合成经营 · 九章故事</span></h3><p>${esc(farm.d)}</p></div><button class="btn sm ghost" data-open="farm-story-3d" style="flex:none">详情<span class="btn-ic">${icon('i-up')}</span></button></div></div></article>` + small(cat) + small(star);
+      <div class="cap"><div><h3>${esc(farm.t)}<span class="zh">合成经营 · 小镇与农场</span></h3><p>${esc(farm.d)}</p></div><button class="btn sm ghost" data-open="farm-story-3d" style="flex:none">详情<span class="btn-ic">${icon('i-up')}</span></button></div></div></article>` + small(cat) + small(star);
   $('#n-all').textContent = GAMES.length;
   const genres = GENRES.filter(([k]) => GAMES.some(g => g.g.includes(k))).length;
   const own = GAMES.filter(g => g.src === 'own').length;

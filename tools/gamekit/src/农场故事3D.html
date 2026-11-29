@@ -11,6 +11,7 @@
 #fq{position:fixed;bottom:18px;left:12px;width:238px;padding:12px 14px;pointer-events:none}   /* 任务卡放左下角：不挡身后的建筑 */
 #fq .t{font-weight:900;font-size:14px;color:var(--gk-acc);letter-spacing:.04em}
 #fq .s{font-size:11px;color:var(--gk-ink-3);margin-top:3px;font-weight:700;line-height:1.5}
+#fq .s.m{margin-top:9px;padding-top:7px;border-top:1px dashed rgba(60,40,10,.28)}
 #fq .g{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:800}
 #fq .g i{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset -4px -5px 0 rgba(0,0,0,.24),inset 3px 4px 0 rgba(255,255,255,.4)}
 #fq .g .bar{flex:1;height:5px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden}
@@ -18,7 +19,7 @@
 #fq .g b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--gk-ink-2)}
 #fq .g.done{color:var(--gk-ok)}#fq .g.done b{color:var(--gk-ok)}
 #fq .h{font-size:12px;line-height:1.5;color:#eef4fb;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);text-shadow:0 1px 2px rgba(0,0,0,.4)}
-@media (max-width:640px){#fq{width:184px;top:62px;left:8px;padding:9px 11px}#fq .h{display:none}#fq .g{font-size:12px}}
+@media (max-width:640px){#fq{width:184px;top:62px;left:8px;padding:9px 11px}#fq .h{display:none}#fq .s.m{display:none}#fq .g{font-size:12px}}
 /* ---------- 画面上的阳光：左上角一层暖光，底部略压暗 ---------- */
 #gk-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(150deg,rgba(255,236,190,.2),rgba(255,236,190,0) 46%),linear-gradient(0deg,rgba(20,50,30,.14),rgba(20,50,30,0) 30%)}
 
@@ -134,6 +135,15 @@
 #gk-ui .gk-screen.poster .gk-stats .gk-stat{background:linear-gradient(180deg,rgba(255,249,236,.94),rgba(247,232,202,.96))}
 #gk-ui .gk-screen.poster .gk-sub{margin-bottom:10px}
 #gk-ui .gk-screen.poster .gk-fine{bottom:112px;white-space:nowrap}
+#gk-ui .gk-screen.poster{pointer-events:none}
+.fm-narrow{display:none}
+@media (max-width:760px){.fm-wide{display:none}.fm-narrow{display:inline}}
+#gk-ui .gk-screen.poster>*{pointer-events:auto}
+#gk-ui .gk-screen.poster.is-show>*:not(.gk-row){animation:none;opacity:0;pointer-events:none;transition:opacity .45s}   /* 观景模式（开沙盘、巡游、放花火）：标题那一列淡出，只留右上角的按钮 */
+#gk-ui .gk-screen.poster:not(.is-show)>*:not(.gk-row){transition:opacity .45s}
+.fm-sandbtn{width:auto;padding:0 14px 0 12px;gap:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;letter-spacing:.04em}
+.fm-sandbtn.is-on{background:linear-gradient(180deg,var(--gk-acc),var(--gk-acc-2));color:var(--gk-acc-ink);border-color:transparent}
+@media (max-width:640px){#gk-ui .gk-screen.poster .gk-h1{margin-bottom:8px}.fm-sandbtn{padding:0 10px 0 9px;font-size:12px}}
 /* 结算页：评级做成一枚金色徽章 */
 .gk-screen.result .gk-eyebrow{background:rgba(168,95,12,.14);color:#8a4c06}
 .gk-screen.result .gk-rating{display:grid;place-items:center;width:132px;height:132px;border-radius:50%;font-size:84px;line-height:1;color:#fff8e0;
@@ -281,6 +291,28 @@
 .gk-screen.paper .gk-fine{max-width:min(90vw,520px);line-height:1.8}
 .gk-screen.paper.short::before{height:min(64vh,470px)}
 @media (orientation:portrait){.fm-clamp{-webkit-line-clamp:3}}
+/* ---------- 沙盘：标题页右下角的小面板，看四季、拨时钟、换取景点 ---------- */
+.fm-sandbox{position:fixed;right:16px;bottom:16px;z-index:45;pointer-events:auto;display:grid;gap:10px;width:min(380px,calc(100vw - 32px));padding:14px 16px;border-radius:20px;background:rgba(18,16,14,.84);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 40px rgba(0,0,0,.45);color:#f6ead2}
+.fm-sandbox .hd{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;letter-spacing:.04em}
+.fm-sandbox .hd button{background:none;border:0;color:inherit;opacity:.7;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.fm-sandbox .row{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.fm-sandbox .row>span.lab{flex:none;width:30px;font-size:13px;opacity:.7}
+.fm-sandbox .row .gk-seg{flex:1 1 auto;min-width:0}
+.fm-sandbox .gk-seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+#gk-ui .fm-sandbox .gk-seg button{color:#e9dcc4;padding:7px 11px;font-size:13px}
+#gk-ui .fm-sandbox .gk-seg button:hover{color:#fff6e2}
+#gk-ui .fm-sandbox .gk-seg button.is-on{color:#2d1a03}
+#gk-ui .fm-sandbox .row>span.lab{color:#e9dcc4}
+.fm-sandbox input[type=range]{flex:1 1 120px;min-width:0;accent-color:#ffcf56}
+.fm-sandbox .time{flex:none;min-width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.fm-sandbox .fine{font-size:12.5px;opacity:.85}
+.fm-sandbox .tl{font-size:12.5px;opacity:.95}
+.fm-sandbox .gk-seg.views{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.fm-sandbox .sp{flex:1}
+.fm-sandbox .row .gk-seg{margin-right:6px}
+.fm-sandbox .row .gk-toggle{flex:none}
+@media (max-width:760px){.fm-sandbox{left:12px;right:12px;bottom:12px;top:auto;width:auto;height:327px;max-height:calc(100vh - 120px);overflow:auto;align-content:center;gap:7px;padding:11px 14px;border-radius:18px}}
+@media (max-width:760px){.fm-sandbox .row{gap:8px}.fm-sandbox .row>span.lab{width:28px}.fm-sandbox .hd{font-size:13px}.fm-sandbox .gk-seg.views{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -288,10 +320,10 @@
 <!--GK:JS-->
 <script>
 /* ===================================================================
- * 农场故事 3D —— 合成经营（六章故事）
- * 结构：可调参数 → 章节数据 → 物品模型 → 场景搭建 → 农场规则 → 交互 → 界面 → 主循环
+ * 农场故事 3D —— 合成经营（九章故事；农场北边是小镇「麦溪镇」，一天里的时刻和四季都会变）
+ * 结构：可调参数 → 章节 → 物品模型 → 场景搭建 → 农场规则 → 交互 → 界面 → 主循环 → 小镇 → 会走动的人和动物 → 四季 → 启动
  * 所有模型、贴图、音效都由代码生成，不引用外部图片、模型或音频文件。
- * 合成是手段：每一章的施工场地搬到对应建筑前，交付完成后建筑当场盖起来。
+ * 合成是手段：每一章的施工场地搬到对应建筑前，交付完成后建筑当场盖起来，马车把货送往镇上的集市（通一章多开一个摊位）。
  * =================================================================== */
 (function () {
   "use strict";
@@ -354,14 +386,66 @@
     { id: "done", icon: "trophy", name: "面包房的香气", desc: "通关全部九章" },
   ];
   /* 施工场地的位置：合成场地按章节整块搬过去 */
-  // 六章各在一处：农田、林边伐木场、采石场、磨坊前院、砖窑、面包房院子。barn 只是谷仓工地（立标桩）的位置，不在那里合成
+  // 九章各在一处：农田、林边伐木场、采石场、磨坊前院、砖窑、面包房院子、河边、葡萄园、奶牛牧场。barn 只是谷仓工地（立标桩）的位置，不在那里合成
   const LOCS = { field: [0, 2.5], lumber: [25, 13], quarry: [24, -23], kiln: [-24, 14], barn: [-11, 0], mill: [11, 0], bakery: [0, -8], river: [-22, -24], vineyard: [-16, 34], pasture: [10, 36] };
   const SITE = { barn: [-11, -10.5], mill: [11, -10.5], bakery: [0, -18.7], pier: [-10, -29.8], winery: [-16, 23.5], dairy: [10, 25.5] };
   const MH = 1.5;   // 三座建筑脚下的土坡高度
+  /** 麦溪镇：农场北边的镇子，农场收成送去赶集的地方。位置都是世界坐标（x 向右、−z 向北），要腾地方只动这张表 */
+  const TOWN = {
+    c: [6, -64], r: [36, 21],                      // 镇子平原：椭圆的中心和半径。这一片地面是平的（见 groundY），四周照旧起丘陵
+    square: [-10, -66], well: [-12.4, -66.4],      // 广场中心、水井（水井在西边，给穿过广场的大路让位）
+    road: [[11, -18.2], [17, -25], [18.5, -34], [15, -43], [9, -49], [2.5, -53], [-6, -56], [-9, -61], [-9, -67], [-9, -73], [-6, -79], [-3, -84]],   // 大路：从农场后面的车道出发，绕过池塘东边，过石桥进镇，穿过广场往北出镇
+    bridge: { p: [.3, -53.8], rot: 2.8, len: 9.2, wid: 3.2, h: 1.15 },   // 石桥：大路跨过小溪的地方，顺着大路的方向。len 桥长、wid 桥宽、h 中间拱起多高
+    lanes: {                                       // 小巷
+      west: [[-9, -66], [-15, -65.5], [-21, -64], [-27, -62], [-32, -60]],   // 西街：赶集摆摊的地方
+      church: [[-9, -73], [-12.5, -74.6], [-14.5, -75.8]],                  // 通往教堂门口
+      mill: [[9, -49], [13, -51], [15, -55], [15.5, -61], [18, -65.5]],     // 东岸上风车坡
+    },
+    mill: [19, -70],                               // 风车：东岸的小圆丘上（丘见 groundY 里的 knoll）
+    church: { p: [-17, -80], rot: .04 },           // 教堂：广场北边，钟楼朝南
+    houses: [                                      // 木构镇屋：位置、宽、深、墙高、朝向（弧度）、墙色、屋顶色。门在正面，正面朝着广场或街
+      { p: [-21, -70],    w: 4.6, d: 3.8, h: 2.8, rot: 1.3,  wall: 0xf4e8d2, roof: 0xb5563a },
+      { p: [-21.5, -60.5], w: 4.2, d: 3.4, h: 2.6, rot: 1.9,  wall: 0xf0dcbc, roof: 0x6a8f5a },
+      { p: [-27.5, -57.5], w: 4.0, d: 3.4, h: 2.5, rot: -2.9, wall: 0xf6efe0, roof: 0x6e6256 },
+      { p: [-30, -64.5],  w: 4.4, d: 3.6, h: 2.7, rot: 1.5,  wall: 0xeadcb8, roof: 0xa04a32 },
+      { p: [-14, -59.2],  w: 4.2, d: 3.4, h: 2.6, rot: 2.5,  wall: 0xf8f0dc, roof: 0x5a6a7a },
+      { p: [-14.5, -52.5], w: 4.0, d: 3.2, h: 2.5, rot: 1.9,  wall: 0xf4e8d2, roof: 0xb5563a },
+      { p: [-4, -72],     w: 4.0, d: 3.4, h: 2.5, rot: -1.4, wall: 0xe8d8b8, roof: 0x6a8f5a },
+      { p: [-9, -83],     w: 4.4, d: 3.6, h: 2.7, rot: .9,   wall: 0xf0dcbc, roof: 0x8a5a3a },
+      { p: [7.5, -61],    w: 4.6, d: 3.8, h: 2.9, rot: -1.2, wall: 0xf6efe0, roof: 0x6e6256 },
+      { p: [13, -55.5],   w: 4.2, d: 3.4, h: 2.6, rot: -1.0, wall: 0xf4e8d2, roof: 0x6a8f5a },
+      { p: [7, -45.5],    w: 4.0, d: 3.2, h: 2.5, rot: 3.0,  wall: 0xeadcb8, roof: 0xb5563a },
+      { p: [20.5, -61],   w: 4.4, d: 3.6, h: 2.7, rot: -1.6, wall: 0xf8f0dc, roof: 0xa04a32 },
+      { p: [10.5, -70.5], w: 4.0, d: 3.4, h: 2.5, rot: -1.7, wall: 0xf0dcbc, roof: 0x5a6a7a },
+      { p: [19, -80],     w: 4.2, d: 3.4, h: 2.6, rot: 2.2,  wall: 0xf4e8d2, roof: 0x8a5a3a },
+      { p: [11.5, -41],   w: 4.2, d: 3.4, h: 2.6, rot: 3.0,  wall: 0xf6efe0, roof: 0x6a8f5a },
+    ],
+    stalls: [[140, "粮摊", 0xd8574a, "wheat"], [165, "木料摊", 0x4a8fd6, "lumber"], [190, "石料摊", 0x8a8f9a, "stone"], [215, "面粉摊", 0xe8c840, "flour"], [240, "砖摊", 0xb5563a, "brick"], [265, "面包摊", 0xe8903a, "bread"],
+             [[-12.6, -71.4], "鱼摊", 0x4aa8c8, "fish"], [[-18.4, -62.9], "酒摊", 0x7a3a6a, "wine"], [[-24.6, -61.4], "奶品摊", 0x4aa85a, "dairy"]],   // 集市的九个摊位，第 n 个对应第 n 章：通关一章，摊位开张。前六个在广场西侧的边上（角度），后三个给了位置；后面是摊名、棚布颜色、卖什么
+    trees: [[-14.5, -71.5, 0, 1.25], [-27, -71, 2, 1.3], [12, -65, 3, 1.2], [6.5, -41.5, 4, 1.3], [-19, -54, 1, 1.2], [22, -50, 0, 1.3], [-29, -52, 3, 1.25], [2, -87, 2, 1.3], [-8, -88.5, 1, 1.3], [30, -68, 4, 1.3]],   // [x, z, 树种, 大小]
+    fences: [[-18.5, -55.8, -11.8, -55.6], [-24.6, -68.4, -24.6, -73.6], [4.8, -63.6, 4.8, -58], [-13, -84.8, -21, -84.6]],   // 每段 [起点x, 起点z, 终点x, 终点z]
+    barrels: [[-12.9, -62.6, .3], [-6.4, -69.6, 0], [14.6, -53.2, .8], [-17.6, -56.9, .2], [5.6, -58.6, 1.1]],
+    crates: [[-13.6, -62.1, .2], [-7.0, -69.0, .5], [15.3, -53.7, .1], [-18.3, -57.3, .9]],
+    bales: [[-24, -74.2, .3], [16, -77.5, 1.2], [-29.6, -59.6, .6]],
+    carts: [[-13.8, -64.6, .4], [12.4, -51.4, -.8]],
+    lamps: [[3.9, -51.6, 2.8], [-4.6, -56.4, -.3], [-22, -62.2, 1.6], [-11.8, -72.8, .2], [10.6, -50.4, -1.0], [14.4, -58.2, 1.4]],   // [x, z, 朝向]；广场边另有四盏
+    walks: {                                        // 村民走的路线（走到头转身）：大路用的是 road
+      cross: [[-30, -60.7], [-21, -64], [-15, -65.5], [-9, -66], [-9, -61], [-6, -56], [2.5, -53], [9, -49], [13, -51], [15, -55], [15.5, -61], [18, -65.5]],
+      north: [[-9, -66], [-9, -73], [-6, -79], [-3, -84]],
+    },
+    folk: [                                         // path：沿哪条路走，t：一开始在路的哪个位置；没有 path 的站在广场上
+      { path: "road", t: .08, speed: 1.7, side: 1 }, { path: "road", t: .3, speed: 1.9, side: -1 }, { path: "road", t: .62, speed: 1.5, side: 1 }, { path: "road", t: .85, speed: 1.8, side: -1 },
+      { path: "cross", t: .15, speed: 1.6, side: 1 }, { path: "cross", t: .5, speed: 1.9, side: -1 }, { path: "cross", t: .8, speed: 1.5, side: 1 }, { path: "north", t: .4, speed: 1.6, side: -1 },
+      { p: [-13.4, -64.2], face: 1.3 }, { p: [-7.8, -69.2], face: -1.6 }, { p: [-11.2, -70.6], face: .3 }, { p: [-14.6, -68.6], face: 1.0 },
+      { path: "road", t: .2, speed: 1.4, side: -1, night: 1 }, { path: "road", t: .5, speed: 1.3, side: 1, night: 1 }, { path: "road", t: .8, speed: 1.5, side: -1, night: 1 },
+      { path: "cross", t: .3, speed: 1.3, side: 1, night: 1 }, { path: "cross", t: .6, speed: 1.4, side: -1, night: 1 }, { path: "cross", t: .9, speed: 1.2, side: 1, night: 1 },   // 夜市的人：天黑以后才出来
+      { p: [-9.6, 11.8], patrol: 1, shirt: 0x4a8fd6, pants: 0x3d5aa8, hatC: 0xf0cf78 }, { p: [11, -18.2], patrol: 1, shirt: 0x4aa85a, pants: 0x5a4a3a, hatC: 0xe8e0d0 }, { p: [15, 15.5], patrol: 1, shirt: 0xd8574a, pants: 0x2a3a5a, hatC: 0xd8544a },   // 在农场里四处巡查的三个人（路线见「会走动的人和动物」一节）
+    ],
+  };
 
   /* ===================== 章节（故事） ===================== */
   const CH = [
-    { t: "荒地开垦", loc: "field", style: "bed", farm: 1, tile: [0xa97b4a, 0x8c5a34, "soil"], par: 0,
+    { t: "荒地开垦", loc: "field", style: "bed", farm: 1, tile: [0xa97b4a, 0x9c6b44, "soil"], par: 0,
       d: "爷爷只留下一片荒地和一小袋种子。",
       line: "这片荒地……先拔草、翻土、播种，等麦子抽穗吧。",
       cheer: "麦穗熟啦！",
@@ -486,7 +570,7 @@
         { nm: "奶酪", sh: "cheese", c: 0xf2c230, c2: 0xffe890, r: .62 }],
       goals: [{ tier: 3, need: 3 }, { tier: 4, need: 2 }, { tier: 5, need: 1 }, { tier: 6, need: 1 }] },
   ];
-  CH.forEach((c, i) => { c.par = CFG.par[i]; });
+  CH.forEach((c, i) => { c.par = CFG.par[i]; c.clock = [440, 740, 890, 1055, 1120, 1190, 370, 580, 970][i]; c.season = [0, 0, 0, 1, 1, 1, 2, 2, 2][i]; });   // 每章一个时刻（一天的分钟数）和一个季节：春天开垦、夏天建造、秋天收获
 
   /* ===================== 物品模型（全部程序化） ===================== */
   /* 每个函数返回一个 THREE.Group：原点在底部中心，R 是大致半径 */
@@ -866,15 +950,17 @@
       C.sph(.15, 0xfff8ec, { pos: [0, .58, .24], rough: .8 }), C.cone(.05, .16, 6, 0xf0a030, { pos: [0, .57, .41], rot: [Math.PI / 2, 0, 0] }),
       C.sph(.05, 0xe03a2e, { pos: [0, .73, .22] }), C.sph(.04, 0xe03a2e, { pos: [0, .72, .28] }), C.sph(.035, 0xe03a2e, { pos: [0, .48, .37] }),
       C.sph(.025, 0x1a1a1a, { pos: [-.08, .62, .33], cast: false }), C.sph(.025, 0x1a1a1a, { pos: [.08, .62, .33], cast: false }));
-    for (const e of [-1, 1]) body.add(C.cyl(.02, .02, .2, 5, 0xf0a030, { pos: [e * .07, .1, 0] }));
-    body.position.set(x, 0, z); scene.add(body); G.animals.push({ g: body, kind: "hen", ph: GK.rand(0, 9), cx: x, cz: z, r: GK.rand(.5, .9) });
+    const legs = [];                                   // 腿的原点在胯上：走路时前后摆
+    for (const e of [-1, 1]) { const L = C.g(C.cyl(.02, .02, .2, 5, 0xf0a030, { pos: [0, -.1, 0] })); L.position.set(e * .07, .2, 0); body.add(L); legs.push(L); }
+    body.position.set(x, 0, z); scene.add(body); G.animals.push({ g: body, kind: "hen", ph: GK.rand(0, 9), cx: x, cz: z, r: GK.rand(.5, .9), head: body.children[2], legs });
   }
   function sheep(x, z) {
     const body = C.g(C.ico(.62, 0xfbf6ea, { detail: 1, flat: true, rough: 1, pos: [0, .78, 0], scale: [1.2, .9, .95] }), C.sph(.25, 0x3a3436, { pos: [0, .92, .74], scale: [1, 1, 1.15], rough: .7 }),
       C.sph(.2, 0xfbf6ea, { pos: [0, 1.12, .5], scale: [1.2, .7, 1], rough: 1 }), C.sph(.16, 0xfbf6ea, { pos: [0, .95, -.66], rough: 1 }));
     for (const e of [-1, 1]) body.add(C.sph(.09, 0x3a3436, { pos: [e * .26, 1.0, .7], scale: [1.6, .6, 1], rot: [0, 0, e * .4], rough: .7 }), C.sph(.03, 0x1a1a1a, { pos: [e * .12, .96, .95], cast: false }));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) body.add(C.cyl(.06, .06, .46, 6, 0x3a3436, { pos: [sx * .3, .23, sz * .38] }));
-    body.position.set(x, 0, z); scene.add(body); G.animals.push({ g: body, kind: "sheep", ph: GK.rand(0, 9), cx: x, cz: z, r: GK.rand(.5, 1.1) });
+    const legs = [];                                   // 腿的原点在胯上：走路时前后摆
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const L = C.g(C.cyl(.06, .06, .46, 6, 0x3a3436, { pos: [0, -.23, 0] })); L.position.set(sx * .3, .46, sz * .38); body.add(L); legs.push(L); }
+    body.position.set(x, 0, z); scene.add(body); G.animals.push({ g: body, kind: "sheep", ph: GK.rand(0, 9), cx: x, cz: z, r: GK.rand(.5, 1.1), head: body.children[1], legs });
   }
   /** 还没开工的工地：四角标桩、拉线、木牌 */
   /** 木牌：一根柱子加一块木板，奶油色底、深棕字 */
@@ -894,7 +980,7 @@
 
   /* ===================== 场景搭建 ===================== */
   let scene, camera, sun, orbit;
-  const G = { mat: null, plots: [], basket: null, hero: null, bld: {}, sites: {}, up: {}, clouds: [], flies: [], flowers: [], smoke: [], shade: [], animals: [], lots: {}, deck: null, ring: null, hoverLab: null, say: null, sprink: null };
+  const G = { mat: null, plots: [], basket: null, snowCaps: [], clockMin: 0, hero: null, bld: {}, sites: {}, up: {}, clouds: [], flies: [], flowers: [], smoke: [], shade: [], animals: [], lots: {}, deck: null, ring: null, hoverLab: null, say: null, sprink: null };
   const TILT = .26, MAT_Y = 6.0 * Math.sin(.26);   // 木台朝镜头倾斜约 15 度，前沿贴地
   const CAM_OFF = { bakery: 1.4 };                // 面包房那一章镜头略偏右，左边的谷仓和右边的风车都进画面
   const CAM = { theta: .08, phi: .26, dist: 18.9, y: 2.3, fov: 54 };   // 俯角 15 度、距离 20.7、瞄准点抬高：地平线落在画面上方约五分之一处，木台后方八成的建筑都露得出来
@@ -912,7 +998,7 @@
     pasture: { frame: 0xa97b4a, inner: 0x7cc45a, tex: "wood",  itex: "soil",    iy: .14, yard: 0xb8d890 },   // 牧场：矮栏围出的草地
   };
   let IY = .23;   // 物品放在格子上的高度：苗床上高，石板、案板上低
-  const FRAME = 0xa97b4a;   // 苗床木框的颜色：六章都是暖橡木，变的是格子里的内芯
+  const FRAME = 0xa97b4a;   // 苗床木框的颜色：九章都是暖橡木，变的是格子里的内芯
   const hex = (n) => "#" + n.toString(16).padStart(6, "0");
   const portrait = () => innerHeight > innerWidth * 1.1;
   const fit = () => portrait() ? 1.32 : 1;   // 竖屏只稍微拉远，让田地尽量占满宽度
@@ -938,47 +1024,71 @@
   /** 场地里的 3D 标牌（木牌、篮子、主角名牌）只在游玩时显示，标题页让画面干净 */
   function hudLabels(on) { scene.traverse((o) => { if (o.isSprite && o.userData.hud) o.visible = on; }); }
 
-  /** 六个时段的天色与光，依次对应六章：清晨、正午、雨后初晴、金色时刻、黄昏、点灯的傍晚。标题页跟着所选章节走 */
-  /** 六个时段的天色与光，依次对应六章：清晨、正午、雨后初晴、金色时刻、黄昏、点灯的傍晚。
+  /** 九组天色与光（原来一章一组），现在是时钟上的九个时刻：两个时刻之间按时间插值（见下面的时钟）。
    *  pos 是太阳的方向（清早和傍晚太阳低，影子就长；正午太阳高，影子短），ext 是阴影覆盖的范围（太阳越低要越大），
    *  fill 是从镜头这一侧补的光（傍晚逆光时，正面才不会黑成一团） */
   const MOODS = [
-    { sky: [0x3c88e8, 0xcfe9fb], sun: 0xffe6bc, sunI: 3.1, pos: [34, 15, 18], ext: 34, hemi: .5, gnd: 0x86a868, fog: 0xd2e9fa, fogN: 46, fogF: 270, exp: 1.02, cloud: 0xfff2e2, fill: .18 },
-    { sky: [0x1f74da, 0xbfe3fc], sun: 0xfff6e6, sunI: 3.4, pos: [-4, 42, 8], ext: 25, hemi: .42, gnd: 0x8fbf66, fog: 0xc6e6fa, fogN: 90, fogF: 330, exp: 1.03, cloud: 0xffffff, fill: .14 },
+    { sky: [0x3c88e8, 0xcfe9fb], sun: 0xffdcac, sunI: 3.0, pos: [36, 10, 20], ext: 34, hemi: .5, gnd: 0x86a868, fog: 0xd2e9fa, fogN: 46, fogF: 270, exp: 1.02, cloud: 0xfff2e2, fill: .18 },
+    { sky: [0x1f74da, 0xbfe3fc], sun: 0xfff6e6, sunI: 3.6, pos: [-4, 42, 8], ext: 25, hemi: .42, gnd: 0x8fbf66, fog: 0xc6e6fa, fogN: 90, fogF: 330, exp: 1.06, cloud: 0xffffff, fill: .14 },
     { sky: [0x4090ea, 0xc6e6fb], sun: 0xfff8ee, sunI: 3.0, pos: [-22, 25, 22], ext: 28, hemi: .6, gnd: 0x8cb878, fog: 0xcce8f8, fogN: 60, fogF: 300, exp: 1.02, cloud: 0xf6faff, fill: .22 },
-    { sky: [0x4a7ccc, 0xffd48a], sun: 0xffcf90, sunI: 2.4, pos: [-36, 11, -22], ext: 42, hemi: .84, gnd: 0x9a8a68, fog: 0xf0d8b4, fogN: 44, fogF: 240, exp: 1.05, cloud: 0xffd4b0, fill: .55 },
-    { sky: [0x3a4c9c, 0xffa060], sun: 0xffa060, sunI: 1.7, pos: [-40, 7, -14], ext: 50, hemi: 1.0, gnd: 0x7a6e66, fog: 0xdca890, fogN: 40, fogF: 180, exp: 1.03, cloud: 0xf0a888, fill: .7 },
-    { sky: [0x242c66, 0xf08050], sun: 0xff9060, sunI: .8, pos: [-28, 4, -20], ext: 42, hemi: 1.1, gnd: 0x5a5860, fog: 0xb08890, fogN: 36, fogF: 170, exp: 1.0, cloud: 0xb8a8c8, fill: .85 },
+    { sky: [0x4a7ccc, 0xffd48a], sun: 0xffcf90, sunI: 2.4, pos: [-36, 11, -22], ext: 42, hemi: .66, gnd: 0x9a8a68, fog: 0xf0d8b4, fogN: 44, fogF: 240, exp: 1.05, cloud: 0xffd4b0, fill: .42 },
+    { sky: [0x3a4c9c, 0xffa060], sun: 0xffa060, sunI: 1.6, pos: [-40, 7, -14], ext: 50, hemi: .62, gnd: 0x7a6e66, fog: 0xc89c90, fogN: 40, fogF: 180, exp: 1.03, cloud: 0xf0a888, fill: .45 },
+    { sky: [0x242c66, 0xf08050], sun: 0xff9060, sunI: .5, pos: [-28, 4, -20], ext: 42, hemi: .52, gnd: 0x4c4658, fog: 0x8a7a98, fogN: 36, fogF: 170, exp: 1.0, cloud: 0xb8a8c8, fill: .48 },
     { sky: [0x5e9ad0, 0xdceaf0], sun: 0xfff0dc, sunI: 2.4, pos: [26, 12, 24], ext: 34, hemi: .8, gnd: 0x7a9a78, fog: 0xd8e8ee, fogN: 42, fogF: 190, exp: 1.03, cloud: 0xf0f4f6, fill: .35 },   // 溪边薄雾的清早
-    { sky: [0x3a8ae6, 0xd8ecf8], sun: 0xfff2d8, sunI: 3.2, pos: [30, 22, -14], ext: 34, hemi: .5, gnd: 0x9ab068, fog: 0xd2e8f6, fogN: 50, fogF: 280, exp: 1.03, cloud: 0xffffff, fill: .18 },  // 南坡晴朗的午后
+    { sky: [0x3a8ae6, 0xd8ecf8], sun: 0xfff2d8, sunI: 3.2, pos: [30, 22, -14], ext: 34, hemi: .5, gnd: 0x9ab068, fog: 0xd2e8f6, fogN: 50, fogF: 280, exp: 1.03, cloud: 0xffffff, fill: .18 },  // 南坡晴朗的早上：太阳在东南，朝南的坡面才亮
     { sky: [0x4a8ccc, 0xf6e2b0], sun: 0xffe0a8, sunI: 2.9, pos: [-26, 14, 20], ext: 40, hemi: .7, gnd: 0x96b068, fog: 0xe6ecd8, fogN: 40, fogF: 230, exp: 1.04, cloud: 0xfff6e2, fill: .35 },   // 牧场暖洋洋的下午
   ];
-  let moodTw = null;
-  function setMood(n, instant) {
-    const m = MOODS[n] || MOODS[1];
-    G.skies.forEach((sk, i) => { sk.visible = i === n; });
-    if (moodTw) moodTw.cancel();
-    const c = THREE.Color, from = { pos: sun.position.clone(), fillI: G.camFill ? G.camFill.intensity : .25, sun: sun.color.clone(), hemi: C.hemi.color.clone(), gnd: C.hemi.groundColor.clone(), fog: scene.fog.color.clone(), sunI: sun.intensity, hemiI: C.hemi.intensity, exp: C.renderer.toneMappingExposure };
-    const to = { pos: new THREE.Vector3(m.pos[0], m.pos[1], m.pos[2]), fillI: m.fill == null ? .25 : m.fill, sun: new c(m.sun), hemi: new c(m.sky[0]), gnd: new c(m.gnd), fog: new c(m.fog), sunI: m.sunI, hemiI: m.hemi, exp: m.exp };
-    const apply = (v) => {
-      sun.position.lerpVectors(from.pos, to.pos, v); if (G.camFill) G.camFill.intensity = GK.lerp(from.fillI, to.fillI, v);
-      sun.color.lerpColors(from.sun, to.sun, v); C.hemi.color.lerpColors(from.hemi, to.hemi, v); C.hemi.groundColor.lerpColors(from.gnd, to.gnd, v); scene.fog.color.lerpColors(from.fog, to.fog, v);
-      sun.intensity = GK.lerp(from.sunI, to.sunI, v); C.hemi.intensity = GK.lerp(from.hemiI, to.hemiI, v); C.renderer.toneMappingExposure = GK.lerp(from.exp, to.exp, v);
-    };
-    if (instant) apply(1); else moodTw = GK.tween({ dur: 1.6, ease: "inOutQuad", update: apply });
-    // 太阳低了影子会拉长：阴影覆盖的范围、雾的远近、云的颜色都跟着时段走；雨后地上有水洼
-    const sc = sun.shadow.camera; sc.left = -m.ext; sc.right = m.ext; sc.top = m.ext; sc.bottom = -m.ext; sc.updateProjectionMatrix();
-    scene.fog.near = m.fogN; scene.fog.far = m.fogF;
-    (G.cloudMats || []).forEach((mt) => { mt.color.setHex(m.cloud); mt.emissive.setHex(m.cloud); });
-    if (G.puddles) G.puddles.visible = n === 2;
-    // 傍晚以后路灯和窗户亮起来，天上挂着落日或月亮；水面和金属的反射光跟着天色换
-    const lampN = n === 4 || n === 5 ? n - 3 : 0;
-    G.lamps.forEach((l) => { l.glass.material.emissiveIntensity = lampN * 1.8; l.glow.visible = lampN > 0; l.glow.material.opacity = Math.min(.6, lampN * .4); if (l.light) l.light.intensity = lampN * 16; });
-    G.wins.forEach((mt) => { mt.emissiveIntensity = mt.userData.base * (1 + lampN * 1.2); });
-    if (G.sunDisc) { G.sunDisc.visible = n === 3 || n === 4; G.sunDisc.position.y = n === 3 ? 26 : 15; G.moon.visible = n === 5; }
-    bakeEnv(m.sky[0], m.sky[1]);
-  }
 
+  /* ---------- 时钟 ----------
+   * 一天的分钟数 0 到 1439。九组时段各钉在一个时刻上，另补了黎明前和深夜两组，凑成一整圈。
+   * 时刻按太阳的方位排（东边升起、头顶过、西边落下），拖动时钟时影子是一路转过去的。
+   * 进哪一章，时钟就拨到那一章的时刻；拨的时候从当前的天色直接过渡过去（和原来换章时一样） */
+  MOODS.forEach((m, i) => Object.assign(m, { lamp: i === 4 ? 1 : i === 5 ? 2 : 0, disc: i === 3 ? 1 : i === 4 ? .85 : 0, discY: i === 3 ? 26 : 15, moon: i === 5 ? 1 : 0, night: i === 5 ? .25 : 0 }));   // lamp 路灯和窗子亮的程度、disc 落日、moon 月亮、night 星星
+  const M_NIGHT = { sky: [0x0b1026, 0x27325e], sun: 0xb8c8ff, sunI: .3, pos: [34, 30, -26], ext: 34, hemi: .25, gnd: 0x1c2438, fog: 0x161e3a, fogN: 34, fogF: 175, exp: .98, cloud: 0x5a6488, fill: .32, lamp: 2, disc: 0, discY: 15, moon: 1, night: 1 };   // 深夜：月光当天光
+  const M_DARK = Object.assign({}, M_NIGHT, { moon: .85 });
+  const M_DAWN = { sky: [0x2a3a7a, 0xe89868], sun: 0xffa080, sunI: .6, pos: [40, 3, 20], ext: 46, hemi: .44, gnd: 0x40425a, fog: 0x9a8aa0, fogN: 40, fogF: 190, exp: 1.0, cloud: 0xb89898, fill: .5, lamp: 1.6, disc: 0, discY: 15, moon: .5, night: .25 };   // 黎明前：东边刚泛红
+  const KEYS = [[150, M_DARK], [300, M_DAWN], [370, 6], [440, 0], [580, 7], [740, 1], [890, 2], [970, 8], [1055, 3], [1120, 4], [1190, 5], [1350, M_NIGHT]].map(([min, m]) => ({ min, m: typeof m === "number" ? MOODS[m] : m }));   // [分钟, 天色]：后一个数是 MOODS 的下标
+  const TITLE_CLOCK = 1055;                              // 标题页：金色时刻
+  const moodOf = (m) => ({ skyTop: new THREE.Color(m.sky[0]), skyBot: new THREE.Color(m.sky[1]), sun: new THREE.Color(m.sun), sunI: m.sunI, pos: new THREE.Vector3(m.pos[0], m.pos[1], m.pos[2]), ext: m.ext,
+    hemi: new THREE.Color(m.sky[0]), hemiI: m.hemi, gnd: new THREE.Color(m.gnd), fog: new THREE.Color(m.fog), fogN: m.fogN, fogF: m.fogF, exp: m.exp, cloud: new THREE.Color(m.cloud), fill: m.fill == null ? .25 : m.fill, lamp: m.lamp, disc: m.disc, discY: m.discY, moon: m.moon, night: m.night });
+  const blendMood = (A, B, u) => { const S = {}; for (const k in A) S[k] = A[k].isColor ? new THREE.Color().lerpColors(A[k], B[k], u) : A[k].isVector3 ? new THREE.Vector3().lerpVectors(A[k], B[k], u) : GK.lerp(A[k], B[k], u); return S; };
+  function moodAt(min) {                                 // 时钟上某一刻的天色：找相邻的两个时刻，按时间比例插值；钉在时刻上的天色是原样
+    min = ((min % 1440) + 1440) % 1440; let A = moodOf(KEYS[KEYS.length - 1].m), B = moodOf(KEYS[0].m), u = (min + 1440 - KEYS[KEYS.length - 1].min) / 1440;
+    for (let i = 0; i < KEYS.length; i++) { const k1 = KEYS[i], k2 = KEYS[(i + 1) % KEYS.length], lo = k1.min, hi = k2.min > lo ? k2.min : k2.min + 1440, t = min >= lo ? min : min + 1440;
+      if (t >= lo && t < hi) { A = moodOf(k1.m); B = moodOf(k2.m); u = (t - lo) / (hi - lo); break; } }
+    return blendMood(A, B, u * u * (3 - 2 * u));
+  }
+  let moodTw = null, moodNow = null; G.clockMin = TITLE_CLOCK; G.clockAuto = 0; G.clockAcc = 0; G.lastBake = -1e9;
+  function skyPaint(top, bot) {                           // 天穹按顶点高度在两种颜色之间渐变：换天色就把顶点色重涂一遍
+    const g = G.sky.geometry, pos = g.attributes.position, col = g.attributes.color, a = new THREE.Color(bot), b = new THREE.Color(top), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) { let t = GK.clamp((pos.getY(i) / 300 + .04) / .54, 0, 1); t = t * t * (3 - 2 * t); c.lerpColors(a, b, t); col.setXYZ(i, c.r, c.g, c.b); }
+    col.needsUpdate = true;
+  }
+  const FOG_W = new THREE.Color(0xdfe8f2), AT_TOP = new THREE.Color(), AT_BOT = new THREE.Color(), AT_C = new THREE.Color();
+  function paintAtmos() {                                 // 天色和雾：都按四季再调一遍（冬天的天更白、雾更近）
+    if (!moodNow) return; const S = moodNow, st = mix(SEASONS.sky), w = seasonW[3], fz = mix(SEASONS.fog)[0];
+    AT_TOP.copy(S.skyTop).multiply(AT_C.setRGB(st[0], st[1], st[2])); AT_BOT.copy(S.skyBot).multiply(AT_C.setRGB(st[0], st[1], st[2])); skyPaint(AT_TOP, AT_BOT);
+    scene.fog.color.copy(S.fog).lerp(FOG_W, w * .4); scene.fog.near = S.fogN * fz; scene.fog.far = S.fogF * fz;
+  }
+  function applyMood(S, quiet) {                          // 把一组天色与光用到场景里。quiet：连续拨时钟时用，反射图隔一会儿才重烘一次
+    sunPos.copy(S.pos); placeSun(); sun.color.copy(S.sun); sun.intensity = S.sunI; C.hemi.color.copy(S.hemi); C.hemi.groundColor.copy(S.gnd); C.hemi.intensity = S.hemiI;
+    if (G.camFill) G.camFill.intensity = S.fill; C.renderer.toneMappingExposure = S.exp; G.sunExt = S.ext; setSunExt(S.ext); moodNow = S;
+    (G.cloudMats || []).forEach((mt) => { mt.color.copy(S.cloud); mt.emissive.copy(S.cloud); });
+    (G.waterMats || []).forEach((mt) => { mt.color.copy(mt.userData.base).multiplyScalar(1 - S.night * .55); });   // 入夜水面跟着暗下去
+    paintAtmos();
+    G.lamps.forEach((l) => { l.glass.material.emissiveIntensity = S.lamp * 1.8; l.glow.visible = S.lamp > .05; l.glow.material.opacity = Math.min(.6, S.lamp * .4); if (l.light) l.light.intensity = S.lamp * 16; });   // 天黑以后路灯和窗子亮起来；水面的反射光跟着天色换
+    G.wins.forEach((mt) => { mt.emissiveIntensity = mt.userData.base * (1 + S.lamp * 3.4); });   // 入夜以后窗子要真的亮
+    if (G.sunDisc) { G.sunDisc.visible = S.disc > .02; G.sunDisc.material.opacity = S.disc; G.sunDisc.position.y = S.discY; G.moon.visible = S.moon > .02; G.moon.material.opacity = S.moon; }   // 落日和月亮
+    if (G.stars) { G.stars.visible = S.night > .02; G.stars.material.opacity = S.night; }
+    if (!quiet || GK.time - G.lastBake > .6) { G.lastBake = GK.time; bakeEnv(AT_TOP, AT_BOT); }
+  }
+  function goClock(min, instant, quiet) {                 // 把时钟拨到某一刻。instant 立刻生效；否则从当前的天色用 1.6 秒过渡过去
+    G.clockMin = ((min % 1440) + 1440) % 1440; const to = moodAt(G.clockMin);
+    if (instant || !moodNow) { if (moodTw) moodTw.cancel(); moodTw = null; applyMood(to, quiet); return; }
+    const from = moodNow; if (moodTw) moodTw.cancel();
+    moodTw = GK.tween({ dur: 1.6, ease: "inOutQuad", update: (v) => applyMood(blendMood(from, to, v), true), done: () => { moodTw = null; applyMood(to); } });   // 过渡做完把句柄清掉：时钟的“轮转”靠它判断是不是还在过渡
+  }
+  const setPuddles = (on) => { if (G.puddles) G.puddles.visible = !!on; };   // 雨后初晴那一章，地上留着几汪水
   /** 三角形屋脊：半径 1 的三棱柱，宽 1.73、高 1.5，底边在中心下方 0.5 */
   const prism = (depth, color, y, sx, sy) => { const m = C.cyl(1, 1, depth, 3, color, { rot: [-Math.PI / 2, 0, 0], pos: [0, y, 0], flat: true, rough: .85 }); if (sx) m.scale.set(sx, sy || sx, 1); return m; };
 
@@ -986,8 +1096,11 @@
     scene = C.setup({ fov: CAM.fov, fog: [0xd9ecfa, 50, 195], exposure: 1.05 }).scene;   // 远处蒙一层薄雾：远山比近处的草地更接近天色（空气透视）
     camera = C.camera;
     C.ray.layers.enable(1);                                  // 第 1 层只放点击判定盒
-    G.skies = MOODS.map((m) => C.sky(m.sky[0], m.sky[1], { hi: .5 }));   // 六章各有一套天色，同时只显示一套
-    G.skies.forEach((sk, i) => { sk.visible = i === 1; });
+    G.sky = C.sky(MOODS[0].sky[0], MOODS[0].sky[1], { hi: .5 });   // 一个天穹：换天色时把顶点色重涂一遍（见 skyPaint）
+    { const n = 420, p = new Float32Array(n * 3);                 // 星空：贴在天穹里面一圈，夜里才看得见
+      for (let i = 0; i < n; i++) { const a = GK.rand(0, 6.283), y = GK.rand(.06, .96), r = Math.sqrt(1 - y * y) * 285; p[i * 3] = Math.cos(a) * r; p[i * 3 + 1] = y * 285; p[i * 3 + 2] = Math.sin(a) * r; }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+      G.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xeef2ff, size: 1.7, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false })); G.stars.renderOrder = -19; G.stars.visible = false; G.stars.name = "stars"; scene.add(G.stars); }
     // 午后暖阳 + 天光补光 + 从场景后方来的冷色轮廓光
     sun = C.lights({ pos: [-18, 30, 22], sun: 0xfff3da, sunI: 2.9, sky: 0xbfe2ff, ground: 0x8fbf66, hemi: .55, shadow: 25, fill: .22, fillColor: 0xa9ccff });
     const rim = new THREE.DirectionalLight(0xbfe0ff, .32); rim.position.set(10, 14, -30); scene.add(rim);
@@ -995,8 +1108,8 @@
     G.cloudMats = [];
     C.grade({ saturate: 1.1 });                                  // 轻度调色：在着色器里加饱和（CSS 滤镜会和毛玻璃面板互相拖累，不用）
     GK.onQuality((q) => { sun.castShadow = q !== "low"; });
-    orbit = C.orbit({ theta: CAM.theta, phi: CAM.phi, dist: CAM.dist, target: [0, CAM.y, 2.5], minDist: 9, maxDist: 42, minPhi: .2, maxPhi: 1.4,
-      canDrag: (e) => (GK.state === "play" && R) ? !onDown(e) : false,
+    orbit = C.orbit({ theta: CAM.theta, phi: CAM.phi, dist: CAM.dist, target: [0, CAM.y, 2.5], minDist: 9, maxDist: 80, minPhi: .2, maxPhi: 1.4,
+      canDrag: (e) => (GK.state === "play" && R) ? !onDown(e) : GK.state === "title",   // 游玩时点空白处才转；标题页上就是沙盘，随时能转
       onClick: (e) => { if (GK.state === "play" && R) onClickGround(e); } });
     let lastFit = fit();
     addEventListener("resize", () => { const f = fit(); orbit.tDist = GK.clamp(orbit.tDist * f / lastFit, orbit.minDist, orbit.maxDist); lastFit = f;
@@ -1044,8 +1157,8 @@
 
     /* ---------- 远山与树林 ---------- */
     const hill = (x, z, r, c) => scene.add(C.ico(r, c, { detail: 1, rough: 1, pos: [x, -r * .26, z], scale: [1.7, .62, 1.15], cast: false, recv: false }));
-    for (const [x, z, r, c] of [[-56, -58, 26, 0x6fae86], [-16, -66, 32, 0x86c092], [22, -66, 30, 0x6fae86], [60, -56, 24, 0x86c092], [-88, -34, 24, 0x86c092], [90, -32, 24, 0x6fae86]]) hill(x, z, r, c);
-    for (const [x, z, r] of [[-44, -84, 36], [8, -92, 42], [62, -80, 34]]) hill(x, z, r, 0xa4c8cc);
+    for (const [x, z, r, c] of [[-64, -108, 26, 0x6fae86], [-8, -116, 30, 0x86c092], [44, -110, 28, 0x6fae86], [84, -66, 24, 0x86c092], [-98, -60, 24, 0x86c092], [98, -30, 24, 0x6fae86]]) hill(x, z, r, c);   // 原先压在镇子的位置上（z −56 到 −66），整体往后挪到镇子背后
+    for (const [x, z, r] of [[-50, -136, 36], [12, -146, 40], [74, -132, 34]]) hill(x, z, r, 0xa4c8cc);
     for (const [cx, cy, cs] of [[-78, 15, 5.5], [-44, 19, 4], [-8, 14.5, 6], [30, 18.5, 4.5], [66, 15, 5.5], [96, 19, 4]]) { const cl = C.cloud(cs, { puffs: 5, color: 0xffffff }); cl.position.set(cx, cy, -96 + GK.rand(-6, 6)); cl.userData.v = GK.rand(.2, .4); cl.traverse((o) => { if (o.isMesh) { o.material.emissiveIntensity = .5; G.cloudMats.push(o.material); } }); scene.add(cl); G.clouds.push(cl); }   // 远山上空几朵白云
 
     /* ---------- 麦田（主角第一章的成果，完成后留在原地）、两块远景农田 ---------- */
@@ -1094,18 +1207,22 @@
    * 成片的东西用实例画（一次绘制），零碎的小件合并成一个网格：细节多了很多，绘制次数反而少。 */
   const hash2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
   function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return GK.lerp(GK.lerp(hash2(xi, yi), hash2(xi + 1, yi), u), GK.lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v); }
-  /** 地面高度：农场这一片是平的，往外渐渐隆起成丘陵 */
-  const groundY = (x, z) => { const r = Math.hypot(x, z); if (r < 44) return 0; const k = GK.clamp((r - 44) / 26, 0, 1), s = k * k * (3 - 2 * k);
-    return s * (1.8 + 5.2 * vnoise(x * .024 + 3.1, z * .024 + 7.7) + 2.4 * vnoise(x * .06 + 11, z * .06 + 5) + .9 * vnoise(x * .15, z * .15 + 2)); };
+  /** 地面高度：农场这一片和北边的镇子是平的，往外渐渐隆起成丘陵。丘陵的高度乘上 townMask：镇子平原里是 0，出了平原是缓坡而不是一道坎 */
+  const townE = (x, z) => Math.hypot((x - TOWN.c[0]) / TOWN.r[0], (z - TOWN.c[1]) / TOWN.r[1]);   // 到镇子平原中心的归一化距离：不到 1 就在平原里
+  const townMask = (x, z) => { const k = GK.clamp((townE(x, z) - 1) / .45, 0, 1); return k * k * (3 - 2 * k); };
+  const inTown = (x, z, pad) => townE(x, z) < 1 + (pad || 0);
+  const knoll = (x, z) => { const k = GK.clamp(Math.hypot(x - TOWN.mill[0], z - TOWN.mill[1]) / 6.5, 0, 1), q = 1 - k * k; return 2.2 * q * q; };   // 风车脚下的小圆丘：中心高 2.2，半径 6.5
+  const groundY = (x, z) => { const r = Math.hypot(x, z); if (r < 44) return knoll(x, z); const k = GK.clamp((r - 44) / 26, 0, 1), s = k * k * (3 - 2 * k);
+    return s * townMask(x, z) * (1.8 + 5.2 * vnoise(x * .024 + 3.1, z * .024 + 7.7) + 2.4 * vnoise(x * .06 + 11, z * .06 + 5) + .9 * vnoise(x * .15, z * .15 + 2)) + knoll(x, z); };
   /** 一点(x,z)到线段 ab 的距离 */
   function distToSeg(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1, t = GK.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1); return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)); }
   const nearLine = (pts, x, z, d) => pts.some((p, i) => i ? distToSeg(x, z, pts[i - 1], p) < d : Math.hypot(p[0] - x, p[1] - z) < d);
-  // 小溪：从池塘出发，绕过小屋的左边，流向画面左前方
-  const STREAM = [[-1.5, -30.5], [-9, -33.5], [-17, -33], [-24, -30.5], [-30, -26], [-34.5, -19], [-37, -10], [-39.5, -1], [-43, 9], [-47, 18]];
+  // 小溪：从北边镇子里流下来，穿过镇中的石桥，进池塘，再绕过小屋的左边流向画面左前方
+  const STREAM = [[12, -86], [13, -81], [8, -76], [3.5, -70.5], [-1, -64.5], [-2.2, -58.5], [0, -52.5], [2.6, -46.5], [1.2, -40.5], [-1, -35.5], [-1.5, -30.5], [-9, -33.5], [-17, -33], [-24, -30.5], [-30, -26], [-34.5, -19], [-37, -10], [-39.5, -1], [-43, 9], [-47, 18]];
   const ROAD = [[-19.2, -18.1], [-15, -18.0], [-11, -18.2], [-6, -20.9], [0, -26.0], [6, -20.9], [11, -18.2], [15, -18.0], [19.2, -18.1]];
   const TRACKS = [[[9.5, 10.5], [15, 15.5], [19.6, 20.5], [22.6, 23.4]], [[14.6, -4.6], [17.6, -10.4], [20.6, -15.4], [23.2, -15.2]], [[-9.6, 10.4], [-14, 12.2], [-15.9, 17.2], [-18.2, 22.8]], [[-17.5, 8.0], [-21, 3.2], [-24.6, -2.6], [-27.0, -9.0], [-25.2, -15.6]], [[1.4, 10.4], [0, 17.0], [-3.4, 24.6], [-8.0, 29.6]], [[5.4, 9.4], [3.6, 16.6], [2.2, 24.2], [4.6, 30.4]]];
   const streamCurve = new THREE.CatmullRomCurve3(STREAM.map((p) => V(p[0], 0, p[1])), false, "catmullrom", .5);
-  const SPTS = streamCurve.getPoints(64).map((p) => [p.x, p.z]);
+  const SPTS = streamCurve.getPoints(128).map((p) => [p.x, p.z]);
   const nearStream = (x, z, d) => nearLine(SPTS, x, z, d);
   // 这些地方不铺草、不撒花：[中心x, 中心z, 半宽, 半深]
   const EXCL = [[-31, -10, 3.6, 3.4], [-21.5, -16.5, 8.5, 4], [-23.5, -7.2, 3.9, 3.3], [22, -14, 2.0, 2.0], [-23, -23, 5.1, 3.9], [24, -21.5, 6.1, 4.6], [-9, -22.9, 2.3, 3.4], [29.5, -2.6, 2.8, 3.2], [-17.0, -14.8, 2.2, 1.4], [-27.4, -17.2, 1.9, 1.4], [-29, 3.2, 2.0, 1.6], [-19.8, -6.4, 1.2, 2.2], [-18.4, -14.2, .8, 2.4]];
@@ -1138,18 +1255,19 @@
         blob(g, .9, 0, 2.9, 0, g5, 1, 1.25, 1); blob(g, .6, .55, 2.4, .2, 0xa8dc6a, 1, 1, 1); blob(g, .55, -.5, 2.5, -.25, g5, 1, 1.1, 1); blob(g, .45, 0, 3.8, 0, 0xb8e474, 1, 1.1, 1); }),
       poplar: pg((g) => { g.add(C.cyl(.16, .24, 1.6, 7, bark, { pos: [0, .8, 0], rough: .95 })); blob(g, .9, 0, 2.6, 0, g4, .62, 1.5, .62); blob(g, .7, 0, 4.1, 0, 0x49a85a, .6, 1.4, .6); blob(g, .45, 0, 5.2, 0, 0x56b866, .6, 1.2, .6); }),
     };
-    const list = [[-38.5, -24, 0, 1.1], [-35, 3, 1, 1.2], [-13.5, -36, 0, 1.3], [18, -33, 0, 1.3], [-28.5, -3.5, 1, 1.1], [36.5, -9, 0, 1.1], [-31, 2, 0, 1.2], [31, 3, 2, 1.1], [-38.5, 13, 1, 1.1],
+    const list = [[-38.5, -24, 0, 1.1], [-35, 3, 1, 1.2], [-13.5, -36, 0, 1.3], [-28.5, -3.5, 1, 1.1], [36.5, -9, 0, 1.1], [-31, 2, 0, 1.2], [31, 3, 2, 1.1], [-38.5, 13, 1, 1.1],
       [-33, 22, 2, 1.3], [33, 22, 1, 1.3], [-42, -5, 3, 1.4], [39, -6, 0, 1.5], [-27.5, 5.5, 2, 1.15], [36.5, 5, 2, 1.2], [12, -27.5, 3, 1.2], [-6.8, -15.6, 4, 1.1], [-32.5, .5, 0, 1.25],
       [14, 20, 2, 1.1], [15.4, -13.2, 3, 1.1], [21, 1, 0, 1.2], [28.5, .5, 2, 1.1], [33.5, -2.5, 1, 1.15],
       [34, 9.5, 1, 1.1], [36.5, 16, 0, 1.2], [38.5, 24, 1, 1.15], [-38.5, 22, 2, 1.1], [-15.5, 2.5, 1, 1.1], [-19.6, -2.6, 0, 1.1]];
-    for (let x = -50, i = 0; x <= 50; x += 4.6, i++) { if (Math.abs(x + 7) < 14) continue; const px = x + Math.sin(i * 12.9) * 1.2, pz = -28.5 - (i % 2) * 2.5; if (nearStream(px, pz, 3.2) || (Math.abs(px - 24) < 10 && Math.abs(pz + 23) < 9.5) || !clearOf(px, pz, 3)) continue; list.push([px, pz, (i * 3 + 1) % 5, 1.15 + (i * 7 % 5) * .12]); }
-    for (let x = -52, i = 0; x <= 52; x += 5.2, i++) { if (Math.abs(x + 5) < 12) continue; const px = x + Math.sin(i * 7.7) * 1.5, pz = -35.5 - (i % 3) * 2; if (nearStream(px, pz, 3.2) || (Math.abs(px - 24) < 10 && Math.abs(pz + 23) < 9.5) || !clearOf(px, pz, 3)) continue; list.push([px, pz, (i * 3 + 2) % 5, 1.6 + (i * 3 % 5) * .16]); }
+    for (let x = -50, i = 0; x <= 50; x += 4.6, i++) { if (Math.abs(x + 7) < 14) continue; const px = x + Math.sin(i * 12.9) * 1.2, pz = -28.5 - (i % 2) * 2.5; if (nearStream(px, pz, 3.2) || nearLine(TOWN.road, px, pz, 3.4) || (Math.abs(px - 24) < 10 && Math.abs(pz + 23) < 9.5) || !clearOf(px, pz, 3)) continue; list.push([px, pz, (i * 3 + 1) % 5, 1.15 + (i * 7 % 5) * .12]); }
+    for (let x = -52, i = 0; x <= 52; x += 5.2, i++) { if (Math.abs(x + 5) < 12) continue; const px = x + Math.sin(i * 7.7) * 1.5, pz = -35.5 - (i % 3) * 2; if (nearStream(px, pz, 3.2) || nearLine(TOWN.road, px, pz, 3.4) || (Math.abs(px - 24) < 10 && Math.abs(pz + 23) < 9.5) || !clearOf(px, pz, 3)) continue; list.push([px, pz, (i * 3 + 2) % 5, 1.6 + (i * 3 % 5) * .16]); }
     for (let z = -24, i = 0; z <= 10; z += 5.5, i++) { list.push([-45.5 - (i % 2) * 4, z, i % 5, 1.3 + (i % 3) * .2]); list.push([37 + (i % 2) * 4, z + 2, (i + 2) % 5, 1.3 + ((i + 1) % 3) * .2]); }
     // 远处的丘陵上再种一圈树：地平线读成“有树林的丘陵”，不是一条灰带
-    for (let i = 0; i < 170; i++) { const a = GK.rand(0, 6.28), d = 47 + GK.rand(0, 36), px = Math.cos(a) * d, pz = Math.sin(a) * d - 8; if (pz > 30 && GK.rand(0, 1) < .65) continue; if (inCorridor(px, pz)) continue; list.push([px, pz, GK.randi(0, 5), 1.35 + GK.rand(0, .9)]); }
+    for (let i = 0; i < 170; i++) { const a = GK.rand(0, 6.28), d = 47 + GK.rand(0, 36), px = Math.cos(a) * d, pz = Math.sin(a) * d - 8; if (pz > 30 && GK.rand(0, 1) < .65) continue; if (inCorridor(px, pz) || inTown(px, pz, .25)) continue; list.push([px, pz, GK.randi(0, 5), 1.35 + GK.rand(0, .9)]); }
+    for (const t of TOWN.trees) list.push(t);   // 镇里的树
     const tints = [0xffffff, 0xf2f8e6, 0xe8f4d8, 0xfff4dc];
     G.trees = TREE_KIND.map((k, ki) => C.inst(P[k], vmat({ rough: .9 }), list.filter((t) => t[2] === ki).map(([x, z, , s], i) => ({ p: [x, groundY(x, z), z], r: [0, x * .3 + z, 0], s, c: tints[(i + ki) % 4] })), { cast: true, name: "trees-" + k }));
-    G.treeList = list;
+    G.treeList = list; G.treeBase = G.trees.map((im) => im.instanceColor.array.slice());   // 每棵树原来的色调，换季时在它上面乘
     list.slice(0, 20).forEach(([x, z]) => G.blob(x, z, 1.5, .26));
   }
 
@@ -1162,7 +1280,9 @@
     const items = [], cols = [0x6fc45a, 0x8ad46a, 0x5fb050, 0xa2dc74, 0x7ac85e, 0xc9e07a];
     for (let i = 0, tries = 0; i < 7000 && tries < 90000; tries++) { const x = GK.rand(-48, 48), z = GK.rand(-46, 26); if (!openGround(x, z, -.3)) continue;
       items.push({ p: [x, groundY(x, z), z], r: [0, GK.rand(0, 6.28), 0], s: GK.rand(.7, 1.6), c: cols[(hash2(Math.round(x * 3), Math.round(z * 3)) * 6) | 0] }); i++; }
-    G.grass = C.inst(geo, C.wind(imat({ roughness: .95 }), 5, 1.7), items, { name: "grass" });
+    for (let i = 0, tries = 0; i < 2800 && tries < 50000; tries++) { const x = GK.rand(-30, 42), z = GK.rand(-86, -44); if (!townFree(x, z, -.3)) continue;   // 镇子平原里也铺上草
+      items.push({ p: [x, groundY(x, z), z], r: [0, GK.rand(0, 6.28), 0], s: GK.rand(.7, 1.6), c: cols[(hash2(Math.round(x * 3), Math.round(z * 3)) * 6) | 0] }); i++; }
+    G.grass = C.inst(geo, C.wind(imat({ roughness: .95 }), 5, 1.7), items, { name: "grass" }); G.grassBase = G.grass.instanceColor.array.slice();
   }
 
   /* ---------- 花：茎叶、花瓣、花心各一个实例；花总是一丛一丛的 ---------- */
@@ -1180,9 +1300,11 @@
     for (let i = 0; i < 12; i++) add(-26 + i * .5 + GK.rand(-.15, .15), -3.5 + GK.rand(-.3, .3));                                        // 菜园前面
     for (let i = 0; i < 10; i++) add(5.3 + i * .42, -29.4 + Math.sin(i) * .4);                                                            // 池塘右岸
     for (let i = 0; i < 9; i++) add(-19.3 + GK.rand(-.2, .2), -16.2 - i * .55);                                                            // 小屋和谷仓之间
+    for (let cIdx = 0; cIdx < 20; cIdx++) { let cx = 0, cz = 0, ok = false; for (let t = 0; t < 60 && !ok; t++) { cx = GK.rand(-29, 41); cz = GK.rand(-85, -45); ok = townFree(cx, cz, .8); } if (!ok) continue;   // 镇里的花丛
+      const n = GK.randi(5, 10); for (let i = 0; i < n; i++) { const a = GK.rand(0, 6.28), d = GK.rand(0, 1.6), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (townFree(x, z, .1)) add(x, z); } }
     F.forEach((f) => { f.p[1] = groundY(f.p[0], f.p[2]); });
     const wm = () => C.wind(imat({ roughness: .8 }), 5.5, 1.9);
-    C.inst(head, wm(), F, { name: "flower-heads" }); C.inst(core, imat({ rough: .5 }), F.map((f) => Object.assign({}, f, { c: 0xffe48a }))); C.inst(stem, wm(), F.map((f) => Object.assign({}, f, { c: 0x6fbf52 })));
+    G.flowerM = [C.inst(head, wm(), F, { name: "flower-heads" }), C.inst(core, imat({ rough: .5 }), F.map((f) => Object.assign({}, f, { c: 0xffe48a }))), C.inst(stem, wm(), F.map((f) => Object.assign({}, f, { c: 0x6fbf52 })))];
   }
 
   /* ---------- 灌木和石头 ---------- */
@@ -1195,22 +1317,24 @@
       const x = SITE[k][0] + Math.cos(a) * rb, z = SITE[k][1] + Math.sin(a) * rb; put(x, z, GK.rand(.7, 1.25)); }
     G.treeList.slice(0, 20).forEach(([x, z], i) => { if (i % 2) return; put(x + GK.rand(-1.6, 1.6), z + GK.rand(1.2, 2.0), GK.rand(.8, 1.4)); });
     for (let i = 0; i < 14; i++) { const p = ROAD[1 + i], q = ROAD[2 + i] || p; if (!p) break; const t = (i % 2) * .6, x = GK.lerp(p[0], q[0], t) + GK.rand(-.3, .3), z = GK.lerp(p[1], q[1], t) + 2.2; if (openGround(x, z, .2)) put(x, z, GK.rand(.7, 1.2)); }
-    C.inst(bush, vmat({ rough: .95 }), B, { cast: true, name: "bushes" });
+    for (let i = 0; i < 16; i++) { const x = GK.rand(-29, 41), z = GK.rand(-85, -45); if (townFree(x, z, .3)) put(x, z, GK.rand(.7, 1.25)); }   // 镇里的灌木
+    G.bushes = C.inst(bush, vmat({ rough: .95 }), B, { cast: true, name: "bushes" }); G.bushBase = G.bushes.instanceColor.array.slice();
   }
   function tRocks() {
     const rock = pg((g) => g.add(C.ico(1, 0xffffff, { detail: 1, flat: true, pos: [0, .3, 0], scale: [1.25, .72, 1] })));
     const R = [], put = (x, z, s) => R.push({ p: [x, groundY(x, z), z], r: [0, GK.rand(0, 6.28), 0], s: [s * GK.rand(.8, 1.3), s * GK.rand(.55, .9), s * GK.rand(.8, 1.2)], c: GK.pick([0xc4bcb0, 0xa89f92, 0xd2cabd, 0x938b7e]) });
-    SPTS.forEach((p, i) => { if (i % 4) return; const a = SPTS[Math.min(SPTS.length - 1, i + 1)], tx = a[0] - p[0], tz = a[1] - p[1], l = Math.hypot(tx, tz) || 1, s = i % 8 ? 1 : -1, d = GK.rand(1.5, 2.1); put(p[0] - tz / l * d * s, p[1] + tx / l * d * s, GK.rand(.16, .4)); });
+    SPTS.forEach((p, i) => { if (i % 4 || Math.hypot(p[0] - TOWN.bridge.p[0], p[1] - TOWN.bridge.p[1]) < 6.5) return; const a = SPTS[Math.min(SPTS.length - 1, i + 1)], tx = a[0] - p[0], tz = a[1] - p[1], l = Math.hypot(tx, tz) || 1, s = i % 8 ? 1 : -1, d = GK.rand(1.5, 2.1); put(p[0] - tz / l * d * s, p[1] + tx / l * d * s, GK.rand(.16, .4)); });
     for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; put(-1.5 + Math.cos(a) * GK.rand(5.0, 5.6), -30.5 + Math.sin(a) * GK.rand(4.0, 4.5), GK.rand(.14, .34)); }
     for (let i = 0; i < 30; i++) { const x = GK.rand(-40, 40), z = GK.rand(-38, 22); if (!openGround(x, z, .8)) continue; put(x, z, GK.rand(.14, .6)); }
     for (const [k, rb] of [["barn", 6.2], ["mill", 5.2], ["bakery", 6.4]]) for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; if (Math.sin(a) > .5) continue;   // 土坡坡脚砌一圈石头
       put(SITE[k][0] + Math.cos(a) * rb, SITE[k][1] + Math.sin(a) * rb, GK.rand(.2, .32)); }
+    for (let i = 0; i < 16; i++) { const x = GK.rand(-29, 41), z = GK.rand(-85, -45); if (townFree(x, z, .5)) put(x, z, GK.rand(.14, .5)); }   // 镇里的石头
     C.inst(rock, vmat({ rough: 1 }), R, { cast: true, name: "rocks" });
   }
 
   /* ---------- 水面：小溪、池塘里的荷叶莲花和鸭子、芦苇、小桥 ---------- */
   function ribbon(pts, half, y) {
-    const cu = new THREE.CatmullRomCurve3(pts.map((p) => V(p[0], 0, p[1]))), n = 90, pos = [], uv = [], idx = [], nrm = [];
+    const cu = new THREE.CatmullRomCurve3(pts.map((p) => V(p[0], 0, p[1]))), n = Math.round(cu.getLength() / .68), pos = [], uv = [], idx = [], nrm = [];
     for (let i = 0; i <= n; i++) { const t = i / n, p = cu.getPoint(t), tg = cu.getTangent(t), nx = -tg.z, nz = tg.x, w = half(t);
       pos.push(p.x + nx * w, y, p.z + nz * w, p.x - nx * w, y, p.z - nz * w); uv.push(0, t, 1, t); nrm.push(0, 1, 0, 0, 1, 0); }
     for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -1221,9 +1345,10 @@
       for (let i = 0; i < 70; i++) { x.strokeStyle = "rgba(255,255,255," + (.25 + Math.random() * .45).toFixed(2) + ")"; x.lineWidth = 1 + Math.random() * 1.6; const y = Math.random() * 128, l = 10 + Math.random() * 30, px = Math.random() * 128; for (const ox of [-128, 0, 128]) { x.beginPath(); x.moveTo(px + ox, y); x.quadraticCurveTo(px + ox + l / 2, y - 3, px + ox + l, y); x.stroke(); } }
       for (let i = 0; i < 50; i++) { x.fillStyle = "rgba(40,90,130,.10)"; x.beginPath(); x.ellipse(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 14, 2 + Math.random() * 4, 0, 0, 7); x.fill(); } });
     G.water = [];
-    const wmat = (rep, col) => { const t = waterTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); G.water.push(t); return new THREE.MeshStandardMaterial({ color: col, map: t, roughness: .1, metalness: .05, transparent: true, opacity: .9, side: THREE.DoubleSide }); };
-    const stream = new THREE.Mesh(ribbon(STREAM, (t) => 1.25 + Math.sin(t * 9) * .18, .035), wmat([1, 16], 0x5ab0d8)); stream.receiveShadow = true; stream.name = "stream"; scene.add(stream);
-    const bank = new THREE.Mesh(ribbon(STREAM, (t) => 1.85 + Math.sin(t * 9) * .18, .022), new THREE.MeshStandardMaterial({ color: 0x7a6242, rough: 1 })); bank.receiveShadow = true; scene.add(bank);
+    const wmat = (rep, col) => { const t = waterTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); G.water.push(t); const m = new THREE.MeshStandardMaterial({ color: col, map: t, roughness: .28, metalness: .05, transparent: true, opacity: .9, side: THREE.DoubleSide }); m.userData.base = new THREE.Color(col); (G.waterMats = G.waterMats || []).push(m); return m; };
+    // 上游（t 小的那头）在镇子里，河面宽一些；条带的段数和贴图重复次数都跟着长度走
+    const stream = new THREE.Mesh(ribbon(STREAM, (t) => 1.25 + Math.sin(t * 9) * .18 + .32 * GK.clamp((.4 - t) * 2.5, 0, 1), WATER_Y), wmat([1, Math.round(streamCurve.getLength() / 3.8)], 0x5ab0d8)); stream.receiveShadow = true; stream.name = "stream"; scene.add(stream);
+    const bank = new THREE.Mesh(ribbon(STREAM, (t) => 1.85 + Math.sin(t * 9) * .18 + .32 * GK.clamp((.4 - t) * 2.5, 0, 1), .022), new THREE.MeshStandardMaterial({ color: 0x7a6242, rough: 1 })); bank.receiveShadow = true; scene.add(bank);
     const pw = G.pond.children[0]; pw.material = wmat([2.4, 2.4], 0x4fb0e0);
     // 荷叶、莲花
     const padG = new THREE.CircleGeometry(.34, 10, .3, 5.68); padG.rotateX(-Math.PI / 2);
@@ -1236,7 +1361,7 @@
     const reed = pg((g) => { g.add(C.cyl(.022, .03, 1.35, 5, 0x5f9a3a, { pos: [0, .67, 0] }), C.cyl(.05, .05, .3, 6, 0x6a4426, { pos: [0, 1.3, 0] }), C.cyl(.018, .024, 1.05, 5, 0x6fae42, { pos: [.14, .5, .06], rot: [0, 0, -.16] }), C.cyl(.016, .02, .9, 5, 0x5f9a3a, { pos: [-.13, .42, -.05], rot: [.1, 0, .2] })); });
     const reeds = [];
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + GK.rand(-.1, .1); reeds.push({ p: [-1.5 + Math.cos(a) * GK.rand(5.0, 5.6), 0, -30.5 + Math.sin(a) * GK.rand(4.0, 4.5)], r: [0, GK.rand(0, 6.28), 0], s: GK.rand(.8, 1.3), c: GK.pick([0xffffff, 0xeaf5d8, 0xd8ecc0]) }); }
-    SPTS.forEach((p, i) => { if (i % 5) return; const a = SPTS[Math.min(SPTS.length - 1, i + 1)], tx = a[0] - p[0], tz = a[1] - p[1], l = Math.hypot(tx, tz) || 1, s = i % 10 ? 1 : -1, d = GK.rand(1.7, 2.2);
+    SPTS.forEach((p, i) => { if (i % 5 || Math.hypot(p[0] - TOWN.bridge.p[0], p[1] - TOWN.bridge.p[1]) < 6.5) return; const a = SPTS[Math.min(SPTS.length - 1, i + 1)], tx = a[0] - p[0], tz = a[1] - p[1], l = Math.hypot(tx, tz) || 1, s = i % 10 ? 1 : -1, d = GK.rand(1.7, 2.2);
       reeds.push({ p: [p[0] - tz / l * d * s, 0, p[1] + tx / l * d * s], r: [0, GK.rand(0, 6.28), 0], s: GK.rand(.7, 1.25), c: GK.pick([0xffffff, 0xeaf5d8, 0xd8ecc0]) }); });
     C.inst(reed, vmat({ rough: .9 }), reeds, { cast: true, name: "reeds" });
     // 鸭子：一只绿头的公鸭，一只褐色的母鸭
@@ -1334,7 +1459,7 @@
     for (let i = 0; i < 9; i++) add(-26.6 + i * .82, -10.6 + GK.rand(-.25, .25));                 // 菜园后面一排
     for (let i = 0; i < 7; i++) add(26.4 + i * .82, -6.2 + GK.rand(-.3, .3));                     // 鸡舍后面
     for (let i = 0; i < 5; i++) add(-27.6 - i * .7, -4.2 - i * .5);
-    C.inst(sf, C.wind(vmat({ rough: .8 }), .06, 1.3), L, { cast: true, name: "sunflowers" });
+    G.sunflowers = C.inst(sf, C.wind(vmat({ rough: .8 }), .06, 1.3), L, { cast: true, name: "sunflowers" });
   }
   /** 菜园：四垄地，依次是卷心菜、胡萝卜、南瓜、生菜 */
   function garden(x, z) {
@@ -1370,7 +1495,6 @@
     const W = 0xfbf8ee, K2 = 0x2a2422, g = C.g();
     g.add(C.ico(.9, W, { detail: 1, flat: true, pos: [0, 1.15, 0], scale: [1.45, .95, .95], rough: .95 }));
     for (const [px, py, pz, sx] of [[-.6, 1.45, .6, 1], [.5, .95, -.62, -1], [.2, 1.6, -.52, 1], [-.3, .85, .66, -1]]) g.add(C.ico(.42, K2, { detail: 1, flat: true, pos: [px, py, pz], scale: [1.1, .9, .25], rot: [0, sx > 0 ? 0 : Math.PI, GK.rand(-.3, .3)], rough: .95 }));
-    for (const ex of [-1, 1]) for (const ez of [-1, 1]) g.add(C.rbox(.22, .98, .24, .06, W, { pos: [ex * .5, .49, ez * .62], rough: .95 }), C.rbox(.24, .16, .26, .04, K2, { pos: [ex * .5, .08, ez * .62], rough: .8 }));
     g.add(C.sph(.26, 0xf0b8b0, { pos: [0, .62, -.35], scale: [1, .7, 1] }), C.sph(.04, 0xe89a98, { pos: [-.08, .45, -.35] }), C.sph(.04, 0xe89a98, { pos: [.08, .45, -.35] }));
     const head = C.g(C.rbox(.6, .55, .62, .1, W, { pos: [0, .05, .35], rough: .95 }), C.rbox(.44, .28, .14, .05, 0xe8a8a8, { pos: [0, -.1, .67] }), C.sph(.035, 0x8a5a5a, { pos: [-.1, -.08, .75], cast: false }), C.sph(.035, 0x8a5a5a, { pos: [.1, -.08, .75], cast: false }),
       C.sph(.045, 0x14140c, { pos: [-.2, .18, .62], cast: false }), C.sph(.045, 0x14140c, { pos: [.2, .18, .62], cast: false }), C.ico(.13, W, { detail: 0, flat: true, pos: [0, .38, .3], scale: [1.3, .6, 1] }),
@@ -1378,7 +1502,10 @@
       C.cone(.05, .2, 6, 0xe8dcc0, { pos: [-.18, .42, .3], rot: [0, 0, .5] }), C.cone(.05, .2, 6, 0xe8dcc0, { pos: [.18, .42, .3], rot: [0, 0, -.5] }));
     head.position.set(0, 1.4, .85); g.add(head);
     const tail = C.g(C.cyl(.025, .02, .95, 5, W, { pos: [0, -.47, 0] }), C.ico(.09, K2, { detail: 0, flat: true, pos: [0, -.98, 0], scale: [.8, 1.4, .8] })); tail.position.set(0, 1.5, -1.25); g.add(tail);
-    C.merge(head); C.merge(tail); C.merge(g); put(g, x, z, ry); const o = { g, head, tail, ph: GK.rand(0, 9) }; if (alt) return o; G.cow = o;
+    C.merge(head); C.merge(tail); C.merge(g);
+    const legs = [];                                   // 四条腿各自是一件、原点在胯上：合并进身体就迈不开了。对角线的两条腿同一步调
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const L = C.g(C.rbox(.22, .98, .24, .06, W, { pos: [0, -.49, 0], rough: .95 }), C.rbox(.24, .16, .26, .04, K2, { pos: [0, -.9, 0], rough: .8 })); C.merge(L); L.position.set(ex * .5, .98, ez * .62); L.userData.off = ex === ez ? 0 : Math.PI; g.add(L); legs.push(L); }
+    put(g, x, z, ry); const o = { g, head, tail, legs, ph: GK.rand(0, 9) }; if (alt) return o; G.cow = o;
   }
   function dog(x, z, ry) {
     const B = 0xb8783a, D = 0x8a5a2a, g = C.g();
@@ -1561,7 +1688,7 @@
   /* ---- 第二辑的三座建筑：钓鱼小屋、酒窖、奶酪坊（盖好之前各自是一块工地） ---- */
   function tBuildings2() {
     const mound = (x, z, rt, rb) => {
-      scene.add(C.cyl(rt, rb, MH, 22, 0x7cc868, { pos: [x, MH / 2, z], flat: true, rough: 1, cast: false, recv: true }), C.cyl(rt - .5, rt - .5, .05, 22, 0xdcbd8e, { pos: [x, MH + .01, z], rough: 1, cast: false, recv: true }));
+      scene.add(Object.assign(C.cyl(rt, rb, MH, 22, 0x7cc868, { pos: [x, MH / 2, z], flat: true, rough: 1, cast: false, recv: true }), { name: "mound" }), C.cyl(rt - .5, rt - .5, .05, 22, 0xdcbd8e, { pos: [x, MH + .01, z], rough: 1, cast: false, recv: true }));
       scene.add(C.torus(rb, .2, 0x5e9e4c, { pos: [x, .12, z], rot: [Math.PI / 2, 0, 0], cast: false, recv: true }));
     };
     mound(SITE.winery[0], SITE.winery[1], 4.6, 5.8); mound(SITE.dairy[0], SITE.dairy[1], 5.0, 6.2);
@@ -1604,13 +1731,21 @@
   function detailTick(dt, t) {
     C.windTick(t);
     for (const m of G.water) { m.offset.y -= dt * (m.repeat.y > 8 ? .2 : .03); m.offset.x += dt * .012; }
-    for (const d of G.ducks) { const a = t * d.sp + d.ph, x = d.cx + Math.cos(a) * d.r, z = d.cz + Math.sin(a) * d.r * .7; d.g.position.set(x, .1 + Math.sin(t * 2.2 + d.ph) * .025, z); d.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * .7);
-      d.rip -= dt; if (d.rip <= 0) { d.rip = 1.5; C.fx.ring(V(x, .14, z), { color: 0xe6f6ff, r0: .3, r1: 1.5, life: 1.4 }); } }
-    if (G.cow) { const c = G.cow, k = Math.sin(t * .31 + c.ph), s = k > .55 ? 1 : k < .3 ? 0 : null; if (s !== null) c.head.rotation.x = GK.lerp(c.head.rotation.x, s * .62, .03); c.tail.rotation.z = Math.sin(t * 1.7) * .35; c.head.rotation.z = Math.sin(t * .9) * .04; }
-    if (G.dog) { G.dog.tail.rotation.z = Math.sin(t * 9) * .55; G.dog.g.rotation.y = G.dog.ry + Math.sin(t * .4) * .25; }
-    for (const c of G.chicks) { c.t -= dt; if (c.t <= 0) { c.t = GK.rand(.4, 1.2); c.g.rotation.y = GK.rand(0, 6.28); } const hop = Math.max(0, Math.sin(t * 7 + c.ph)); c.g.position.set(c.x + Math.sin(t * .5 + c.ph) * .5, hop * hop * .08, c.z + Math.cos(t * .37 + c.ph) * .5); }
+    for (const d of G.ducks) {                                      // 鸭子在池塘里闲逛：游一阵，停下来把头扎进水里找食
+      if (d.rest > 0) { d.rest -= dt; d.g.rotation.x += ((Math.sin(t * 2.4 + d.ph) > .3 ? .55 : 0) - d.g.rotation.x) * Math.min(1, dt * 6); }
+      else if (d.tx == null || Math.hypot(d.tx - d.g.position.x, d.tz - d.g.position.z) < .3) { const a = GK.rand(0, 6.28), k = Math.sqrt(GK.rand(.05, .75)); d.tx = d.cx + Math.cos(a) * 4.3 * k; d.tz = d.cz + Math.sin(a) * 3.2 * k; d.rest = GK.rand(1.5, 5); }
+      else { const dx = d.tx - d.g.position.x, dz = d.tz - d.g.position.z, dd = Math.hypot(dx, dz) || 1; d.g.position.x += dx / dd * .5 * dt; d.g.position.z += dz / dd * .5 * dt; d.g.rotation.y = turnTo(Math.atan2(dx, dz), d.g.rotation.y, dt * 2); d.g.rotation.x *= .92; }
+      d.g.position.y = .1 + Math.sin(t * 2.2 + d.ph) * .025;
+      d.rip -= dt; if (d.rip <= 0) { d.rip = 1.5; C.fx.ring(V(d.g.position.x, .14, d.g.position.z), { color: 0xe6f6ff, r0: .3, r1: 1.5, life: 1.4 }); } }
+    if (G.cow) { G.cow.tail.rotation.z = Math.sin(t * 1.7) * .35; G.cow.head.rotation.z = Math.sin(t * .9) * .04; }   // 低头吃草、喝水、走路见 roamTick
+    if (G.dog) G.dog.tail.rotation.z = Math.sin(t * 9) * .55;   // 走动见 roamTick
+    for (const c of G.chicks) { const hop = Math.max(0, Math.sin(t * 7 + c.ph)), h = G.hen0 || c; c.g.position.set(h.x + Math.sin(t * .5 + c.ph) * .9, hop * hop * .08, h.z + Math.cos(t * .37 + c.ph) * .9); c.g.rotation.y = Math.atan2(Math.cos(t * .5 + c.ph), -Math.sin(t * .37 + c.ph)); }   // 小鸡跟着领头的那只母鸡，在它旁边蹦来蹦去
     for (const b of G.flock) { const a = t * b.sp + b.ph; b.g.position.set(b.cx + Math.cos(a) * b.r, b.h + Math.sin(t * .7 + b.ph) * .8, b.cz + Math.sin(a) * b.rad); b.g.rotation.y = -a; const f = Math.sin(t * 8 + b.ph) * .55; b.l.rotation.z = f; b.r.rotation.z = -f; }
-    for (const p of G.perch) { p.g.position.y = p.y + Math.max(0, Math.sin(t * 2.3 + p.ph)) * .02; p.g.rotation.x = Math.sin(t * 1.3 + p.ph) > .8 ? .35 : 0; }
+    for (const p of G.perch) {                                      // 落在栏杆和屋脊上的鸟：待一会儿就沿着栏杆换个地方
+      if (p.x0 == null) { p.x0 = p.g.position.x; p.t = GK.rand(4, 14); p.k = 1; }
+      p.t -= dt; if (p.t <= 0 && p.k >= 1) { p.t = GK.rand(6, 16); p.from = p.g.position.x; p.to = p.x0 + GK.pick([-1, 1]) * GK.rand(.8, 1.6); p.k = 0; }
+      if (p.k < 1) { p.k = Math.min(1, p.k + dt * 2.4); p.g.position.x = GK.lerp(p.from, p.to, p.k); p.g.position.y = p.y + Math.sin(p.k * Math.PI) * .55; p.g.rotation.x = .5; }
+      else { p.g.position.y = p.y + Math.max(0, Math.sin(t * 2.3 + p.ph)) * .02; p.g.rotation.x = Math.sin(t * 1.3 + p.ph) > .8 ? .35 : 0; } }
     if (G.bees) { G.bees.pts.forEach((b, i) => { const a = t * b.sp + b.ph; dummy.position.set(b.x + Math.cos(a) * b.r, b.y + Math.sin(t * 3 + b.ph) * .25, b.z + Math.sin(a * 1.3) * b.r); dummy.updateMatrix(); G.bees.im.setMatrixAt(i, dummy.matrix); }); G.bees.im.instanceMatrix.needsUpdate = true; }
     if (G.ovenGlow) G.ovenGlow.material.emissiveIntensity = 1.2 + Math.sin(t * 9) * .35 + Math.sin(t * 23) * .2;
   }
@@ -1639,7 +1774,7 @@
   function tBuildings() {
     // 谷仓、磨坊、面包房建在小土坡上（坡顶高 MH）：木台在前面挡着，垫高以后门窗和台阶才露得出来
     const mound = (x, z, rt, rb) => {
-      scene.add(C.cyl(rt, rb, MH, 22, 0x7cc868, { pos: [x, MH / 2, z], flat: true, rough: 1, cast: false, recv: true }), C.cyl(rt - .5, rt - .5, .05, 22, 0xdcbd8e, { pos: [x, MH + .01, z], rough: 1, cast: false, recv: true }));
+      scene.add(Object.assign(C.cyl(rt, rb, MH, 22, 0x7cc868, { pos: [x, MH / 2, z], flat: true, rough: 1, cast: false, recv: true }), { name: "mound" }), C.cyl(rt - .5, rt - .5, .05, 22, 0xdcbd8e, { pos: [x, MH + .01, z], rough: 1, cast: false, recv: true }));
       scene.add(C.torus(rb, .2, 0x5e9e4c, { pos: [x, .12, z], rot: [Math.PI / 2, 0, 0], cast: false, recv: true }));
     };
     const ramp = (x, z0, z1) => { const r = C.rbox(2.3, .16, Math.hypot(z0 - z1, MH) + .3, .04, 0xb98a52, { pos: [x, MH / 2 + .08, (z0 + z1) / 2], rough: .85 }); r.rotation.x = Math.atan2(MH, z0 - z1); TX(r, "plank", 1, 2); scene.add(r); };
@@ -1974,6 +2109,7 @@
   /** 把施工场地搬到某一章的位置（格子先收起、再在新位置依次弹出） */
   function moveMat(key, instant) {
     const [x, z] = LOCS[key], from = G.mat.position.clone(), to = V(x, MAT_Y, z), fromD = G.deck.position.clone();
+    if (key === "pasture") dairyHome();                             // 台面搬进牧场：奶牛要是在牧场东边溜达，就回到食槽边（镜头这时正从别处飞过来，看不见）
     if (G.kilnClay) for (const o of G.kilnClay) o.visible = key !== "field";
     camAim(key);
     if (instant) { G.mat.position.copy(to); G.deck.position.set(x, 0, z); orbit.jump(); setScalePlots(1); return; }
@@ -2144,8 +2280,11 @@
     const bc = CH[R.ch].build; banner(bc ? BUILD_NAME[bc] + "盖好了！" : "任务完成！"); questBox.style.visibility = "hidden"; if (bc) coinFly(10);
     const ch = CH[R.ch], run = R;
     // 建造动画放完后弹出结算页。如果玩家在这 2 秒多里重开或退出了本局（编号变了），就不再弹
-    GK.tween({ dur: 2.3, ease: "linear", update: () => {}, done: () => { if (R !== run) return; HR.mode = "idle"; showResult(); } });
+    GK.tween({ dur: 2.3, ease: "linear", update: () => {}, done: () => { if (R !== run) return; HR.mode = "idle";
+      if (R.ch === CH.length - 1 && !S.best[R.ch]) GK.tween({ dur: .7, ease: "linear", update: () => {}, done: () => { if (R === run) fireworkShow(() => { if (R === run) showResult(); }); } });   // 头一回打通最后一章：镇上放一整轮花火庆功，放完再结算
+      else showResult(); } });
     if (ch.build) buildAnim(ch.build);
+    cartGo(CH[R.ch].loc, R.ch);                     // 货交齐了：马车把这一章的货送往镇上的集市
   }
   const BUILD_NAME = { barn: "谷仓", mill: "磨坊", bakery: "面包房", pier: "钓鱼小屋", winery: "酒窖", dairy: "奶酪坊" };
   function banner(text) { const b = H("div", { class: "fm-banner", html: GK.icon("star") + "<span>" + text + "</span>" }); UI.root().appendChild(b); setTimeout(() => b.remove(), 2300); }
@@ -2189,10 +2328,12 @@
     for (const s of G.smoke) if (s.tag === "bakery") s.on = isDone(4);
     G.fenceBack.visible = cur === "field";
     if (G.bunting) G.bunting.visible = isDone(5) || !!(R && R.ch === 5);
+    syncTown();
   }
   function showResult() {
     GK.state = "result"; hud.style.display = "none"; comboUI.hide(); if (sayEl) sayEl.classList.remove("is-on");
     const ch = CH[R.ch], rating = R.time <= ch.par ? "S" : R.time <= ch.par * 1.7 ? "A" : "B";
+    const first = !S.best[R.ch];                          // 头一回通关这一章：集市新开一个摊位
     if (rank[rating] > (rank[S.best[R.ch]] || 0)) S.best[R.ch] = rating;
     S.unlocked = Math.max(S.unlocked, Math.min(CH.length, R.ch + 2));
     const bonus = 40 + R.ch * 15 + rank[rating] * 10; addCoins(bonus);
@@ -2201,7 +2342,7 @@
     if (resultEl) resultEl.remove();   // 每章的结算页只留最新这一张：旧的按钮不再留在页面里
     resultEl = UI.result({ tone: "win", eyebrow: "第 " + (R.ch + 1) + " 章 · 完成", title: ch.t, rating, stars: rank[rating],
       stats: [UI.stat("timer", GK.fmtTime(R.time), "用时"), UI.stat("sparkle", R.merges, "合成"), UI.stat("bolt", R.maxCombo, "最高连击"), UI.stat("bug", R.bugs, "除虫")],
-      note: ch.end + " 章节奖励 +" + bonus + " 金币。" + (rating === "S" ? "" : "（" + GK.fmtTime(ch.par) + " 内完成可得 S 评级）"),
+      note: ch.end + " 章节奖励 +" + bonus + " 金币。" + (first && TOWN.stalls[R.ch] ? "镇上的集市新开了「" + TOWN.stalls[R.ch][1] + "」。" : "") + (rating === "S" ? "" : "（" + GK.fmtTime(ch.par) + " 内完成可得 S 评级）"),
       onNext: last ? goTitle : () => startChapter(R.ch + 1), nextLabel: last ? "回到农场" : "下一章 · " + CH[R.ch + 1].t,
       onRetry: () => startChapter(R.ch), onHome: goTitle });
     resultEl.classList.add("light", "result", "paper"); hudLabels(false); UI.show(resultEl);
@@ -2388,7 +2529,7 @@
     if (P.some((p) => p.pest)) return "有虫子！点虫子除虫";
     if (P.some((p) => p.dry && p.item)) return "地干了！点干裂的格子浇水";
     const g = P.find((p) => p.item && !p.busy && needGoal(p.item.userData.tier) && !p.dry);
-    if (g) return "「" + g.item.userData.def.nm + "」拖进篮子交付";
+    if (g) return "「" + g.item.userData.def.nm + "」拖进篮子，马车会把它送去镇上的集市";
     if (ch.feed) { if (G.cowFed) return "牛在吃，等它产出"; const f = P.find((p) => p.item && !p.busy && !p.dry && p.item.userData.tier < ch.feed.length); if (f) return "把「" + f.item.userData.def.nm + "」拖到左边的食槽喂牛"; }
     if (ch.fish) return G.fish && G.fish.st === "bite" ? "咬钩了！快点浮子上的感叹号" : "看水面：鱼影游近浮子、浮子一沉，马上点它";
     if (ch.ferment && P.some((p) => p.item && p.item.userData.fer)) return "桶里的酒在发酵，等牌子上的秒数走完";
@@ -2418,6 +2559,7 @@
       const row = H("div", { class: "g" }, pic, H("span", null, ch.items[g.tier].nm), H("span", { class: "bar" }, bar), cnt);
       gs.appendChild(row); goalEls.push({ row, bar, cnt });
     });
+    gs.appendChild(H("div", { class: "s m" }, "交齐后，马车把货送往镇上的集市"));   // 手机竖屏上任务卡地方紧，这一行不显示
   }
   function refreshHUD() {
     coinChip.set(GK.fmtNum(S.coins)); timeChip.set(GK.fmtTime(R.time));
@@ -2549,15 +2691,13 @@
 
   /* ---------- 标题页 ---------- */
   function preview() {
-    const ch = CH[sel]; R = newRun(sel); GK.state = "title"; hudLabels(false);
+    const ch = CH[sel]; R = newRun(sel); GK.state = "title"; hudLabels(false); G.view = null;
     for (const k in G.lots) G.lots[k].visible = false; G.sites.mill.visible = G.sites.bakery.visible = false;   // 标题页不摆工地和木牌
     clearField(); for (const p of G.plots) { paintTile(p, ch); p.moist = 1; }
-    G.fenceBack.visible = ch.loc === "field"; setMood(3, false);
+    G.fenceBack.visible = ch.loc === "field"; goClock(G.clockPick == null ? TITLE_CLOCK : G.clockPick, false); goSeason(G.seasonPick == null ? ch.season : G.seasonPick, false); setPuddles(false);
     moveMat(ch.loc, false); heroSpot(ch.loc, true, true); HR.mode = "wave";
     // 标题页机位：横屏是能看见天空、树林和主角的低角度；竖屏画面窄、下半屏被界面占着，就压低瞄准点并右移，让谷仓和主角占住上半屏
-    const l = LOCS[ch.loc], asp = innerWidth / innerHeight, po = portrait();
-    orbit.lookAt(l[0] + TITLE_CAM.x + (po ? 2.5 : 0), po ? -.6 : TITLE_CAM.y, l[1] + TITLE_CAM.z, TITLE_CAM.dist * fit() * (po ? 1 : Math.max(1, Math.sqrt(2.0 / Math.max(asp, .5))))); orbit.tTheta = TITLE_CAM.theta; orbit.tPhi = TITLE_CAM.phi;
-    if (G.lampTitle) G.lampTitle.visible = asp >= 1.7;
+    titleCam();
     const show = [12, 7, 17, 8, 16, 11, 13];
     show.forEach((pi, k) => { const p = G.plots[pi], t = Math.min(k, ch.items.length - 1); const it = makeItem(t); it.position.set(p.x, IY, p.z); it.rotation.y = GK.rand(0, 6.28); p.item = it; it.userData.plot = p; G.mat.add(it); C.setBase(it); });
   }
@@ -2571,23 +2711,64 @@
     const segEl = UI.seg(CH.map((c, i) => ({ v: i, label: String(i + 1), disabled: i >= S.unlocked })), sel, (v) => { sel = v; preview(); btn.lastChild.textContent = startLabel(); });
     const startLabel = () => "开始 · 第 " + (sel + 1) + " 章 " + CH[sel].t;
     const gal = Object.keys(S.gal).length;
-    titleEl = UI.title({ eyebrow: "合成经营 · 九章故事", title: "农场故事", sub: H("span", { class: "fm-clamp" }, "爷爷留下一片荒地。种麦子、备木料、凿磨盘、烧砖烤面包，再去溪边钓鱼、坡上酿酒、牧场喂牛——把两样相同的东西，合成更好的东西。"),
+    titleEl = UI.title({ eyebrow: "合成经营 · 小镇与农场", title: "农场故事", sub: H("span", { class: "fm-clamp" }, H("span", { class: "fm-wide" }, "爷爷留下一片荒地。种麦子、备木料、凿磨盘、烤面包，再去钓鱼、酿酒、喂牛——把收成用马车送去镇上的集市。"), H("span", { class: "fm-narrow" }, "种麦子、烤面包、钓鱼、酿酒、喂牛——把收成用马车送去镇上的集市。")),
       slot: H("div", { class: "fm-chap" }, H("span", { class: "fm-chap-t" }, "章节"), segEl), start: startLabel(), onStart: () => startChapter(sel),
       stats: [UI.stat("coin", GK.fmtNum(S.coins), "金币"), UI.stat("flag", CH.filter((c, i) => isDone(i)).length + "/" + CH.length, "已通关"), UI.stat("star", S.best.filter((r) => r === "S").length, "S 评级"), UI.stat("book", gal, "图鉴")],
-      fine: H("span", null, "拖动空白处旋转视角 · 滚轮缩放"),
-      corner: [UI.iconbtn("book", "升级 · 图鉴 · 成就", openMenu)] });
+      fine: H("span", null, "拖动空白处旋转视角 · 滚轮缩放 · 右上角「沙盘」看四季、一天的变化和小镇的取景点"),
+      corner: [sandboxBtn(), UI.iconbtn("book", "升级 · 图鉴 · 成就", openMenu)] });
     const btn = titleEl.querySelector(".gk-btn.breath");
     [...segEl.children].forEach((b, i) => { if (i >= S.unlocked) b.innerHTML = GK.icon("lock") + "<span>" + (i + 1) + "</span>"; });   // 没解锁的章节带一把锁
     titleEl.insertBefore(H("div", { class: "fm-logo", html: LOGO }), titleEl.querySelector(".gk-eyebrow").nextSibling);
     titleEl.classList.add("light", "poster"); UI.show(titleEl);
   }
+  /* ---------- 沙盘：标题页上的小面板（教程里那套“可旋转的村庄沙盘”的控制）：看四季、拨时钟、换取景点、放花火 ----------
+   * 从右上角的按钮打开；标题页原来的排版不动。这里拨的时钟、选的季节只在标题页上算数，一开始游戏就回到那一章自己的时刻和季节 */
+  let sandboxEl = null, sandboxTimer = null;
+  const fmtClock = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m) % 60).padStart(2, "0");
+  const TOUR = [null, "yard", "town", "square", "bridge", "mill", "map"], VIEW_NAME = { yard: "谷仓", town: "小镇", square: "广场", bridge: "石桥", mill: "风车", map: "鸟瞰" };
+  function titleCam() {                                     // 标题页机位：横屏是能看见天空、树林和主角的低角度；竖屏画面窄、下半屏被界面占着，就压低瞄准点并右移，让谷仓和主角占住上半屏
+    G.free = false;                                        // 回到钉住的机位
+    const l = LOCS[R ? CH[R.ch].loc : "field"], asp = innerWidth / innerHeight, po = portrait();
+    orbit.lookAt(l[0] + TITLE_CAM.x + (po ? 2.5 : 0), po ? -.6 : TITLE_CAM.y, l[1] + TITLE_CAM.z, TITLE_CAM.dist * fit() * (po ? 1 : Math.max(1, Math.sqrt(2.0 / Math.max(asp, .5))))); orbit.tTheta = TITLE_CAM.theta; orbit.tPhi = TITLE_CAM.phi;
+    if (G.lampTitle) G.lampTitle.visible = asp >= 1.7;
+  }
+  function sandboxSync() {                                  // 时钟自己在走（轮转）的时候，面板里的滑条和时间跟着动
+    if (!sandboxEl) return; const r = sandboxEl.querySelector("input"), t = sandboxEl.querySelector(".time");
+    if (t) t.textContent = fmtClock(G.clockMin); if (r && document.activeElement !== r) r.value = G.clockMin;
+  }
+  function sandboxClose() { if (sandboxEl) sandboxEl.remove(); if (G.sandBtn) G.sandBtn.classList.remove("is-on"); sandboxEl = null; if (sandboxTimer) clearInterval(sandboxTimer); sandboxTimer = null; }
+  function setShow(on) {                                  // 观景模式：标题那一列淡出，把整个画面让给场景；此时取景点改用居中的机位
+    on = !!on; if (G.show === on) return; G.show = on; if (titleEl) titleEl.classList.toggle("is-show", on); if (G.view) goView(G.view); }
+  function startBtn() {                                   // 面板里的“开始”：宽屏写明第几章，窄屏只写“开始游戏”（面板高度有限）
+    const b = UI.button("", { small: true, icon: "play", onClick: () => startChapter(sel) });
+    b.appendChild(H("span", { class: "fm-wide" }, "开始 · 第 " + (sel + 1) + " 章 " + CH[sel].t)); b.appendChild(H("span", { class: "fm-narrow" }, "开始游戏")); return b; }
+  function sandboxBtn() {                                 // 右上角的“沙盘”按钮：图标加两个字（只有图标的话，找不到底部提示里说的那个按钮）
+    const b = H("button", { class: "gk-iconbtn fm-sandbtn", type: "button", title: "沙盘：四季、时钟、取景、花火", "aria-label": "沙盘：四季、时钟、取景、花火", onclick: sandboxOpen });
+    b.innerHTML = GK.icon("star") + "<span>沙盘</span>"; G.sandBtn = b; return b; }
+  function sandboxOpen() {
+    sandboxClose(); GK.sfx("ui"); if (G.sandBtn) G.sandBtn.classList.add("is-on"); const el = sandboxEl = H("div", { class: "fm-sandbox", role: "dialog", "aria-label": "沙盘" });
+    el.appendChild(H("div", { class: "hd" }, H("span", null, "沙盘"), H("button", { type: "button", "aria-label": "关闭沙盘", onclick: () => { GK.sfx("ui"); sandboxClose(); } }, "×")));
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "四季"), UI.seg(SEASON_NAME.map((n, v) => ({ v, label: n })), G.season, (v) => { G.seasonPick = v; goSeason(v); })));
+    const time = H("span", { class: "time" }, fmtClock(G.clockMin));
+    const range = H("input", { type: "range", min: 0, max: 1439, step: 5, "aria-label": "一天里的时刻", oninput: (e) => { G.clockPick = +e.target.value; goClock(G.clockPick, true, true); time.textContent = fmtClock(G.clockPick); } });
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "时钟"), range, time));
+    let auto = null; auto = UI.toggle(G.clockAuto > 0, () => { G.clockAuto = G.clockAuto > 0 ? 0 : 120; G.clockPick = G.clockMin; sandboxSync(); });   // 轮转：一天 12 秒
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), H("span", { class: "fine" }, "拖动滑条拨到一天里的任何时刻"), H("span", { class: "sp" }), H("span", { class: "tl" }, "轮转"), auto));
+    const tourB = UI.toggle(!!G.tour, () => { if (G.tour) G.tour = 0; else { G.tour = 1; G.tourIdx = 0; G.tourT = 0; } });       // 巡游：每 7 秒换一个取景点，一上手操作就停
+    const views = UI.seg([{ v: "", label: "农场" }].concat(TOUR.slice(1).map((k) => ({ v: k, label: VIEW_NAME[k] }))), G.view || "", (v) => { G.tour = 0; tourB.sync(false); goView(v || null); });
+    views.classList.add("views"); el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "取景"), views));
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), H("span", { class: "fine" }, "每个取景点停 7 秒，一上手就停"), H("span", { class: "sp" }), H("span", { class: "tl" }, "巡游"), tourB));
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), UI.button("花火大会", { kind: "ghost", small: true, icon: "sparkle", title: "镜头转向小镇的夜景，放完整一轮", onClick: () => { GK.sfx("ui"); sandboxClose(); fireworkShow(); } }), H("span", { class: "sp" }), startBtn()));   // 标题那一列淡出期间，“开始”在这里
+    UI.root().appendChild(el); sandboxTimer = setInterval(sandboxSync, 250);
+  }
   function goTitle() { closeMenu(); if (paused) { paused = false; GK.pause(false); } sel = Math.min(S.unlocked, CH.length) - 1; showTitle(); }
   function startChapter(n) {
     closeMenu(); if (paused) { paused = false; GK.pause(false); }
+    G.clockPick = null; G.clockAuto = 0; G.tour = 0; sandboxClose(); fwStop();   // 标题页沙盘里拨的时钟、选的季节、巡游，都不带进游戏；花火还在放就收起
     if (titleEl) UI.hide(titleEl); if (resultEl) UI.hide(resultEl); if (pauseEl) UI.hide(pauseEl);
-    clearField(); R = newRun(n); chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); setMood(n, false);
+    clearField(); R = newRun(n); chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); goClock(CH[n].clock, false); goSeason(CH[n].season, false); G.seasonPick = null; setPuddles(n === 2);
     for (const p of G.plots) paintTile(p, CH[n]);
-    moveMat(CH[n].loc, false); heroSpot(CH[n].loc); HR.mode = "idle";
+    moveMat(CH[n].loc, false); heroSpot(CH[n].loc); HR.mode = "idle"; HR.strollFrom = null; HR.strollT = null;
     if (Math.hypot(HR.tgt.x - G.hero.position.x, HR.tgt.z - G.hero.position.z) > 11) G.hero.position.set(HR.tgt.x + 2.2, 0, HR.tgt.z + 1.4);   // 从很远的地方换章：直接站到新位置旁边
     hud.style.display = ""; questBox.style.visibility = ""; if (G.lampTitle) G.lampTitle.visible = true; refreshHUD();
     GK.state = "play"; hudLabels(true); GK.music.play("play");
@@ -2598,6 +2779,11 @@
   function heroTick(dt) {
     const g = G.hero, u = g.userData; HR.t += dt;
     const p = g.position, dx = HR.tgt.x - p.x, dz = HR.tgt.z - p.z, d = Math.hypot(dx, dz);
+    // 巡查：在台子边上站了一会儿，就沿着台子右侧的空地走两步、看看，再回到原位。只在游玩中、手里没拿东西时
+    if (GK.state === "play" && HR.mode === "idle" && !drag) {
+      HR.strollT = (HR.strollT == null ? GK.rand(9, 16) : HR.strollT) - dt;
+      if (d <= .08 && HR.strollT <= 0) { if (HR.strollFrom) { HR.tgt.copy(HR.strollFrom); HR.strollFrom = null; HR.strollT = GK.rand(14, 26); } else { const o = heroStroll(); if (o) { HR.strollFrom = HR.tgt.clone(); HR.tgt.copy(o); } HR.strollT = GK.rand(5, 9); } }
+    } else if (HR.strollFrom && HR.mode !== "idle") { HR.tgt.copy(HR.strollFrom); HR.strollFrom = null; HR.strollT = null; }
     if (G.heroBlob) G.heroBlob.position.set(p.x, .06, p.z);
     if (d > .08) {                                    // 走路：腿和手臂前后摆
       const sp = Math.min(d, 3.8 * dt); p.x += dx / d * sp; p.z += dz / d * sp; HR.walk += dt * 11; HR.face = Math.atan2(dx, dz);
@@ -2629,6 +2815,9 @@
       sp.material.opacity = (Math.abs(LV.x) > .94 || Math.abs(LV.y) > .9 || (sign && d > 64)) ? 0 : sign ? GK.clamp((64 - d) / 16, 0, 1) : 1; } }
   }
   function worldTick(dt) {
+    townTick(dt);
+    roamTick(dt, GK.time);
+    seasonTick(dt, GK.time);
     const t = GK.time;
     for (const cl of G.clouds) { cl.position.x += cl.userData.v * dt; if (cl.position.x > 125) cl.position.x = -125; }
     for (const m of G.shade) { m.position.x += dt * .55; if (m.position.x > 40) m.position.x = -40; }
@@ -2636,12 +2825,6 @@
     for (const b of G.flies) { const u = b.userData, a = t * u.sp + u.ph, x = u.cx + Math.cos(a) * u.rad, z = u.cz + Math.sin(a * .8) * u.rad * .7, px = b.position.x, pz = b.position.z; b.position.set(x, u.h + Math.sin(t * 3 + u.ph) * .35, z); if (Math.abs(x - px) + Math.abs(z - pz) > 1e-4) b.rotation.y = Math.atan2(x - px, z - pz); b.scale.x = .3 + .7 * Math.abs(Math.sin(t * 17 + u.ph)); }
     for (const s of G.smoke) { s.m.visible = s.on; if (!s.on) continue; const k = (t * .16 + s.ph) % 1; s.m.position.set(s.top.x + Math.sin(k * 5 + s.ph * 9) * .25 + k * .8, s.top.y + k * 3.4, s.top.z); s.m.scale.setScalar(.5 + k * 1.4); s.m.material.opacity = .55 * (1 - k) * Math.min(1, k * 9); }
     if (G.bld.mill.visible) G.bld.blades.rotation.z -= dt * .6;
-    for (const a of G.animals) {                                   // 鸡：边走边低头啄食；羊：低头吃草
-      const sp = a.kind === "hen" ? .5 : .18, ang = t * sp + a.ph, x = a.cx + Math.cos(ang) * a.r, z = a.cz + Math.sin(ang * .8) * a.r, g = a.g, px = g.position.x, pz = g.position.z;
-      g.position.set(x, a.kind === "hen" ? Math.abs(Math.sin(t * 9 + a.ph)) * .04 : 0, z);
-      if (Math.abs(x - px) + Math.abs(z - pz) > 1e-4) g.rotation.y = Math.atan2(x - px, z - pz);
-      if (a.kind === "hen") g.rotation.x = Math.max(0, Math.sin(t * 4 + a.ph)) > .72 ? .34 : 0; else g.children[1].position.y = .92 - Math.max(0, Math.sin(t * 1.3 + a.ph)) * .3;
-    }
     if (drag) drag.it.rotation.z = Math.sin(t * 9) * .05;      // 拖动中轻轻晃动
     if (G.ring.visible) G.ring.scale.setScalar(1 + Math.sin(t * 10) * .08);
     if (G.basket.userData.glow.visible) G.basket.userData.glow.material.opacity = .45 + Math.sin(t * 9) * .2;
@@ -2662,7 +2845,9 @@
   function update(dt) {
     if (!booted) return;   // 场景还在分步搭建时先不推进
     rdt = dt; worldTick(dt);
-    if (GK.state === "title") { orbit.tTheta = TITLE_CAM.theta + Math.sin(GK.time * .12) * .1; orbit.tPhi = TITLE_CAM.phi + Math.sin(GK.time * .09) * .015; heroTick(dt); return; }
+    if (GK.state === "title") { if (G.tour && GK.time >= (G.tourT || 0)) { G.tourT = GK.time + 7; goView(TOUR[(G.tourIdx || 0) % TOUR.length]); G.tourIdx = (G.tourIdx || 0) + 1; } setShow(!!sandboxEl || !!G.tour || fwOn);   // 观景模式：沙盘面板开着、巡游中、花火放着
+      const v = G.view && VIEWS[G.view]; if (!G.free) { orbit.tTheta = (v ? v.th : TITLE_CAM.theta) + Math.sin(GK.time * .12) * (v ? .035 : .1); orbit.tPhi = (v ? v.ph : TITLE_CAM.phi) + Math.sin(GK.time * .09) * (v ? .006 : .015); }   // 玩家拖过画面（G.free）就不再钉着，随他转
+      heroTick(dt); return; }   // 选了取景点：只留一点点缓摆
     heroTick(dt);
     if (GK.state !== "play") return;
     R.time += dt; R.uiT += dt;
@@ -2674,6 +2859,641 @@
     if (!drag && hoverT > .12 && ptr && GK.time - R.lastMerge > .8) { hoverT = 0; const hit = hitTest(ptr); if (hit && hit.kind === "item") { const it = hit.plot.item; if (it) { C.setText(G.hoverLab, it.userData.def.nm + "  " + "●".repeat(it.userData.tier + 1)); G.hoverLab.position.set(it.position.x, it.userData.h + .85, it.position.z); G.hoverLab.visible = true; } } else G.hoverLab.visible = false; }
   }
 
+  /* ===================== 小镇：麦溪镇 =====================
+   * 农场北边的镇子，布局在 TOWN 表里。
+   * 跟教程学的三条规矩：①一套坐标管到底——镇里的东西高度都取 groundY，水面取同一个 WATER_Y，上桥的人踩 onBridge；
+   * ②先画河和路，再摆房子；③成片的用实例、零碎的合并，镇子再大也多画不了几次 */
+  const WATER_Y = .035;                               // 小溪的水面高度：农场那段和镇里那段是同一条水
+  /* ---------- 太阳的影子跟着镜头焦点走 ----------
+   * 原来阴影盒子钉在世界原点（半径 25 到 50）：镇子和远处几块场地都在范围外，太阳一低就没有影子 */
+  let sunPos = V(-18, 30, 22), sunFocus = V(0, 0, -1e3), sunExt = 0;   // sunPos 是太阳相对焦点的位置
+  const placeSun = () => { sun.target.position.copy(sunFocus); sun.position.copy(sunFocus).add(sunPos); };
+  const setSunExt = (e) => { if (Math.abs(e - sunExt) < .5) return; sunExt = e; const sc = sun.shadow.camera; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); };
+  function shadowTick() {                             // 焦点按 4 格对齐，免得影子一格一格地爬；镜头拉远了，阴影范围跟着放大
+    if (!sun) return;
+    const f = orbit.tgt, x = Math.round(f.x / 4) * 4, z = Math.round(f.z / 4) * 4;
+    if (x !== sunFocus.x || z !== sunFocus.z) { sunFocus.set(x, 0, z); placeSun(); }
+    setSunExt(Math.max(G.sunExt || 25, Math.min(72, orbit.dist * .95)));
+  }
+
+  /* ---------- 镇里的空地：撒草、撒花用。路上、水里、广场上、房子脚下都不算 ---------- */
+  function townFree(x, z, pad) {
+    pad = pad || 0;
+    if (!inTown(x, z, -.06) || nearStream(x, z, 2.4 + pad) || inPond(x, z, 1 + pad) || nearLine(TOWN.road, x, z, 2.2 + pad)) return false;
+    for (const k in TOWN.lanes) if (nearLine(TOWN.lanes[k], x, z, 1.7 + pad)) return false;
+    if (Math.hypot(x - TOWN.square[0], z - TOWN.square[1]) < 7.6 + pad) return false;
+    for (const h of TOWN.houses) if (Math.hypot(x - h.p[0], z - h.p[1]) < Math.max(h.w, h.d) / 2 + 1.2 + pad) return false;
+    if (Math.hypot(x - TOWN.church.p[0], z - TOWN.church.p[1]) < 7 + pad || Math.hypot(x - TOWN.mill[0], z - TOWN.mill[1]) < 3 + pad) return false;
+    for (const t of TOWN.trees) if (Math.hypot(x - t[0], z - t[1]) < 1.3 + pad) return false;
+    return true;
+  }
+  /** 把一座建筑自己的坐标换算成世界坐标：建筑放在 o.p、朝向 o.rot */
+  const wpos = (o, lx, ly, lz) => { const c = Math.cos(o.rot), s = Math.sin(o.rot), y = groundY(o.p[0], o.p[1]); return [o.p[0] + lx * c + lz * s, y + ly, o.p[1] - lx * s + lz * c]; };
+
+  /* ---------- 镇屋：拼好再合并，一座只画一次 ----------
+   * 农场的小屋 house() 每件东西各画一次（二十多次），十几栋就不能那么画。窗子单独收进 TOWN_WIN、烟囱收进 TOWN_CHIM，建完房子后统一处理 */
+  const TOWN_WIN = [], TOWN_CHIM = [];                 // 每扇窗：{ p: 世界位置, r: 朝向, s: 大小 }；每个烟囱：[x, y, z]
+  function townHouse(o) {
+    const w = o.w, h = o.h, d = o.d, g = C.g(), rh = w * .42, beam = 0x6a4428, dx = -w / 4;   // dx：门开在偏左的位置
+    g.add(C.box(w + .3, .3, d + .3, 0xb9a58a, { pos: [0, .15, 0], rough: .95 }), C.box(w, h, d, o.wall, { pos: [0, h / 2, 0], rough: .9 }), prism(d + .2, o.wall, h + rh / 3, w / 1.732, rh / 1.5));   // 石基、墙、山墙
+    for (const e of [-1, 1]) { const len = Math.hypot(w / 2 + .35, rh + .33) + .2, p = C.box(len, .2, d + .8, o.roof, { pos: [e * (w / 4 + .17), h + rh / 2 - .16, 0], rough: .8 }); p.rotation.z = -e * Math.atan2(rh + .33, w / 2 + .35); g.add(p); }   // 两片坡瓦
+    g.add(C.box(.36, .2, d + .85, beam, { pos: [0, h + rh + .04, 0], rough: .8 }));                             // 屋脊
+    for (let i = -2; i <= 2; i++) { const x = i * w / 5; if (Math.abs(x - dx) > .8) g.add(C.box(.14, h, .1, beam, { pos: [x, h / 2, d / 2 + .02], rough: .85 })); }   // 正面的半木梁
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(C.box(.16, h, .16, beam, { pos: [sx * (w / 2 - .02), h / 2, sz * (d / 2 - .02)], rough: .85 }));   // 四根角柱
+    g.add(C.box(w + .04, .14, .1, beam, { pos: [0, h - .07, d / 2 + .02], rough: .85 }), C.box(w + .04, .12, .1, beam, { pos: [0, .62, d / 2 + .02], rough: .85 }), C.box(.1, .14, d + .04, beam, { pos: [w / 2 + .02, h - .07, 0], rough: .85 }));
+    g.add(C.rbox(.92, 1.62, .12, .03, 0x7a4a2a, { pos: [dx, .8, d / 2 + .05], rough: .75 }), C.box(1.2, .14, .5, 0xb9a58a, { pos: [dx, .07, d / 2 + .3], rough: .95 }), C.sph(.05, 0xffd34d, { pos: [dx + .3, .85, d / 2 + .13], cast: false }));   // 门、门口的石阶、门把手
+    const wx = w / 4 + .2, wy = h * .55;               // 窗在门的另一边：白框和窗下花箱合并进房子，玻璃记到 TOWN_WIN
+    for (const e of [-1, 1]) g.add(C.box(1.04, .08, .12, 0xfffaf0, { pos: [wx, wy + e * .44, d / 2 + .05], cast: false }), C.box(.08, .96, .12, 0xfffaf0, { pos: [wx + e * .48, wy, d / 2 + .05], cast: false }));
+    g.add(C.box(.05, .8, .1, 0xfffaf0, { pos: [wx, wy, d / 2 + .05], cast: false }), C.rbox(1.1, .22, .3, .04, 0x8a5a32, { pos: [wx, wy - .6, d / 2 + .16], rough: .85 }));
+    for (let k = 0; k < 4; k++) g.add(C.sph(.08, [0xff8ab0, 0xffd34d, 0xff6a6a, 0xffffff][k], { pos: [wx - .39 + k * .26, wy - .42, d / 2 + .18], cast: false, rough: .5 }));
+    g.add(C.box(.78, .66, .1, 0xfffaf0, { pos: [0, h + rh * .42, d / 2 + .16], cast: false }));   // 阁楼的小窗框
+    const ch = h + rh * .62;                          // 烟囱：屋脊靠左的一边
+    g.add(C.rbox(.6, 1.5, .6, .03, 0xa86450, { pos: [-w / 4, ch, -.6], rough: .9 }), C.box(.74, .14, .74, 0x6a5a52, { pos: [-w / 4, ch + .78, -.6], rough: .9 }));
+    C.merge(g, { side: THREE.DoubleSide, rough: .9 });
+    put(g, o.p[0], o.p[1], o.rot); g.position.y = groundY(o.p[0], o.p[1]);
+    g.add(snowRoof(w, d + .84, rh, h, .33, w / 2 + .35, w / 4 + .17, .16));   // 屋顶的雪：冬天才看得见
+    TOWN_WIN.push({ p: wpos(o, wx, wy, d / 2 + .06), r: [0, o.rot, 0] }, { p: wpos(o, 0, h + rh * .42, d / 2 + .2), r: [0, o.rot, 0], s: [.7, .6, 1] });
+    TOWN_CHIM.push(wpos(o, -w / 4, ch + .9, -.6));
+    G.town.houses.push(g); return g;
+  }
+  /* ---------- 教堂：中殿、陡坡瓦顶、扶壁，正前方一座带尖顶的钟楼 ---------- */
+  function townChurch(o) {
+    const g = C.g(), wall = 0xeadfc8, roof = 0x55647a, trim = 0xd8ccb4, w = 6, d = 9, h = 4.2, rh = w * .62;
+    g.add(C.box(w + .4, .35, d + .4, 0xb9a58a, { pos: [0, .17, 0], rough: .95 }), C.box(w, h, d, wall, { pos: [0, h / 2, 0], rough: .9 }), prism(d + .3, wall, h + rh / 3, w / 1.732, rh / 1.5));   // 石基、中殿、山墙
+    for (const e of [-1, 1]) { const len = Math.hypot(w / 2 + .3, rh + .3) + .2, p = C.box(len, .22, d + .9, roof, { pos: [e * (w / 4 + .15), h + rh / 2 - .18, 0], rough: .8 }); p.rotation.z = -e * Math.atan2(rh + .3, w / 2 + .3); g.add(p); }
+    g.add(C.box(.36, .24, d + .95, 0x3a4456, { pos: [0, h + rh + .04, 0], rough: .8 }));                             // 屋脊
+    for (const e of [-1, 1]) for (let i = -1; i <= 1; i++) g.add(C.box(.5, h * .8, .7, trim, { pos: [e * (w / 2 + .2), h * .4, i * d / 3.2], rough: .9 }));   // 扶壁
+    const tw = 3.2, th = 10.5, tz = d / 2 + tw / 2 - .3;   // 钟楼：立在中殿正前方
+    g.add(C.box(tw + .4, .4, tw + .4, 0xb9a58a, { pos: [0, .2, tz], rough: .95 }), C.box(tw, th, tw, wall, { pos: [0, th / 2, tz], rough: .9 }));
+    for (const e of [-1, 1]) g.add(C.box(tw + .5, .3, .5, trim, { pos: [0, th - .4, tz + e * (tw / 2 - .1)], rough: .9 }), C.box(.5, .3, tw + .5, trim, { pos: [e * (tw / 2 - .1), th - .4, tz], rough: .9 }));   // 顶上的檐口
+    g.add(C.cone(tw * .78, 4.2, 4, roof, { pos: [0, th + 2.1, tz], rot: [0, Math.PI / 4, 0], flat: true, rough: .75 }), C.sph(.16, 0xe8c050, { pos: [0, th + 4.3, tz], rough: .5 }));   // 尖顶和顶上的圆球
+    const fz = tz + tw / 2;                            // 钟面、指针、大窗的框、大门和台阶
+    g.add(C.cyl(.62, .62, .1, 16, 0xf8f4e8, { pos: [0, th - 1.5, fz + .02], rot: [Math.PI / 2, 0, 0], rough: .6 }));
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.add(C.box(k % 3 ? .04 : .07, k % 3 ? .1 : .16, .03, 0x2a2a2a, { pos: [Math.sin(a) * .52, th - 1.5 + Math.cos(a) * .52, fz + .08], rot: [0, 0, -a], rough: .6, cast: false })); }   // 钟面上的十二个刻度
+    g.add(C.box(1.2, 1.9, .1, 0xd8ccb4, { pos: [0, 7.6, fz + .02], rough: .9 }), C.rbox(1.5, 2.6, .14, .06, 0x6a4428, { pos: [0, 1.3, fz + .03], rough: .75 }), C.box(2.0, .16, .8, 0xb9a58a, { pos: [0, .08, fz + .4], rough: .95 }));
+    for (const i of [-1, 1]) g.add(C.rbox(.9, 1.7, .1, .04, 0xfffaf0, { pos: [i * 1.7, 2.5, d / 2 + .04], cast: false }));   // 中殿正面两扇窗的白框
+    C.merge(g, { side: THREE.DoubleSide, rough: .9 });
+    put(g, o.p[0], o.p[1], o.rot); g.position.y = groundY(o.p[0], o.p[1]);
+    g.add(snowRoof(w, d + .9, rh, h, .3, w / 2 + .3, w / 4 + .15, .18));
+    G.town.clockHands = [[.34, .06], [.5, .045]].map(([len, wd]) => { const piv = new THREE.Group(); piv.position.set(0, th - 1.5, fz + .1); piv.add(C.box(wd, len, .035, 0x2a2a2a, { pos: [0, len / 2 - .05, 0], rough: .6, cast: false })); g.add(piv); return piv; });   // 时针和分针各绕一根轴，随时钟转（见 townTick）；不并进模型里
+    const r = [0, o.rot, 0];
+    TOWN_WIN.push({ p: wpos(o, 0, 7.6, fz + .06), r, s: [1.05, 1.9, 1] });
+    for (const i of [-1, 1]) TOWN_WIN.push({ p: wpos(o, i * 1.7, 2.5, d / 2 + .06), r, s: [.95, 1.75, 1] });
+    for (const e of [-1, 1]) for (const z of [-4, -1.4, 1.4]) TOWN_WIN.push({ p: wpos(o, e * (w / 2 + .06), 2.5, z), r: [0, o.rot + e * Math.PI / 2, 0], s: [.95, 1.75, 1] });
+    G.town.church = g; return g;
+  }
+  /* ---------- 风车：八棱的塔身、小圆帽，四片叶子合成一件绕着轮轴转 ---------- */
+  function townWindmill(x, z) {
+    const g = C.g();
+    g.add(C.cyl(2.5, 3.0, .5, 8, 0xb9a58a, { pos: [0, .25, 0], flat: true, rough: .95 }), C.cyl(1.5, 2.3, 6.4, 8, 0xf2e8d4, { pos: [0, 3.5, 0], flat: true, rough: .9 }), C.cyl(2.0, 2.0, .3, 8, 0x8a5a3a, { pos: [0, 6.8, 0], flat: true, rough: .85 }));
+    g.add(C.cone(1.75, 1.9, 8, 0x8a4a3a, { pos: [0, 7.9, 0], flat: true, rough: .8 }), C.rbox(1.0, 1.7, .14, .03, 0x6a4428, { pos: [0, .85, 2.32], rough: .75 }), C.box(1.4, .16, .7, 0xb9a58a, { pos: [0, .08, 2.6], rough: .95 }));
+    for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + .4; g.add(C.rbox(.7, .8, .1, .03, 0x6a4428, { pos: [Math.sin(a) * 2.05, 2.8 + i * 1.25, Math.cos(a) * 2.05], rot: [0, a, 0], rough: .8 })); }
+    C.merge(g, { side: THREE.DoubleSide, rough: .9 }); put(g, x, z, .3); g.position.y = groundY(x, z) - .1;
+    const bl = C.g();
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, s = C.g(C.box(.18, 4.4, .12, 0x8a5a32, { pos: [0, 2.4, 0], rough: .85 }), C.box(1.1, 3.4, .05, 0xf6f0e0, { pos: [.62, 2.6, 0], rough: .8 }), C.box(1.2, .08, .08, 0x8a5a32, { pos: [.6, 4.25, 0], rough: .85 })); s.rotation.z = a; bl.add(s); }
+    C.merge(bl, { side: THREE.DoubleSide, rough: .85 }); bl.position.set(0, 6.9, 1.95); g.add(bl); G.town.blades = bl; return g;
+  }
+  /* ---------- 石桥：桥面一节节顺着拱线铺，两道石栏，水里两座桥墩。走到桥上的人按 onBridge 给的高度走 ---------- */
+  const onBridge = (x, z) => { const B = TOWN.bridge, dx = x - B.p[0], dz = z - B.p[1], c = Math.cos(B.rot), s = Math.sin(B.rot), u = dx * c - dz * s, v = dx * s + dz * c;   // u 沿桥、v 横向
+    if (Math.abs(u) > B.len / 2 || Math.abs(v) > B.wid / 2) return -1; const q = 2 * u / B.len; return .12 + B.h * (1 - q * q); };
+  function townBridge() {
+    const B = TOWN.bridge, g = C.g(), L = B.len, n = 12, deck = (u) => .12 + B.h * (1 - (2 * u / L) * (2 * u / L));
+    for (let i = 0; i < n; i++) { const u = -L / 2 + (i + .5) * L / n, slope = Math.atan((deck(u + L / n / 2) - deck(u - L / n / 2)) / (L / n)), col = [0xc4bcb0, 0xb8b0a4, 0xccc4b8][i % 3];
+      const seg = C.box(L / n + .08, .3, B.wid, col, { pos: [u, deck(u) - .15, 0], rough: .95 }); seg.rotation.z = slope; g.add(seg);
+      for (const e of [-1, 1]) { const par = C.box(L / n + .08, .55, .28, 0xb0a89a, { pos: [u, deck(u) + .25, e * (B.wid / 2 - .12)], rough: .95 }); par.rotation.z = slope; g.add(par); } }
+    for (const s of [-1, 1]) { const u = s * L / 5, top = deck(u) - .3; g.add(C.box(.9, top + .95, B.wid - .6, 0x9a9088, { pos: [u, (top - .95) / 2, 0], rough: 1 }), C.box(1.2, 1.2, B.wid + .2, 0xa89f92, { pos: [s * L / 2, -.3, 0], rough: 1 }));   // 水里的桥墩、两头的桥台
+      for (const e of [-1, 1]) g.add(C.box(.6, 1.0, .6, 0xa89f92, { pos: [s * (L / 2 - .2), .5, e * (B.wid / 2 - .2)], rough: .95 })); }   // 桥头柱
+    C.merge(g, { rough: .95 }); put(g, B.p[0], B.p[1], B.rot); G.town.bridge = g; return g;
+  }
+  /* ---------- 水井、长椅：照农场那两个的样子，合并成一件 ---------- */
+  function townWell(x, z, ry) {
+    const g = C.g(C.cyl(.95, 1.05, .8, 14, 0xb0a89a, { flat: true, rough: .95, pos: [0, .4, 0] }), C.cyl(.72, .72, .06, 14, 0x2a4a6a, { pos: [0, .78, 0], cast: false, rough: .1 }),
+      C.box(.14, 1.7, .14, 0x8a5a32, { pos: [-.85, 1.15, 0] }), C.box(.14, 1.7, .14, 0x8a5a32, { pos: [.85, 1.15, 0] }), C.cyl(.06, .06, 1.8, 6, 0x6a4226, { pos: [0, 1.75, 0], rot: [0, 0, Math.PI / 2] }), prism(1.5, 0x8f5a3a, 2.45, 1.35, .6),
+      C.cyl(.012, .012, .7, 4, 0xd8c8a8, { pos: [0, 1.4, 0], cast: false }), C.lathe([[0, 0], [.2, 0], [.24, .3], [0, .3]], 12, 0x8a5a32, { pos: [0, .82, 0], rough: .8 }));
+    C.merge(g, { rough: .9 }); return put(g, x, z, ry);
+  }
+  function townBench(x, z, ry) {
+    const g = C.g(C.rbox(1.7, .08, .46, .03, 0xc99a62, { pos: [0, .48, 0], rough: .7 }), C.rbox(1.7, .3, .07, .03, 0xc99a62, { pos: [0, .82, -.2], rot: [-.18, 0, 0], rough: .7 }));
+    for (const e of [-1, 1]) g.add(C.box(.08, .48, .42, 0x7a5230, { pos: [e * .7, .24, 0], rough: .8 }), C.box(.06, .5, .06, 0x7a5230, { pos: [e * .7, .62, -.2], rough: .8 }));
+    C.merge(g, { rough: .85 }); return put(g, x, z, ry);
+  }
+  /* ---------- 栅栏、木桶、木箱、草垛：全镇各用一组实例 ---------- */
+  function townFences() {
+    const post = pg((g) => g.add(C.rbox(.15, 1.0, .15, .03, 0xf2e6cc, { pos: [0, .5, 0], rough: .85 }))), rail = pg((g) => { for (const y of [.42, .82]) g.add(C.rbox(1, .09, .06, .02, 0xf2e6cc, { pos: [0, y, 0], rough: .85 })); }), posts = [], rails = [];
+    for (const [x1, z1, x2, z2] of TOWN.fences) { const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / 2.1)), ry = -Math.atan2(z2 - z1, x2 - x1);
+      for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, z = z1 + (z2 - z1) * i / n; posts.push({ p: [x, groundY(x, z), z], r: [0, ry, 0], s: 1 }); }   // 横杆是一单位长的，摆的时候按段长拉伸
+      rails.push({ p: [(x1 + x2) / 2, groundY((x1 + x2) / 2, (z1 + z2) / 2), (z1 + z2) / 2], r: [0, ry, 0], s: [len, 1, 1] }); }
+    C.inst(post, vmat({ rough: .85 }), posts, { cast: true, name: "town-fence-posts" }); C.inst(rail, vmat({ rough: .85 }), rails, { cast: true, name: "town-fence-rails" });
+  }
+  function townProps() {
+    const barrel = pg((g) => { g.add(C.lathe([[0, 0], [.3, 0], [.36, .25], [.38, .45], [.36, .65], [.3, .85], [0, .85]], 12, 0xa87848, { rough: .8 })); for (const yy of [.16, .7]) g.add(C.torus(.345, .022, 0x6a7080, { pos: [0, yy, 0], rot: [Math.PI / 2, 0, 0], rough: .5, cast: false })); });
+    const crate = pg((g) => { g.add(C.rbox(.8, .7, .8, .03, 0xc9a468, { pos: [0, .35, 0], rough: .9 })); for (const y of [.62, .08]) for (const e of [-1, 1]) g.add(C.box(.84, .08, .08, 0x8a6238, { pos: [0, y, e * .41], rough: .85 }), C.box(.08, .08, .84, 0x8a6238, { pos: [e * .41, y, 0], rough: .85 })); });
+    const bale = pg((g) => { g.add(C.cyl(.62, .62, 1.15, 14, 0xe6c65c, { pos: [0, .62, 0], rot: [Math.PI / 2, 0, 0], rough: 1 })); for (const e of [-1, 1]) g.add(C.torus(.63, .025, 0xc9a43a, { pos: [0, .62, e * .34], rough: 1 })); });
+    const put = (geo, list, name) => C.inst(geo, vmat({ rough: .9 }), list.map(([x, z, ry]) => ({ p: [x, groundY(x, z), z], r: [0, ry || 0, 0], s: 1 })), { cast: true, name });
+    put(barrel, TOWN.barrels, "town-barrels"); put(crate, TOWN.crates, "town-crates"); put(bale, TOWN.bales, "town-bales");
+  }
+  /* ---------- 村民：十二个人，各穿各的。全镇的人一共六个实例网格，每帧只改矩阵 ----------
+   * 腿和手臂的原点在胯上、肩上，摆动就是绕原点转；身体的原点在脚下，头的原点在头心 */
+  const FOLK = {
+    leg: pg((g) => { g.add(C.capsule(.1, .32, 0xffffff, { pos: [0, -.24, 0] }), C.rbox(.2, .12, .3, .04, 0x3a3430, { pos: [0, -.45, .05], rough: .8 })); }),
+    arm: pg((g) => { g.add(C.capsule(.08, .22, 0xffffff, { pos: [0, -.15, 0] }), C.sph(.1, 0xffffff, { pos: [0, -.33, 0] })); }),
+    body: pg((g) => { g.add(C.capsule(.3, .3, 0xffffff, { pos: [0, .82, 0] }), C.cyl(.33, .33, .07, 12, 0xffffff, { pos: [0, 1.12, 0] })); }),
+    head: pg((g) => { g.add(C.sph(.34, 0xffffff, { pos: [0, 0, 0] }), C.sph(.06, 0x2a1c14, { pos: [-.12, -.02, .3], cast: false }), C.sph(.06, 0x2a1c14, { pos: [.12, -.02, .3], cast: false })); }),
+    hair: pg((g) => { g.add(C.sph(.36, 0xffffff, { pos: [0, .12, -.15], scale: [1, .62, .82] })); }),
+    hat: pg((g) => { g.add(C.cyl(.5, .54, .06, 16, 0xffffff, { pos: [0, 0, 0], cast: false }), C.cyl(.24, .3, .22, 12, 0xffffff, { pos: [0, .12, 0], cast: false })); }),
+  };
+  const F_D = new THREE.Object3D(), F_C = new THREE.Color();
+  function tTownfolk() {
+    const folks = TOWN.folk.concat(G.town.stalls.map((st, i) => ({ p: vendorAt(st), face: st.face, stall: i }))), N = folks.length, off = Array.from({ length: N }, () => ({ p: [0, -60, 0] })), mk = (geo, n) => { const im = C.inst(geo, vmat({ rough: .8 }), n > 1 ? off.concat(off) : off, { cast: true }); im.frustumCulled = false; return im; };
+    const SHIRTS = [0xd8574a, 0x4a8fd6, 0x4aa85a, 0xe8a83a, 0x9a6ad8, 0x3ab0a8, 0xe86a9a, 0xf2f2ea, 0x7a6a58, 0xd8c040, 0x8ad0e8, 0xc07040], PANTS = [0x3d5aa8, 0x5a4a3a, 0x2a3a5a, 0x6a6a72, 0x4a3a2a], SKIN = [0xffd9b6, 0xf3c79f, 0xe0a878], HAIR = [0x5a3a22, 0x2a1c14, 0xd8b070, 0x8a4a2a], HATS = [0xf0cf78, 0xe8e0d0, 0xd8544a];
+    const P = { leg: mk(FOLK.leg, 2), arm: mk(FOLK.arm, 2), body: mk(FOLK.body, 1), head: mk(FOLK.head, 1), hair: mk(FOLK.hair, 1), hat: mk(FOLK.hat, 1) };
+    const list = folks.map((f, i) => {
+      const v = { s: GK.rand(.92, 1.08), face: f.face || 0, face0: f.face || 0, walk: 0, bob: 0, moving: false, wait: GK.rand(0, 2), side: f.side || 1, speed: f.speed || 1.6, dir: 1, hat: i % 5 < 3 };
+      if (f.path) { const pts = f.path === "road" ? TOWN.road : TOWN.walks[f.path]; v.cu = new THREE.CatmullRomCurve3(pts.map((q) => V(q[0], 0, q[1]))); v.len = v.cu.getLength(); v.t = f.t; } else { v.x = f.p[0]; v.z = f.p[1]; v.y = groundY(v.x, v.z); v.roam = !!f.patrol; v.stall = f.stall; v.nightOnly = !!f.night; }   // stall：摊主的编号   // patrol：在农场里巡查，走动交给 roamTick
+      const paint = (im, k, c) => im.setColorAt(k, F_C.set(c));
+      const sh = f.shirt || SHIRTS[i % 12], pa = f.pants || PANTS[i % 5];
+      paint(P.body, i, sh); paint(P.arm, i * 2, sh); paint(P.arm, i * 2 + 1, sh); paint(P.leg, i * 2, pa); paint(P.leg, i * 2 + 1, pa);
+      paint(P.head, i, SKIN[i % 3]); paint(P.hair, i, HAIR[i % 4]); paint(P.hat, i, f.hatC || HATS[i % 3]); if (f.patrol) v.hat = true; return v;
+    });
+    for (const k in P) P[k].instanceColor.needsUpdate = true;
+    G.town.folk = { P, list }; folkTick(0);
+  }
+  function folkTick(dt) {
+    const F = G.town.folk; if (!F) return;
+    F.list.forEach((v, i) => {
+      if (v.cu) {                                      // 沿路走：走到头站一会儿再往回走；走在路的一侧，靠路的右边
+        if (v.wait > 0) v.wait -= dt; else { v.t += v.dir * v.speed * dt / v.len; if (v.t >= 1 || v.t <= 0) { v.t = GK.clamp(v.t, 0, 1); v.dir = -v.dir; v.wait = GK.rand(1.5, 4); } }
+        const p = v.cu.getPointAt(v.t), tg = v.cu.getTangentAt(v.t); v.moving = v.wait <= 0;
+        v.x = p.x - tg.z * v.side * .8; v.z = p.z + tg.x * v.side * .8;
+        const by = onBridge(v.x, v.z); v.y = by >= 0 ? by : groundY(v.x, v.z);   // 在桥上就按桥面的高度走
+        v.face = Math.atan2(tg.x * v.dir, tg.z * v.dir); v.walk = v.moving ? v.walk + dt * 6.5 * v.speed : 0;
+      } else if (!v.roam) { v.walk = 0; v.moving = false; v.face = v.face0 + Math.sin(GK.time * .4 + i * 1.7) * .35; }
+      if (v.stall != null) v.hide = !(G.town.stalls[v.stall] && G.town.stalls[v.stall].open);   // 摊位没开张，摊主不出现
+      if (v.nightOnly) v.hide = !G.night;                                               // 夜市的人天黑才出来   // 站在广场上：偶尔左右看看（在农场里巡查的位置由 roamTick 给）
+      v.bob = v.moving ? Math.abs(Math.sin(v.walk)) * .05 : 0;
+      const s = v.hide ? .0001 : v.s, cf = Math.cos(v.face), sf = Math.sin(v.face), W = (lx, ly, lz) => [v.x + (lx * cf + lz * sf) * s, v.y + (ly + v.bob) * s, v.z + (-lx * sf + lz * cf) * s];   // 本地坐标 → 世界
+      const put = (im, k, w, rx) => { F_D.position.set(w[0], w[1], w[2]); F_D.rotation.set(rx || 0, v.face, 0, "YXZ"); F_D.scale.setScalar(s); F_D.updateMatrix(); im.setMatrixAt(k, F_D.matrix); };
+      put(F.P.body, i, W(0, 0, 0)); put(F.P.head, i, W(0, 1.62, 0)); put(F.P.hair, i, W(0, 1.62, 0)); put(F.P.hat, i, W(0, v.hat ? 1.86 : -40, 0));   // 没戴帽子的：收进地底下
+      const k = Math.sin(v.walk) * .6;
+      put(F.P.leg, i * 2, W(-.16, .58, 0), k); put(F.P.leg, i * 2 + 1, W(.16, .58, 0), -k); put(F.P.arm, i * 2, W(-.38, 1.12, 0), -k * .75); put(F.P.arm, i * 2 + 1, W(.38, 1.12, 0), k * .75);
+    });
+    for (const k in F.P) F.P[k].instanceMatrix.needsUpdate = true;
+  }
+  /* ---------- 烟囱的烟：一团团边缘柔和的烟（带贴图的点），越升越大越淡，颜色跟着天色走 ---------- */
+  function tTownSmoke() {
+    const ch = TOWN_CHIM.filter((c, i) => i % 2 === 0), n = ch.length * 5;   // 隔一个烟囱冒一缕，满镇都冒就太呛了
+    const tex = C.canvasTex(64, 64, (x) => { for (const [cx, cy, r, a] of [[32, 34, 30, .5], [22, 26, 18, .35], [42, 40, 16, .3], [38, 20, 12, .3]]) { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, "rgba(255,255,255," + a + ")"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); } });   // 几团叠在一起的柔边，不是正圆
+    const pos = new Float32Array(n * 3), sz = new Float32Array(n), al = new Float32Array(n);   // 每团烟的位置、大小（世界单位）、透明度
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aSize", new THREE.BufferAttribute(sz, 1)); geo.setAttribute("aAlpha", new THREE.BufferAttribute(al, 1));
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, color: { value: new THREE.Color(0xf2efe8) }, scale: { value: 360 } }, transparent: true, depthWrite: false,
+      vertexShader: "attribute float aSize; attribute float aAlpha; varying float vA; uniform float scale;\n        void main() { vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * scale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }",
+      fragmentShader: "uniform sampler2D map; uniform vec3 color; varying float vA;\n        void main() { vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(color, t.a * vA); }" });
+    G.town.smoke = new THREE.Points(geo, mat); G.town.smoke.frustumCulled = false; G.town.smoke.name = "town-smoke"; G.town.smokeCh = ch; G.town.smokeC = new THREE.Color(0xffffff); scene.add(G.town.smoke);
+  }
+  function smokeTick(t) {
+    const im = G.town.smoke; if (!im) return; const ch = G.town.smokeCh, P = im.geometry.attributes.position.array, S = im.geometry.attributes.aSize.array, A = im.geometry.attributes.aAlpha.array; let k = 0;
+    im.material.uniforms.scale.value = C.renderer.domElement.height / 2;   // 点的大小按画布高度换算
+    for (let i = 0; i < ch.length; i++) for (let j = 0; j < 5; j++, k++) { const u = (t * .1 + j / 5 + i * .37) % 1;
+      P[k * 3] = ch[i][0] + Math.sin(u * 4 + i) * .25 + u * 1.3; P[k * 3 + 1] = ch[i][1] + u * 4.2; P[k * 3 + 2] = ch[i][2] + Math.cos(u * 3 + i) * .15;   // 往上飘，随风往一边偏
+      S[k] = 1.1 + u * 3.2; A[k] = .46 * Math.pow(1 - u, 1.4) * Math.min(1, u * 12); }   // 越升越大越淡；刚冒出来那一下渐显
+    im.geometry.attributes.position.needsUpdate = true; im.geometry.attributes.aSize.needsUpdate = true; im.geometry.attributes.aAlpha.needsUpdate = true;
+  }  function townTick(dt) { const T = G.town; if (!T || !T.folk) return; if (T.blades) T.blades.rotation.z += dt * .55; folkTick(dt); smokeTick(GK.time); cartTick(dt); fwTick(dt);
+    const lamp = moodNow ? moodNow.lamp : 0, k = GK.clamp(lamp * .55, 0, 1);
+    G.night = lamp > .5; for (const o of G.nightObjs || []) o.visible = G.night;
+    if (T.glowMats) T.glowMats.forEach((m, i) => { m.opacity = k * (i === T.glowMats.length - 1 ? .4 : .9); });   // 最后一个是地上的光斑，淡一些
+    if (T.lights) T.lights.forEach((l) => { l.intensity = lamp * 30; });
+    if (T.smoke) T.smoke.material.uniforms.color.value.copy(moodNow ? moodNow.cloud : T.smokeC).lerp(T.smokeC, .42);   // 烟的颜色跟着天色：夜里是暗的，不再是一串亮灰球
+    for (const cl of G.clouds || []) cl.visible = C.camera.position.y < 34;   // 镜头升到云层以上（鸟瞰）就把云收起
+    if (T.clockHands) { const m = G.clockMin; T.clockHands[0].rotation.z = -(m / 60 % 12) / 12 * 6.2832; T.clockHands[1].rotation.z = -(m % 60) / 60 * 6.2832; } }   // 教堂钟面的时针和分针跟着时钟走   // 天黑了：夜市的灯亮、人出来
+
+  function tTown() {
+    const decal = (color, op, w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: G.soft, color, transparent: true, opacity: op, depthWrite: false, roughness: 1 }));
+      m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); return m; };
+    G.town = { houses: [] };
+    const [sx, sz] = TOWN.square;
+    // 路：大路在石桥两头断开（桥面在水上方，土路不能从水面底下穿过去）
+    const B = TOWN.bridge, c = Math.cos(B.rot), sn = Math.sin(B.rot);
+    lane(TOWN.road.slice(0, 4).concat([[B.p[0] + c * B.len / 2, B.p[1] - sn * B.len / 2]]), 2.6); lane([[B.p[0] - c * B.len / 2, B.p[1] + sn * B.len / 2]].concat(TOWN.road.slice(5)), 2.6);
+    for (const k in TOWN.lanes) lane(TOWN.lanes[k], 1.9);
+    townBridge();
+    decal(0xd9c9a8, .85, 22, 17, sx, sz);                                  // 广场：一片踩实的土地
+    const cob = C.cyl(5.6, 5.8, .07, 30, 0xd4cbbd, { pos: [sx, .03, sz], rough: .95, cast: false }); TX(cob, "stone", 9, 9); scene.add(cob);   // 广场中间铺一圈石板
+    TOWN.houses.forEach(townHouse); townChurch(TOWN.church); townWindmill(TOWN.mill[0], TOWN.mill[1]);
+    const wm = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd080, emissiveIntensity: .25, roughness: .4 }); wm.userData.base = .25; G.wins.push(wm);   // 全镇的窗子共用一个材质：傍晚一起亮
+    G.townWin = C.inst(new THREE.BoxGeometry(.9, .8, .08), wm, TOWN_WIN, { cast: false, name: "town-windows" });
+    townWell(TOWN.well[0], TOWN.well[1], -.3);
+    lanternPost(sx + 5.4, sz + 5.6, 0, false); lanternPost(sx + 5.4, sz - 5.6, Math.PI, false);
+    townBench(sx - 1.2, sz + 3.4, .5); townBench(sx + 1.8, sz - 3.6, Math.PI + .4);
+    for (const [x, z, ry] of TOWN.lamps) lanternPost(x, z, ry, false);
+    townFences(); townProps(); for (const [x, z, ry] of TOWN.carts) cart(x, z, ry);
+    tStalls(); G.town.carry = -1; G.cart = makeCart(); tLights(); tFireworks();
+    tTownSmoke(); tTownfolk();
+  }
+
+  /* ---------- 集市：九个摊位，一个摊位对应一章 ----------
+   * 关着的摊位（摊架、灰棚布）全镇合并成一件；开张件（彩色棚布、货）每个摊位一件，通关那一章才显示；
+   * 摊主用的是村民那套实例，摊位没开张时把他的尺寸缩成 0 */
+  const GOODS = {                                        // 每个摊位卖什么（照那一章的交付物）
+    wheat: (g) => { for (let k = 0; k < 3; k++) g.add(C.cyl(.16, .2, .7, 7, 0xe6c65c, { pos: [-.6 + k * .28, 1.05, -.05], rot: [.5, 0, (k - 1) * .35], rough: 1 })); },
+    lumber: (g) => { for (let k = 0; k < 4; k++) g.add(C.box(1.5, .09, .22, 0xd9ad70, { pos: [.2, .88 + k * .1, -.2 + (k % 2) * .12], rough: .85 })); },
+    stone: (g) => { for (let k = 0; k < 3; k++) g.add(C.ico(.22 + k * .05, [0xb8b0a4, 0xa89f92, 0xc8c0b4][k], { detail: 0, flat: true, pos: [-.5 + k * .5, .98, 0], rough: .95 })); },
+    flour: (g) => { for (let k = 0; k < 3; k++) g.add(C.rbox(.5, .42, .36, .12, 0xf2ead8, { pos: [-.55 + k * .55, 1.02, 0], rot: [0, k * .4, 0], rough: 1 })); },
+    brick: (g) => { for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) g.add(C.box(.42, .18, .22, r ? 0xa04a32 : 0xb5563a, { pos: [-.45 + k * .45 + r * .2, .9 + r * .19, 0], rough: .9 })); },
+    bread: (g) => { for (let k = 0; k < 3; k++) g.add(C.capsule(.14, .3, 0xd9a35a, { pos: [-.55 + k * .45, 1.0, .05], rot: [0, 0, Math.PI / 2], rough: .8 })); g.add(C.cyl(.26, .26, .22, 14, 0xfff4f0, { pos: [.78, 1.03, 0], rough: .7 }), C.cyl(.27, .27, .06, 14, 0xff9ac0, { pos: [.78, 1.17, 0], rough: .6 })); },
+    fish: (g) => { for (let k = 0; k < 3; k++) g.add(C.sph(.2, 0x8fb8d8, { pos: [-.5 + k * .5, .92, 0], scale: [1.9, .35, .7], rot: [0, k * .5 - .5, 0], rough: .5 })); },
+    wine: (g) => { for (let k = 0; k < 4; k++) g.add(C.cyl(.07, .08, .4, 8, 0x5a2a4a, { pos: [-.55 + k * .3, 1.02, -.1], rough: .4 }), C.cyl(.03, .03, .14, 6, 0x5a2a4a, { pos: [-.55 + k * .3, 1.28, -.1], rough: .4 })); g.add(C.lathe([[0, 0], [.3, 0], [.36, .25], [.38, .45], [.36, .65], [.3, .85], [0, .85]], 12, 0xa87848, { pos: [.72, 0, .95], rough: .8 })); },
+    dairy: (g) => { for (let k = 0; k < 3; k++) g.add(C.lathe([[0, 0], [.2, 0], [.24, .06], [.24, .4], [.18, .5], [.12, .56], [0, .56]], 10, 0xd8dce4, { pos: [-.55 + k * .45, .84, 0], rough: .35, metal: .3 })); g.add(C.rbox(.4, .2, .3, .04, 0xf0c848, { pos: [.6, .94, 0], rough: .7 })); },
+  };
+  const stallFrame = () => { const g = C.g();
+    g.add(C.box(2.3, .1, 1.0, 0xc99a62, { pos: [0, .84, 0], rough: .8 }), C.box(2.1, .72, .8, 0xb98a52, { pos: [0, .42, 0], rough: .9 }));            // 台面、柜身
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) g.add(C.box(.1, 2.2, .1, 0x8a6238, { pos: [ex * 1.08, 1.1, ez * .5], rough: .85 }));  // 四根柱子
+    for (let k = 0; k < 6; k++) g.add(C.box(.38, .05, 1.5, k % 2 ? 0xb8b4ac : 0xd8d4cc, { pos: [-.95 + k * .38, 2.2 + k * .012, .08], rot: [.28, 0, 0], rough: .9 }));   // 没开张：灰棚布
+    return g; };
+  const stallOpen = (st) => { const g = C.g();
+    for (let k = 0; k < 6; k++) g.add(C.box(.39, .05, 1.52, k % 2 ? 0xfaf6ee : st.aw, { pos: [-.95 + k * .38, 2.26 + k * .012, .08], rot: [.28, 0, 0], rough: .85 }));   // 开张：换上彩色棚布
+    g.add(C.box(2.34, .22, .06, st.aw, { pos: [0, 1.98, .82], rough: .85 })); GOODS[st.good](g); return g; };
+  function tStalls() {
+    const [sx, sz] = TOWN.square, stalls = G.town.stalls = TOWN.stalls.map((e) => { const p = typeof e[0] === "number" ? [sx + 6.8 * Math.cos(e[0] * Math.PI / 180), sz + 6.8 * Math.sin(e[0] * Math.PI / 180)] : e[0];
+      return { p, face: Math.atan2(sx - p[0], sz - p[1]), nm: e[1], aw: e[2], good: e[3], open: false }; });   // 朝着广场中心
+    stalls[6].face = .45; stalls[7].face = .1; stalls[8].face = -.2;      // 北边那个朝着广场，西街上的两个朝南
+    const closed = C.g();                                   // 关着的摊架：按各自的位置摆好，全镇合并成一件
+    for (const st of stalls) { const g = stallFrame(); g.position.set(st.p[0], groundY(st.p[0], st.p[1]), st.p[1]); g.rotation.y = st.face; closed.add(g); }
+    C.merge(closed, { rough: .9, cast: true }); scene.add(closed); G.town.stallClosed = closed;
+    for (const st of stalls) { const g = stallOpen(st); C.merge(g, { side: THREE.DoubleSide, rough: .85, metal: true }); g.position.set(st.p[0], groundY(st.p[0], st.p[1]), st.p[1]); g.rotation.y = st.face; g.visible = false; scene.add(g); st.set = g; }
+    const lm = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffb050, emissiveIntensity: .25, roughness: .4 }); lm.userData.base = .25; G.wins.push(lm);   // 每个摊位一盏灯：傍晚和夜市一起亮
+    for (const st of stalls) { const c = Math.cos(st.face), s2 = Math.sin(st.face); st.lampP = [st.p[0] + 1.08 * c + .5 * s2, groundY(st.p[0], st.p[1]) + 1.78, st.p[1] - 1.08 * s2 + .5 * c]; }   // 每个摊位一盏灯，挂在棚顶的前角
+    G.town.stallLamp = C.inst(new THREE.BoxGeometry(.2, .28, .2), lm, stalls.map((st) => ({ p: st.lampP, r: [0, st.face, 0], s: 1 })), { cast: false, name: "town-stall-lamps" });
+  }
+  function syncTown() { if (!G.town.stalls) return; const T = G.town, arr = T.stallGlow ? T.stallGlow.geometry.attributes.position : null; G.town.stalls.forEach((st, i) => { st.open = isDone(i) && T.carry !== i; st.set.visible = st.open;
+    if (arr) { arr.array[i * 3 + 1] = st.open ? st.lampP[1] : -500; arr.needsUpdate = true; }   // 没开张的摊位：灯的柔光收到地底下，光斑缩没
+    if (T.setPool) T.setPool(T.lampPts.length + i, st.p, st.open ? 6.5 : 0); }); }   // 货还在路上的摊位先不开张   // 通关一章，对应的摊位开张
+  const vendorAt = (st) => [st.p[0] - Math.sin(st.face) * .9, st.p[1] - Math.cos(st.face) * .9];   // 摊主站在摊子后面
+
+  /* ---------- 马车：一章的货交齐了，马拉着车沿大路过石桥，把货送到镇上对应的摊位；到了摊位才开张 ---------- */
+  const CART_MAIN = [[11, -18.2], [17, -25], [18.5, -34], [15, -43], [9, -49], [2.5, -53], [-6, -56], [-9, -61], [-9, -67]];   // 大路：农场后面的车道 → 石桥 → 广场
+  const CART_EAST = [[17.5, 4], [18.6, -6], [17.6, -10.4], [15.5, -16.5]], CART_R = (head, tail) => head.concat(tail, CART_MAIN);
+  const CART_ROUTE = {                                 // 每处场地到大路的走法（都绕开土坡、池塘和各处场地）
+    field: CART_R([[0, 9.5], [6, 12.4], [13, 11.6]], CART_EAST), lumber: CART_R([[22.6, 23.4], [19.6, 20.5], [15, 15.5], [13, 11.6]], CART_EAST), pasture: CART_R([[4.6, 30.4], [2.2, 24.2], [3.6, 16.6], [6, 12.4], [13, 11.6]], CART_EAST),
+    vineyard: CART_R([[-8, 29.6], [-3.4, 24.6], [0, 17], [6, 12.4], [13, 11.6]], CART_EAST), quarry: CART_R([[20.6, -15.4], [15.5, -16.5]], []), mill: CART_R([[18.6, -6], [17.6, -10.4], [15.5, -16.5]], []),
+    bakery: CART_R([[6, -16], [9.5, -19]], []), kiln: CART_R([[-21.5, 3.2], [-21.5, -7], [-19.2, -18.1], [-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []), river: CART_R([[-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []),
+  };
+  function makeCart() {                                 // 车头朝本地 +z：马在前，车厢在后
+    const g = C.g(), horse = C.g(C.rbox(.5, .55, 1.3, .12, 0xe8e2d4, { pos: [0, 1.0, .9], rough: .9 }), C.box(.22, .5, .22, 0xe8e2d4, { pos: [0, 1.45, 1.5], rot: [.5, 0, 0], rough: .9 }), C.rbox(.26, .28, .5, .08, 0xe8e2d4, { pos: [0, 1.68, 1.75], rough: .9 }), C.box(.06, .3, .5, 0x3a2418, { pos: [0, 1.9, 1.55], rough: .9 }));
+    for (const ex of [-1, 1]) for (const ez of [.55, 1.25]) horse.add(C.box(.13, .95, .13, 0xd2cabc, { pos: [ex * .18, .48, ez], rough: .9 }));
+    horse.add(C.box(.1, .5, .1, 0x3a2418, { pos: [0, .9, .05], rot: [-.4, 0, 0] }), C.sph(.04, 0x14140c, { pos: [-.09, 1.74, 1.98], cast: false }), C.sph(.04, 0x14140c, { pos: [.09, 1.74, 1.98], cast: false }));
+    C.merge(horse, { rough: .9 }); g.add(horse);
+    const bed = C.g(C.box(1.3, .12, 1.7, 0xc65a3a, { pos: [0, .78, -.9], rough: .85 }), C.box(1.3, .42, .08, 0xc65a3a, { pos: [0, 1.0, -1.72], rough: .85 }), C.box(1.3, .42, .08, 0xc65a3a, { pos: [0, 1.0, -.08], rough: .85 }), C.box(.08, .42, 1.7, 0xc65a3a, { pos: [-.63, 1.0, -.9], rough: .85 }), C.box(.08, .42, 1.7, 0xc65a3a, { pos: [.63, 1.0, -.9], rough: .85 }),
+      C.box(.08, .08, 1.5, 0xe8e2d4, { pos: [-.3, .8, .1], rough: .85 }), C.box(.08, .08, 1.5, 0xe8e2d4, { pos: [.3, .8, .1], rough: .85 }));
+    for (let k = 0; k < 3; k++) bed.add(C.rbox(.42, .3, .3, .1, [0xf2ead8, 0xe6c65c, 0xf2ead8][k], { pos: [-.35 + k * .35, .98, -1 + (k % 2) * .2], rot: [0, k, 0], rough: 1 }));   // 车上的货：麻袋
+    C.merge(bed, { rough: .85 }); g.add(bed);
+    const wheel = C.g(C.torus(.42, .06, 0x6a4426, { rot: [0, Math.PI / 2, 0], rough: .8 })); for (let k = 0; k < 4; k++) wheel.add(C.box(.04, .74, .04, 0xe8e2d4, { rot: [k * Math.PI / 4, 0, 0], rough: .85 })); C.merge(wheel);
+    const wl = wheel.clone(), wr = wheel.clone(); wl.position.set(-.74, .42, -.9); wr.position.set(.74, .42, -.9); g.add(wl, wr);
+    const tag = C.label("送货马车", { fs: 72, color: "#3a2408", bg: "rgba(255,244,214,.94)", border: "#c98f4e", fixed: .028, pad: 14 }); tag.position.set(0, 2.25, 0); tag.userData.hud = 1; g.add(tag);   // 头顶一个小名牌：马车在全景里很小，没有它找不到
+    g.scale.setScalar(1.18); g.userData = { horse, wheels: [wl, wr] }; g.visible = false; scene.add(g); return g;   // 整体放大一点：它在全景里太小了
+  }
+  let cartS = 0, cartPts = null, cartLen = 0;
+  function cartGo(key, i) {                              // 从某一处场地出发，送第 i 章的货
+    const r = CART_ROUTE[key]; if (!r || !G.cart) return; cartPts = r; cartLen = 0;
+    for (let k = 1; k < cartPts.length; k++) cartLen += Math.hypot(cartPts[k][0] - cartPts[k - 1][0], cartPts[k][1] - cartPts[k - 1][1]);
+    cartS = 0; G.town.carry = i; G.cart.visible = true; syncTown(); cartPlace();
+  }
+  function cartPlace() {
+    let d = cartS;
+    for (let k = 1; k < cartPts.length; k++) { const a = cartPts[k - 1], b = cartPts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (d <= l || k === cartPts.length - 1) {   // 走到第几段、这一段走到哪
+      const u = Math.min(1, d / l), x = GK.lerp(a[0], b[0], u), z = GK.lerp(a[1], b[1], u), by = onBridge(x, z);   // 上桥按桥面的高度走
+      G.cart.position.set(x, by >= 0 ? by : groundY(x, z), z); G.cart.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); return; } d -= l; }
+  }
+  function cartTick(dt) {
+    if (!G.cart || !G.cart.visible) return; cartS += 5.5 * dt;
+    if (cartS >= cartLen) {                              // 到了镇上：摊位开张，撒一把彩纸
+      G.cart.visible = false; const st = G.town.stalls[G.town.carry]; G.town.carry = -1;
+      if (st) { syncTown(); C.fx.burst(V(st.p[0], 2.4, st.p[1]), { count: 40, colors: [0xffd34d, 0xff8ab0, 0x7ec8ff, 0xffffff], speed: 4, up: 5, life: 1.3, size: 1.1 }); UI.toast("镇上的集市新开了「" + st.nm + "」", "ok"); }
+      return; }
+    cartPlace(); const u = G.cart.userData; u.wheels[0].rotation.x = u.wheels[1].rotation.x = cartS * 2.4; u.horse.position.y = Math.abs(Math.sin(cartS * 4)) * .05;
+  }
+  /* ---------- 夜市：天黑以后，广场上空拉起几串灯，街上的行人也多起来（摊位的灯和路灯本来就跟着天色亮） ---------- */
+  function tLights() {
+    const bulb = new THREE.IcosahedronGeometry(.11, 0), mat = new THREE.MeshBasicMaterial({ color: 0xffd48a, toneMapped: false }), bulbs = [], wire = [];
+    for (const [ax, az, bx, bz] of [[-4.6, -60.4, -15.2, -61.6], [-4.6, -71.6, -13.4, -71.9], [-15.2, -61.6, -13.4, -71.9], [-15.2, -61.6, -18.4, -62.9], [-13.4, -71.9, -12.6, -71.4]]) {   // 两头挂在灯柱和摊位的棚顶上，中间往下垂
+      const pts = []; for (let k = 0; k <= 14; k++) { const u = k / 14, x = GK.lerp(ax, bx, u), z = GK.lerp(az, bz, u), y = 2.9 - Math.sin(u * Math.PI) * .55; pts.push([x, y, z]); if (k && k < 14) bulbs.push({ p: [x, y - .12, z], s: 1 }); }
+      for (let k = 0; k < 14; k++) wire.push(...pts[k], ...pts[k + 1]);
+    }
+    const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(wire, 3));
+    scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2420 })));
+    const bl = C.inst(bulb, mat, bulbs, { cast: false, recv: false, name: "town-bulbs" }); bl.visible = false; G.nightObjs = [bl];
+    /* 夜市补灯：灯泡自己亮，远处看只是几个小点。给每盏灯加一团柔光（加色混合的点）、地上摊一片暖光斑，广场上再放三盏真的会照亮摊位和行人的灯。
+     * 柔光一共画三次、光斑一次，夜里才显示，亮度跟着天色里的“灯火”走（见 townTick） */
+    const tex = C.canvasTex(64, 64, (ctx) => { const gr = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.3, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gr; ctx.fillRect(0, 0, 64, 64); });
+    const T = G.town; T.glowMats = [];
+    const glow = (list, size, name) => { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(list.flatMap((p) => p), 3));
+      const m = new THREE.PointsMaterial({ map: tex, size, color: 0xffc27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+      const o = new THREE.Points(geo, m); o.name = name; o.frustumCulled = false; o.visible = false; scene.add(o); G.nightObjs.push(o); T.glowMats.push(m); return o; };
+    glow(bulbs.map((b) => b.p), 1.1, "town-glow-bulbs");                                       // 灯串上的小灯泡
+    const [sx, sz] = TOWN.square;
+    const lampHead = (x, z, ry) => [x + .46 * Math.cos(ry), groundY(x, z) + 2.4, z - .46 * Math.sin(ry)];   // 路灯灯头的位置（灯柱局部 (.46, 2.4, 0) 转到世界）
+    T.lampPts = [[sx + 5.4, sz + 5.6, 0], [sx + 5.4, sz - 5.6, Math.PI]].concat(TOWN.lamps).map(([x, z, ry]) => lampHead(x, z, ry));
+    glow(T.lampPts, 2.6, "town-glow-lamps");
+    T.stallGlow = glow(T.stalls.map((st) => [st.lampP[0], st.open ? st.lampP[1] : -500, st.lampP[2]]), 2.3, "town-glow-stalls");
+    const poolGeo = new THREE.PlaneGeometry(1, 1); poolGeo.rotateX(-Math.PI / 2);
+    const poolMat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffa850, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const pools = T.pools = new THREE.InstancedMesh(poolGeo, poolMat, T.lampPts.length + T.stalls.length); pools.name = "town-light-pools"; pools.frustumCulled = false; pools.visible = false; scene.add(pools); G.nightObjs.push(pools); T.glowMats.push(poolMat);
+    const M4 = new THREE.Matrix4(), P3 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), S3 = new THREE.Vector3();
+    T.setPool = (i, p, r) => { M4.compose(P3.set(p[0], groundY(p[0], p[2]) + .07, p[2]), Q0, S3.set(r, 1, r)); pools.setMatrixAt(i, M4); pools.instanceMatrix.needsUpdate = true; };
+    T.lampPts.forEach((p, i) => T.setPool(i, p, 4.6)); T.stalls.forEach((st, i) => T.setPool(T.lampPts.length + i, st.p, st.open ? 6.5 : 0));
+    T.lights = [[-12.4, 3.4, -66.4], [-4.8, 3.2, -61.6], [-14.2, 3.2, -72.4]].map((p) => { const l = new THREE.PointLight(0xffb060, 0, 17, 2); l.position.set(p[0], p[1], p[2]); scene.add(l); return l; });   // 水井边、灯串两头
+  }
+  /* ---------- 花火：花球、花束、垂柳三种。每个粒子是一小段线，全部写进同一个缓冲，下一发接着用同一批 ---------- */
+  let fwTw = null;                                   // 花火大会那一轮的补间，中途收起时要取消
+  const FW_N = 4200; let fwPos, fwCol, fwBase, fwVel, fwLife, fwMax, fwGrav, fwDrag, fwNext = 0, fwOn = false, fwPlan = [], fwT = 0;
+  function tFireworks() {
+    fwPos = new Float32Array(FW_N * 6); fwCol = new Float32Array(FW_N * 6); fwBase = new Float32Array(FW_N * 3); fwVel = new Float32Array(FW_N * 3); fwLife = new Float32Array(FW_N); fwMax = new Float32Array(FW_N); fwGrav = new Float32Array(FW_N); fwDrag = new Float32Array(FW_N);
+    for (let i = 0; i < FW_N; i++) fwPos[i * 6 + 1] = fwPos[i * 6 + 4] = -500;   // 没在用的粒子收到地底下
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(fwPos, 3)); g.setAttribute("color", new THREE.BufferAttribute(fwCol, 3));
+    G.fw = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); G.fw.frustumCulled = false; G.fw.name = "fireworks"; G.fw.visible = false; scene.add(G.fw);
+    // 线太细，远看只是一根根白丝：每个粒子的头上再放一个带光晕的点，整朵花才看得出亮和颜色
+    fwHead = new Float32Array(FW_N * 3); fwColP = new Float32Array(FW_N * 3); for (let i = 0; i < FW_N; i++) fwHead[i * 3 + 1] = -500;
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.BufferAttribute(fwHead, 3)); g2.setAttribute("color", new THREE.BufferAttribute(fwColP, 3));
+    const tex = C.canvasTex(64, 64, (x) => { const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.3, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); });
+    G.fwPts = new THREE.Points(g2, new THREE.PointsMaterial({ size: 2.1, map: tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); G.fwPts.frustumCulled = false; G.fwPts.name = "fireworks-glow"; G.fwPts.visible = false; scene.add(G.fwPts);
+    G.fwLights = [0, 1].map(() => { const l = new THREE.PointLight(0xffffff, 0, 90, 2); scene.add(l); return l; });   // 两盏轮着用：每一发炸开时在炸点闪一下，照亮屋顶和河面
+  }
+  let fwHead, fwColP;
+  function fwSpawn(x, y, z, vx, vy, vz, r, g2, b, life, grav, drag) {
+    const i = fwNext; fwNext = (fwNext + 1) % FW_N;
+    fwPos[i * 6] = fwPos[i * 6 + 3] = x; fwPos[i * 6 + 1] = fwPos[i * 6 + 4] = y; fwPos[i * 6 + 2] = fwPos[i * 6 + 5] = z;
+    fwVel[i * 3] = vx; fwVel[i * 3 + 1] = vy; fwVel[i * 3 + 2] = vz; fwBase[i * 3] = r; fwBase[i * 3 + 1] = g2; fwBase[i * 3 + 2] = b; fwLife[i] = fwMax[i] = life; fwGrav[i] = grav; fwDrag[i] = drag;
+  }
+  const FW_C = new THREE.Color(), FW_C2 = new THREE.Color();
+  function fwBurst(x, y, z, kind, hue) {                 // kind：0 花球（向四周炸开）、1 垂柳（拖尾长、慢慢往下垂）、2 花束里的一簇
+    FW_C.setHSL(hue, .92, .5); FW_C2.setHSL((hue + .07) % 1, .8, .62); const n = kind === 1 ? 130 : kind === 2 ? 90 : 230, sp = kind === 1 ? 10 : kind === 2 ? 9 : 15.5, r = FW_C.r * 1.15, g2 = FW_C.g * 1.15, b = FW_C.b * 1.15, r2 = FW_C2.r * 1.15, g3 = FW_C2.g * 1.15, b2 = FW_C2.b * 1.15;   // 颜色不乘到发白，才看得出是什么颜色
+    for (let k = 0; k < n; k++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, q = Math.sqrt(1 - u * u), m = Math.random() < .3, vx = q * Math.cos(a) * sp, vy = u * sp, vz = q * Math.sin(a) * sp;   // 球面上均匀地撒
+      fwSpawn(x + vx * .07, y + vy * .07, z + vz * .07, vx, vy, vz, m ? r2 : r, m ? g3 : g2, m ? b2 : b, kind === 1 ? 3.6 : 2.4, kind === 1 ? 4.2 : 3.4, kind === 1 ? .55 : 1.1); }   // 一炸开就按速度散开一点：不然头几帧全叠在正中，成了一个白块
+    if (kind === 0) for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, u = Math.random() * 2 - 1, q = Math.sqrt(1 - u * u); fwSpawn(x + q * Math.cos(a) * 1.1, y + u * 1.1, z + q * Math.sin(a) * 1.1, q * Math.cos(a) * 5, u * 5, q * Math.sin(a) * 5, 1.3, 1.25, 1.05, .3, 1.2, 3.2); }   // 花球正中一瞬间炸开的亮芯：很快散开、很快熄掉（原来是一圈几乎不动的白点，远看像个“加载中”图标）
+    fwFlash(x, y, z, FW_C);
+  }
+  let fwL = 0;
+  function fwFlash(x, y, z, col) { const l = G.fwLights[fwL]; fwL = (fwL + 1) % G.fwLights.length; l.position.set(x, y - 1, z); l.color.copy(col); l.intensity = 520; }   // 炸开那一下的光，随后按指数熄掉（见 fwTick）
+  function fwRocket(x, z, h, kind, hue, delay) { fwPlan.push({ t: fwT + delay, st: "up", x, z, h, kind, hue, y: null }); }   // 一发：一颗亮的升到空中，到了高度再炸
+  function fwTick(dt) {
+    if (!fwOn) return; fwT += dt;
+    for (let i = fwPlan.length - 1; i >= 0; i--) { const p = fwPlan[i]; if (fwT < p.t) continue;
+      if (p.st === "burst") { fwBurst(p.x, p.y, p.z, 2, p.hue); fwPlan.splice(i, 1); continue; }
+      if (p.y == null) p.y = .3; p.y += 30 * dt; if (p.y > 9) fwSpawn(p.x + GK.rand(-.1, .1), p.y, p.z + GK.rand(-.1, .1), 0, -1.5, 0, 1.4, 1.2, .9, .4, 0, 0);   // 升空的亮尾巴只在屋顶以上才画，不然像房子上竖了一根光柱   // 升空时拖出的亮尾巴
+      if (p.y >= p.h) {                                // 到顶了：花束是三簇错开时间依次开，其余直接炸
+        if (p.kind === 2) for (let j = 0; j < 3; j++) fwPlan.push({ t: fwT + j * .22, st: "burst", x: p.x + (j - 1) * 2.4, y: p.h + (j === 1 ? 1.6 : 0), z: p.z + (j - 1) * 1.2, hue: p.hue + j * .05 });
+        else fwBurst(p.x, p.h, p.z, p.kind, p.hue);
+        fwPlan.splice(i, 1); } }
+    for (let i = 0; i < FW_N; i++) { if (fwLife[i] <= 0) continue; fwLife[i] -= dt; if (fwLife[i] <= 0) { fwPos[i * 6 + 1] = fwPos[i * 6 + 4] = fwHead[i * 3 + 1] = -500; continue; }
+      const k = Math.min(1, dt * fwDrag[i]); fwVel[i * 3] *= 1 - k; fwVel[i * 3 + 2] *= 1 - k; fwVel[i * 3 + 1] = fwVel[i * 3 + 1] * (1 - k) - fwGrav[i] * dt;
+      const x = fwPos[i * 6] + fwVel[i * 3] * dt, y = fwPos[i * 6 + 1] + fwVel[i * 3 + 1] * dt, z = fwPos[i * 6 + 2] + fwVel[i * 3 + 2] * dt, f = fwLife[i] / fwMax[i], f2 = f * f * (2 - f);
+      fwPos[i * 6] = x; fwPos[i * 6 + 1] = y; fwPos[i * 6 + 2] = z; fwPos[i * 6 + 3] = x - fwVel[i * 3] * .2; fwPos[i * 6 + 4] = y - fwVel[i * 3 + 1] * .2; fwPos[i * 6 + 5] = z - fwVel[i * 3 + 2] * .2;   // 线段的一头在粒子这儿，一头在它刚经过的地方
+      fwCol[i * 6] = fwCol[i * 6 + 3] = fwBase[i * 3] * f2; fwCol[i * 6 + 1] = fwCol[i * 6 + 4] = fwBase[i * 3 + 1] * f2; fwCol[i * 6 + 2] = fwCol[i * 6 + 5] = fwBase[i * 3 + 2] * f2;
+      fwHead[i * 3] = x; fwHead[i * 3 + 1] = y; fwHead[i * 3 + 2] = z; fwColP[i * 3] = fwCol[i * 6]; fwColP[i * 3 + 1] = fwCol[i * 6 + 1]; fwColP[i * 3 + 2] = fwCol[i * 6 + 2]; }
+    for (const l of G.fwLights) l.intensity *= Math.exp(-dt * 6);   // 炸开那一下的光很快熄掉
+    G.fw.geometry.attributes.position.needsUpdate = true; G.fw.geometry.attributes.color.needsUpdate = true; G.fwPts.geometry.attributes.position.needsUpdate = true; G.fwPts.geometry.attributes.color.needsUpdate = true;
+  }
+  /* 一整轮花火的时间表：发射点在镇子里小河的两岸，先零星几发，最后几处齐放。[第几秒, x, z, 炸的高度, 形态, 色相] */
+  const FW_SHOW = [[0, -7, -57, 20, 0, .02], [1.2, 9, -66, 22, 0, .55], [2.4, -10, -72, 19, 1, .12], [3.6, 7, -74, 21, 2, .33], [5, -6, -60, 23, 0, .8], [6.4, 10, -62, 19, 1, .95], [7.8, -12, -68, 21, 0, .47], [9.2, 6, -58, 20, 2, .66], [10.6, -9, -63, 24, 1, .05],
+                  [12, -7, -70, 21, 0, .9], [13, 9, -68, 23, 2, .4], [14, -11, -60, 20, 1, .15], [15, 8, -60, 22, 0, .6], [16.5, 7, -70, 21, 2, .3], [17.5, -6, -66, 25, 0, .0], [18.2, 10, -70, 21, 1, .75], [18.9, -9, -57, 20, 0, .5], [19.6, 7, -64, 22, 2, .98]];
+  const FW_END = FW_SHOW[FW_SHOW.length - 1][0] + 7;
+  function fireworkShow(done) {                          // 花火大会：镜头转到能看见两岸的小镇夜景，时钟拨到夜里，放完整一轮；放完调用 done
+    G.view = "fw"; goView("fw"); goClock(1350, false);
+    fwOn = true; fwT = 0; fwPlan = []; G.fw.visible = G.fwPts.visible = true; for (const e of FW_SHOW) fwRocket(e[1], e[2], e[3] + 3, e[4], e[5], e[0]);   // 炸点比时间表里写的再高 3 个单位：别压在教堂尖顶上，也别贴着画面上沿
+    if (fwTw) fwTw.cancel(); fwTw = GK.tween({ dur: FW_END, ease: "linear", update: () => {}, done: () => { fwOn = false; G.fw.visible = G.fwPts.visible = false; fwTw = null; if (done) done(); } });
+  }
+  function fwStop() {                                  // 中途收起（花火还在放就点了“开始”）：取消时间表，把还在天上的粒子收走
+    if (!fwOn) return; fwOn = false; fwPlan = []; if (fwTw) { fwTw.cancel(); fwTw = null; }
+    for (let i = 0; i < FW_N; i++) { fwLife[i] = 0; fwPos[i * 6 + 1] = fwPos[i * 6 + 4] = fwHead[i * 3 + 1] = -500; }
+    G.fw.visible = G.fwPts.visible = false; for (const l of G.fwLights) l.intensity = 0;
+  }
+
+  /* ---------- 标题页的取景点：t 看哪里、d 离多远、th 左右角度、ph 俯仰角度；tp、dp 是竖屏时的看点和距离 ---------- */
+  const VIEWS = {
+    yard:   { t: [-4, 2.5, -10],  d: 32, th: .12, ph: .3 },                                  // 谷仓前：三座主建筑，背后就是镇子
+    town:   { t: [-30, 2, -62],  tc: [-8, 4, -64], d: 60, dc: 48, th: .04, ph: .4,  tp: [-9, 3, -66], dp: 56 },   // 小镇全景：标题界面在时镇子落在右半边（t），界面淡出后居中拉近（tc），太阳完整在画面里
+    square: { t: [-18, 2.5, -67], tc: [-11, 2.5, -67], d: 28, dc: 30, th: -.2, ph: .44, tp: [-13, 1, -64], dp: 38 }, // 广场：从西南稍高处看，压低一点，教堂尖顶上面留天空；水井、摊位、小河、石桥都进画面
+    bridge: { t: [.3, 1.6, -54],  d: 14, th: -.25, ph: .2,  tp: [.3, 1.4, -53.8], dp: 17 },     // 石桥：顺着河的低机位，河水做前景，风车在桥后
+    mill:   { t: [12, 5, -68],    d: 22, th: .8,  ph: .3,  tp: [18, 0, -69],   dp: 24 },     // 风车坡
+    map:    { t: [-10, 0, -34], tc: [-4, 0, -30], d: 70, dc: 78, th: 0, ph: .78 },           // 鸟瞰：农场在南、镇子在北，一条河串起来
+    fw:     { t: [-4, 13, -62], d: 42, th: .1, ph: .34, tp: [-4, 15, -62], dp: 48 },           // 花火大会专用：低机位正对着镇子，河在前面，留出大片天空
+  };
+  function goView(key) { if (key == null) { G.view = null; titleCam(); return; }   // 不传或者传 null：回到标题页的默认机位
+    const v = VIEWS[key]; if (!v) return; G.view = key; G.free = false; const p = portrait(), sh = !p && !!G.show;   // 竖屏用 tp/dp；横屏且界面淡出时用居中的 tc/dc
+    const t = p ? (v.tp || v.t) : sh && v.tc ? v.tc : v.t; orbit.lookAt(t[0], t[1], t[2], (p ? (v.dp || v.d) : sh && v.dc ? v.dc : v.d) * (p ? 1 : fit())); orbit.tTheta = v.th; orbit.tPhi = v.ph; }
+
+  /* ===================== 会走动的人和动物 =====================
+   * 牛、羊、鸡、狗、巡查的人共用一套：站着发呆 → 走到一处 → 吃草、喝水或者四下看看 → 再走。
+   * 每个走动者有自己的活动范围 ok(x,z)、喝水点、速度；有腿的迈腿，鸡和狗一颠一颠。
+   * 走路只走直线：下一步要是踩进不该去的地方（水、土坡、台面）就不走、另挑一处，所以不用寻路。
+   * 台面在哪一章，哪一章的场地就先让开（inBoard）；换章后台面搬走了，那块地就又能走了 */
+  const G_ROAM = []; G.roam = G_ROAM;
+  const inBoard = (x, z, pad) => !!G.mat && !!R && Math.abs(x - G.mat.position.x) < 7.6 + (pad || 0) && z - G.mat.position.z > -8.6 - (pad || 0) && z - G.mat.position.z < 7.6 + (pad || 0);   // 台面的占地：格子、篮子、两侧的家伙事；pad 是再让开的距离
+  const turnTo = (want, cur, k) => { const d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); return cur + d * Math.min(1, k); };   // 朝向慢慢转过去，不从 359 度直接跳到 1 度
+  const onMound = (x, z) => Math.hypot(x - SITE.barn[0], z - SITE.barn[1]) < 6.7 || Math.hypot(x - SITE.mill[0], z - SITE.mill[1]) < 5.7 || Math.hypot(x - SITE.bakery[0], z - SITE.bakery[1]) < 6.9;   // 三座主建筑脚下的土坡
+  const POND = [-1.5, -30.5];                          // 池塘中心
+  const faceTo = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+  const clearPath = (r, p) => { for (let k = 1; k < 9; k++) { const u = k / 9; if (!r.ok(r.x + (p[0] - r.x) * u, r.z + (p[1] - r.z) * u)) return false; } return true; };   // 这一路采样一遍：中间不穿过不该去的地方
+  const pondRip = (r) => C.fx.ring(V(r.x + Math.sin(r.face) * r.reach, .14, r.z + Math.cos(r.face) * r.reach), { color: 0xe6f6ff, r0: .25, r1: 1.3, life: 1.1 });
+  const cowHead = (r) => { r.head.position.set(0, 1.4 - r.headK * .38, .85 + r.headK * .06); r.head.rotation.x = r.headK * 1.08 + (r.moving ? Math.sin(r.walk * .5) * .04 : 0); };   // 以脖子为轴把头转下去，只稍微往下挪：挪多了头会和身体分开
+  function roamer(o) {
+    const r = o; r.st = "idle"; r.t = GK.rand(.5, 4); r.face = r.face == null ? GK.rand(0, 6.28) : r.face; r.walk = 0; r.moving = false; r.sinceDrink = GK.rand(15, 45); r.headK = 0; r.ph = GK.rand(0, 9);
+    r.home = r.home || [r.x, r.z]; if (r.route) r.ri = GK.randi(0, r.route.length - 1);
+    G_ROAM.push(r); return r;
+  }
+  const findExit = (r) => { for (const d of [3, 6, 10, 16]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d; if (r.ok(x, z)) return [x, z]; } return r.home.slice(); };   // 一圈圈往外找最近的一处能站的地方
+  function pickNext(r) {
+    const n = r.route ? r.route.length : 0;
+    for (let k = 0; k < 10; k++) {
+      let p, purpose = r.graze ? "eat" : "idle";
+      if (r.water && r.sinceDrink > (r.thirst || 50)) {              // 渴了：先去最近的水边
+        const ws = r.water.slice().sort((a, b) => Math.hypot(a[0] - r.x, a[1] - r.z) - Math.hypot(b[0] - r.x, b[1] - r.z)); let w = null;
+        for (const q of ws) if (clearPath(r, q)) { w = q; break; }
+        if (w) { p = [w[0], w[1]]; purpose = "drink"; }
+        else {                                                   // 哪处水都直着走不到（中间隔着鸡舍、食槽、台面）：先按平常的样子在附近走两步，过几秒再试
+          let q = null; for (let j = 0; j < 8 && !q; j++) { const a = GK.rand(0, 6.28), d2 = GK.rand(2, 4), x = r.x + Math.cos(a) * d2, z = r.z + Math.sin(a) * d2; if (r.ok(x, z) && r.ok(r.x + Math.cos(a) * .3, r.z + Math.sin(a) * .3)) q = [x, z]; }
+          if (!q) { r.t = GK.rand(1, 3); return; } p = q; r.sinceDrink = r.thirst - GK.rand(6, 12);
+        }
+      } else if (n) {                                                // 巡查的：沿着记下的巡查点走。往前四个点走不通，就掉头试往后四个
+        if (Math.hypot(r.route[r.ri][0] - r.x, r.route[r.ri][1] - r.z) > 3) { let bd = 1e9; for (let j = 0; j < n; j++) { const d2 = Math.hypot(r.route[j][0] - r.x, r.route[j][1] - r.z); if (d2 < bd) { bd = d2; r.ri = j; } } }   // 离记着的那个点太远了（一开始、去喝过水、被挡开过）：从离自己最近的巡查点接着走
+        const step = k < 5 ? 1 : -1, i = (r.ri + step * (r.dir || 1) * (1 + k % 5) + n * 5) % n; p = r.route[i]; purpose = "look";
+        if (!r.ok(p[0], p[1]) || (r.soft && r.soft(p[0], p[1]) === false) || !clearPath(r, p)) continue; r.ri = i; if (GK.rand(0, 1) < .15) r.dir = -(r.dir || 1);
+      } else if (r.follow) {                                         // 羊跟着领头的羊：目标落在它旁边
+        const f = r.follow, fx = f.st === "walk" ? f.tgt[0] : f.x, fz = f.st === "walk" ? f.tgt[1] : f.z; p = [fx + GK.rand(-2.4, 2.4), fz + GK.rand(-2.4, 2.4)];
+      } else {                                                       // 随便走走：在附近挑一处
+        const a = GK.rand(0, 6.28), d = GK.rand(r.range ? r.range[0] : 2, r.range ? r.range[1] : 7); p = [r.x + Math.cos(a) * d, r.z + Math.sin(a) * d];
+      }
+      const dd = Math.hypot(p[0] - r.x, p[1] - r.z) || 1;             // 目标能站，还得迈得出去：贴着食槽、鸡舍站着的时候，第一步就被挡的目标不要
+      if (r.ok(p[0], p[1]) && r.ok(r.x + (p[0] - r.x) / dd * .3, r.z + (p[1] - r.z) / dd * .3) && (!r.soft || r.soft(p[0], p[1]))) { r.tgt = p; r.purpose = purpose; r.st = "walk"; return; }
+    }
+    for (const d of [3, 6, 10, 16]) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d;   // 一处都挑不出来：一圈圈往外找
+      if (r.ok(x, z) && r.ok(r.x + Math.cos(a) * .3, r.z + Math.sin(a) * .3)) { r.tgt = [x, z]; r.purpose = "idle"; r.st = "walk"; return; } }
+    r.t = GK.rand(1, 3);                                              // 连往外找都找不到（四周都围住了）：再站一会儿
+  }
+  function roamTick(dt, t) {
+    for (const r of G_ROAM) {
+      const stay = !!(r.still && r.still());
+      if (stay && r.st !== "walk" && r.st !== "stay") { r.tgt = r.home; r.purpose = "stay"; r.st = "walk"; }   // 该守着食槽的奶牛：先走回去
+      if (r.st === "stay") {                                          // 守着不动：姿势交给别处的代码（喂牛那一章是 cowTick）
+        if (stay) { r.moving = false; r.y = groundY(r.x, r.z); r.face = turnTo(r.face0, r.face, dt * 2); if (r.head) r.head.position.set(0, 1.4, .85); if (r.legs) for (const L of r.legs) L.rotation.x *= .8;
+          if (r.g) { r.g.position.set(r.x, r.y, r.z); r.g.rotation.y = r.face; } continue; }
+        r.st = "idle"; r.t = GK.rand(1, 3);
+      }
+      const bad = !r.ok(r.x, r.z);                                   // 站在了不该站的地方（多半是换章后台子压了过来）：先走出去
+      if (bad && r.st !== "walk") { r.tgt = r.ok(r.home[0], r.home[1]) ? r.home.slice() : findExit(r); r.purpose = "idle"; r.st = "walk"; r.escape = 3; }
+      if (r.escape) { r.escape -= dt; if (r.escape <= 0) { r.escape = 0; if (!r.ok(r.x, r.z)) { r.x = r.home[0]; r.z = r.home[1]; } } }
+      r.t -= dt; r.sinceDrink += dt; r.moving = false;
+      if (r.st === "walk") {
+        const dx = r.tgt[0] - r.x, dz = r.tgt[1] - r.z, d = Math.hypot(dx, dz);
+        if (d < .35) {                                                // 到了：去喝水的喝水，去吃草的吃草，巡查的站着看看
+          r.st = r.purpose === "stay" ? "stay" : r.purpose || "idle"; r.t = r.st === "drink" ? GK.rand(5, 8) : r.st === "eat" ? GK.rand(4, 9) : GK.rand(1.5, 4.5); r.sip = 0;
+          if (r.st === "drink") { r.sinceDrink = 0; let bd = 1e9, w = (r.water || [])[0] || r.home; for (const q of r.water || []) { const d2 = Math.hypot(q[0] - r.x, q[1] - r.z); if (d2 < bd) { bd = d2; w = q; } } r.face = faceTo([r.x, r.z], w.slice(2)); }
+        } else {
+          const want = Math.atan2(dx, dz); r.face = turnTo(want, r.face, dt * 5);
+          const pass = (x, z) => (bad || r.ok(x, z)) && (!r.soft || r.soft(x, z) || !r.soft(r.x, r.z)), step = r.speed * dt;   // 先看朝目标的方向走不走得通：走得通才继续；脸还没转到位时先原地转（转身时脸扫过的方向可能是走不通的）
+          if (pass(r.x + Math.sin(want) * step, r.z + Math.cos(want) * step)) {
+            const k = GK.clamp(Math.cos(want - r.face) * 2, 0, 1), nx = r.x + Math.sin(r.face) * step * k, nz = r.z + Math.cos(r.face) * step * k;
+            if (pass(nx, nz)) { r.x = nx; r.z = nz; r.moving = true; } r.walk += dt * (r.stepRate || 6);
+          } else { r.st = "idle"; r.t = GK.rand(.5, 1.5); r.tgt = null; }
+        }
+      } else if (r.t <= 0) { if (r.st !== "idle") { r.st = "idle"; r.t = GK.rand(1, 4); } else pickNext(r); }
+      r.y = groundY(r.x, r.z);
+      if (r.legs) { const k = Math.sin(r.walk) * (r.swing || .5); for (const L of r.legs) L.rotation.x += ((L.userData.off ? -k : k) - L.rotation.x) * .3; }
+      if (!r.moving && r.st === "idle") r.face += Math.sin(t * .6 + r.ph) * dt * .3;   // 站着的时候东看看西看看
+      let hk = 0;                                                      // 头低下去的程度：吃草大半，喝水到底
+      if (r.st === "eat") hk = .75 + Math.sin(t * 4.5 + r.ph) * .12; else if (r.st === "drink") { hk = 1; r.sip += dt; if (r.sip > 1.2 && r.rip) { r.sip = 0; r.rip(r); } }
+      r.headK += (hk - r.headK) * Math.min(1, dt * 5);
+      if (r.headFn) r.headFn(r, t);
+      if (r.g) { r.g.position.set(r.x, r.y + (r.moving ? Math.abs(Math.sin(r.walk)) * (r.bob || 0) : 0), r.z); r.g.rotation.y = r.face; }
+    }
+  }
+  function dairyHome() { const r = G.dairyRoam; if (!r) return; r.x = r.home[0]; r.z = r.home[1]; r.st = "idle"; r.t = GK.rand(2, 4); r.tgt = null; r.face = r.face0; r.g.position.set(r.x, groundY(r.x, r.z), r.z); r.g.rotation.y = r.face; }
+  /* 巡查的人走的点：都在农场的小路上。游玩时台子前面那一片是玩家的视线，不从那里走 */
+  const PATROL = [[-9.6, 11.8], [1.4, 11.8], [5.4, 11.8], [9.5, 11.8], [15, 15.5], [19.6, 20.5], [22.6, 23.4], [14.6, -4.6], [17.6, -10.4], [20.6, -15.4], [23.2, -15.2],
+    [-17.5, 8], [-14, 12.2], [-15.9, 17.2], [-18.2, 22.8], [-21.5, 3.2], [-21.5, -7], [-24.6, -2.6], [-25.2, -15.6], [0, 17], [-3.4, 24.6], [-8, 29.6], [3.6, 16.6], [2.2, 24.2], [4.6, 30.4],
+    [-19.2, -18.1], [-11, -18.2], [-7.5, -21.5], [7.5, -21.5], [11, -18.2], [19.2, -18.1], [-3.5, -10.5], [0, -11], [3.5, -10.5]];   // 前四个在场地前的小路上（比第 1 章的台面再让开一点），最后三个在谷仓和磨坊之间的后巷
+  function heroStroll() {                                             // 主角巡查去哪：台子右侧的三处空地，要躲开台面、土坡、建筑和葡萄架
+    const l = LOCS[CH[R.ch].loc], h = HR.tgt, po = portrait(), out = [];
+    for (const [ox, oz] of (po ? [[.5, -3.4], [-.6, -5.2], [.2, -6.6]] : [[2.4, -4], [2.2, -7.6], [3.2, -2]])) {
+      const x = h.x + ox, z = h.z + oz;
+      if (inBoard(x, z, .6) || onMound(x, z) || Math.abs(x - l[0]) > 13 || R.ch === 7 && x > -8.6 && x < -2 && z > 28 && z < 40) continue;
+      if (Object.values(SITE).some((sp) => Math.hypot(x - sp[0], z - sp[1]) < 5)) continue; out.push(V(x, 0, z));
+    }
+    return out.length ? out[0] : null;
+  }
+  function tRoamers() {
+    // 谷仓和池塘之间的那片草地：牛和羊在这儿。喝水去池塘南岸
+    const meadow = (x, z) => x > -20.5 && x < 3 && z > -27 && z < -14 && !onMound(x, z) && !inPond(x, z, .35) && !nearStream(x, z, 1.4) && !nearLine(ROAD, x, z, 1.4) && !inBoard(x, z, .5);
+    const pond = [-2.6, -26.2, POND[0], POND[1]], c = G.cow;          // [站的位置x, z, 水面的位置x, z]
+    roamer({ name: "牛", g: c.g, head: c.head, legs: c.legs, x: c.g.position.x, z: c.g.position.z, face: c.g.rotation.y, ok: meadow, water: [pond], speed: 1.0, swing: .42, stepRate: 5, bob: .03, range: [2, 8], graze: true, thirst: 55, reach: 2.0, rip: pondRip, headFn: cowHead });
+    let lead = null; const sheepHead = (r) => { r.head.position.y = .92 - r.headK * .5; r.head.position.z = .74 + r.headK * .18; };
+    for (const a of G.animals) if (a.kind === "sheep") { const r = roamer({ name: "羊", g: a.g, head: a.head, legs: a.legs, x: a.g.position.x, z: a.g.position.z, ok: meadow, water: [pond], speed: 1.25, swing: .55, stepRate: 8, bob: .02, range: [2, 7], graze: true, thirst: 45, reach: 1.0, rip: pondRip, headFn: sheepHead, follow: lead }); if (!lead) lead = r; }
+    // 鸡舍旁边的院子：三只母鸡各走各的，水盆是新加的
+    const dish = C.g(C.cyl(.55, .6, .16, 12, 0x9a9088, { pos: [0, .08, 0], flat: true, rough: .95 })); C.merge(dish); put(dish, 26.2, -.4, 0);
+    const dw = C.cyl(.46, .46, .04, 12, 0x4fb0e0, { pos: [0, .15, 0], rough: .15, metal: .1, cast: false }); put(dw, 26.2, -.4, 0);
+    const yard = (x, z) => x > 22.5 && x < 33 && z > -7.5 && z < 1.5 && Math.hypot(x - 29.5, z + 2) > 1.7 && !inBoard(x, z, .5), henHead = (r, t) => { r.g.rotation.x = r.headK * .35 + (r.st === "eat" ? Math.max(0, Math.sin(t * 9 + r.ph)) * .45 : 0); };
+    for (const a of G.animals) if (a.kind === "hen") { const r = roamer({ name: "母鸡", g: a.g, legs: a.legs, x: a.g.position.x, z: a.g.position.z, ok: yard, water: [[26.2, .6, 26.2, -.4]], speed: 1.3, swing: .7, stepRate: 14, bob: .06, range: [1, 5], graze: true, thirst: 35, headFn: henHead }); if (!G.hen0) G.hen0 = r; }
+    // 狗：绕着农场场院跑一圈，路过水槽和池塘时喝口水
+    const dg = G.dog;
+    roamer({ name: "狗", g: dg.g, x: dg.g.position.x, z: dg.g.position.z, face: dg.g.rotation.y, route: [[-20.7, -4.4], [-21.6, 2], [-21.4, 9], [-14, 12.2], [-4, 12.6], [6, 12.4], [13, 11.6], [17.5, 4], [18.6, -6], [17.6, -10.4], [15, -17.6], [8, -20.6], [1, -26.9], [-6, -20.9], [-11, -18.2], [-19.2, -18.1]],
+      speed: 2.5, bob: .05, stepRate: 14, thirst: 40, reach: .8, rip: pondRip, water: [[-20.7, -4.4, -20.45, -4.9], [1, -26.9, POND[0], POND[1]]], headFn: (r) => { r.g.rotation.x = r.headK * .3; },
+      ok: (x, z) => !inPond(x, z, .35) && !nearStream(x, z, 1.2) && !onMound(x, z) && !inBoard(x, z, .5) });
+    // 牧场的奶牛：喂牛那一章守在食槽边不动，别的章节在围栏里溜达，渴了回食槽喝
+    const d = G.dairyCow;
+    G.dairyRoam = roamer({ name: "奶牛", g: d.g, head: d.head, legs: d.legs, x: d.g.position.x, z: d.g.position.z, face: d.g.rotation.y, face0: d.g.rotation.y, still: () => GK.state === "play" && !!R && R.ch === 8,
+      ok: (x, z) => x > -1.8 && x < (R && CH[R.ch].loc === "pasture" ? 1.9 : 21.8) && z > 27.6 && z < 43 && Math.hypot(x - 3.4, z - 34.2) > 1.65 && Math.hypot(x - 19.4, z - 41.6) > 1.3 && Math.hypot(x - 20.9, z - 40.6) > 1.2 && Math.hypot(x + .6, z - 30) > 1.1 && !inBoard(x, z, .5),
+      water: [[1.4, 33.4, 3.4, 34.2]], speed: .9, swing: .42, stepRate: 5, bob: .03, range: [2, 9], graze: true, thirst: 60, reach: 1.5, headFn: cowHead });
+    // 在农场里四处巡查的人（用的是村民那一套实例，不另占绘制）
+    const farmOk = (x, z) => Math.hypot(x, z) < 44 && !inPond(x, z, .9) && !nearStream(x, z, 1.2) && !onMound(x, z) && !inBoard(x, z, .6);
+    const inLens = (x, z) => GK.state === "play" && !!R && Math.abs(x - LOCS[CH[R.ch].loc][0]) < 15 && z - LOCS[CH[R.ch].loc][1] > -3 && z - LOCS[CH[R.ch].loc][1] < 16;
+    for (const v of G.town.folk.list) if (v.roam) roamer(Object.assign(v, { name: "巡查的人", route: PATROL, dir: GK.pick([-1, 1]), speed: GK.rand(1.5, 1.8), stepRate: 11, thirst: 1e9, ok: farmOk, soft: (x, z) => !inLens(x, z) }));
+  }
+
+  /* ===================== 四季 =====================
+   * 和时钟是两套状态：春 0、夏 1、秋 2、冬 3。当前是哪一季用一组权重表示（四个数加起来是 1），换季时权重用 1.6 秒过渡；
+   * 树冠、草、花、地面、雪、天色都按同一组权重调，所以“在同一个时刻换季”和“在同一个季节拨时钟”互不干扰。
+   * 夏天的权重全是 1（和原来一模一样），春天、秋天都是在它的基础上乘一个色调 */
+  const SEASON_NAME = ["春", "夏", "秋", "冬"];
+  const SEASONS = {
+    tree: [[.98, 1.08, .86], [.94, 1.02, .9], [1.3, .95, .7], [1, 1, 1]],      // 阔叶树冠（乘法色调）：春天嫩黄绿、夏天深绿；秋天的橙红和冬天的雪白在着色器里混（见 tWinter、applySeason）
+    pine: [[1, 1, .97], [1, 1, 1], [.96, 1.02, .9], [1, 1, 1]],
+    apple: [[1.2, .98, 1.02], [1, 1, 1], [1.2, .95, .8], [1, 1, 1]],
+    grass: [[.98, 1.06, .84], [.94, 1.04, .88], [1.42, 1.04, .42], [1.1, 1.06, .88]],
+    bush: [[.98, 1.06, .86], [.95, 1.03, .9], [1.2, .98, .7], [1, 1, 1]],
+    ground: [[1.02, 1, .92], [1, .99, .92], [1.16, .9, .56], [1.14, 1.14, 1.18]],
+    sky: [[1, 1, 1.01], [1, 1, 1], [1.03, .99, .92], [.9, .94, 1.02]], fog: [[1], [1], [1], [.8]],
+  };
+  let seasonW = [1, 0, 0, 0], seasonTw = null; G.season = 0; G.seasonPick = null; G.seasons = SEASON_NAME;
+  const AUTUMN_C = [[.9, .3, .14], null, [.95, .52, .12], [.96, .8, .22], [.92, .64, .18]], BLOSSOM_C = new THREE.Color(.98, .76, .82), BUSH_C = new THREE.Color(.85, .5, .18);   // 秋天的树冠颜色（按树种：苹果、松、橡、桦、杨；松树四季常青）、春天的苹果花、秋天的灌木
+  const mix = (list) => [0, 1, 2].map((k) => seasonW[0] * list[0][k] + seasonW[1] * list[1][k] + seasonW[2] * list[2][k] + seasonW[3] * list[3][k]);
+  const SNOW_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, transparent: true, opacity: 0 });
+  const SNOW_PLAIN = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .97, transparent: true, opacity: 0 });   // 给没有顶点色的网格用（整片复制过来的瓦顶）
+  const SNOWC = new THREE.Color(1.12, 1.14, 1.2);       // 挂着雪的树冠的颜色（比 1 亮一点，雪才白）
+  const tintAll = (im, base, t, snow) => {              // 乘上季节的色调，再按 snow（0 到 1）往雪白过渡
+    if (!im || !base || !im.instanceColor) return; const a = im.instanceColor.array, k = snow || 0;
+    for (let i = 0; i < a.length; i += 3) { a[i] = GK.lerp(base[i] * t[0], SNOWC.r, k); a[i + 1] = GK.lerp(base[i + 1] * t[1], SNOWC.g, k); a[i + 2] = GK.lerp(base[i + 2] * t[2], SNOWC.b, k); } im.instanceColor.needsUpdate = true; };
+  function applySeason() {
+    const w = seasonW[3];                                  // w：冬天的程度，0 到 1
+    if (G.trees) G.trees.forEach((im, ki) => tintAll(im, G.treeBase[ki], mix(ki === 1 ? SEASONS.pine : ki === 0 ? SEASONS.apple : SEASONS.tree)));   // 树种的顺序：苹果、松、橡、桦、杨
+    tintAll(G.grass, G.grassBase, mix(SEASONS.grass), .8 * w); tintAll(G.bushes, G.bushBase, mix(SEASONS.bush));
+    for (const m of G.snowMats || []) { const ki = m.userData.kind, ac = ki >= 0 ? AUTUMN_C[ki] : null;   // 冬天树冠和灌木挂雪、秋天变橙红、春天的苹果树开花：都在着色器里往一个颜色混（乘法色调做不到，绿的乘什么都是绿的）
+      m.userData.snow.value = w * .86;
+      if (ki === 0 && seasonW[0] >= seasonW[2]) { m.userData.tintC.value.copy(BLOSSOM_C); m.userData.mixA.value = seasonW[0] * .72; }          // 春天：苹果树开花
+      else if (ac || ki < 0) { if (ki < 0) m.userData.tintC.value.copy(BUSH_C); else m.userData.tintC.value.setRGB(ac[0], ac[1], ac[2]); m.userData.mixA.value = seasonW[2] * (ki < 0 ? .5 : .78); }   // 秋天：橙红金黄
+      else m.userData.mixA.value = 0; }
+    for (const m of G.mounds || []) m.material.color.setHex(0x7cc868).lerp(SNOWC, w);   // 主建筑脚下的土坡盖雪
+    (G.flowerM || []).forEach((m) => { m.visible = w < .5; }); if (G.sunflowers) G.sunflowers.visible = seasonW[1] > .5;   // 冬天没有花；向日葵只在夏天开
+    if (G.ground) { const t = mix(SEASONS.ground); G.ground.material.color.setRGB(t[0], t[1], t[2]); }
+    if (G.snowGround) { G.snowGround.visible = w > .02; G.snowGround.material.opacity = w * .92; }
+    for (const m of G.snowCaps) m.visible = w > .02;
+    SNOW_MAT.opacity = SNOW_PLAIN.opacity = Math.min(1, w * 1.6);
+    if (G.snowFall) { G.snowFall.visible = w > .02; G.snowFall.material.opacity = Math.min(.9, w * 1.4); }
+    paintAtmos();
+  }
+  function goSeason(k, instant) {                          // 换季：权重用 1.6 秒过渡
+    G.season = k; const from = seasonW.slice(), to = [0, 0, 0, 0]; to[k] = 1; if (seasonTw) seasonTw.cancel();
+    if (instant) { seasonW = to; applySeason(); return; }
+    seasonTw = GK.tween({ dur: 1.6, ease: "inOutQuad", update: (v) => { seasonW = from.map((x, i) => GK.lerp(x, to[i], v)); applySeason(); }, done: () => { seasonW = to; applySeason(); } });
+  }
+  /* 两片屋顶的雪：和坡瓦一样大的两片白板，贴在瓦上面。人字顶的房子（镇屋、教堂）用；农场的瓦顶在 tWinter 里按瓦片贴图找 */
+  function snowRoof(w, d, rh, h, ex, half, inset, lift) {
+    const sn = C.g(), a = Math.atan2(rh + ex, half), len = Math.hypot(half, rh + ex) + .2;
+    for (const e of [-1, 1]) { const p = C.box(len * 1.02, .1, d, 0xffffff, { pos: [e * (inset + Math.sin(a) * lift), h + rh / 2 - lift + Math.cos(a) * lift, 0], rough: .95 }); p.rotation.z = -e * a; sn.add(p); }
+    C.merge(sn, { material: SNOW_MAT }); sn.visible = false; G.snowCaps.push(sn); return sn;
+  }
+  /* ---------- 冬天的东西：地上的雪、屋顶的雪、飘雪（星星在 tSky 里） ---------- */
+  function tWinter() {
+    // 地面盖一层雪：和地形同一个网格，稍微抬高一点；路、院子、水面都在它上面，不会被盖住
+    G.snowGround = new THREE.Mesh(G.ground.geometry, new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 1, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    G.snowGround.position.y = .02; G.snowGround.receiveShadow = true; G.snowGround.visible = false; G.snowGround.name = "snow-ground"; scene.add(G.snowGround);
+    // 农场建筑的屋顶：贴瓦片贴图的那几片就是屋顶。原样复制一片换成白的，沿着屋面的法线抬高一点，挂在同一座建筑下面（建筑没盖好时雪也不出现）
+    const probe = C.box(.1, .1, .1, 0xffffff); TX(probe, "tile"); const tile = probe.material.map.source, n = new THREE.Vector3(), roofs = [];
+    scene.updateMatrixWorld(true);
+    scene.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && m.material && m.material.map && m.material.map.source === tile) roofs.push(m); });
+    G.mounds = []; scene.traverse((o) => { if (o.name === "mound") G.mounds.push(o); });
+    // 树冠和灌木的挂雪：给它们的材质加一个“雪的程度”，在着色器里把颜色混向雪白
+    G.snowMats = []; const seenM = [];
+    const seasonMat = (m, kind) => { if (seenM.includes(m)) return; seenM.push(m); m.userData.kind = kind; m.userData.snow = { value: 0 }; m.userData.mixA = { value: 0 }; m.userData.tintC = { value: new THREE.Color(1, 1, 1) };
+      m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uSnow: m.userData.snow, uMixA: m.userData.mixA, uTintC: m.userData.tintC }); sh.fragmentShader = "uniform float uSnow;\nuniform float uMixA;\nuniform vec3 uTintC;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, uTintC, uMixA);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), uSnow);"); };
+      m.customProgramCacheKey = () => "gk-season"; m.needsUpdate = true; G.snowMats.push(m); };   // 给材质加“往某个颜色混多少”：冬天混雪白、秋天混橙红、春天的苹果树混粉色
+    (G.trees || []).forEach((im, ki) => seasonMat(im.material, ki)); if (G.bushes) seasonMat(G.bushes.material, -1);   // 树种的顺序：苹果、松、橡、桦、杨
+    for (const m of roofs) { const sn = new THREE.Mesh(m.geometry, SNOW_PLAIN); sn.position.copy(m.position); sn.quaternion.copy(m.quaternion); sn.scale.copy(m.scale).multiply(new THREE.Vector3(1.03, 1, 1.03));
+      n.set(0, .16, 0).applyQuaternion(m.quaternion); sn.position.add(n); sn.visible = false; sn.userData.noMerge = 1; m.parent.add(sn); G.snowCaps.push(sn); }
+    // 飘雪：一团点，跟着镜头的焦点走
+    const k = 900, p = new Float32Array(k * 3); G.snowV = [];
+    for (let i = 0; i < k; i++) { p[i * 3] = GK.rand(-36, 36); p[i * 3 + 1] = GK.rand(0, 30); p[i * 3 + 2] = GK.rand(-36, 36); G.snowV.push(GK.rand(1.6, 3.2)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    const flakeTex = C.canvasTex(32, 32, (x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.5, "rgba(255,255,255,.6)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });   // 柔边的圆点：不带贴图的点渲染出来是方块
+    G.snowFall = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, map: flakeTex, size: .5, transparent: true, opacity: 0, depthWrite: false })); G.snowFall.frustumCulled = false; G.snowFall.visible = false; G.snowFall.name = "snowfall"; scene.add(G.snowFall);
+  }
+  function seasonTick(dt, t) {
+    if (G.clockAuto > 0 && !moodTw) {                      // 时钟自动往前走（标题页的沙盘用）：每秒走 G.clockAuto 分钟
+      G.clockAcc += dt * G.clockAuto; const m = Math.floor(G.clockAcc); if (m > 0) { G.clockAcc -= m; goClock(G.clockMin + m, true, true); }
+    }
+    const s = G.snowFall; if (!s || !s.visible) return;   // 雪往下落、左右飘，落到底再从顶上下来。雪团的中心跟着镜头焦点（按 8 格对齐，免得整团雪跟着镜头滑）
+    const f = orbit.tgt; s.position.set(Math.round(f.x / 8) * 8, 0, Math.round(f.z / 8) * 8);
+    const p = s.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - G.snowV[i] * dt; if (y < 0) y += 30; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .8 + i) * dt * .5); } p.needsUpdate = true;
+  }
+
   /* ===================== 启动 ===================== */
   const loader = UI.loader("农场故事");
   let booted = false;
@@ -2682,15 +3502,18 @@
     { p: .26, label: "草地、池塘与小路", run: tGround },
     { p: .44, label: "树林、草和花", run: function () { tTrees(); tGrass(); tFlowers(); tBushes(); tRocks(); } },
     { p: .58, label: "谷仓、磨坊与面包房", run: function () { tBuildings(); tBuildings2(); } },
+    { p: .66, label: "小镇", run: tTown },
     { p: .74, label: "溪水、家什和动物", run: function () { tSites(); tSites2(); tWater(); tSkyBodies();
         woodpile(-27.4, -17.2, .5); woodpile(5.2, -15.4, .6);
         for (const [rx, rz, rr] of [[6.4, -6.6, .7], [5.5, -7.4, .5], [7.3, -7.3, .55]]) { const rk = C.ico(rr, 0xb0b0ac, { detail: 0, flat: true, pos: [rx, rr * .45, rz], scale: [1.25, .72, 1] }); TX(rk, "stone", 1, 1); scene.add(rk); } pumpTrough(-19.9, -5.9); coop(29.5, -2.0, Math.PI); beehives(-29, 3.2); cart(-17.0, -14.8, .45);
         G.lampTitle = lanternPost(-8.6, 13.2, 0, true); lanternPost(21.8, 13.2, Math.PI, true); lanternPost(-19.0, -10.9, Math.PI, false);
-        tSunflowers(); garden(-23.5, -7.2); houseProps(); tAnimals(); } },
-    { p: .88, label: "场地与主角", run: function () { tMat(); tHero(); } },
+        tSunflowers(); garden(-23.5, -7.2); houseProps(); tAnimals(); tRoamers(); } },
+    { p: .88, label: "场地与主角", run: function () { tMat(); tHero(); tWinter(); } },
     { p: 1, label: "界面", run: function () {
         buildHUD();
         const dom = C.renderer.domElement;
+        addEventListener("pointermove", (e) => { if (GK.state === "title" && !G.free && orbit.dragging) G.free = true; }, true);   // 标题页上按住画面一拖，就进入自由视角
+        addEventListener("pointerdown", (e) => { if (G.tour && !(sandboxEl && sandboxEl.contains(e.target))) G.tour = 0; }, true);   // 巡游时一上手就停（标题页的界面层挡在画布前面，事件到不了画布，所以挂在 window 上；点沙盘面板里的按钮不算）
         dom.addEventListener("pointermove", (e) => { ptr = { clientX: e.clientX, clientY: e.clientY }; if (drag) dragMove(e); });
         addEventListener("pointerup", () => endDrag(false)); addEventListener("pointercancel", () => endDrag(true));
         addEventListener("blur", () => endDrag(true));               // 失焦时把手里的物品放回原格
@@ -2698,17 +3521,19 @@
         GK.onHide = () => { save(); if (GK.state === "play" && !paused) setPaused(true); };
       } },
   ], function () {
-    loader.set(1, "完成"); booted = true; syncBuildings(); syncUpgrades();
-    const q = /[?&]ch=(\d)/.exec(location.search);
+    loader.set(1, "完成"); booted = true; syncBuildings(); syncUpgrades(); applySeason();
+    const q = /[?&]ch=(\d)/.exec(location.search), vq = /[?&]view=(\w+)/.exec(location.search), cq = /[?&]clock=(\d+)/.exec(location.search), sq = /[?&]season=(\d)/.exec(location.search);
     showTitle();
+    if (vq) goView(vq[1]);                                                 // 网址里写 ?view=town（或 bridge、mill、square、yard、map）：打开就落在那个取景点
     if (q) { const n = GK.clamp(+q[1] - 1, 0, CH.length - 1); S.unlocked = Math.max(S.unlocked, n + 1); startChapter(n); }
+    if (sq) __game.season(+sq[1], true); if (cq) __game.clock(+cq[1], true);   // 网址里写 ?clock=1350（一天的分钟数）和 ?season=3（0 春 1 夏 2 秋 3 冬）：打开就是那个时刻、那个季节
     setTimeout(() => loader.hide(), 350);
     GK.music.play("title");
   });
-  GK.loop(update, function () { orbit.update(rdt); C.shake.apply(rdt, .3); C.render(); });
+  GK.loop(update, function () { orbit.update(rdt); shadowTick(); C.shake.apply(rdt, .3); C.render(); });
 
   /* 调试 / 测试钩子 */
-  window.__game = { get S() { return S; }, get R() { return R; }, G, CH, orbit, DBG, start: startChapter, title: showTitle, result: showResult, resume: () => setPaused(false), tick: (s) => GK.advance(s),
+  window.__game = { get S() { return S; }, get R() { return R; }, G, CH, orbit, DBG, view: goView, views: Object.keys(VIEWS), clock: (min, instant) => goClock(min, !!instant), season: (k, instant) => { G.seasonPick = k; goSeason(k, !!instant); }, cartGo: cartGo, fireworks: () => fireworkShow(), start: startChapter, title: showTitle, result: showResult, resume: () => setPaused(false), tick: (s) => GK.advance(s),
     fill: function (tiers) { clearField(); tiers.forEach((t, i) => { const p = G.plots[i]; if (t == null || !p) return; const it = makeItem(t); it.position.set(p.x, IY, p.z); p.item = it; it.userData.plot = p; G.mat.add(it); C.setBase(it); }); G.mat.updateMatrixWorld(true); },
     screen: function (i) { const p = G.plots[i]; const s = UI.project(camera, worldOf(p).setY(.4)); return s; } };
 })();

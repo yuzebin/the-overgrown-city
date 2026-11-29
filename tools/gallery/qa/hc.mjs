@@ -27,11 +27,12 @@ export async function launch(w = 1440, h = 900) {
   const pending = new Map(), waiters = new Map(), events = [];
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); }
+    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); clearTimeout(p.tm); m.error ? p.rej(new Error(m.error.message)) : p.res(m.result); }
     else if (waiters.has(m.method)) { waiters.get(m.method)(m.params); waiters.delete(m.method); }
     else events.push(m);
   };
-  const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+  // 每次调用最多等两分钟：页面卡死或崩掉的时候报错退出，不一直干等
+  const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq, tm = setTimeout(() => { pending.delete(id); rej(new Error("页面两分钟没有响应：" + method)); }, 120000); pending.set(id, { res, rej, tm }); ws.send(JSON.stringify({ id, method, params })); });
   const waitEvent = (method, ms = 30000) => new Promise((res, rej) => {
     const t = setTimeout(() => { waiters.delete(method); rej(new Error('等太久：' + method)); }, ms);
     waiters.set(method, p => { clearTimeout(t); res(p); });
