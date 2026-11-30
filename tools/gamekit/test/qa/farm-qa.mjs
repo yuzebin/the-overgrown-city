@@ -53,6 +53,7 @@ window.__bot = {
     const ev = { clientX: x, clientY: y }, P = __game.G.plots, first = (list) => { if (!list.length) return null; GK3.setRay(ev, GK3.camera); const h = GK3.ray.intersectObjects(list, true)[0]; return h ? h.object : null; };
     const owner = (o) => { while (o && !o.userData.plot) o = o.parent; return o ? o.userData.plot : null; };
     let o = first(P.filter((p) => p.pest).map((p) => p.pest)); if (o) return { kind: "pest", plot: owner(o) };
+    o = first(P.filter((p) => p.rock).map((p) => p.rock)); if (o) return { kind: "rock", plot: owner(o) };
     const dry = P.filter((p) => p.item && p.dry && !p.busy);
     o = first(dry.map((p) => p.item).concat(dry.map((p) => p.tile), dry.map((p) => p.inner))); if (o) return { kind: "dry", plot: o.userData.plot || owner(o) };
     o = first(P.filter((p) => p.item && !p.busy).map((p) => p.item)); if (o) return { kind: "item", plot: owner(o) };
@@ -66,9 +67,10 @@ window.__bot = {
     const need = (t) => ch.goals.some((q, i) => q.tier === t && g.R.got[i] < q.need), pair = (t) => t + 1 < n && stop.indexOf(t) < 0;
     const want = (t) => need(t) || (pair(t) && t + 1 < n && want(t + 1)) || !!(feed && t < feed.length && want(feed[t]));   // 这一档要交付，或者能一路合上去、喂出想要的东西
     for (const p of P) if (p.pest) { const s = this.aim(p.pest, "pest", p); if (s) return { do: "除虫", from: s, to: s }; }
+    for (const p of P) if (p.rock) { const s = this.aim(p.rock, "rock", p); if (s) return { do: "清落石", from: s, to: s }; }
     for (const p of P) if (p.dry && p.item && !p.busy) { const s = this.aim(p.item, "dry", p); if (s) return { do: "浇水", from: s, to: s }; }
     if (ch.fish && g.G.fish && g.G.fish.st === "bite") { const s = this.at(g.G.fish.hit, 0); if (s.ok && this.hits(g.G.fish.hit, s)) return { do: "钓鱼", from: s, to: s }; }
-    const its = P.filter((p) => p.item && !p.busy && !p.dry && !p.item.userData.fer && !p.pest);
+    const its = P.filter((p) => p.item && !p.busy && !p.dry && !p.item.userData.fer && !p.pest && !p.rock);
     const give = its.filter((p) => need(p.item.userData.tier)).sort((a, b) => b.item.userData.tier - a.item.userData.tier)[0];   // 还没交够的目标，场上有的先送
     if (give) { const f = this.aim(give.item, "item", give), b = this.at(g.G.basket, .3); if (f && b.ok) return { do: "交付", from: f, to: b }; }
     if (feed && !g.G.cowFed) {                                       // 喂牛：产出正好还缺的优先，其次产出能再合上去的；同样有用时喂高档的
@@ -91,7 +93,8 @@ const wait = (n) => (n === 6 ? .28 : .5);
 async function bot() {
   await open(...LAND);
   const rows = [];
-  for (let n = 0; n < 9; n++) {
+  const NCH = await c.eval(`__game.CH.length`);
+  for (let n = 0; n < NCH; n++) {
     await c.eval(`__game.start(${n})`); await settle(2.2, 60);
     let acts = 0, idle = 0, last = "";
     const tick0 = Date.now(); let tick = tick0; const mark = (what) => { const now = Date.now(); if (process.env.FARM_QA_VERBOSE && now - tick > 3000) console.error(`  第 ${n + 1} 章 第 ${k} 轮：${what} 用了 ${((now - tick) / 1000).toFixed(1)} 秒`); tick = now; };
@@ -103,7 +106,7 @@ async function bot() {
       mark(a ? "派发指针 " + a.do : "空等");
       if (idle > 500) break;
     }
-    await settle(n === 8 ? 46 : 3.4, n === 8 ? 10 : 30);               // 最后一章头一回通关，先放一整轮花火（约 27 秒）再结算
+    await settle(n === NCH - 1 ? 46 : 3.4, n === NCH - 1 ? 10 : 30);   // 最后一章头一回通关，先放一整轮花火（约 27 秒）再结算
     const r = await c.eval(`({ state: GK.state, time: __game.R.time, rating: __game.S.best[${n}], par: __game.CH[${n}].par, got: __game.R.got.join("/") })`);
     rows.push({ 章: n + 1, 用时: Math.round(r.time), 参评: r.par, 评级: r.rating, 已交付: r.got, 结束状态: r.state, 操作数: acts, 最后动作: last, 空等轮数: idle });
     await sleep(400);                                                 // 批间让页面喘口气
@@ -119,7 +122,8 @@ async function shots() {
   for (const [w, h, m, tag] of [[...LAND, false, "横屏"], [...PORT, true, "竖屏"]]) {
     await open(w, h, m); await c.eval(`__game.title()`); await settle(.5, 70);
     list.push(await shot(`标题-${tag}`));
-    for (let n = 0; n < 9; n++) {
+    const NCH = await c.eval(`__game.CH.length`);
+    for (let n = 0; n < NCH; n++) {
       await c.eval(`__game.start(${n})`); await settle(5.2, 70);
       list.push(await shot(`第${n + 1}章-${tag}`));
       await sleep(300);
@@ -211,6 +215,7 @@ async function sandbox() {
     await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
   };
   const check = (k, ok, v) => { r[k] = !!ok; if (!ok) bad(k, v); };
+  const rowToggle = async (label) => { const p = await c.eval(`(() => { const row = [...document.querySelectorAll(".fm-sandbox .row")].find((r2) => { const tl = r2.querySelector(".tl"); return tl && tl.textContent === ${JSON.stringify(label)}; }); if (!row) return null; const q = row.querySelector(".gk-toggle").getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; })()`); if (!p) throw new Error("没找到开关：" + label); await c.click(p.x, p.y); };
 
   // ---------- 横屏 ----------
   await open(...LAND);
@@ -237,13 +242,13 @@ async function sandbox() {
   else { await c.click(rg.left + rg.w * .9, rg.y); await settle(.4, 8); }
   const m0 = await g("clockMin"); check("拨时钟", m0 > 1200, m0);
   const tA = await c.eval(`GK.time`);
-  await click(".fm-sandbox .gk-toggle", "", 0); await settle(3, 10);
+  await rowToggle("轮转"); await settle(3, 10);
   const m1 = await g("clockMin"), gone = ((m1 - m0) % 1440 + 1440) % 1440;   // 轮转：每秒走 120 分钟，走过的游戏时间 × 120 就是该走的分钟数（快进之后还会多跑几帧）
   check("轮转往前走", Math.abs(gone - (await c.eval(`GK.time`) - tA) * 120) < 12, [m0, m1]);
-  await click(".fm-sandbox .gk-toggle", "", 0); check("轮转能关", (await g("clockAuto")) === 0, await g("clockAuto"));
+  await rowToggle("轮转"); check("轮转能关", (await g("clockAuto")) === 0, await g("clockAuto"));
   await click(".fm-sandbox .gk-seg button", "小镇"); await settle(2.6, 150); check("取景点", (await g("view")) === "town", await g("view"));
   await shot("沙盘-横屏-小镇");
-  await click(".fm-sandbox .gk-toggle", "", 1); await settle(8, 150); check("巡游会换景", (await g("view")) === "yard", await g("view"));
+  await rowToggle("巡游"); await settle(8, 150); check("巡游会换景", (await g("view")) === "yard", await g("view"));
   await press(760, 190); await settle(.2, 6); check("上手后巡游停", (await g("tour")) === 0, await g("tour"));
   await click(".fm-sandbox .gk-seg button", "农场"); await settle(2.6, 150); check("回到默认机位", (await g("view")) === null, await g("view"));
   await click(".fm-sandbox button", "花火大会"); await settle(4, 80);
@@ -280,7 +285,7 @@ async function sandbox() {
 /** 场景里必须有这些东西：少一个就是搭场景时出了错（比如某一行被行尾注释吞掉） */
 const vitals = async () => c.eval(`(() => { const S = GK3.scene, has = (n) => { let f = false; S.traverse((o) => { if (o.name === n) f = true; }); return f; };
   const want = ["ground", "trees-apple", "grass", "stream", "reeds", "bees"]; if (typeof __game.view === "function") want.push("town-windows", "town-fence-posts", "town-fence-rails", "town-barrels", "town-crates");
-  if (typeof __game.clock === "function") want.push("stars", "snow-ground", "snowfall", "town-stall-lamps", "town-bulbs", "town-light-pools", "town-glow-lamps", "fireworks", "fireworks-glow", "town-smoke");
+  if (typeof __game.clock === "function") want.push("stars", "snow-ground", "snowfall", "town-stall-lamps", "town-bulbs", "town-light-pools", "town-glow-lamps", "fireworks", "fireworks-glow", "town-smoke", "mine-portal", "mine-rails");
   return want.filter((n) => !has(n)); })()`);
 
 /** 人和动物活不活：跨六个场景各过 40 秒游戏时间。谁连续 6 秒没挪窝、又不是在吃、喝、看风景、守食槽，就算卡住；另记每个走动者的路程和待过的状态 */

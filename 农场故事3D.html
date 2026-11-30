@@ -1626,7 +1626,7 @@ window.GK3 = (function () {
 <!--GK:JS:END-->
 <script>
 /* ===================================================================
- * 农场故事 3D —— 合成经营（九章故事；农场北边是小镇「麦溪镇」，一天里的时刻和四季都会变）
+ * 农场故事 3D —— 合成经营（章节故事：现有九章，第三辑「铁与冬具」再加三章；农场北边是小镇「麦溪镇」，一天里的时刻和四季都会变）
  * 结构：可调参数 → 章节 → 物品模型 → 场景搭建 → 农场规则 → 交互 → 界面 → 主循环 → 小镇 → 会走动的人和动物 → 四季 → 启动
  * 所有模型、贴图、音效都由代码生成，不引用外部图片、模型或音频文件。
  * 合成是手段：每一章的施工场地搬到对应建筑前，交付完成后建筑当场盖起来，马车把货送往镇上的集市（通一章多开一个摊位）。
@@ -1639,15 +1639,17 @@ window.GK3 = (function () {
   /* ===================== 可调参数 ===================== */
   const CFG = {
     cols: 5, rows: 5, gap: 2.1,              // 场地：5×5 格，格距 2.1
-    plant: [1.0, 1.05, 1.0, .95, .95, .9, 1.0, 1.0, 1.0],    // 各章自动种植间隔（秒）；种哪一档见 spawnTier：本局合成到哪一级就种哪一级
+    plant: [1.0, 1.05, 1.0, .95, .95, .9, 1.0, 1.0, 1.0, 1.0, 1.05, .9],    // 各章自动种植间隔（秒）；种哪一档见 spawnTier：本局合成到哪一级就种哪一级（第 10–12 位是第三辑：铁矿/铁匠/工坊）
     plantCap: 18,                             // 场上物品达到这个数就暂停自动种植
-    pestEvery: [14, 11.5, 10, 9, 8, 7, 14, 14, 14],       // 各章虫害平均间隔（秒）
+    pestEvery: [14, 11.5, 10, 9, 8, 7, 14, 14, 14, 0, 0, 0],       // 各章虫害平均间隔（秒）；0 = 这章没有虫害（第三辑三章的持续压力机制另有自己的规则）
     pestFirst: 18, pestLife: 13,              // 第一次虫害出现时间；虫子多久吃掉作物
-    drain: [60, 54, 50, 46, 40, 36, 60, 60, 60],          // 一块地从湿到干的时间（秒）
+    drain: [60, 54, 50, 46, 40, 36, 60, 60, 60, 60, 60, 60],          // 一块地从湿到干的时间（秒）
     dryAt: .3,
     comboWin: 2.8, biteWin: .95,                            // 连击窗口（秒）
-    par: [55, 75, 75, 65, 80, 85, 60, 70, 65],            // 各章 S 评级的参考用时（秒）。种下的档位跟着合成走之后，只做合成和交付的机器人一章要 40–55 秒，这里给真人留了余量
+    par: [55, 75, 75, 65, 80, 85, 60, 70, 65, 75, 85, 90],            // 各章 S 评级的参考用时（秒）。种下的档位跟着合成走之后，只做合成和交付的机器人一章要 40–55 秒，这里给真人留了余量（第 10–12 位是设计稿的初值，实测后回调）
     cost: [60, 180, 480],                     // 升级三档价格
+    rockEvery: [0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0],     // 各章落石平均间隔（秒）；0 = 这章没有落石
+    rockLife: 8,                              // 落石压住多少秒后，底下的东西被砸碎一档
   };
   const UPV = { seedbed: [1, .82, .68, .56], sprinkler: [0, 7, 4.5, 2.6], scarecrow: [0, .4, .65, .85], market: [0, .15, .3, .5] };
   /** 标题页的 Logo：红谷仓、两穗麦子、一轮太阳（全部是手写的矢量图形，不依赖字体和图片） */
@@ -1689,12 +1691,12 @@ window.GK3 = (function () {
     { id: "fish10", icon: "drop", name: "满篓鱼获", desc: "累计钓到 10 条鱼" },
     { id: "wine", icon: "basket", name: "开桶啦", desc: "酿出一桶红酒" },
     { id: "feed10", icon: "heart", name: "奶牛的好朋友", desc: "累计喂牛 10 次" },
-    { id: "done", icon: "trophy", name: "面包房的香气", desc: "通关全部九章" },
+    { id: "done", icon: "trophy", name: "面包房的香气", desc: "通关全部章节" },
   ];
   /* 施工场地的位置：合成场地按章节整块搬过去 */
-  // 九章各在一处：农田、林边伐木场、采石场、磨坊前院、砖窑、面包房院子、河边、葡萄园、奶牛牧场。barn 只是谷仓工地（立标桩）的位置，不在那里合成
-  const LOCS = { field: [0, 2.5], lumber: [25, 13], quarry: [24, -23], kiln: [-24, 14], barn: [-11, 0], mill: [11, 0], bakery: [0, -8], river: [-22, -24], vineyard: [-16, 34], pasture: [10, 36] };
-  const SITE = { barn: [-11, -10.5], mill: [11, -10.5], bakery: [0, -18.7], pier: [-10, -29.8], winery: [-16, 23.5], dairy: [10, 25.5] };
+  // 九章各在一处：农田、林边伐木场、采石场、磨坊前院、砖窑、面包房院子、河边、葡萄园、奶牛牧场（第三辑再加铁矿、铁匠铺、工坊）。barn 只是谷仓工地（立标桩）的位置，不在那里合成
+  const LOCS = { field: [0, 2.5], lumber: [25, 13], quarry: [24, -23], kiln: [-24, 14], barn: [-11, 0], mill: [11, 0], bakery: [0, -8], river: [-22, -24], vineyard: [-16, 34], pasture: [10, 36], mine: [38, -28] };
+  const SITE = { barn: [-11, -10.5], mill: [11, -10.5], bakery: [0, -18.7], pier: [-10, -29.8], winery: [-16, 23.5], dairy: [10, 25.5], mine: [38, -33.2] };
   const MH = 1.5;   // 三座建筑脚下的土坡高度
   /** 麦溪镇：农场北边的镇子，农场收成送去赶集的地方。位置都是世界坐标（x 向右、−z 向北），要腾地方只动这张表 */
   const TOWN = {
@@ -1726,7 +1728,7 @@ window.GK3 = (function () {
       { p: [19, -80],     w: 4.2, d: 3.4, h: 2.6, rot: 2.2,  wall: 0xf4e8d2, roof: 0x8a5a3a },
       { p: [11.5, -41],   w: 4.2, d: 3.4, h: 2.6, rot: 3.0,  wall: 0xf6efe0, roof: 0x6a8f5a },
     ],
-    stalls: [[140, "粮摊", 0xd8574a, "wheat"], [165, "木料摊", 0x4a8fd6, "lumber"], [190, "石料摊", 0x8a8f9a, "stone"], [215, "面粉摊", 0xe8c840, "flour"], [240, "砖摊", 0xb5563a, "brick"], [265, "面包摊", 0xe8903a, "bread"],
+    stalls: [[140, "粮摊", 0xd8574a, "wheat"], [165, "木料摊", 0x4a8fd6, "lumber"], [190, "石料摊", 0x8a8f9a, "stone"], [215, "面粉摊", 0xe8c840, "flour"], [240, "砖摊", 0xb5563a, "brick"], [265, "面包摊", 0xe8903a, "bread"], [35, "矿石摊", 0xa86850, "ore"], [65, "铁器摊", 0x8a8f9a, "iron"], [310, "农具摊", 0x7a8a5a, "tool"],
              [[-12.6, -71.4], "鱼摊", 0x4aa8c8, "fish"], [[-18.4, -62.9], "酒摊", 0x7a3a6a, "wine"], [[-24.6, -61.4], "奶品摊", 0x4aa85a, "dairy"]],   // 集市的九个摊位，第 n 个对应第 n 章：通关一章，摊位开张。前六个在广场西侧的边上（角度），后三个给了位置；后面是摊名、棚布颜色、卖什么
     trees: [[-14.5, -71.5, 0, 1.25], [-27, -71, 2, 1.3], [12, -65, 3, 1.2], [6.5, -41.5, 4, 1.3], [-19, -54, 1, 1.2], [22, -50, 0, 1.3], [-29, -52, 3, 1.25], [2, -87, 2, 1.3], [-8, -88.5, 1, 1.3], [30, -68, 4, 1.3]],   // [x, z, 树种, 大小]
     fences: [[-18.5, -55.8, -11.8, -55.6], [-24.6, -68.4, -24.6, -73.6], [4.8, -63.6, 4.8, -58], [-13, -84.8, -21, -84.6]],   // 每段 [起点x, 起点z, 终点x, 终点z]
@@ -1875,8 +1877,23 @@ window.GK3 = (function () {
         { nm: "奶油", sh: "milk", c: 0xfff4dc, c2: 0xe05050, r: .56, v: 1 },
         { nm: "奶酪", sh: "cheese", c: 0xf2c230, c2: 0xffe890, r: .62 }],
       goals: [{ tier: 3, need: 3 }, { tier: 4, need: 2 }, { tier: 5, need: 1 }, { tier: 6, need: 1 }] },
+    { t: "山脚铁矿", loc: "mine", build: "mine", style: "ore", rockfall: 1, tint: [1.06, 1.0, 0.97], tile: [0x7a7a82, 0x4a4a52, "stone"],
+      d: "雪后初晴，采石场东边的山脚炸出了红褐色的石头——镇上的鲁铁匠说，这是铁矿。",
+      line: "爷爷的农具锈了，马也该钉掌了。把矿石采出来，运去镇上！",
+      cheer: "矿块出炉啦！",
+      end: "第一车高炉矿块运进了镇子，鲁铁匠的炉子点着了。",
+      items: [
+        { nm: "山石", sh: "stone", c: 0x9a948a, c2: 0xb8b2a8, r: .5 },
+        { nm: "铁矿石", sh: "stone", c: 0xa86a50, c2: 0xc88a68, r: .52 },
+        { nm: "碎矿堆", sh: "rubble", c: 0xa86a50, c2: 0xc88a68, r: .55 },
+        { nm: "铁矿砂", sh: "rubble", c: 0x8a5a42, c2: 0xa87858, r: .5 },
+        { nm: "精矿粉", sh: "soil", c: 0x6a4a38, c2: 0x8a6a50, r: .48 },
+        { nm: "烧结矿", sh: "stone", c: 0x7a4438, c2: 0x9a5a48, r: .56 },
+        { nm: "高炉矿块", sh: "base", c: 0x8a4a3a, c2: 0xb86a58, r: .6 }],
+      goals: [{ tier: 6, need: 3 }, { tier: 5, need: 2 }],
+      src: [0, -5.5], spread: [2.5, 1], srcFx: "ore" },
   ];
-  CH.forEach((c, i) => { c.par = CFG.par[i]; c.clock = [440, 740, 890, 1055, 1120, 1190, 370, 580, 970][i]; c.season = [0, 0, 0, 1, 1, 1, 2, 2, 2][i]; });   // 每章一个时刻（一天的分钟数）和一个季节：春天开垦、夏天建造、秋天收获
+  CH.forEach((c, i) => { c.par = CFG.par[i]; c.clock = [440, 740, 890, 1055, 1120, 1190, 370, 580, 970, 580, 910, 1055][i]; c.season = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3][i]; });   // 每章一个时刻（一天的分钟数）和一个季节：春天开垦、夏天建造、秋天收获，第三辑三章都是冬天
 
   /* ===================== 物品模型（全部程序化） ===================== */
   /* 每个函数返回一个 THREE.Group：原点在底部中心，R 是大致半径 */
@@ -2302,6 +2319,7 @@ window.GK3 = (function () {
     dock:    { frame: 0x86603c, inner: 0xc9a070, tex: "plank", itex: "plank",   iy: .13, yard: 0xb9a486 },   // 溪边码头：架在水上的木板台子
     vine:    { frame: 0x7a5a3a, inner: 0x5e3f28, tex: "wood",  itex: "soil",    iy: .23, yard: 0xb09a78 },   // 葡萄园：垄上的深色土
     pasture: { frame: 0xa97b4a, inner: 0x7cc45a, tex: "wood",  itex: "soil",    iy: .14, yard: 0xb8d890 },   // 牧场：矮栏围出的草地
+    ore:    { frame: 0x7a7a82, inner: 0x4a4a52, tex: "stone", itex: "stone",   iy: .17, yard: 0xb8b4ac },   // 铁矿：深灰的矿石台
   };
   let IY = .23;   // 物品放在格子上的高度：苗床上高，石板、案板上低
   const FRAME = 0xa97b4a;   // 苗床木框的颜色：九章都是暖橡木，变的是格子里的内芯
@@ -2364,7 +2382,8 @@ window.GK3 = (function () {
       if (t >= lo && t < hi) { A = moodOf(k1.m); B = moodOf(k2.m); u = (t - lo) / (hi - lo); break; } }
     return blendMood(A, B, u * u * (3 - 2 * u));
   }
-  let moodTw = null, moodNow = null; G.clockMin = TITLE_CLOCK; G.clockAuto = 0; G.clockAcc = 0; G.lastBake = -1e9;
+  let moodTw = null, moodNow = null; G.clockMin = TITLE_CLOCK; G.clockAuto = 10; G.clockAcc = 0; G.lastBake = -1e9;
+  G.worldAuto = true; G.seasonAuto = true; G.fwAuto = true; G.seasonAutoT = 25; G.fwAutoT = 45;   // 活的世界：时钟自己走（一天约两分半）、四季每 30 秒换一季、花火随机来一场
   function skyPaint(top, bot) {                           // 天穹按顶点高度在两种颜色之间渐变：换天色就把顶点色重涂一遍
     const g = G.sky.geometry, pos = g.attributes.position, col = g.attributes.color, a = new THREE.Color(bot), b = new THREE.Color(top), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) { let t = GK.clamp((pos.getY(i) / 300 + .04) / .54, 0, 1); t = t * t * (3 - 2 * t); c.lerpColors(a, b, t); col.setXYZ(i, c.r, c.g, c.b); }
@@ -2518,8 +2537,9 @@ window.GK3 = (function () {
   const townMask = (x, z) => { const k = GK.clamp((townE(x, z) - 1) / .45, 0, 1); return k * k * (3 - 2 * k); };
   const inTown = (x, z, pad) => townE(x, z) < 1 + (pad || 0);
   const knoll = (x, z) => { const k = GK.clamp(Math.hypot(x - TOWN.mill[0], z - TOWN.mill[1]) / 6.5, 0, 1), q = 1 - k * k; return 2.2 * q * q; };   // 风车脚下的小圆丘：中心高 2.2，半径 6.5
+  const mineFlat = (x, z) => 1 - GK.clamp(Math.hypot(x - 38, z + 28) / 9, 0, 1);   // 矿口的台地：中心 9 个单位内压平
   const groundY = (x, z) => { const r = Math.hypot(x, z); if (r < 44) return knoll(x, z); const k = GK.clamp((r - 44) / 26, 0, 1), s = k * k * (3 - 2 * k);
-    return s * townMask(x, z) * (1.8 + 5.2 * vnoise(x * .024 + 3.1, z * .024 + 7.7) + 2.4 * vnoise(x * .06 + 11, z * .06 + 5) + .9 * vnoise(x * .15, z * .15 + 2)) + knoll(x, z); };
+    const mf = mineFlat(x, z); return s * townMask(x, z) * (1.8 + 5.2 * vnoise(x * .024 + 3.1, z * .024 + 7.7) + 2.4 * vnoise(x * .06 + 11, z * .06 + 5) + .9 * vnoise(x * .15, z * .15 + 2)) * (1 - mf * .92) + mf * .8 + knoll(x, z); };
   /** 一点(x,z)到线段 ab 的距离 */
   function distToSeg(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1, t = GK.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1); return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)); }
   const nearLine = (pts, x, z, d) => pts.some((p, i) => i ? distToSeg(x, z, pts[i - 1], p) < d : Math.hypot(p[0] - x, p[1] - z) < d);
@@ -3257,7 +3277,7 @@ window.GK3 = (function () {
     { const rg = (w, h, d, r) => C.rbox(w, h, d, r, 0xffffff).geometry, sideG = new THREE.CylinderGeometry(.95, 1.0, .36, 14, 1, true), topG = new THREE.CylinderGeometry(.86, .86, .05, 14);
       G.styleGeo = { bed: { tile: G.plots[0].tile.geometry, inner: G.plots[0].inner.geometry, ty: .1, iy: .17 }, stump: { tile: sideG, inner: topG, ty: .18, iy: .375 },
         slab: { tile: rg(1.84, .16, 1.84, .04), inner: rg(1.5, .1, 1.5, .05), ty: .08, iy: .16 }, brick: { tile: rg(1.84, .12, 1.84, .03), inner: rg(1.5, .08, 1.5, .03), ty: .06, iy: .13 }, board: { tile: rg(1.84, .12, 1.84, .03), inner: rg(1.5, .06, 1.5, .03), ty: .06, iy: .13 } };
-      Object.assign(G.styleGeo, { dock: G.styleGeo.board, vine: G.styleGeo.bed, pasture: G.styleGeo.brick }); }   // 第二辑的三种格子借用现成的几何体
+      Object.assign(G.styleGeo, { dock: G.styleGeo.board, vine: G.styleGeo.bed, pasture: G.styleGeo.brick, ore: G.styleGeo.slab }); }   // 第二辑的三种格子借用现成的几何体
     // 围着场地的栅栏（背后留个口子通向建筑）
     for (const s of [[-7.2, -7.2, -7.2, 3.2], [7.2, -7.2, 7.2, 3.2]]) fence(G.mat, s[0], s[1], s[2], s[3], .9, 0xb98a52);
     G.fenceBack = C.g(); fence(G.fenceBack, -7.2, -7.2, -1.6, -7.2, .9, 0xb98a52); fence(G.fenceBack, 1.6, -7.2, 7.2, -7.2, .9, 0xb98a52); G.mat.add(G.fenceBack);   // 背后那一排：只有后面没有建筑的章节才立，免得挡在谷仓门口
@@ -3326,7 +3346,8 @@ window.GK3 = (function () {
   }
 
   /* ===================== 存档与本局状态 ===================== */
-  function freshSave() { return { coins: 0, up: { seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, gal: {}, ach: {}, best: ["", "", "", "", "", ""], unlocked: 1, tot: { merge: 0, bug: 0, water: 0, deliver: 0, fish: 0, feed: 0 } }; }
+  function freshSave() { return { coins: 0, up: { seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, gal: {}, ach: {}, best: [], unlocked: 1, tot: { merge: 0, bug: 0, water: 0, deliver: 0, fish: 0, feed: 0 } }; }
+  if (/[?&]qa=1/.test(location.search)) { G.worldAuto = false; G.clockAuto = 0; }         // 测试模式：世界不自动转（时钟钉在章节自己的时刻），各项检查自己摆状态
   if (/[?&]qa=1/.test(location.search)) GK.wipeSave();               // 测试模式每次都用干净存档
   let S = GK.loadSave(freshSave());
   S.up = Object.assign({ seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, S.up || {});
@@ -3409,7 +3430,7 @@ window.GK3 = (function () {
   function setScalePlots(v) { for (const p of G.plots) { const s = .001 + v * .999; p.tile.scale.set(s, 1, s); p.inner.scale.set(s, 1, s); } }
   function clearField() {
     endDrag(true);
-    for (const p of G.plots) { kill(p.item); kill(p.pest); kill(p.mark); kill(p.drop); p.item = p.pest = p.mark = p.drop = null; p.busy = false; p.pestT = 0; p.moist = 1; p.dry = false; p.crack.visible = false; }
+    for (const p of G.plots) { kill(p.item); kill(p.pest); kill(p.mark); kill(p.drop); kill(p.rock); p.item = p.pest = p.mark = p.drop = p.rock = null; p.busy = false; p.pestT = 0; p.rockT = 0; p.moist = 1; p.dry = false; p.crack.visible = false; }
     comboUI.hide(); G.ring.visible = false; G.hoverLab.visible = false; G.basket.userData.glow.visible = false;
   }
   /** 把施工场地搬到某一章的位置（格子先收起、再在新位置依次弹出） */
@@ -3516,6 +3537,42 @@ window.GK3 = (function () {
     const m = C.label("!", { fs: 60, color: "#fff", bg: "#e8453a", border: "#fff", fixed: .046, pad: 14 }); m.position.set(p.x, 2.9, p.z); G.mat.add(m); p.mark = m;
     GK.sfx("bad", { pitch: 1.5 });
   }
+  /* ---------- 落石（第三辑）：矿顶掉下的石头埋住一格。点一下清开；8 秒不清，底下的东西被砸碎一档 ---------- */
+  function rockTick(dt) {
+    if (!CH[R.ch] || !CH[R.ch].rockfall) return;
+    for (const p of G.plots) {
+      if (!p.rock) continue;
+      p.rockT -= dt; if (p.rockT > 0) continue;
+      removeRock(p);
+      const tier = p.item ? p.item.userData.tier : -1; kill(p.item); p.item = null; p.moist = 1; setDry(p, false);
+      C.fx.burst(onBoard(p, .5), { count: 14, colors: [0x9a948a, 0x6a6458], speed: 3, up: 3.5, life: .8, size: 1.2 });
+      if (tier > 0) { const it = makeItem(tier - 1); place(it, p, true); discover(tier - 1); UI.toast("「" + CH[R.ch].items[tier].nm + "」被砸碎了", "bad"); }
+      else UI.toast("山石把原料砸没了", "bad");
+      GK.sfx("bad");
+    }
+    R.rockT = (R.rockT == null ? CFG.rockEvery[R.ch] * .7 : R.rockT) - dt; if (R.rockT > 0) return;
+    R.rockT = CFG.rockEvery[R.ch] * GK.rand(.7, 1.3);
+    const cand = G.plots.filter((p) => p.item && !p.rock && !p.pest && !p.busy && p.item.userData.tier < CH[R.ch].items.length - 1);
+    if (!cand.length || R.merges < 3) return;
+    const p = GK.pick(cand), b = makeRock(); b.userData.plot = p; b.position.set(p.x, groundY(p.x, p.z) + 5.5, p.z);
+    G.mat.add(b); p.rock = b; p.rockT = CFG.rockLife;
+    const from = b.position.y;
+    GK.tween({ dur: .38, ease: "inQuad", update: (v) => b.position.y = GK.lerp(from, groundY(p.x, p.z) + .45, v), done: () => { C.shake.add(.3); GK.sfx("bad", { pitch: .7 }); C.fx.burst(V(p.x, groundY(p.x, p.z) + .3, p.z), { count: 16, colors: [0xb8b2a8, 0x9a948a, 0xd8d4cc], speed: 3.2, up: 2.6, life: .7, size: 1.3 }); } });
+    const m = C.label("!", { fs: 60, color: "#fff", bg: "#e8453a", border: "#fff", fixed: .046, pad: 14 }); m.position.set(p.x, 3.0, p.z); G.mat.add(m); p.mark = m;
+    GK.sfx("bad", { pitch: 1.3 });
+  }
+  function makeRock() {                                  // 两块灰岩叠在一起，远远认得出是落石
+    const g = C.g(C.ico(.72, 0x8a857c, { detail: 0, flat: true, pos: [0, .1, 0], scale: [1.15, .8, 1] }), C.ico(.5, 0x9a958c, { detail: 0, flat: true, pos: [.28, .58, .12], scale: [1.1, .85, 1.05], rot: [0, .7, 0] }));
+    C.merge(g, { rough: .95 }); return g;
+  }
+  function removeRock(p) { kill(p.rock); kill(p.mark); p.rock = p.mark = null; p.rockT = 0; }
+  function clearRock(p) {
+    const w = p.rock.getWorldPosition(V(0, 0, 0)); removeRock(p);
+    C.fx.burst(w, { count: 20, colors: [0x9a948a, 0x6a6458, 0xd8d4cc], speed: 4, up: 4.5, life: .7, size: 1.2 });
+    boardRing(p, .26, { color: 0xffe9a8, r1: 1.3, life: .4 });
+    GK.sfx("squish", { pitch: .8 }); C.shake.add(.18);
+    addCoins(Math.round(3 * (1 + UPV.market[S.up.market])), w); popAt(w, "清开了！", "#ffe9a8");
+  }
   function squash(p) {
     const w = p.pest.getWorldPosition(V(0, 0, 0)); removePest(p);
     C.fx.burst(w, { count: 22, colors: [0xf4d02a, 0x2c5a22, 0x8fc02a], speed: 4, up: 5, life: .7 });
@@ -3621,15 +3678,15 @@ window.GK3 = (function () {
     } });
     if (kind === "bakery") for (const s of G.smoke) if (s.tag === "bakery") s.on = true;
   }
-  const BUILT = { barn: 1, mill: 2, bakery: 4, pier: 6, winery: 7, dairy: 8 };
+  const BUILT = { barn: 1, mill: 2, bakery: 4, pier: 6, winery: 7, dairy: 8, mine: 9 };
   /** 按存档进度摆放建筑；工地、木牌、麦田按"当前在哪一章"显隐 */
   function syncBuildings() {
     const cur = R ? CH[R.ch].loc : "field";
-    G.bld.barnOld.visible = !isDone(1); G.bld.barn.visible = isDone(1); G.bld.mill.visible = isDone(2); G.bld.bakery.visible = isDone(4); G.bld.pier.visible = isDone(6); G.bld.winery.visible = isDone(7); G.bld.dairy.visible = isDone(8);
+    G.bld.barnOld.visible = !isDone(1); G.bld.barn.visible = isDone(1); G.bld.mill.visible = isDone(2); G.bld.bakery.visible = isDone(4); G.bld.pier.visible = isDone(6); G.bld.winery.visible = isDone(7); G.bld.dairy.visible = isDone(8); if (G.bld.mine) G.bld.mine.visible = isDone(9);
     for (const k of ["mill", "bakery"]) G.sites[k].visible = !isDone(BUILT[k]) && cur === k;
     G.lots.field.visible = isDone(0) && cur !== "field";
     for (const k of ["barn", "mill", "bakery"]) G.lots[k].visible = !isDone(BUILT[k]) && cur !== k && !portrait();
-    for (const k of ["pier", "winery", "dairy"]) G.lots[k].visible = !isDone(BUILT[k]) && !portrait();   // 第二辑的工地围在建筑自己的位置上，本章也看得见   // 竖屏太窄，不摆工地
+    for (const k of ["pier", "winery", "dairy", "mine"]) G.lots[k].visible = !isDone(BUILT[k]) && !portrait();   // 第二辑的工地围在建筑自己的位置上，本章也看得见   // 竖屏太窄，不摆工地
     if (G.lots.mill && G.lots.mill.userData.sign) G.lots.mill.userData.sign.visible = cur !== "bakery";   // 从面包房院子看过去，磨坊工地的牌子正好贴在画面右缘被切掉一半：那一章不立这块牌子
     for (const s of G.smoke) if (s.tag === "bakery") s.on = isDone(4);
     G.fenceBack.visible = cur === "field";
@@ -3661,6 +3718,7 @@ window.GK3 = (function () {
     const P = G.plots, first = (list) => { if (!list.length) return null; C.setRay(e); const h = C.ray.intersectObjects(list, true)[0]; return h ? h.object : null; };
     const up = (o) => { while (o && !o.userData.plot) o = o.parent; return o ? o.userData.plot : null; };
     let o = first(P.filter((p) => p.pest).map((p) => p.pest)); if (o) return { kind: "pest", plot: up(o) };
+    o = first(P.filter((p) => p.rock).map((p) => p.rock)); if (o) return { kind: "rock", plot: up(o) };
     const dry = P.filter((p) => p.item && p.dry && !p.busy);
     o = first(dry.map((p) => p.item).concat(dry.map((p) => p.tile), dry.map((p) => p.inner))); if (o) return { kind: "dry", plot: o.userData.plot || up(o) };
     o = first(P.filter((p) => p.item && !p.busy).map((p) => p.item)); if (o) return { kind: "item", plot: up(o) };
@@ -3673,6 +3731,7 @@ window.GK3 = (function () {
     if (G.fish && G.fish.st === "bite" && (!hit || hit.kind === "empty") && C.pick(e, [G.fish.hit])) { catchFish(); return true; }   // 咬钩的那一下点中了
     if (!hit || hit.kind === "empty") return false; if (hit.kind === "item") DBG.downItem++;
     if (hit.kind === "pest") squash(hit.plot);
+    else if (hit.kind === "rock") clearRock(hit.plot);
     else if (hit.kind === "dry") water(hit.plot);
     else startDrag(hit.plot, e);
     return true;
@@ -3833,6 +3892,7 @@ window.GK3 = (function () {
   function hint() {
     const P = G.plots, ch = CH[R.ch], items = ch.items, canPair = (t) => t + 1 < items.length && (ch.stop || []).indexOf(t) < 0;
     if (P.some((p) => p.pest)) return "有虫子！点虫子除虫";
+    if (P.some((p) => p.rock)) return "落石压住了格子！点石头清开";
     if (P.some((p) => p.dry && p.item)) return "地干了！点干裂的格子浇水";
     const g = P.find((p) => p.item && !p.busy && needGoal(p.item.userData.tier) && !p.dry);
     if (g) return "「" + g.item.userData.def.nm + "」拖进篮子，马车会把它送去镇上的集市";
@@ -4054,7 +4114,8 @@ window.GK3 = (function () {
   function sandboxOpen() {
     sandboxClose(); GK.sfx("ui"); if (G.sandBtn) G.sandBtn.classList.add("is-on"); const el = sandboxEl = H("div", { class: "fm-sandbox", role: "dialog", "aria-label": "沙盘" });
     el.appendChild(H("div", { class: "hd" }, H("span", null, "沙盘"), H("button", { type: "button", "aria-label": "关闭沙盘", onclick: () => { GK.sfx("ui"); sandboxClose(); } }, "×")));
-    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "四季"), UI.seg(SEASON_NAME.map((n, v) => ({ v, label: n })), G.season, (v) => { G.seasonPick = v; goSeason(v); })));
+    const seasonSeg = UI.seg(SEASON_NAME.map((n, v) => ({ v, label: n })), G.season, (v) => { G.seasonPick = v; G.seasonAutoT = GK.time + 30; goSeason(v); });
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "四季"), seasonSeg, H("span", { class: "sp" }), H("span", { class: "tl" }, "四季轮转"), UI.toggle(G.seasonAuto, () => { G.seasonAuto = !G.seasonAuto; if (G.seasonAuto) G.seasonAutoT = GK.time + 30; })));
     const time = H("span", { class: "time" }, fmtClock(G.clockMin));
     const range = H("input", { type: "range", min: 0, max: 1439, step: 5, "aria-label": "一天里的时刻", oninput: (e) => { G.clockPick = +e.target.value; goClock(G.clockPick, true, true); time.textContent = fmtClock(G.clockPick); } });
     el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "时钟"), range, time));
@@ -4064,13 +4125,14 @@ window.GK3 = (function () {
     const views = UI.seg([{ v: "", label: "农场" }].concat(TOUR.slice(1).map((k) => ({ v: k, label: VIEW_NAME[k] }))), G.view || "", (v) => { G.tour = 0; tourB.sync(false); goView(v || null); });
     views.classList.add("views"); el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }, "取景"), views));
     el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), H("span", { class: "fine" }, "每个取景点停 7 秒，一上手就停"), H("span", { class: "sp" }), H("span", { class: "tl" }, "巡游"), tourB));
-    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), UI.button("花火大会", { kind: "ghost", small: true, icon: "sparkle", title: "镜头转向小镇的夜景，放完整一轮", onClick: () => { GK.sfx("ui"); sandboxClose(); fireworkShow(); } }), H("span", { class: "sp" }), startBtn()));   // 标题那一列淡出期间，“开始”在这里
+    el.appendChild(H("div", { class: "row" }, H("span", { class: "lab" }), UI.button("花火大会", { kind: "ghost", small: true, icon: "sparkle", title: "镜头转向小镇的夜景，放完整一轮", onClick: () => { GK.sfx("ui"); sandboxClose(); fireworkShow(); } }), H("span", { class: "tl" }, "自动"), UI.toggle(G.fwAuto, () => { G.fwAuto = !G.fwAuto; if (G.fwAuto) G.fwAutoT = GK.time + GK.rand(30, 60); }), H("span", { class: "sp" }), startBtn()));   // 标题那一列淡出期间，“开始”在这里
     UI.root().appendChild(el); sandboxTimer = setInterval(sandboxSync, 250);
   }
   function goTitle() { closeMenu(); if (paused) { paused = false; GK.pause(false); } sel = Math.min(S.unlocked, CH.length) - 1; showTitle(); }
   function startChapter(n) {
     closeMenu(); if (paused) { paused = false; GK.pause(false); }
-    G.clockPick = null; G.clockAuto = 0; G.tour = 0; sandboxClose(); fwStop();   // 标题页沙盘里拨的时钟、选的季节、巡游，都不带进游戏；花火还在放就收起
+    G.clockPick = null; G.tour = 0; sandboxClose(); fwStop();   // 标题页沙盘里拨的时钟、巡游，都不带进游戏；花火还在放就收起
+    G.clockAuto = G.worldAuto ? (G.clockAuto || 10) : 0; G.seasonAutoT = GK.time + 30; G.fwAutoT = GK.time + GK.rand(50, 110);   // 游玩中世界也是活的；季节从这一章自己的季节继续轮转
     if (titleEl) UI.hide(titleEl); if (resultEl) UI.hide(resultEl); if (pauseEl) UI.hide(pauseEl);
     clearField(); R = newRun(n); chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); goClock(CH[n].clock, false); goSeason(CH[n].season, false); G.seasonPick = null; setPuddles(n === 2);
     for (const p of G.plots) paintTile(p, CH[n]);
@@ -4151,13 +4213,13 @@ window.GK3 = (function () {
   function update(dt) {
     if (!booted) return;   // 场景还在分步搭建时先不推进
     rdt = dt; worldTick(dt);
-    if (GK.state === "title") { if (G.tour && GK.time >= (G.tourT || 0)) { G.tourT = GK.time + 7; goView(TOUR[(G.tourIdx || 0) % TOUR.length]); G.tourIdx = (G.tourIdx || 0) + 1; } setShow(!!sandboxEl || !!G.tour || fwOn);   // 观景模式：沙盘面板开着、巡游中、花火放着
+    if (GK.state === "title") { if (G.tour && !fwOn && GK.time >= (G.tourT || 0)) { G.tourT = GK.time + 7; goView(TOUR[(G.tourIdx || 0) % TOUR.length]); G.tourIdx = (G.tourIdx || 0) + 1; } setShow(!!sandboxEl || !!G.tour || fwOn);   // 观景模式：沙盘面板开着、巡游中、花火放着
       const v = G.view && VIEWS[G.view]; if (!G.free) { orbit.tTheta = (v ? v.th : TITLE_CAM.theta) + Math.sin(GK.time * .12) * (v ? .035 : .1); orbit.tPhi = (v ? v.ph : TITLE_CAM.phi) + Math.sin(GK.time * .09) * (v ? .006 : .015); }   // 玩家拖过画面（G.free）就不再钉着，随他转
       heroTick(dt); return; }   // 选了取景点：只留一点点缓摆
     heroTick(dt);
     if (GK.state !== "play") return;
     R.time += dt; R.uiT += dt;
-    plantTick(dt); pestTick(dt); waterTick(dt); sprinklerTick(dt); fishTick(dt); fermentTick(dt); cowTick(dt);
+    plantTick(dt); pestTick(dt); rockTick(dt); waterTick(dt); sprinklerTick(dt); fishTick(dt); fermentTick(dt); cowTick(dt);
     if (R.combo && R.time - R.lastMerge > CFG.comboWin) { R.combo = 0; comboUI.hide(); }
     if (R.uiT > .25) { R.uiT = 0; refreshHUD(); if (sayEl && sayUntil && GK.time > sayUntil) { sayUntil = 0; sayEl.classList.remove("is-on"); } }
     hoverT += dt;
@@ -4392,7 +4454,7 @@ window.GK3 = (function () {
     townBench(sx - 1.2, sz + 3.4, .5); townBench(sx + 1.8, sz - 3.6, Math.PI + .4);
     for (const [x, z, ry] of TOWN.lamps) lanternPost(x, z, ry, false);
     townFences(); townProps(); for (const [x, z, ry] of TOWN.carts) cart(x, z, ry);
-    tStalls(); G.town.carry = -1; G.cart = makeCart(); tLights(); tFireworks();
+    tStalls(); G.town.carry = -1; G.cart = makeCart(); G.oreCart = makeOreCart(); tLights(); tFireworks();
     tTownSmoke(); tTownfolk();
   }
 
@@ -4409,6 +4471,9 @@ window.GK3 = (function () {
     fish: (g) => { for (let k = 0; k < 3; k++) g.add(C.sph(.2, 0x8fb8d8, { pos: [-.5 + k * .5, .92, 0], scale: [1.9, .35, .7], rot: [0, k * .5 - .5, 0], rough: .5 })); },
     wine: (g) => { for (let k = 0; k < 4; k++) g.add(C.cyl(.07, .08, .4, 8, 0x5a2a4a, { pos: [-.55 + k * .3, 1.02, -.1], rough: .4 }), C.cyl(.03, .03, .14, 6, 0x5a2a4a, { pos: [-.55 + k * .3, 1.28, -.1], rough: .4 })); g.add(C.lathe([[0, 0], [.3, 0], [.36, .25], [.38, .45], [.36, .65], [.3, .85], [0, .85]], 12, 0xa87848, { pos: [.72, 0, .95], rough: .8 })); },
     dairy: (g) => { for (let k = 0; k < 3; k++) g.add(C.lathe([[0, 0], [.2, 0], [.24, .06], [.24, .4], [.18, .5], [.12, .56], [0, .56]], 10, 0xd8dce4, { pos: [-.55 + k * .45, .84, 0], rough: .35, metal: .3 })); g.add(C.rbox(.4, .2, .3, .04, 0xf0c848, { pos: [.6, .94, 0], rough: .7 })); },
+    ore: (g) => { for (let k = 0; k < 4; k++) g.add(C.ico(.2 + (k % 2) * .07, k % 2 ? 0xa86a50 : 0x8a5a42, { detail: 0, flat: true, pos: [-.45 + k * .3, 1.0 + (k % 2) * .18, (k % 2) * .1 - .05], rough: .95 })); },
+    iron: (g) => { for (let k = 0; k < 3; k++) g.add(C.lathe([[0, 0], [.24, 0], [.28, .1], [.24, .22], [.1, .26], [0, .26]], 12, 0x4a4a52, { pos: [-.5 + k * .5, .92, 0], rough: .55, metal: .4 })); },
+    tool: (g) => { for (let k = 0; k < 3; k++) { g.add(C.cyl(.04, .05, .9, 6, 0xc9a070, { pos: [-.5 + k * .45, 1.05, .1], rot: [.2, 0, (k - 1) * .18], rough: .8 })); g.add(C.box(.26, .18, .04, 0x8a8f9a, { pos: [-.5 + k * .45 + Math.sin((k - 1) * .18) * -.45, 1.42, .1 - .03], rot: [0, 0, (k - 1) * .18], rough: .5, metal: .5 })); } },
   };
   const stallFrame = () => { const g = C.g();
     g.add(C.box(2.3, .1, 1.0, 0xc99a62, { pos: [0, .84, 0], rough: .8 }), C.box(2.1, .72, .8, 0xb98a52, { pos: [0, .42, 0], rough: .9 }));            // 台面、柜身
@@ -4418,6 +4483,33 @@ window.GK3 = (function () {
   const stallOpen = (st) => { const g = C.g();
     for (let k = 0; k < 6; k++) g.add(C.box(.39, .05, 1.52, k % 2 ? 0xfaf6ee : st.aw, { pos: [-.95 + k * .38, 2.26 + k * .012, .08], rot: [.28, 0, 0], rough: .85 }));   // 开张：换上彩色棚布
     g.add(C.box(2.34, .22, .06, st.aw, { pos: [0, 1.98, .82], rough: .85 })); GOODS[st.good](g); return g; };
+  /* ---------- 第三辑的三处场地：山脚铁矿（第 11 章铁匠铺、第 12 章工坊还没画） ---------- */
+  function tSites3() {
+    const decal = (color, op, w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: G.soft, color, transparent: true, opacity: op, depthWrite: false, roughness: 1 }));
+      m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); m.position.set(x, .045 + groundY(x, z) * .0, z); m.receiveShadow = true; scene.add(m); return m; };
+    /* 铁矿：洞口的木支架、黑洞、洞前的空地、停着的矿车和绞盘；洞口嵌在台地北缘，背后就是山坡 */
+    { const M = LOCS.mine, gy = groundY(M[0], M[1]);
+      decal(0xa8a49c, .55, 24, 20, M[0], M[1] + 1);
+      const hole = C.g(C.cyl(1.5, 1.7, .5, 12, 0x14100c, { pos: [0, 1.35, .1], rot: [Math.PI / 2, 0, 0], rough: 1 }),
+        C.cyl(1.7, 1.9, .5, 12, 0x6a5a48, { pos: [0, 1.35, -.08], rot: [Math.PI / 2, 0, 0], rough: .95 }));
+      for (const ex of [-1.75, 1.75]) hole.add(C.cyl(.16, .2, 2.9, 7, 0x5a4232, { pos: [ex, 1.45, -.1], rot: [ex > 0 ? .12 : -.12, 0, ex > 0 ? -.08 : .08], rough: .9 }), C.rbox(.3, 1.4, .3, .06, 0x6a4e3a, { pos: [ex * .92, 2.1, -.1], rot: [0, 0, ex * .5], rough: .9 }));
+      hole.add(C.rbox(4.4, .22, .6, .04, 0x6a4e3a, { pos: [0, 3.0, -.12], rough: .9 }), C.box(4.8, .1, 1.1, 0x5a4232, { pos: [0, 3.24, -.34], rot: [.2, 0, 0], rough: .95 }));   // 横梁和顶棚
+      for (let k = 0; k < 5; k++) hole.add(C.ico(.34 + (k % 2) * .14, k % 2 ? 0x9a948a : 0x8a857c, { detail: 0, flat: true, pos: [-2.6 + k * 1.15, .18, 1.0 + (k % 2) * .5], rot: [0, k, 0], rough: .95 }));   // 洞口两侧的碎石
+      C.merge(hole, { rough: .92 }); put(hole, SITE.mine[0], SITE.mine[1], Math.PI); hole.position.y = groundY(SITE.mine[0], SITE.mine[1]);
+      hole.name = "mine-portal"; scene.add(hole); G.bld.mine = hole; hole.visible = false;
+      const winch = C.g(C.cyl(.14, .18, 1.1, 7, 0x6a4e3a, { pos: [-.7, .55, 0], rough: .9 }), C.cyl(.14, .18, 1.1, 7, 0x6a4e3a, { pos: [.7, .55, 0], rough: .9 }), C.cyl(.2, .2, 1.3, 9, 0x8a6238, { pos: [0, .95, 0], rot: [0, 0, Math.PI / 2], rough: .85 }), C.cyl(.05, .05, .5, 6, 0x3a3230, { pos: [.85, 1.28, 0], rot: [Math.PI / 2, 0, 0], rough: .5 }));
+      C.merge(winch, { rough: .88 }); put(winch, SITE.mine[0] + 3.4, SITE.mine[1] + 1.6, -.7); winch.position.y = groundY(SITE.mine[0] + 3.4, SITE.mine[1] + 1.6); scene.add(winch);
+      /* 木轨道：从洞口下坡接到采石场的车道，深色枕木在雪地里认得出 */
+      const rail = C.g(), pts = [[37.4, -31.2], [36.4, -28.2], [34.6, -25.8], [32.5, -21.5], [26.8, -17.8], [23.2, -15.2]];
+      for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / .8), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, ang = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        for (let j = 0; j < n; j++) { const u = (j + .5) / n, x = GK.lerp(a[0], b[0], u), z = GK.lerp(a[1], b[1], u); rail.add(C.box(.5, .07, .16, 0x5a4232, { pos: [x, groundY(x, z) + .1, z], rot: [0, ang, 0], rough: .9 })); }
+        for (const ex of [-.42, .42]) { const dx = Math.cos(ang) * ex, dz = -Math.sin(ang) * ex;
+          rail.add(C.box(.07, .07, l, 0x4a4a52, { pos: [mx + dx, (groundY(a[0], a[1]) + groundY(b[0], b[1])) / 2 + .16, mz + dz], rot: [0, ang, 0], rough: .5, metal: .4 })); } }
+      C.merge(rail, { rough: .85 }); rail.name = "mine-rails"; scene.add(rail);
+      /* 工地牌子 */
+      G.lots.mine = siteLot("铁矿工地 · 待建", LOCS.mine[0], LOCS.mine[1] - 2, true); G.lots.mine.scale.set(.9, 1, .6);
+    }
+  }
   function tStalls() {
     const [sx, sz] = TOWN.square, stalls = G.town.stalls = TOWN.stalls.map((e) => { const p = typeof e[0] === "number" ? [sx + 6.8 * Math.cos(e[0] * Math.PI / 180), sz + 6.8 * Math.sin(e[0] * Math.PI / 180)] : e[0];
       return { p, face: Math.atan2(sx - p[0], sz - p[1]), nm: e[1], aw: e[2], good: e[3], open: false }; });   // 朝着广场中心
@@ -4441,8 +4533,18 @@ window.GK3 = (function () {
   const CART_ROUTE = {                                 // 每处场地到大路的走法（都绕开土坡、池塘和各处场地）
     field: CART_R([[0, 9.5], [6, 12.4], [13, 11.6]], CART_EAST), lumber: CART_R([[22.6, 23.4], [19.6, 20.5], [15, 15.5], [13, 11.6]], CART_EAST), pasture: CART_R([[4.6, 30.4], [2.2, 24.2], [3.6, 16.6], [6, 12.4], [13, 11.6]], CART_EAST),
     vineyard: CART_R([[-8, 29.6], [-3.4, 24.6], [0, 17], [6, 12.4], [13, 11.6]], CART_EAST), quarry: CART_R([[20.6, -15.4], [15.5, -16.5]], []), mill: CART_R([[18.6, -6], [17.6, -10.4], [15.5, -16.5]], []),
-    bakery: CART_R([[6, -16], [9.5, -19]], []), kiln: CART_R([[-21.5, 3.2], [-21.5, -7], [-19.2, -18.1], [-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []), river: CART_R([[-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []),
+    mine: CART_R([[36.4, -25.8], [32.5, -21.5], [26.8, -17.8], [20.6, -15.4], [15.5, -16.5]], []), bakery: CART_R([[6, -16], [9.5, -19]], []), kiln: CART_R([[-21.5, 3.2], [-21.5, -7], [-19.2, -18.1], [-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []), river: CART_R([[-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []),
   };
+  function makeOreCart() {                              // 矿车：锈红铁皮车斗、四轮、车里两块矿石；从矿口的轨道滑下坡
+    const g = C.g(), bed = C.g(C.rbox(1.15, .5, 1.5, .06, 0x8a5a48, { pos: [0, .62, 0], rough: .6, metal: .3 }), C.box(1.2, .08, 1.55, 0x6a4438, { pos: [0, .4, 0], rough: .7, metal: .2 }));
+    for (const ex of [-1, 1]) bed.add(C.rbox(.1, .34, 1.5, .03, 0x7a4e3c, { pos: [ex * .58, .72, 0], rough: .6, metal: .3 }), C.rbox(1.15, .34, .1, .03, 0x7a4e3c, { pos: [0, .72, ex * .72], rough: .6, metal: .3 }));
+    bed.add(C.ico(.34, 0xa86a50, { detail: 0, flat: true, pos: [-.25, .92, -.2], scale: [1.1, .8, 1] }), C.ico(.3, 0x8a5a42, { detail: 0, flat: true, pos: [.25, .88, .15], rot: [0, .8, 0] }));
+    C.merge(bed, { rough: .75 }); g.add(bed);
+    const wheels = []; for (const ex of [-1, 1]) for (const ez of [-1, 1]) { const w = C.cyl(.26, .26, .1, 10, 0x3a3230, { pos: [ex * .58, .26, ez * .5], rot: [0, 0, Math.PI / 2], rough: .6 }); g.add(w); wheels.push(w); }
+    C.merge(g, { rough: .8 });
+    const tag = C.label("矿石车", { fs: 72, color: "#3a2408", bg: "rgba(255,244,214,.94)", border: "#c98f4e", fixed: .028, pad: 14 }); tag.position.set(0, 2.0, 0); tag.userData.hud = 1; g.add(tag);
+    g.userData = { wheels }; g.visible = false; scene.add(g); return g;
+  }
   function makeCart() {                                 // 车头朝本地 +z：马在前，车厢在后
     const g = C.g(), horse = C.g(C.rbox(.5, .55, 1.3, .12, 0xe8e2d4, { pos: [0, 1.0, .9], rough: .9 }), C.box(.22, .5, .22, 0xe8e2d4, { pos: [0, 1.45, 1.5], rot: [.5, 0, 0], rough: .9 }), C.rbox(.26, .28, .5, .08, 0xe8e2d4, { pos: [0, 1.68, 1.75], rough: .9 }), C.box(.06, .3, .5, 0x3a2418, { pos: [0, 1.9, 1.55], rough: .9 }));
     for (const ex of [-1, 1]) for (const ez of [.55, 1.25]) horse.add(C.box(.13, .95, .13, 0xd2cabc, { pos: [ex * .18, .48, ez], rough: .9 }));
@@ -4458,24 +4560,25 @@ window.GK3 = (function () {
     g.scale.setScalar(1.18); g.userData = { horse, wheels: [wl, wr] }; g.visible = false; scene.add(g); return g;   // 整体放大一点：它在全景里太小了
   }
   let cartS = 0, cartPts = null, cartLen = 0;
-  function cartGo(key, i) {                              // 从某一处场地出发，送第 i 章的货
-    const r = CART_ROUTE[key]; if (!r || !G.cart) return; cartPts = r; cartLen = 0;
+  function cartGo(key, i) {                              // 从某一处场地出发，送第 i 章的货；矿章用矿车，其余用马车
+    const r = CART_ROUTE[key]; if (!r) return; G.curCart = key === "mine" ? G.oreCart : G.cart; if (!G.curCart) return; cartPts = r; cartLen = 0;
     for (let k = 1; k < cartPts.length; k++) cartLen += Math.hypot(cartPts[k][0] - cartPts[k - 1][0], cartPts[k][1] - cartPts[k - 1][1]);
-    cartS = 0; G.town.carry = i; G.cart.visible = true; syncTown(); cartPlace();
+    cartS = 0; G.town.carry = i; G.curCart.visible = true; syncTown(); cartPlace();
   }
   function cartPlace() {
-    let d = cartS;
+    let d = cartS; const car = G.curCart;
     for (let k = 1; k < cartPts.length; k++) { const a = cartPts[k - 1], b = cartPts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (d <= l || k === cartPts.length - 1) {   // 走到第几段、这一段走到哪
       const u = Math.min(1, d / l), x = GK.lerp(a[0], b[0], u), z = GK.lerp(a[1], b[1], u), by = onBridge(x, z);   // 上桥按桥面的高度走
-      G.cart.position.set(x, by >= 0 ? by : groundY(x, z), z); G.cart.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); return; } d -= l; }
+      car.position.set(x, by >= 0 ? by : groundY(x, z), z); car.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); return; } d -= l; }
   }
   function cartTick(dt) {
-    if (!G.cart || !G.cart.visible) return; cartS += 5.5 * dt;
+    const car = G.curCart; if (!car || !car.visible) return; cartS += 5.5 * dt;
     if (cartS >= cartLen) {                              // 到了镇上：摊位开张，撒一把彩纸
-      G.cart.visible = false; const st = G.town.stalls[G.town.carry]; G.town.carry = -1;
+      car.visible = false; const st = G.town.stalls[G.town.carry]; G.town.carry = -1;
       if (st) { syncTown(); C.fx.burst(V(st.p[0], 2.4, st.p[1]), { count: 40, colors: [0xffd34d, 0xff8ab0, 0x7ec8ff, 0xffffff], speed: 4, up: 5, life: 1.3, size: 1.1 }); UI.toast("镇上的集市新开了「" + st.nm + "」", "ok"); }
       return; }
-    cartPlace(); const u = G.cart.userData; u.wheels[0].rotation.x = u.wheels[1].rotation.x = cartS * 2.4; u.horse.position.y = Math.abs(Math.sin(cartS * 4)) * .05;
+    cartPlace(); const u = car.userData; if (u.wheels) u.wheels.forEach((w, k) => w.rotation.x = cartS * (k % 2 ? 2.4 : 2.4));
+    if (u.horse) u.horse.position.y = Math.abs(Math.sin(cartS * 4)) * .05;
   }
   /* ---------- 夜市：天黑以后，广场上空拉起几串灯，街上的行人也多起来（摊位的灯和路灯本来就跟着天色亮） ---------- */
   function tLights() {
@@ -4571,6 +4674,13 @@ window.GK3 = (function () {
     if (!fwOn) return; fwOn = false; fwPlan = []; if (fwTw) { fwTw.cancel(); fwTw = null; }
     for (let i = 0; i < FW_N; i++) { fwLife[i] = 0; fwPos[i * 6 + 1] = fwPos[i * 6 + 4] = fwHead[i * 3 + 1] = -500; }
     G.fw.visible = G.fwPts.visible = false; for (const l of G.fwLights) l.intensity = 0;
+  }
+  let fwNextSalvo = 0;
+  function fwSalvo() {                                 // 游玩时的应景小花火：镇子上空两三发，不切镜头
+    if (!G.fw) return; fwOn = true; fwT = 0; fwPlan = []; G.fw.visible = G.fwPts.visible = true;
+    for (let k = 0; k < 3; k++) { const e = FW_SHOW[(fwNextSalvo + k * 3) % FW_SHOW.length]; fwRocket(e[1], e[2], e[3] + 3, e[4], e[5], k * .55); }
+    fwNextSalvo += 3;
+    if (fwTw) fwTw.cancel(); fwTw = GK.tween({ dur: 7, ease: "linear", update: () => {}, done: () => { fwOn = false; G.fw.visible = G.fwPts.visible = false; fwTw = null; } });
   }
 
   /* ---------- 标题页的取景点：t 看哪里、d 离多远、th 左右角度、ph 俯仰角度；tp、dp 是竖屏时的看点和距离 ---------- */
@@ -4795,6 +4905,10 @@ window.GK3 = (function () {
     if (G.clockAuto > 0 && !moodTw) {                      // 时钟自动往前走（标题页的沙盘用）：每秒走 G.clockAuto 分钟
       G.clockAcc += dt * G.clockAuto; const m = Math.floor(G.clockAcc); if (m > 0) { G.clockAcc -= m; goClock(G.clockMin + m, true, true); }
     }
+    if (G.worldAuto && G.seasonAuto && GK.time >= (G.seasonAutoT || 0)) { G.seasonAutoT = GK.time + 30; goSeason((G.season + 1) % 4, false); }   // 四季轮转
+    if (G.worldAuto && G.fwAuto && !fwOn && GK.time >= (G.fwAutoT || 0)) { G.fwAutoT = GK.time + GK.rand(60, 120);   // 随机花火：标题页放一整场，游玩入夜后镇上放两三发
+      if (GK.state === "title") fireworkShow(() => { if (GK.state === "title" && !G.tour) { G.view = null; titleCam(); } });
+      else if (GK.state === "play" && moodNow && moodNow.lamp > .5) fwSalvo(); }
     const s = G.snowFall; if (!s || !s.visible) return;   // 雪往下落、左右飘，落到底再从顶上下来。雪团的中心跟着镜头焦点（按 8 格对齐，免得整团雪跟着镜头滑）
     const f = orbit.tgt; s.position.set(Math.round(f.x / 8) * 8, 0, Math.round(f.z / 8) * 8);
     const p = s.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - G.snowV[i] * dt; if (y < 0) y += 30; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .8 + i) * dt * .5); } p.needsUpdate = true;
@@ -4809,7 +4923,7 @@ window.GK3 = (function () {
     { p: .44, label: "树林、草和花", run: function () { tTrees(); tGrass(); tFlowers(); tBushes(); tRocks(); } },
     { p: .58, label: "谷仓、磨坊与面包房", run: function () { tBuildings(); tBuildings2(); } },
     { p: .66, label: "小镇", run: tTown },
-    { p: .74, label: "溪水、家什和动物", run: function () { tSites(); tSites2(); tWater(); tSkyBodies();
+    { p: .74, label: "溪水、家什和动物", run: function () { tSites(); tSites2(); tSites3(); tWater(); tSkyBodies();
         woodpile(-27.4, -17.2, .5); woodpile(5.2, -15.4, .6);
         for (const [rx, rz, rr] of [[6.4, -6.6, .7], [5.5, -7.4, .5], [7.3, -7.3, .55]]) { const rk = C.ico(rr, 0xb0b0ac, { detail: 0, flat: true, pos: [rx, rr * .45, rz], scale: [1.25, .72, 1] }); TX(rk, "stone", 1, 1); scene.add(rk); } pumpTrough(-19.9, -5.9); coop(29.5, -2.0, Math.PI); beehives(-29, 3.2); cart(-17.0, -14.8, .45);
         G.lampTitle = lanternPost(-8.6, 13.2, 0, true); lanternPost(21.8, 13.2, Math.PI, true); lanternPost(-19.0, -10.9, Math.PI, false);
@@ -4828,7 +4942,7 @@ window.GK3 = (function () {
       } },
   ], function () {
     loader.set(1, "完成"); booted = true; syncBuildings(); syncUpgrades(); applySeason();
-    const q = /[?&]ch=(\d)/.exec(location.search), vq = /[?&]view=(\w+)/.exec(location.search), cq = /[?&]clock=(\d+)/.exec(location.search), sq = /[?&]season=(\d)/.exec(location.search);
+    const q = /[?&]ch=(\d+)/.exec(location.search), vq = /[?&]view=(\w+)/.exec(location.search), cq = /[?&]clock=(\d+)/.exec(location.search), sq = /[?&]season=(\d)/.exec(location.search);
     showTitle();
     if (vq) goView(vq[1]);                                                 // 网址里写 ?view=town（或 bridge、mill、square、yard、map）：打开就落在那个取景点
     if (q) { const n = GK.clamp(+q[1] - 1, 0, CH.length - 1); S.unlocked = Math.max(S.unlocked, n + 1); startChapter(n); }
