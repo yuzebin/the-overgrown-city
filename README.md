@@ -1,0 +1,32 @@
+# THE OVERGROWN CITY
+
+A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero external assets, 100% procedurally rendered and synthesized in code.
+
+## Play
+
+Open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) — no build step or server required.
+
+Optional URL query parameter:
+- `?seed=1` — Deterministic PRNG seed for the fixed 60 Hz simulation.
+
+## Controls
+
+| Action | Key / Gamepad |
+|---|---|
+| Move | `A` / `D` or `←` / `→` (Left Stick / D-Pad) |
+| Jump / Wall-Jump / Double Jump | `Space`, `W`, or `↑` (A Button) |
+| Staff Attack | `J` or `Z` (X / B Button) |
+| Grappling Hook *(after finding Amulet)* | `K` or `X` + Direction (RB / Y Button) |
+| Climb Vines / Rest at Save Shrine | `W` / `S` or `E` |
+| Map | `Tab` |
+| Mute Audio | `M` |
+
+## Highlights
+
+- **Strict 480×270 Pixel-Art Engine**: Software `Uint32Array` framebuffer blitted at integer-only window scaling with black letterboxing, nearest-neighbor rendering (`image-rendering: pixelated`), zero anti-aliasing, zero smooth gradients, and a custom 1× bitmap pixel font.
+- **32-Color Cohesive Palette & 4-Row Time-of-Day LUT**: Continuous Day → Dusk → Night → Dawn palette interpolation with 4×4 ordered Bayer dithering and stepped pixel light pools.
+- **5+ Parallax Layers & Procedural Animation**: Sky-blended distant ridges (80%), mid hills & aqueducts (30%), near ruins & traveling-wave canopy trees (4%), action layer (0%), and foreground silhouettes (1.25× scroll). Verlet chains for scarf, cloak, banners, vines, and vine snakes; 2-bone IK legs for the explorer and legged enemies; vertically squashed scanline-shifted water reflections.
+- **20 Interconnected Rooms**: Jungle Canopy, Overgrown Terraces, Flooded Halls, Root-Choked Tunnels, Glowing Crystal Caverns (with the Crystal Colossus mini-boss), and the Sunken Grand Temple — complete with grappling hook pendulum physics, double jump, crumbling floors, levers & gates, breakable secret walls, 4 save shrines with Bayer transitions, and 5 relic shards.
+- **Tactile Combat & Movement**: 6-frame coyote time, 6-frame jump buffer, 4px ledge-nudge forgiveness, 5/9-frame hitstop, 2-frame pure-white flash, 12px/8-frame knockback, and decaying screen shake.
+- **Procedural Web Audio**: Lazy `AudioContext` routed through `master -> DynamicsCompressor -> AnalyserNode -> destination` (`window.__audio`), featuring biome-adaptive marimba/flute/pad music, rain, birds, cavern drips, surface-aware footsteps, and crisp combat/grapple SFX.
+- **Load-Time Physics Validator & Test Hooks**: Every room's spawn, gaps, and exits are validated at load against named physics constants. Live state and deterministic stepping are exposed via `window.__game` (`step(n)`, `input(keys)`).
