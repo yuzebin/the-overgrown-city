@@ -1650,6 +1650,11 @@ window.GK3 = (function () {
     cost: [60, 180, 480],                     // 升级三档价格
     rockEvery: [0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0],     // 各章落石平均间隔（秒）；0 = 这章没有落石
     rockLife: 8,                              // 落石压住多少秒后，底下的东西被砸碎一档
+    heatDrop: .05,                            // 铁匠铺的炉温每秒掉多少（0 到 1）
+    heatPump: .35,                            // 点一下风箱回升多少；炉温过半时回炉时长减半
+    toolCoins: 1.15,                          // 镰刀：交付金币的加成
+    toolHoe: .85,                             // 锄头：自动种植间隔的倍率
+    toolShoe: 1.3,                            // 马掌：马车速度的倍率
   };
   const UPV = { seedbed: [1, .82, .68, .56], sprinkler: [0, 7, 4.5, 2.6], scarecrow: [0, .4, .65, .85], market: [0, .15, .3, .5] };
   /** 标题页的 Logo：红谷仓、两穗麦子、一轮太阳（全部是手写的矢量图形，不依赖字体和图片） */
@@ -1695,8 +1700,8 @@ window.GK3 = (function () {
   ];
   /* 施工场地的位置：合成场地按章节整块搬过去 */
   // 九章各在一处：农田、林边伐木场、采石场、磨坊前院、砖窑、面包房院子、河边、葡萄园、奶牛牧场（第三辑再加铁矿、铁匠铺、工坊）。barn 只是谷仓工地（立标桩）的位置，不在那里合成
-  const LOCS = { field: [0, 2.5], lumber: [25, 13], quarry: [24, -23], kiln: [-24, 14], barn: [-11, 0], mill: [11, 0], bakery: [0, -8], river: [-22, -24], vineyard: [-16, 34], pasture: [10, 36], mine: [38, -28] };
-  const SITE = { barn: [-11, -10.5], mill: [11, -10.5], bakery: [0, -18.7], pier: [-10, -29.8], winery: [-16, 23.5], dairy: [10, 25.5], mine: [38, -33.2] };
+  const LOCS = { field: [0, 2.5], lumber: [25, 13], quarry: [24, -23], kiln: [-24, 14], barn: [-11, 0], mill: [11, 0], bakery: [0, -8], river: [-22, -24], vineyard: [-16, 34], pasture: [10, 36], mine: [38, -28], smithy: [17, -59.5], workshop: [26, 26] };
+  const SITE = { barn: [-11, -10.5], mill: [11, -10.5], bakery: [0, -18.7], pier: [-10, -29.8], winery: [-16, 23.5], dairy: [10, 25.5], mine: [38, -33.2], smithy: [18.8, -63], workshop: [26.5, 21.5] };
   const MH = 1.5;   // 三座建筑脚下的土坡高度
   /** 麦溪镇：农场北边的镇子，农场收成送去赶集的地方。位置都是世界坐标（x 向右、−z 向北），要腾地方只动这张表 */
   const TOWN = {
@@ -1892,12 +1897,56 @@ window.GK3 = (function () {
         { nm: "高炉矿块", sh: "base", c: 0x8a4a3a, c2: 0xb86a58, r: .6 }],
       goals: [{ tier: 6, need: 3 }, { tier: 5, need: 2 }],
       src: [0, -5.5], spread: [2.5, 1], srcFx: "ore" },
+    { t: "铁匠铺的炉火", loc: "smithy", build: "smithy", style: "anvil", heat: 1, ferment: { 3: 3, 4: 3, 5: 3, 6: 3, 7: 3 }, ferLabel: "回炉", ferFx: [0xffa050, 0xffd090, 0xd86030], tint: [1.04, 1.0, 0.97], tile: [0x5a4a44, 0x3a2f2c, "stone"],
+      d: "鲁铁匠的铺子开在东岸。炉子点着了，可风箱得有人拉——炉温高了，铁才炼得快。",
+      line: "矿石进炉，铁水出炉！拉风箱把炉温顶上去，铁件出炉快一倍。",
+      cheer: "钢锭出炉啦！",
+      end: "第一炉钢锭打好了，鲁铁匠收了马掌的活儿。",
+      items: [
+        { nm: "铁矿石", sh: "stone", c: 0xa86a50, c2: 0xc88a68, r: .5 },
+        { nm: "生铁锭", sh: "ingot", c: 0x6a5a54, c2: 0x8a7a72, r: .5 },
+        { nm: "精铁锭", sh: "ingot", c: 0x8a8a90, c2: 0xb0b0b8, r: .5 },
+        { nm: "铁板", sh: "plate", c: 0x9a9aa2, c2: 0xc0c0c8, r: .52 },
+        { nm: "铁棒", sh: "rod", c: 0x8a8a90, c2: 0xb8b8c0, r: .5 },
+        { nm: "铁件", sh: "plate", c: 0x7a7a84, c2: 0xb0b0ba, r: .5 },
+        { nm: "钢锭", sh: "ingot", c: 0xc8ccd4, c2: 0xf0f2f8, r: .52 }],
+      goals: [{ tier: 6, need: 2 }, { tier: 5, need: 2 }],
+      src: [2.6, -3.4], spread: [1.2, 1], srcFx: "ore" },
+    { t: "冬具工坊", loc: "workshop", build: "workshop", style: "workbench", assembly: {
+        recipes: [{ a: 2, b: 2, out: 9, nm: "马掌" }, { a: 3, b: 6, out: 8, nm: "镰刀" }, { a: 4, b: 6, out: 7, nm: "锄头" }, { a: 2, b: 6, out: 10, nm: "灯笼架" }],
+        bonus: { 7: "hoe", 8: "sickle", 9: "shoe", 10: "lamp" } },
+      plantTiers: [0, 5], tint: [1.05, 1.0, 0.96], tile: [0x5a4a3a, 0x55555c, "wood"],
+      d: "打好的工具要趁冬天备齐：锄头、镰刀、马掌、灯笼架——明年开春全用得上。",
+      line: "铁料和木料一起备！照配方牌把料拖到装配台上，凑齐就打出工具。",
+      cheer: "工具出炉啦！",
+      end: "四样工具挂上了工坊的墙——明年开春，农场的活儿快一截。",
+      items: [
+        { nm: "铁锭", sh: "ingot", c: 0x8a8a90, c2: 0xb0b0b8, r: .5 },
+        { nm: "精铁锭", sh: "ingot", c: 0xb0b0b8, c2: 0xd8dce4, r: .5 },
+        { nm: "铁板", sh: "plate", c: 0x9a9aa2, c2: 0xc0c0c8, r: .52 },
+        { nm: "铁刃", sh: "blade", c: 0xb8bcc4, c2: 0xe8ecf4, r: .5 },
+        { nm: "铁锄板", sh: "hoe", c: 0x9a9aa2, c2: 0xc9a070, r: .52 },
+        { nm: "木条", sh: "rod", c: 0xc9a070, c2: 0xe0c08a, r: .5 },
+        { nm: "木柄", sh: "rod", c: 0xa87848, c2: 0xc9a070, r: .5 },
+        { nm: "锄头", sh: "hoe", c: 0xc9a070, c2: 0xb8bcc4, r: .58, tool: "hoe" },
+        { nm: "镰刀", sh: "blade", c: 0xb8bcc4, c2: 0xc9a070, r: .58, tool: "sickle" },
+        { nm: "马掌", sh: "plate", c: 0x6a6a72, c2: 0x9a9aa2, r: .5, tool: "shoe" },
+        { nm: "灯笼架", sh: "lampframe", c: 0x8a5a32, c2: 0xffd48a, r: .54, tool: "lamp" }],
+      goals: [{ tier: 7, need: 2 }, { tier: 8, need: 2 }, { tier: 9, need: 1 }, { tier: 10, need: 2 }],
+      stop: [4, 6],
+      src: [-3, -3.4], spread: [2.5, 1], srcFx: "ore" },
   ];
   CH.forEach((c, i) => { c.par = CFG.par[i]; c.clock = [440, 740, 890, 1055, 1120, 1190, 370, 580, 970, 580, 910, 1055][i]; c.season = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3][i]; });   // 每章一个时刻（一天的分钟数）和一个季节：春天开垦、夏天建造、秋天收获，第三辑三章都是冬天
 
   /* ===================== 物品模型（全部程序化） ===================== */
   /* 每个函数返回一个 THREE.Group：原点在底部中心，R 是大致半径 */
   const SH = {
+    ingot(R, c, c2) { return C.g(C.rbox(R * 1.7, R * .62, R * .8, .1, c, { pos: [0, R * .34, 0], rough: .55, metal: .35 }), C.rbox(R * 1.5, R * .2, R * .62, .1, c2, { pos: [0, R * .72, 0], rough: .4, metal: .45 })); },
+    plate(R, c, c2) { return C.g(C.box(R * 1.7, R * .16, R * 1.3, c, { pos: [0, R * .2, 0], rough: .5, metal: .4 }), C.box(R * 1.5, R * .1, R * 1.1, c2, { pos: [0, R * .34, 0], rot: [0, .3, 0], rough: .4, metal: .5 })); },
+    blade(R, c, c2) { return C.g(C.box(R * 1.6, R * .08, R * .34, c, { pos: [0, R * .34, 0], rot: [0, 0, .2], rough: .35, metal: .55 }), C.box(R * .5, R * .14, R * .3, c2, { pos: [-R * .62, R * .3, 0], rot: [0, 0, .2], rough: .5, metal: .3 })); },
+    hoe(R, c, c2) { return C.g(C.box(R * .5, R * .5, R * .1, c, { pos: [R * .5, R * .5, 0], rough: .4, metal: .45 }), C.cyl(R * .1, R * .12, R * 1.3, 6, c2, { pos: [-R * .25, R * .62, 0], rot: [0, 0, Math.PI / 2 - .5], rough: .7 })); },
+    lampframe(R, c, c2) { return C.g(C.box(.06, R * 1.5, .06, c, { pos: [0, R * .75, 0], rough: .7 }), C.box(R * 1.1, .06, .06, c, { pos: [0, R * 1.45, 0], rough: .7 }), C.box(R * .8, .06, .06, c, { pos: [0, R * .5, 0], rough: .7 }), C.box(R * .3, R * .36, R * .3, c2, { pos: [0, R * .95, 0], emissive: 0xffb050, glow: .6, rough: .4, cast: false })); },
+    rod(R, c, c2) { return C.g(C.cyl(R * .16, R * .2, R * 1.9, 7, c, { pos: [0, R * .5, 0], rot: [0, 0, Math.PI / 2 + .25], rough: .45, metal: .4 }), C.cyl(R * .22, R * .22, R * .14, 7, c2, { pos: [-R * .85, R * .28, 0], rot: [0, 0, Math.PI / 2 + .25], rough: .4, metal: .5 }), C.cyl(R * .18, R * .18, R * .12, 7, c2, { pos: [R * .82, R * .72, 0], rot: [0, 0, Math.PI / 2 + .25], rough: .4, metal: .5 })); },
     weed(R, c, c2) {                                   // 野草丛：一把会弯的草叶
       const g = C.g(C.ico(R * .64, 0x7a5a3c, { detail: 1, flat: true, pos: [0, R * .05, 0], scale: [1.25, .34, 1.15], rough: 1 }));
       for (let i = 0; i < 11; i++) {
@@ -2320,6 +2369,8 @@ window.GK3 = (function () {
     vine:    { frame: 0x7a5a3a, inner: 0x5e3f28, tex: "wood",  itex: "soil",    iy: .23, yard: 0xb09a78 },   // 葡萄园：垄上的深色土
     pasture: { frame: 0xa97b4a, inner: 0x7cc45a, tex: "wood",  itex: "soil",    iy: .14, yard: 0xb8d890 },   // 牧场：矮栏围出的草地
     ore:    { frame: 0x7a7a82, inner: 0x4a4a52, tex: "stone", itex: "stone",   iy: .17, yard: 0xb8b4ac },   // 铁矿：深灰的矿石台
+    anvil:  { frame: 0x5a4a44, inner: 0x3a2f2c, tex: "stone", itex: "stone",   iy: .17, yard: 0x8a8078 },   // 铁匠铺：铁砧面，炭床发暗红
+    workbench: { frame: 0x5a4a3a, inner: 0x55555c, tex: "wood", itex: "stone", iy: .17, yard: 0x9a9284 },   // 工坊：木案板包铁角
   };
   let IY = .23;   // 物品放在格子上的高度：苗床上高，石板、案板上低
   const FRAME = 0xa97b4a;   // 苗床木框的颜色：九章都是暖橡木，变的是格子里的内芯
@@ -3277,7 +3328,7 @@ window.GK3 = (function () {
     { const rg = (w, h, d, r) => C.rbox(w, h, d, r, 0xffffff).geometry, sideG = new THREE.CylinderGeometry(.95, 1.0, .36, 14, 1, true), topG = new THREE.CylinderGeometry(.86, .86, .05, 14);
       G.styleGeo = { bed: { tile: G.plots[0].tile.geometry, inner: G.plots[0].inner.geometry, ty: .1, iy: .17 }, stump: { tile: sideG, inner: topG, ty: .18, iy: .375 },
         slab: { tile: rg(1.84, .16, 1.84, .04), inner: rg(1.5, .1, 1.5, .05), ty: .08, iy: .16 }, brick: { tile: rg(1.84, .12, 1.84, .03), inner: rg(1.5, .08, 1.5, .03), ty: .06, iy: .13 }, board: { tile: rg(1.84, .12, 1.84, .03), inner: rg(1.5, .06, 1.5, .03), ty: .06, iy: .13 } };
-      Object.assign(G.styleGeo, { dock: G.styleGeo.board, vine: G.styleGeo.bed, pasture: G.styleGeo.brick, ore: G.styleGeo.slab }); }   // 第二辑的三种格子借用现成的几何体
+      Object.assign(G.styleGeo, { dock: G.styleGeo.board, vine: G.styleGeo.bed, pasture: G.styleGeo.brick, ore: G.styleGeo.slab, anvil: G.styleGeo.slab, workbench: G.styleGeo.board }); }   // 第二辑的三种格子借用现成的几何体
     // 围着场地的栅栏（背后留个口子通向建筑）
     for (const s of [[-7.2, -7.2, -7.2, 3.2], [7.2, -7.2, 7.2, 3.2]]) fence(G.mat, s[0], s[1], s[2], s[3], .9, 0xb98a52);
     G.fenceBack = C.g(); fence(G.fenceBack, -7.2, -7.2, -1.6, -7.2, .9, 0xb98a52); fence(G.fenceBack, 1.6, -7.2, 7.2, -7.2, .9, 0xb98a52); G.mat.add(G.fenceBack);   // 背后那一排：只有后面没有建筑的章节才立，免得挡在谷仓门口
@@ -3346,7 +3397,7 @@ window.GK3 = (function () {
   }
 
   /* ===================== 存档与本局状态 ===================== */
-  function freshSave() { return { coins: 0, up: { seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, gal: {}, ach: {}, best: [], unlocked: 1, tot: { merge: 0, bug: 0, water: 0, deliver: 0, fish: 0, feed: 0 } }; }
+  function freshSave() { return { coins: 0, up: { seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, gal: {}, ach: {}, tools: { hoe: 0, sickle: 0, shoe: 0, lamp: 0 }, best: [], unlocked: 1, tot: { merge: 0, bug: 0, water: 0, deliver: 0, fish: 0, feed: 0 } }; }
   if (/[?&]qa=1/.test(location.search)) { G.worldAuto = false; G.clockAuto = 0; }         // 测试模式：世界不自动转（时钟钉在章节自己的时刻），各项检查自己摆状态
   if (/[?&]qa=1/.test(location.search)) GK.wipeSave();               // 测试模式每次都用干净存档
   let S = GK.loadSave(freshSave());
@@ -3481,13 +3532,19 @@ window.GK3 = (function () {
     for (let t = top; t >= 0; t--) if (cnt[t] % 2 === 1) return t;   // 从高往低找落单的那一档
     return top;
   }
+  function spawnTierWorkshop() {                         // 工坊两条链：铁料和木料交替来，各自的半边不互相合
+    const ch = CH[R.ch], cnt = [0, 0];
+    for (const p of G.plots) if (p.item && !p.busy && p.item.userData.tier < 5) cnt[0]++; else if (p.item && !p.busy) cnt[1]++;
+    const odd = cnt[0] % 2 ? 0 : cnt[1] % 2 ? 1 : -1; if (odd >= 0) return ch.plantTiers[odd];   // 落单的那档先补成对
+    R.plantFlip = !R.plantFlip; return ch.plantTiers[R.plantFlip ? 0 : 1];   // 两边都成对了：换边来
+  }
   function plantTick(dt) {
     if (CH[R.ch].fish) return;                                   // 钓鱼那一章的鱼要自己钓（见 fishTick）
-    R.plantT -= dt; if (R.plantT > 0) return;
+    R.plantT -= dt * (S.tools && S.tools.hoe ? CFG.toolHoe : 1); if (R.plantT > 0) return;   // 锄头：种植来得更快
     const free = G.plots.filter((p) => !p.item && !p.busy), used = G.plots.length - free.length;
     if (!free.length || used >= CFG.plantCap) { R.plantT = .35; return; }
     const n = used < 5 ? 2 : 1;
-    for (let i = 0; i < n && i < free.length; i++) plant(free[GK.randi(0, free.length - 1 - i)], spawnTier());
+    for (let i = 0; i < n && i < free.length; i++) plant(free[GK.randi(0, free.length - 1 - i)], CH[R.ch].plantTiers ? spawnTierWorkshop() : spawnTier());
     R.plantT = CFG.plant[R.ch] * UPV.seedbed[S.up.seedbed];
   }
   const MAX_DROPS = 6;   // “缺水”小牌最多同时挂这么多块：地都干了时靠发白开裂的土面看出来，不让满屏都是牌子
@@ -3594,10 +3651,12 @@ window.GK3 = (function () {
     anim(src, GK.tween({ dur: .13, ease: "inQuad", update: (v) => { src.position.lerpVectors(a, b, v); src.scale.setScalar(1 - v * .6); }, done: () => {
       DBG.mergeDone++; kill(src); kill(dst.item); dst.item = null;
       const it = makeItem(tier + 1); it.position.copy(b); it.rotation.y = yaw; it.scale.setScalar(.25); G.mat.add(it); dst.item = it; it.userData.plot = dst; discover(tier + 1);
-      const fsec = (CH[R.ch].ferment || {})[tier + 1];
+      let fsec = (CH[R.ch].ferment || {})[tier + 1];
+      if (fsec && CH[R.ch].heat && R.heat > .5) fsec = Math.round(fsec / 2);   // 炉温过半：回炉快一倍
       if (fsec) {                                                // 新合成的酒要先发酵：这段时间这一格是占着的，不能拖也不能再合
         it.userData.fer = { left: fsec, total: fsec, n: -1 };
-        const lab = C.label("发酵 " + Math.ceil(fsec), { fs: 60, color: "#ffffff", bg: "rgba(104,38,88,.94)", border: "#ffd0e8", fixed: .03, pad: 14 }); lab.position.set(0, it.userData.h + .75, 0); it.add(lab); it.userData.ferLab = lab;
+        const fw = CH[R.ch].ferLabel || "发酵", fbg = CH[R.ch].ferFx ? "rgba(120,52,16,.94)" : "rgba(104,38,88,.94)", fbd = CH[R.ch].ferFx ? "#ffd0a8" : "#ffd0e8";
+        const lab = C.label(fw + " " + Math.ceil(fsec), { fs: 60, color: "#ffffff", bg: fbg, border: fbd, fixed: .03, pad: 14 }); lab.position.set(0, it.userData.h + .75, 0); it.add(lab); it.userData.ferLab = lab;
       } else R.top = Math.max(R.top, tier + 1);
       anim(it, GK.tween({ dur: .3, ease: "outBack", update: (v) => it.scale.setScalar(.25 + v * 1.03), done: () => anim(it, GK.tween({ dur: .24, ease: "outQuad", update: (v) => it.scale.setScalar(1.28 - v * .28), done: () => { if (!it.userData.fer) dst.busy = false; C.setBase(it); } })) }));   // 先弹大到 1.28 倍再落回
       const w = worldOf(dst), d = it.userData.def, big = tier >= 3, cols = [d.c, d.c2, 0xffd34d, 0xffffff];
@@ -3678,15 +3737,15 @@ window.GK3 = (function () {
     } });
     if (kind === "bakery") for (const s of G.smoke) if (s.tag === "bakery") s.on = true;
   }
-  const BUILT = { barn: 1, mill: 2, bakery: 4, pier: 6, winery: 7, dairy: 8, mine: 9 };
+  const BUILT = { barn: 1, mill: 2, bakery: 4, pier: 6, winery: 7, dairy: 8, mine: 9, smithy: 10, workshop: 11 };
   /** 按存档进度摆放建筑；工地、木牌、麦田按"当前在哪一章"显隐 */
   function syncBuildings() {
     const cur = R ? CH[R.ch].loc : "field";
-    G.bld.barnOld.visible = !isDone(1); G.bld.barn.visible = isDone(1); G.bld.mill.visible = isDone(2); G.bld.bakery.visible = isDone(4); G.bld.pier.visible = isDone(6); G.bld.winery.visible = isDone(7); G.bld.dairy.visible = isDone(8); if (G.bld.mine) G.bld.mine.visible = isDone(9);
+    G.bld.barnOld.visible = !isDone(1); G.bld.barn.visible = isDone(1); G.bld.mill.visible = isDone(2); G.bld.bakery.visible = isDone(4); G.bld.pier.visible = isDone(6); G.bld.winery.visible = isDone(7); G.bld.dairy.visible = isDone(8); if (G.bld.mine) G.bld.mine.visible = isDone(9); if (G.bld.smithy) G.bld.smithy.visible = isDone(10); if (G.bld.workshop) G.bld.workshop.visible = isDone(11);
     for (const k of ["mill", "bakery"]) G.sites[k].visible = !isDone(BUILT[k]) && cur === k;
     G.lots.field.visible = isDone(0) && cur !== "field";
     for (const k of ["barn", "mill", "bakery"]) G.lots[k].visible = !isDone(BUILT[k]) && cur !== k && !portrait();
-    for (const k of ["pier", "winery", "dairy", "mine"]) G.lots[k].visible = !isDone(BUILT[k]) && !portrait();   // 第二辑的工地围在建筑自己的位置上，本章也看得见   // 竖屏太窄，不摆工地
+    for (const k of ["pier", "winery", "dairy", "mine", "smithy", "workshop"]) G.lots[k].visible = !isDone(BUILT[k]) && !portrait();   // 第二辑的工地围在建筑自己的位置上，本章也看得见   // 竖屏太窄，不摆工地
     if (G.lots.mill && G.lots.mill.userData.sign) G.lots.mill.userData.sign.visible = cur !== "bakery";   // 从面包房院子看过去，磨坊工地的牌子正好贴在画面右缘被切掉一半：那一章不立这块牌子
     for (const s of G.smoke) if (s.tag === "bakery") s.on = isDone(4);
     G.fenceBack.visible = cur === "field";
@@ -3719,6 +3778,7 @@ window.GK3 = (function () {
     const up = (o) => { while (o && !o.userData.plot) o = o.parent; return o ? o.userData.plot : null; };
     let o = first(P.filter((p) => p.pest).map((p) => p.pest)); if (o) return { kind: "pest", plot: up(o) };
     o = first(P.filter((p) => p.rock).map((p) => p.rock)); if (o) return { kind: "rock", plot: up(o) };
+    if (CH[R.ch] && CH[R.ch].heat && G.bellows) { o = C.pick(e, [G.bellows]); if (o) return { kind: "bellows" }; }
     const dry = P.filter((p) => p.item && p.dry && !p.busy);
     o = first(dry.map((p) => p.item).concat(dry.map((p) => p.tile), dry.map((p) => p.inner))); if (o) return { kind: "dry", plot: o.userData.plot || up(o) };
     o = first(P.filter((p) => p.item && !p.busy).map((p) => p.item)); if (o) return { kind: "item", plot: up(o) };
@@ -3732,6 +3792,7 @@ window.GK3 = (function () {
     if (!hit || hit.kind === "empty") return false; if (hit.kind === "item") DBG.downItem++;
     if (hit.kind === "pest") squash(hit.plot);
     else if (hit.kind === "rock") clearRock(hit.plot);
+    else if (hit.kind === "bellows") pump();
     else if (hit.kind === "dry") water(hit.plot);
     else startDrag(hit.plot, e);
     return true;
@@ -3778,6 +3839,7 @@ window.GK3 = (function () {
     drag.basket = goal && (!!best ? false : (dBK < 2.0 || !!C.pick(e, [G.basket])));   // 指到篮子身上也算
     // 喂牛：饲料拖到牛或食槽身上（一块看不见的判定盒）
     const ch = CH[R.ch]; drag.cow = !!ch.feed && drag.tier < ch.feed.length && !!C.pick(e, [G.feedHit]);
+    drag.assembly = !!ch.assembly && !!G.assemblyHit && !!C.pick(e, [G.assemblyHit]);
     if (drag.cow) { setTarget(null); drag.basket = false; C.setText(G.cowLab, G.cowFed ? "牛还在吃…" : "拖到这里喂牛"); }
     G.troughGlow.visible = drag.cow; G.cowLab.visible = drag.cow;
     G.basket.userData.glow.visible = goal;
@@ -3788,6 +3850,7 @@ window.GK3 = (function () {
     setTarget(null); G.hoverLab.visible = false; G.basket.userData.glow.visible = false;
     if (force) { place(d.it, d.plot, true); return; }
     if (G.troughGlow) { G.troughGlow.visible = false; G.cowLab.visible = false; }
+    if (d.assembly) { tryAssemble({ tier: d.tier }); return; }   // 工坊：拖料上装配台优先于合成和交付
     if (d.cow) {                                                 // 喂牛优先于合成和交付
       if (!G.cowFed && G.plots.some((q) => !q.item && !q.busy)) { feedCow(d.it); return; }
       UI.toast(G.cowFed ? "牛还在吃，等它吃完" : "台面满了，先交付一些", "bad");
@@ -3849,15 +3912,52 @@ window.GK3 = (function () {
       done: () => { scene.remove(it); G.mat.add(it); it.position.set(p.x, IY, p.z); it.rotation.set(0, it.rotation.y, 0); it.scale.setScalar(1); p.busy = false; C.setBase(it); C.pop(it, { amount: .22, dur: .3 }); } }));
   }
   /** 发酵：桶上的牌子倒数，冒小气泡；时间到了才能拖 */
+  function heatTick(dt) {
+    if (!CH[R.ch] || !CH[R.ch].heat) return;
+    R.heat = GK.clamp((R.heat == null ? .5 : R.heat) - CFG.heatDrop * dt, 0, 1);
+    if (G.heatGauge) { const bar = G.heatGauge.userData.bar; bar.scale.y = Math.max(.06, R.heat); bar.position.y = 1.05 - (1 - R.heat) * .75; bar.material.color.setHex(R.heat > .5 ? 0xff5020 : 0xc88030); bar.material.emissive.setHex(R.heat > .5 ? 0xff4010 : 0xa05018); }
+    if (G.bellows) G.bellows.userData.rod.position.y = 1.4 + Math.sin(GK.time * 2.2) * .04 * (R.heat > .2 ? 1 : .3);
+    if (G.bld.smithy && G.bld.smithy.visible) { const f = G.bld.smithy.userData.fire; f.face.material.emissiveIntensity = .8 + R.heat * 1.6; f.light.intensity = 16 + R.heat * 22; }
+  }
+  function pump() {                                      // 拉一下风箱：炉温回升，火星溅一下
+    R.heat = GK.clamp(R.heat + CFG.heatPump, 0, 1); GK.sfx("place", { pitch: .9 }); DBG.pump = (DBG.pump || 0) + 1;
+    const p = G.bellows.position; C.fx.burst(V(p.x + 1.9, groundY(p.x, p.z) + 1.2, p.z + .8), { count: 8, colors: [0xffa050, 0xffd090], speed: 1.6, up: 2.2, life: .6, size: .8 });
+  }
+  function tryAssemble(d) {                              // 工坊：把料拖到装配台上（照喂牛的判定写）
+    const recs = CH[R.ch].assembly.recipes, hold = G.assembly.userData.hold;
+    const rec = hold.length ? recs.find((r2) => (r2.a === hold[0] && r2.b === d.tier) || (r2.b === hold[0] && r2.a === d.tier)) : null;
+    const label = () => { G.assemblyHoldLab && C.setText(G.assemblyHoldLab, hold.length ? CH[R.ch].items[hold[0]].nm + " 已上台" : "装配台等料"); };
+    label();
+    if (!rec) {                                          // 第一件上台，或者两件对不上
+      if (!hold.length && recs.some((r2) => r2.a === d.tier || r2.b === d.tier)) { hold.push(d.tier); label(); GK.sfx("place", { pitch: 1.2 }); return true; }
+      UI.toast(hold.length ? "这两样凑不成配方，看看配方牌" : "照配方牌拖料上来", "bad"); return false;
+    }
+    const out = rec.out, nm = CH[R.ch].items[out].nm; hold.length = 0;
+    C.fx.burst(V(G.assemblyHit.position.x, 1.4, G.assemblyHit.position.z), { count: 60, colors: [0xffd34d, 0xffa050, 0xffffff, 0xb8bcc4], speed: 6, up: 7, life: 1.1, size: 1.4 });
+    GK.sfx("levelup"); C.shake.add(.2);
+    const free = G.plots.find((q) => !q.item && !q.busy && !q.rock);
+    if (free) { const it = makeItem(out); discover(out); place(it, free, true); popAt(worldOf(free), "「" + nm + "」打好了！", "#ffe9a8");
+      const tk = CH[R.ch].items[out].tool; if (tk && S.tools) S.tools[tk]++;
+      const gi = CH[R.ch].goals.findIndex((g2, i) => g2.tier === out && R.got[i] < g2.need);
+      if (gi >= 0) { R.got[gi]++; refreshHUD(); }
+      UI.toast("「" + nm + "」打好了" + (tk === "hoe" ? "——明年种地来得快" : tk === "sickle" ? "——交付更值钱" : tk === "shoe" ? "——马车跑得更快" : tk === "lamp" ? "——夜市多一排灯" : "") + "！", "ok");
+      if (tk === "lamp" && S.tools.lamp === 1 && !G.toolLanterns) {  // 第一盏灯笼架打好：夜市沿河多一排灯
+        const posts = [[3.5, -52.5], [1.2, -40.5], [-1, -35.5], [-17, -33], [-30, -26]].map(([x, z]) => [x, groundY(x, z) + 1.7, z]);
+        const lm2 = new THREE.MeshBasicMaterial({ color: 0xffd48a, toneMapped: false }); G.wins.push(lm2);
+        G.toolLanterns = C.inst(new THREE.SphereGeometry(.13, 8, 6), lm2, posts.map((p) => ({ p, s: 1 })), { cast: false, recv: false, name: "tool-lanterns" });
+        G.toolLanterns.visible = false; G.nightObjs.push(G.toolLanterns); }
+      return true; }
+    UI.toast("台面满了，先腾一格", "bad"); return false;
+  }
   function fermentTick(dt) {
     if (!CH[R.ch].ferment) return;
     for (const p of G.plots) {
       const it = p.item, f = it && it.userData.fer; if (!f) continue;
       f.left -= dt; const n = Math.ceil(Math.max(0, f.left));
-      if (n !== f.n) { f.n = n; C.setText(it.userData.ferLab, n > 0 ? "发酵 " + n : "好了！"); }
+      if (n !== f.n) { f.n = n; C.setText(it.userData.ferLab, n > 0 ? (CH[R.ch].ferLabel || "发酵") + " " + n : (CH[R.ch].ferFx ? "出炉了！" : "好了！")); }
       it.rotation.z = Math.sin(GK.time * 6 + p.i) * .025;
       f.fx = (f.fx || 0) - dt;
-      if (f.fx <= 0) { f.fx = .32; C.fx.burst(onBoard(p, it.userData.h * .9), { count: 3, colors: [0xc88ad8, 0xe8b8c8, 0x7a3a8a], speed: .5, up: 1.6, gravity: -1.2, life: .9, size: .5 }); }
+      if (f.fx <= 0) { f.fx = .32; C.fx.burst(onBoard(p, it.userData.h * .9), { count: 3, colors: CH[R.ch].ferFx || [0xc88ad8, 0xe8b8c8, 0x7a3a8a], speed: .5, up: 1.6, gravity: -1.2, life: .9, size: .5 }); }
       if (f.left > 0) continue;
       it.userData.fer = null; kill(it.userData.ferLab); it.userData.ferLab = null; p.busy = false; it.rotation.z = 0; C.setBase(it);
       R.top = Math.max(R.top, it.userData.tier); R.wine = (R.wine || 0) + 1; ach("wine", true);
@@ -3893,6 +3993,7 @@ window.GK3 = (function () {
     const P = G.plots, ch = CH[R.ch], items = ch.items, canPair = (t) => t + 1 < items.length && (ch.stop || []).indexOf(t) < 0;
     if (P.some((p) => p.pest)) return "有虫子！点虫子除虫";
     if (P.some((p) => p.rock)) return "落石压住了格子！点石头清开";
+    if (CH[R.ch].heat && R.heat < .35) return "炉子要凉了！点风箱把炉温顶上去";
     if (P.some((p) => p.dry && p.item)) return "地干了！点干裂的格子浇水";
     const g = P.find((p) => p.item && !p.busy && needGoal(p.item.userData.tier) && !p.dry);
     if (g) return "「" + g.item.userData.def.nm + "」拖进篮子，马车会把它送去镇上的集市";
@@ -4133,6 +4234,7 @@ window.GK3 = (function () {
     closeMenu(); if (paused) { paused = false; GK.pause(false); }
     G.clockPick = null; G.tour = 0; sandboxClose(); fwStop();   // 标题页沙盘里拨的时钟、巡游，都不带进游戏；花火还在放就收起
     G.clockAuto = G.worldAuto ? (G.clockAuto || 10) : 0; G.seasonAutoT = GK.time + 30; G.fwAutoT = GK.time + GK.rand(50, 110);   // 游玩中世界也是活的；季节从这一章自己的季节继续轮转
+    R.heat = .5; DBG.pump = 0;   // 铁匠铺的炉温从半满开始
     if (titleEl) UI.hide(titleEl); if (resultEl) UI.hide(resultEl); if (pauseEl) UI.hide(pauseEl);
     clearField(); R = newRun(n); chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); goClock(CH[n].clock, false); goSeason(CH[n].season, false); G.seasonPick = null; setPuddles(n === 2);
     for (const p of G.plots) paintTile(p, CH[n]);
@@ -4219,7 +4321,7 @@ window.GK3 = (function () {
     heroTick(dt);
     if (GK.state !== "play") return;
     R.time += dt; R.uiT += dt;
-    plantTick(dt); pestTick(dt); rockTick(dt); waterTick(dt); sprinklerTick(dt); fishTick(dt); fermentTick(dt); cowTick(dt);
+    plantTick(dt); pestTick(dt); rockTick(dt); heatTick(dt); waterTick(dt); sprinklerTick(dt); fishTick(dt); fermentTick(dt); cowTick(dt);
     if (R.combo && R.time - R.lastMerge > CFG.comboWin) { R.combo = 0; comboUI.hide(); }
     if (R.uiT > .25) { R.uiT = 0; refreshHUD(); if (sayEl && sayUntil && GK.time > sayUntil) { sayUntil = 0; sayEl.classList.remove("is-on"); } }
     hoverT += dt;
@@ -4508,12 +4610,75 @@ window.GK3 = (function () {
       C.merge(rail, { rough: .85 }); rail.name = "mine-rails"; scene.add(rail);
       /* 工地牌子 */
       G.lots.mine = siteLot("铁矿工地 · 待建", LOCS.mine[0], LOCS.mine[1] - 2, true); G.lots.mine.scale.set(.9, 1, .6);
+      G.lots.smithy = siteLot("铁匠铺工地 · 待建", LOCS.smithy[0] + 2, LOCS.smithy[1] + 4, true); G.lots.smithy.scale.set(.8, 1, .5);
+      G.lots.workshop = siteLot("工坊工地 · 待建", LOCS.workshop[0] - 1, LOCS.workshop[1] + 3, true); G.lots.workshop.scale.set(.9, 1, .6);
+    }
+  }
+  function tSites4() {
+    /* 铁匠铺：东岸去风车坡的巷子旁。炉子的火光常亮（夜里是广场之外第一处光源），铁砧、水槽、墙上挂着工具 */
+    { const S = SITE.smithy, gy = groundY(S[0], S[1]);
+      const decal = (color, op, w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: G.soft, color, transparent: true, opacity: op, depthWrite: false, roughness: 1 }));
+        m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); return m; };
+      decal(0x9a8a78, .5, 17, 13, S[0] - 2, S[1] + 3);
+      const g = C.g();
+      g.add(C.rbox(3.2, 2.0, 2.6, .06, 0x8a6a50, { pos: [0, 1.0, 0], rough: .9 }), C.rbox(3.4, .5, 2.8, .06, 0x6a4e3a, { pos: [0, 2.2, 0], rough: .9 }));   // 屋身与檐
+      g.add(C.rbox(2.2, 1.0, 2.2, .05, 0x74524a, { pos: [0, 2.9, -.2], rot: [.04, 0, 0], rough: .9 }));   // 坡顶
+      g.add(C.box(1.1, .9, .1, 0x2a1c12, { pos: [-.7, .75, 1.32], rough: .95 }), C.box(1.3, .12, .2, 0x6a4e3a, { pos: [-.7, 1.28, 1.32], rough: .9 }));   // 大门
+      /* 炉子：砖座、炉口发亮、大烟囱（冒烟的坐标进 TOWN_CHIM） */
+      g.add(C.rbox(1.5, 1.3, 1.4, .05, 0xa86a50, { pos: [1.9, .65, .3], rough: .9 }), C.rbox(1.1, .5, 1.0, .05, 0x1a0e08, { pos: [1.9, 1.0, .95], rough: 1 }), C.rbox(.7, 2.6, .7, .04, 0x8a5644, { pos: [1.9, 2.6, -.3], rough: .9 }));
+      const fire = C.box(.86, .4, .12, 0xff9040, { pos: [1.9, .92, .96], emissive: 0xff7020, glow: 1.2, rough: .6, cast: false }); g.add(fire);
+      g.add(C.rbox(.8, .5, .5, .06, 0x3a3a40, { pos: [-1.35, .3, 1.1], rough: .5, metal: .4 }));   // 铁砧座
+      g.add(C.rbox(1.0, .18, .34, .05, 0x6a6a72, { pos: [-1.35, .62, 1.1], rough: .35, metal: .5 }), C.rbox(.3, .1, .3, .04, 0x8a8a92, { pos: [-1.5, .76, 1.1], rough: .3, metal: .55 }));   // 铁砧
+      g.add(C.cyl(.5, .6, .3, 10, 0x7a7468, { pos: [3.4, .15, 1.4], rough: .95 }), C.cyl(.44, .44, .06, 10, 0x4a5a6a, { pos: [3.4, .32, 1.4], rough: .3, metal: .2 }));   // 淬火水槽
+      for (let k = 0; k < 4; k++) g.add(C.box(.06, .5, .02, k % 2 ? 0x9a9aa2 : 0x7a6248, { pos: [-1.4 + k * .34, 1.9, 1.28], rot: [0, 0, (k - 1) * .16], rough: .4, metal: .5 }));   // 墙上挂的工具
+      C.merge(g, { rough: .88 }); put(g, S[0], S[1], Math.PI); g.position.y = gy; g.name = "smithy";
+      const fireLight = new THREE.PointLight(0xff8840, 26, 13, 2); fireLight.position.set(S[0] + 1.9, 1.6, S[1] + 1.2); scene.add(fireLight);   // 炉火：常亮的暖光
+      g.userData.fire = { light: fireLight, face: fire }; scene.add(g); G.bld.smithy = g; g.visible = false;
+      /* 风箱与炉温计：立在台面旁边，点风箱把炉温顶上去 */
+      const bx = S[0] - 3.6, bz = S[1] - .6, b = C.g(C.rbox(.9, .8, .55, .05, 0x6a4e3a, { pos: [0, .62, 0], rough: .85 }), C.rbox(.7, .3, .45, .04, 0x8a6a50, { pos: [0, 1.12, 0], rough: .85 }), C.cyl(.05, .05, .7, 6, 0x3a2c20, { pos: [.3, 1.5, 0], rot: [0, 0, -.5], rough: .8 }));
+      const rod = C.box(.1, .5, .1, 0x3a2c20, { pos: [0, 1.4, .3], rough: .8 }); b.add(rod);   // 拉杆（点风箱时抽动）
+      C.merge(b, { rough: .85 }); put(b, bx, bz, Math.PI / 2); b.position.y = groundY(bx, bz); b.name = "bellows"; b.userData.rod = rod; scene.add(b); G.bellows = b;
+      const mG = C.g(C.cyl(.09, .12, 2.6, 7, 0x3a2c20, { pos: [0, 1.3, 0], rough: .85 }), C.box(.3, 1.7, .12, 0x1a1410, { pos: [0, 1.6, .1], rough: .9 }));
+      const heatBar = C.box(.24, 1.5, .09, 0xff5020, { pos: [0, 1.05, .17], emissive: 0xff4010, glow: .8, rough: .6, cast: false }); mG.add(heatBar);
+      C.merge(mG, { rough: .9 }); heatBar.material = heatBar.material.clone(); mG.add(heatBar); put(mG, bx + 1.3, bz, Math.PI / 2); mG.position.y = groundY(bx + 1.3, bz); mG.name = "heat-gauge"; scene.add(mG);
+      mG.userData.bar = heatBar; G.heatGauge = mG;
+      /* 铁匠铺的烟囱也冒烟 */
+      TOWN_CHIM.push([S[0] + 1.9, gy + 3.9, S[1] - .3]);
+    }
+  }
+  function tSites5() {
+    /* 冬具工坊：农场东南角。木棚、装配台（四张配方牌）、墙上的工具架 */
+    { const S = SITE.workshop, gy = groundY(S[0], S[1]);
+      const decal = (color, op, w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: G.soft, color, transparent: true, opacity: op, depthWrite: false, roughness: 1 }));
+        m.rotation.x = -Math.PI / 2; m.scale.set(w, d, 1); m.position.set(x, .045, z); m.receiveShadow = true; scene.add(m); return m; };
+      decal(0x9a9284, .5, 18, 14, S[0] + 1, S[1] + 4);
+      const g = C.g();
+      g.add(C.rbox(3.4, 2.0, 2.8, .06, 0x8a6a50, { pos: [0, 1.0, 0], rough: .9 }), C.rbox(3.6, .5, 3.0, .06, 0x6a4e3a, { pos: [0, 2.2, 0], rough: .9 }));
+      g.add(C.rbox(2.6, .9, 2.4, .05, 0x74524a, { pos: [0, 2.9, -.1], rot: [.03, 0, 0], rough: .9 }));
+      g.add(C.box(1.0, .85, .1, 0x2a1c12, { pos: [.8, .72, 1.42], rough: .95 }));
+      for (let k = 0; k < 4; k++) g.add(C.box(.08, .42, .02, [0xb8bcc4, 0xc9a070, 0x6a6a72, 0x8a5a32][k], { pos: [-1.1 + k * .3, 1.8, 1.42], rot: [0, 0, (k - 1) * .2], rough: .35, metal: .4 }));   // 工具架：打好的工具挂这儿
+      C.merge(g, { rough: .88 }); put(g, S[0], S[1], Math.PI); g.position.y = gy; g.name = "workshop";
+      g.userData.rack = []; scene.add(g); G.bld.workshop = g; g.visible = false;
+      /* 装配台：一张铁面包皮的工作台，四张配方牌立着；G.assemblyHit 是拖放的落点 */
+      const ax = S[0] - 3.4, az = S[1] - .4, a = C.g();
+      a.add(C.rbox(1.9, .22, 1.3, .04, 0x55555c, { pos: [0, .58, 0], rough: .35, metal: .5 }), C.rbox(1.7, .5, 1.1, .04, 0x5a4a3a, { pos: [0, .28, 0], rough: .85 }));
+      for (const ex of [-1, 1]) a.add(C.box(.09, .58, .09, 0x3a2c20, { pos: [ex * .8, .29, ex * .5], rough: .8 }));
+      a.add(C.box(.1, .3, .06, 0xb8bcc4, { pos: [-.6, .78, -.3], rot: [0, .3, 0], rough: .35, metal: .5 }), C.box(.08, .26, .08, 0xc9a070, { pos: [.55, .78, .25], rough: .7 }));
+      C.merge(a, { rough: .82 }); put(a, ax, az, Math.PI / 2); a.position.y = groundY(ax, az); a.name = "assembly"; a.userData.hold = [];
+      scene.add(a); G.assembly = a;
+      G.assemblyHit = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+      G.assemblyHit.position.set(ax, groundY(ax, az) + .6, az); scene.add(G.assemblyHit);
+      /* 四张配方牌：写在牌上的配方，凑齐哪张哪张亮 */
+      const recs = CH.length ? null : null;
+      const cards = [[0, "马掌＝铁板×2"], [1, "镰刀＝铁刃＋木柄"], [2, "锄头＝锄板＋木柄"], [3, "灯架＝铁板＋木柄"]];
+      G.recipeEls = [];
+      cards.forEach(([i, text], k) => { const c2 = C.label(text, { fs: 56, color: "#3a2408", bg: "rgba(246,230,196,.92)", border: "#8a5a32", fixed: .026, pad: 12 }); c2.position.set(ax + (k - 1.5) * .55, groundY(ax, az) + 1.9, az - .2); scene.add(c2); G.recipeEls.push({ lab: c2, i }); });
     }
   }
   function tStalls() {
     const [sx, sz] = TOWN.square, stalls = G.town.stalls = TOWN.stalls.map((e) => { const p = typeof e[0] === "number" ? [sx + 6.8 * Math.cos(e[0] * Math.PI / 180), sz + 6.8 * Math.sin(e[0] * Math.PI / 180)] : e[0];
       return { p, face: Math.atan2(sx - p[0], sz - p[1]), nm: e[1], aw: e[2], good: e[3], open: false }; });   // 朝着广场中心
-    stalls[6].face = .45; stalls[7].face = .1; stalls[8].face = -.2;      // 北边那个朝着广场，西街上的两个朝南
+    stalls[9].face = .45; stalls[10].face = .1; stalls[11].face = -.2;      // 北边那个（鱼摊）朝着广场，西街上的两个（酒/奶）朝南——第三辑插入三个新摊位后，这三个坐标式摊位的序号顺延了
     const closed = C.g();                                   // 关着的摊架：按各自的位置摆好，全镇合并成一件
     for (const st of stalls) { const g = stallFrame(); g.position.set(st.p[0], groundY(st.p[0], st.p[1]), st.p[1]); g.rotation.y = st.face; closed.add(g); }
     C.merge(closed, { rough: .9, cast: true }); scene.add(closed); G.town.stallClosed = closed;
@@ -4533,7 +4698,7 @@ window.GK3 = (function () {
   const CART_ROUTE = {                                 // 每处场地到大路的走法（都绕开土坡、池塘和各处场地）
     field: CART_R([[0, 9.5], [6, 12.4], [13, 11.6]], CART_EAST), lumber: CART_R([[22.6, 23.4], [19.6, 20.5], [15, 15.5], [13, 11.6]], CART_EAST), pasture: CART_R([[4.6, 30.4], [2.2, 24.2], [3.6, 16.6], [6, 12.4], [13, 11.6]], CART_EAST),
     vineyard: CART_R([[-8, 29.6], [-3.4, 24.6], [0, 17], [6, 12.4], [13, 11.6]], CART_EAST), quarry: CART_R([[20.6, -15.4], [15.5, -16.5]], []), mill: CART_R([[18.6, -6], [17.6, -10.4], [15.5, -16.5]], []),
-    mine: CART_R([[36.4, -25.8], [32.5, -21.5], [26.8, -17.8], [20.6, -15.4], [15.5, -16.5]], []), bakery: CART_R([[6, -16], [9.5, -19]], []), kiln: CART_R([[-21.5, 3.2], [-21.5, -7], [-19.2, -18.1], [-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []), river: CART_R([[-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []),
+    mine: CART_R([[36.4, -25.8], [32.5, -21.5], [26.8, -17.8], [20.6, -15.4], [15.5, -16.5]], []), smithy: [[15.2, -60.2], [8.5, -59.2], [-3, -58.8], [-7.1, -59.8]], workshop: CART_R([[24.6, 22.8], [15, 15.5], [13, 11.6]], CART_EAST), bakery: CART_R([[6, -16], [9.5, -19]], []), kiln: CART_R([[-21.5, 3.2], [-21.5, -7], [-19.2, -18.1], [-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []), river: CART_R([[-11, -18.2], [-6, -20.9], [0, -26], [6, -20.9]], []),
   };
   function makeOreCart() {                              // 矿车：锈红铁皮车斗、四轮、车里两块矿石；从矿口的轨道滑下坡
     const g = C.g(), bed = C.g(C.rbox(1.15, .5, 1.5, .06, 0x8a5a48, { pos: [0, .62, 0], rough: .6, metal: .3 }), C.box(1.2, .08, 1.55, 0x6a4438, { pos: [0, .4, 0], rough: .7, metal: .2 }));
@@ -4572,10 +4737,11 @@ window.GK3 = (function () {
       car.position.set(x, by >= 0 ? by : groundY(x, z), z); car.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); return; } d -= l; }
   }
   function cartTick(dt) {
-    const car = G.curCart; if (!car || !car.visible) return; cartS += 5.5 * dt;
+    const car = G.curCart; if (!car || !car.visible) return; cartS += 5.5 * (S.tools && S.tools.shoe ? CFG.toolShoe : 1) * dt;   // 马掌：马车快三成
     if (cartS >= cartLen) {                              // 到了镇上：摊位开张，撒一把彩纸
       car.visible = false; const st = G.town.stalls[G.town.carry]; G.town.carry = -1;
       if (st) { syncTown(); C.fx.burst(V(st.p[0], 2.4, st.p[1]), { count: 40, colors: [0xffd34d, 0xff8ab0, 0x7ec8ff, 0xffffff], speed: 4, up: 5, life: 1.3, size: 1.1 }); UI.toast("镇上的集市新开了「" + st.nm + "」", "ok"); }
+      void 0;
       return; }
     cartPlace(); const u = car.userData; if (u.wheels) u.wheels.forEach((w, k) => w.rotation.x = cartS * (k % 2 ? 2.4 : 2.4));
     if (u.horse) u.horse.position.y = Math.abs(Math.sin(cartS * 4)) * .05;
@@ -4923,7 +5089,7 @@ window.GK3 = (function () {
     { p: .44, label: "树林、草和花", run: function () { tTrees(); tGrass(); tFlowers(); tBushes(); tRocks(); } },
     { p: .58, label: "谷仓、磨坊与面包房", run: function () { tBuildings(); tBuildings2(); } },
     { p: .66, label: "小镇", run: tTown },
-    { p: .74, label: "溪水、家什和动物", run: function () { tSites(); tSites2(); tSites3(); tWater(); tSkyBodies();
+    { p: .74, label: "溪水、家什和动物", run: function () { tSites(); tSites2(); tSites3(); tSites4(); tSites5(); tWater(); tSkyBodies();
         woodpile(-27.4, -17.2, .5); woodpile(5.2, -15.4, .6);
         for (const [rx, rz, rr] of [[6.4, -6.6, .7], [5.5, -7.4, .5], [7.3, -7.3, .55]]) { const rk = C.ico(rr, 0xb0b0ac, { detail: 0, flat: true, pos: [rx, rr * .45, rz], scale: [1.25, .72, 1] }); TX(rk, "stone", 1, 1); scene.add(rk); } pumpTrough(-19.9, -5.9); coop(29.5, -2.0, Math.PI); beehives(-29, 3.2); cart(-17.0, -14.8, .45);
         G.lampTitle = lanternPost(-8.6, 13.2, 0, true); lanternPost(21.8, 13.2, Math.PI, true); lanternPost(-19.0, -10.9, Math.PI, false);

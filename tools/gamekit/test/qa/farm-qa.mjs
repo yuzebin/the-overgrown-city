@@ -26,7 +26,8 @@ if (cmd0 === "all") {
   console.log(JSON.stringify(merged, null, 1)); process.exit(failed.length ? 1 : 0);
 }
 
-const PAGE = "http://127.0.0.1:8765/" + encodeURIComponent("农场故事3D.html") + "?sync=1&qa=1&t=" + Date.now();
+const CHIDX = process.argv[4] != null && process.argv[4] !== "" ? +process.argv[4] : null;   // bot 的单章模式：farm-qa bot <目录> <章号>
+const PAGE = "http://127.0.0.1:8765/" + encodeURIComponent("农场故事3D.html") + "?sync=1&qa=1" + (CHIDX != null ? "&ch=" + (CHIDX + 1) : "") + "&t=" + Date.now();
 const cmd = process.argv[2] || "bot", OUT = process.argv[3] || "/tmp/farm-qa/" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
 const LAND = [1280, 720], PORT = [390, 844];
 const out = { cmd, 结果: {} }, errors = [];
@@ -68,10 +69,17 @@ window.__bot = {
     const want = (t) => need(t) || (pair(t) && t + 1 < n && want(t + 1)) || !!(feed && t < feed.length && want(feed[t]));   // 这一档要交付，或者能一路合上去、喂出想要的东西
     for (const p of P) if (p.pest) { const s = this.aim(p.pest, "pest", p); if (s) return { do: "除虫", from: s, to: s }; }
     for (const p of P) if (p.rock) { const s = this.aim(p.rock, "rock", p); if (s) return { do: "清落石", from: s, to: s }; }
+    if (ch.heat && g.R.heat < .5 && g.G.bellows) { const s = this.at(g.G.bellows, .9); if (s.ok && this.hits(g.G.bellows, s)) return { do: "拉风箱", from: s, to: s }; }
+    if (ch.assembly) {                                   // 工坊：照配方凑对——装配台上已有第一件就补第二件，否则拖第一件
+      const hold = g.G.assembly.userData.hold, recs = ch.assembly.recipes, done = (t2) => !ch.goals.some((q, i) => q.tier === t2 && g.R.got[i] < q.need);
+      if (hold.length) { const rec = recs.find((r3) => (r3.a === hold[0] || r3.b === hold[0]) && !done(r3.out)); const tier2 = rec ? (rec.a === hold[0] ? rec.b : rec.a) : hold[0];   // done 看配方产物档，不是材料档
+        const p2 = P.find((p) => p.item && !p.busy && p.item.userData.tier === tier2); if (p2) { const f = this.aim(p2.item, "item", p2), t2 = this.at(g.G.assemblyHit, .5); if (f && t2.ok && this.hits(g.G.assemblyHit, t2)) return { do: "上装配台(第二件)", from: f, to: t2 }; } }
+      else { const rec = recs.find((r3) => !done(r3.out)); if (rec) { const p3 = P.find((p) => p.item && !p.busy && p.item.userData.tier === rec.a && !p.rock); if (p3) { const f = this.aim(p3.item, "item", p3), t3 = this.at(g.G.assemblyHit, .5); if (f && t3.ok && this.hits(g.G.assemblyHit, t3)) return { do: "上装配台", from: f, to: t3 }; } } } }   // DBG.pump 防重入哨兵：若这行引发重入会卡死
     for (const p of P) if (p.dry && p.item && !p.busy) { const s = this.aim(p.item, "dry", p); if (s) return { do: "浇水", from: s, to: s }; }
     if (ch.fish && g.G.fish && g.G.fish.st === "bite") { const s = this.at(g.G.fish.hit, 0); if (s.ok && this.hits(g.G.fish.hit, s)) return { do: "钓鱼", from: s, to: s }; }
     const its = P.filter((p) => p.item && !p.busy && !p.dry && !p.item.userData.fer && !p.pest && !p.rock);
-    const give = its.filter((p) => need(p.item.userData.tier)).sort((a, b) => b.item.userData.tier - a.item.userData.tier)[0];   // 还没交够的目标，场上有的先送
+    void 0;
+    const give = its.filter((p) => need(p.item.userData.tier) && !(ch.assembly && p.item.userData.def.tool)).sort((a, b) => b.item.userData.tier - a.item.userData.tier)[0];   // 还没交够的目标，场上有的先送
     if (give) { const f = this.aim(give.item, "item", give), b = this.at(g.G.basket, .3); if (f && b.ok) return { do: "交付", from: f, to: b }; }
     if (feed && !g.G.cowFed) {                                       // 喂牛：产出正好还缺的优先，其次产出能再合上去的；同样有用时喂高档的
       const raw = its.filter((p) => p.item.userData.tier < feed.length && want(p.item.userData.tier)).sort((a, b) => (need(feed[b.item.userData.tier]) - need(feed[a.item.userData.tier])) || (b.item.userData.tier - a.item.userData.tier))[0];
@@ -91,17 +99,19 @@ const pointer = (a) => c.eval(`((a) => { const dom = GK3.renderer.domElement, ev
 const wait = (n) => (n === 6 ? .28 : .5);
 
 async function bot() {
+  const safe = async (label, code) => { const kill = setTimeout(() => { c.send("Runtime.terminateExecution").catch(() => {}); }, 6000); try { const v = await c.eval(code); clearTimeout(kill); return v; } catch (e) { clearTimeout(kill); out.中断 = label + " 强断：" + String(e && e.message || e).slice(0, 200); out.标签 = label; throw e; } };
   await open(...LAND);
   const rows = [];
   const NCH = await c.eval(`__game.CH.length`);
-  for (let n = 0; n < NCH; n++) {
+  const chapters = CHIDX != null ? [CHIDX] : Array.from({ length: NCH }, (_, i) => i);
+  for (const n of chapters) {
     await c.eval(`__game.start(${n})`); await settle(2.2, 60);
     let acts = 0, idle = 0, last = "";
-    const tick0 = Date.now(); let tick = tick0; const mark = (what) => { const now = Date.now(); if (process.env.FARM_QA_VERBOSE && now - tick > 3000) console.error(`  第 ${n + 1} 章 第 ${k} 轮：${what} 用了 ${((now - tick) / 1000).toFixed(1)} 秒`); tick = now; };
+    const tick0 = Date.now(); const mark = (what) => { if (process.env.FARM_QA_VERBOSE) console.error("  第 " + (n + 1) + " 章：" + what + " @" + ((Date.now() - tick0) / 1000).toFixed(1) + "s"); };
     for (let k = 0; k < 1200; k++) {
-      if (await c.eval(`GK.state`) !== "play") break; mark("查状态");
-      const a = await c.eval(`__bot.decide()`); mark("判断该做什么");
-      if (a) { await pointer(a); acts++; idle = 0; last = a.do; await settle(.22); }
+      mark("查状态"); if (await safe("查状态", `GK.state`) !== "play") break;
+      const a = await safe("decide", `__bot.decide()`); mark("判断该做什么");
+      if (a) { await safe("指针 " + a.do, `true`); await pointer(a); acts++; idle = 0; last = a.do; await safe("settle", `__gk.advance(.22)`); await frames(14); }
       else { idle++; await settle(wait(n)); }
       mark(a ? "派发指针 " + a.do : "空等");
       if (idle > 500) break;
@@ -115,6 +125,7 @@ async function bot() {
   out.结果.全部通关 = rows.every((r) => r.评级);
   out.结果.全S = rows.every((r) => r.评级 === "S");
   out.结果.用时合计 = rows.reduce((a, r) => a + r.用时, 0);
+  out.结果.单章 = CHIDX != null;
 }
 
 async function shots() {
@@ -327,10 +338,27 @@ async function sky() {
 }
 
 try {
-  c = await launch(...LAND);
+  if (!(cmd === "bot" && CHIDX == null)) c = await launch(...LAND);   // bot 的汇总模式不自己开浏览器：逐章 spawnSync 各开各的（闲置的浏览器几分钟会挂起）
   const alive = await fetch("http://127.0.0.1:8765/").then((x) => x.ok, () => false);
   if (!alive) throw new Error("预览服务没开：先在项目根目录运行 python3 -m http.server 8765");
-  if (cmd === "bot" || cmd === "all") await bot();
+  if (c) await c.send("Runtime.enable").catch(() => {});   // 让强断（Runtime.terminateExecution）可用：死循环的 eval 六秒后被强断，异常栈会进页面报错
+  if (cmd === "bot" && CHIDX != null) await bot();
+  else if (cmd === "bot") {                            // 汇总：每章一个独立浏览器（长会话里 Chrome/GPU 会挂起，短会话躲开它）
+    const fs2 = await import("node:fs");
+    const src = fs2.readFileSync("tools/gamekit/src/农场故事3D.html", "utf8");
+    const nch = (src.match(/\{ t: "[^"]+", loc: "/g) || []).length;
+    const rows = [], failed = [];
+    for (let i = 0; i < nch; i++) {
+      const r = spawnSync(process.execPath, [SELF, "bot", OUT, String(i)], { encoding: "utf8", maxBuffer: 1 << 26 });
+      try { const j = JSON.parse(r.stdout); const row = (j.结果.机器人 || [])[0]; if (row) rows.push(row);
+        const miss = j.结果.关键对象缺失 || [];
+        if (r.status || miss.length) failed.push("第 " + (i + 1) + " 章：" + (j.中断 || "退出码 " + r.status) + (j.页面报错.length ? " 报错：" + j.页面报错[0] : "") + (miss.length ? " 缺失：" + miss.join("、") : "")); }
+      catch (e) { failed.push("第 " + (i + 1) + " 章：没有输出。" + String(r.stderr || e).slice(0, 150)); }
+    }
+    out.结果.机器人 = rows; out.结果.全部通关 = rows.length === nch && rows.every((r) => r.评级);
+    out.结果.全S = rows.length === nch && rows.every((r) => r.评级 === "S");
+    out.结果.用时合计 = rows.reduce((a, r) => a + r.用时, 0); if (failed.length) out.结果.逐章失败 = failed;
+  }
   if (cmd === "shots" || cmd === "all") await shots();
   if (cmd === "calls" || cmd === "all") await calls();
   if (cmd === "views" || cmd === "all") await views();
@@ -338,12 +366,12 @@ try {
   if (cmd === "sandbox" || cmd === "all") await sandbox();
   if (cmd === "life" || cmd === "all") await life();
   if (cmd === "sky" || cmd === "all") await sky();
-  out.结果.关键对象缺失 = await vitals();                                 // 地面、溪水这类东西一旦没进场景，数字上看不出来，截图里才发现：每次都查
+  if (c) out.结果.关键对象缺失 = await vitals();                          // 地面、溪水这类东西一旦没进场景，数字上看不出来，截图里才发现：每次都查（汇总模式没有浏览器，由各章子进程自己查）
 } catch (e) { out.中断 = String(e && e.message || e).slice(0, 400); }
 finally {
   if (c) {
     flush();
-    try { pageErrors = await c.eval(`window.__gkErrors || []`); } catch { pageErrors = ["（页面已经关掉，读不到报错）"]; }
+    try { pageErrors = await c.eval(`window.__gkErrors || []`); } catch { pageErrors = CHIDX != null ? [] : ["（页面已经关掉，读不到报错）"]; }   // 单章模式的浏览器由汇总层关闭，读不到不算报错
     c.close();
   }
 }
