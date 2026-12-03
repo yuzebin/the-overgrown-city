@@ -1,3 +1,10 @@
 .DS_Store
 Thumbs.db
 *.log
+
+# 来自 ai-game-gallery 的第三方本机留存内容（不入库、不转载）
+ai-game-gallery/卡丁车比赛.html
+ai-game-gallery/external/
+ai-game-gallery/archived/几猫国产3A大作_V1.html
+ai-game-gallery/pelican-bicycle.html
+ai-game-gallery/node_modules/
