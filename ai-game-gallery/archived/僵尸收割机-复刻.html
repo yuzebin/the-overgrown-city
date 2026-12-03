@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>僵尸收割机 · 复刻教学版</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#161a16; font-family:system-ui,sans-serif; touch-action:none; }
+  canvas { display:block; width:100vw; height:100vh; }
+  #home { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center;
+          background:radial-gradient(120% 90% at 50% 0%, #2c3630 0%, #1a201b 55%, #12150f 100%); padding:26px 18px 18px; overflow-y:auto; }
+  #home h1 { color:#7ee27e; font-size:30px; letter-spacing:3px; text-shadow:0 3px 0 #0a2a0a, 0 5px 8px #000; transform:rotate(-2deg); }
+  #home .sub { color:#8a9a8a; font-size:11px; margin:6px 0 18px; letter-spacing:1px; }
+  #modes { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:460px; }
+  .mode { position:relative; border-radius:14px; padding:16px 12px 12px; min-height:118px; cursor:pointer;
+          border:1px solid #4a5a4a; overflow:hidden; transition:transform .1s; }
+  .mode:active { transform:scale(.96); }
+  .mode .ico { font-size:34px; }
+  .mode .nm { font-size:16px; font-weight:800; margin-top:6px; }
+  .mode .ds { font-size:11px; opacity:.75; margin-top:4px; line-height:1.45; }
+  .mode .tag { position:absolute; top:8px; right:8px; font-size:10px; font-weight:700; padding:2px 7px; border-radius:9px; color:#fff; }
+  .m1 { background:linear-gradient(150deg,#24402a,#16261a); color:#cfe8cf; }  .m1 .tag { background:#2f7f3f; }
+  .m2 { background:linear-gradient(150deg,#4a2626,#2a1616); color:#f0d0c8; }  .m2 .tag { background:#c0392b; }
+  .m3 { background:linear-gradient(150deg,#33284a,#1e162a); color:#d8cdf0; }  .m3 .tag { background:#8e44ad; }
+  .lock { background:#20241f; color:#5a615a; border:1px dashed #3a413a; }
+  .lock .tag { background:#7a6a2a; }
+  #home .foot { margin-top:auto; padding-top:16px; color:#5a6a5a; font-size:11px; text-align:center; line-height:1.6; }
+  #backbtn { position:fixed; top:10px; right:10px; z-index:15; background:#0007; color:#fff; border:1px solid #fff3;
+             border-radius:16px; padding:6px 14px; font-size:13px; display:none; }
+  #banner { position:fixed; top:18%; left:0; right:0; text-align:center; z-index:9; color:#ffd34d; font-size:26px;
+            font-weight:900; text-shadow:0 2px 6px #000; pointer-events:none; opacity:0; transition:opacity .4s; }
+  #gameshop { position:fixed; right:8px; top:20%; z-index:14; display:none; flex-direction:column; gap:8px; }
+  .sbtn { display:flex; align-items:center; gap:5px; background:#c0392bee; color:#fff; border:1px solid #ffd9d0;
+          border-radius:16px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .sbtn .si { font-size:15px; }
+  .sbtn b { background:#0004; border-radius:8px; padding:1px 6px; font-size:11px; }
+  .sbtn.no { opacity:.45; }
+  #levelup { position:fixed; inset:0; background:rgba(10,10,16,.82); display:none; align-items:center; justify-content:center; flex-direction:column; z-index:10; }
+  #levelup h2 { color:#ffd34d; font-size:20px; margin-bottom:16px; }
+  #cards { display:flex; gap:12px; padding:0 16px; max-width:520px; width:100%; }
+  .card { flex:1; background:linear-gradient(160deg,#2b2b3a,#1d1d28); border:1px solid #4a4a60; border-radius:14px; padding:16px 8px; text-align:center; cursor:pointer; }
+  .card:active { transform:scale(.95); }
+  .card .ico { font-size:30px; margin-bottom:6px; }
+  .card .nm { color:#fff; font-size:14px; font-weight:600; margin-bottom:5px; }
+  .card .ds { color:#9a9ab0; font-size:11px; line-height:1.5; }
+  #over { position:fixed; inset:0; background:rgba(10,10,16,.9); display:none; align-items:center; justify-content:center; flex-direction:column; z-index:11; color:#fff; }
+  #over h1 { font-size:32px; margin-bottom:10px; }
+  #over p { color:#aaa; margin-bottom:22px; font-size:14px; }
+  #over .btns { display:flex; gap:12px; }
+  #over button { background:#ffd34d; border:none; color:#222; font-size:15px; font-weight:700; padding:11px 26px; border-radius:24px; cursor:pointer; }
+  #over button.ghost { background:none; border:1px solid #fff5; color:#ccc; }
+</style>
+</head>
+<body>
+
+<div id="home">
+  <h1>僵尸收割机</h1>
+  <div class="sub">— 复刻教学版 · 玩法结构对齐原作 —</div>
+  <div id="modes">
+    <div class="mode m1" onclick="startMode('main')">
+      <div class="tag">主线</div><div class="ico">🌾</div><div class="nm">收割主线</div>
+      <div class="ds">一条道无尽尸潮 · 道具雨 · 间或 Boss 战</div>
+    </div>
+    <div class="mode m1" onclick="startMode('lane')">
+      <div class="tag">防守</div><div class="ico">🫛</div><div class="nm">守中路</div>
+      <div class="ds">僵尸列队压境，布置豌豆炮塔守住中路</div>
+    </div>
+    <div class="mode m2" onclick="startMode('horde')">
+      <div class="tag">攻速+50%</div><div class="ico">🧟</div><div class="nm">僵尸狂潮</div>
+      <div class="ds">走位割草，击杀升级三选一，撑过波次</div>
+    </div>
+    <div class="mode m3" onclick="startMode('boss')">
+      <div class="tag">热门</div><div class="ico">👹</div><div class="nm">魔王对决</div>
+      <div class="ds">单挑僵尸博士，躲技能、磨血量、三阶段狂暴</div>
+    </div>
+    <div class="mode lock" onclick="lockedTip()">
+      <div class="tag">练习</div><div class="ico">🔫</div><div class="nm">让子弹飞</div>
+      <div class="ds">课堂练习：用 AI 把这个模式做出来</div>
+    </div>
+    <div class="mode lock" onclick="lockedTip()">
+      <div class="tag">练习</div><div class="ico">🌶️🐉</div><div class="nm">屠了个龙</div>
+      <div class="ds">课堂练习：辣椒勇者战恶龙</div>
+    </div>
+  </div>
+  <div class="foot">复刻方法论：拆解玩法 → 建立规格 → AI 实现 → 迭代手感<br>
+<button onclick="toggleSet()" style="background:none;border:1px solid #fff3;border-radius:12px;padding:6px 20px;color:#889;font-size:12px;margin-top:8px;cursor:pointer">⚙ 设置</button></div>
+</div>
+
+<button id="backbtn" onclick="goHome()">◂ 首页</button>
+<div id="banner"></div>
+<div id="gameshop"></div>
+<canvas id="cv"></canvas>
+
+<div id="levelup">
+  <h2>⬆ 升级！选择一项强化</h2>
+  <div id="cards"></div>
+</div>
+
+<div id="over">
+  <h1 id="overtitle"></h1>
+  <p id="overstat"></p>
+  <div class="btns">
+    <button onclick="retry()">再来一局</button>
+    <button class="ghost" onclick="goHome()">返回首页</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * 僵尸收割机 · 复刻教学版 v5
+ *   主线（收割主线）：单条道无尽尸潮 + 道具雨 + 每3关Boss战（畅快版）
+ *   其他模式：守中路 / 僵尸狂潮 / 魔王对决 / 两个课堂练习锁定卡
+ * ===================================================================== */
+
+/* ==================== 引擎骨架 ==================== */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W, H, DPR = Math.min(devicePixelRatio || 1, 2);
+function resize(){ W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const dist2=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy;};
+function banner(t, ms=1600){ const b=document.getElementById('banner'); b.textContent=t; b.style.opacity=1;
+  clearTimeout(banner._t); banner._t=setTimeout(()=>b.style.opacity=0, ms); }
+/* 音效合成 */
+let AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+let SET={sound:true,music:true};
+try{const s=JSON.parse(localStorage.getItem('zomSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
+function saveSet(){localStorage.setItem('zomSet',JSON.stringify(SET))}
+let MUS={on:false,timer:null,step:0};
+function musicStart(){const a=ac();if(!a||MUS.on||!SET.music)return;MUS.on=true;
+  const prog=[[220,277,330],[196,247,294],[174,220,261],[196,247,294]];
+  MUS.timer=setInterval(()=>{if(!MUS.on||!AC||!SET.music)return;
+    prog[MUS.step%4].forEach((f,i)=>tone(f,.9,'sine',.01,i*.02));MUS.step++},2200)}
+function musicStop(){MUS.on=false;if(MUS.timer)clearInterval(MUS.timer)}
+function buzz(f,d,type){ const a=ac(); if(!a||!SET.sound) return;
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.value=f;
+  g.gain.setValueAtTime(.045,a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);
+  o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+d); }
+
+/* ---------- 虚拟摇杆（割草/魔王模式用） ---------- */
+const stick={on:false,ox:0,oy:0,dx:0,dy:0};
+cv.addEventListener('pointerdown',e=>{ if(MODE==='lane'){ LANE.tap(e.clientX,e.clientY); return; }
+  if(MODE==='main'){ MAIN.pointer(e.clientX); stick.on=true; return; }
+  if(e.clientX<W*0.75){ stick.on=true; stick.ox=e.clientX; stick.oy=e.clientY; stick.dx=stick.dy=0; } });
+cv.addEventListener('pointermove',e=>{ if(MODE==='main'){ if(stick.on) MAIN.pointer(e.clientX); return; }
+  if(stick.on){ stick.dx=e.clientX-stick.ox; stick.dy=e.clientY-stick.oy;
+  const m=Math.hypot(stick.dx,stick.dy); if(m>52){stick.dx*=52/m;stick.dy*=52/m;} } });
+addEventListener('pointerup',()=>{stick.on=false;stick.dx=stick.dy=0;});
+addEventListener('pointercancel',()=>{stick.on=false;stick.dx=stick.dy=0;});
+
+/* ---------- 模式管理 ---------- */
+let MODE=null, running=false, lastT=0;
+const $=id=>document.getElementById(id);
+function startMode(m){ MODE=m; $('home').style.display='none'; $('backbtn').style.display='block'; $('over').style.display='none';
+  $('gameshop').style.display = m==='main' ? 'flex' : 'none';
+  ({main:MAIN.start, horde:HORDE.start, lane:LANE.start, boss:BOSS.start})[m]();
+  musicStart(); }
+function goHome(){ MODE=null; running=false; $('home').style.display='flex'; $('backbtn').style.display='none';
+  $('over').style.display='none'; $('levelup').style.display='none'; $('gameshop').style.display='none';
+  musicStop(); ctx.clearRect(0,0,W,H); }
+function retry(){ $('over').style.display='none'; startMode(MODE); }
+let paused=false;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&running){paused=!paused;
+  if(paused){running=false;musicStop()}else{running=true;lastT=performance.now();musicStart()}}});
+function lockedTip(){ banner('🔒 课堂练习题：用 AI 把这个模式补全！', 1800); }
+function toggleSet(){
+  SET.sound=!SET.sound;if(!SET.sound){SET.music=false;musicStop()}else{SET.music=true}
+  saveSet();banner(SET.sound?'🔊 音效开':'🔇 音效关',900)}
+function gameOver(title, stat, win){
+  running=false;
+  $('overtitle').textContent = title; $('overtitle').style.color = win ? '#7ee27e' : '#ff5a5a';
+  $('overstat').textContent = stat; $('over').style.display='flex';
+}
+
+/* ==================== 模式一：收割主线（双道 · 循序渐进数值曲线版） ====================
+ * 设计原则：爽快感是奖励不是初始值。所有强度参数 = 关卡曲线函数 CFG.ramp：
+ *   前期(1-3关)=教学期慢节奏 → 中期(4-6)=系统逐个解锁 → 后期(7+)=全旋钮拉满
+ * 平衡目标：单只僵尸 TTK（击杀耗时）全程维持 0.25~0.5 秒，
+ *   僵尸HP曲线 ≈ 玩家DPS成长曲线（商店+道具），任何一关都不会秒怪或刮痧。
+ * ================================================================================ */
+const MAIN = (()=>{
+  const CFG = {
+    player:{ hp:120, snapSpeed:26, y:0.86, fireInterval:0.26, dmg:22 },
+    lanes:[-0.115, 0.115],
+    /* ---------- 关卡曲线（数值平衡核心，教学演示区） ---------- */
+    ramp:{
+      spawnGap: l=> Math.max(0.10, 0.62-l*0.048),          // 出怪间隔 L1 0.57s → L12 0.10s
+      clusterP: l=> l<4?0 : l<7?0.30 : 0.50,               // 成簇概率 L4 起 30%，L7 起 50%
+      skyEvery: l=> Math.max(0.55, 2.4-l*0.20),            // 道具天降 L1 2.2s → L10 0.55s
+      onKill:   l=> Math.min(0.45, 0.16+l*0.032),          // 击杀掉率 L1 16% → L10 45%
+      shieldP:  l=> l<3?0 : Math.min(0.35, 0.10+l*0.030),   // 防护道具占比 L3 起出现
+      zomHp:    l=> 30*Math.pow(1.36, l-1),                // 僵尸HP L1 30 → L5 103 → L10 479 → L15 2227
+      zomSpeed: l=> 42+Math.min(28, l*2.6),                // 速度 L1 42 → L11+ 70
+      quota:    l=> 14+l*8,                                 // 每关击杀配额 L1 22 → L10 94
+      clearCoin:l=> 30+l*10,                                // 通关奖金（供商店成长）
+    },
+    bossEvery:3,
+    boss:{ y:0.30, minion:l=>Math.max(2.6, 4.6-l*0.15), hp:l=>520*Math.pow(1.62, Math.floor(l/3)-1),
+           warn:0.55, volleyGap:l=>Math.max(1.1, 1.9-l*0.07), dmg:18 },
+    drop:{ fall:82, shieldFall:46 },                        // 护盾道具下落更慢（留时间打）
+    items:[
+      { id:'coin',  ico:'💰', w:'+20 金币',  minLv:1, apply:()=>S.coins+=20 },
+      { id:'heal',  ico:'❤️', w:'+35 血',    minLv:1, apply:()=>{hp=Math.min(CFG.player.hp,hp+35);} },
+      { id:'line',  ico:'🔸', w:'弹道+1',    minLv:2, apply:()=>S.lines++ },
+      { id:'rage',  ico:'💥', w:'火力×2 10秒', minLv:3, apply:()=>S.buffAtk=10 },
+      { id:'haste', ico:'⚡', w:'攻速×2 10秒', minLv:4, apply:()=>S.buffSpd=10 },
+      { id:'nuke',  ico:'☄️', w:'全屏轰炸！',  minLv:5, apply:()=>nuke() },
+      { id:'ally',  ico:'🧑‍🤝‍🧑', w:'伙伴+1',     minLv:2, apply:()=>addAlly() },
+      { id:'h_pea',  ico:'🫛', w:'豌豆炮手入队', minLv:3, apply:()=>addHero('pea') },
+      { id:'h_chili',ico:'🌶️', w:'辣椒勇士入队', minLv:4, apply:()=>addHero('chili') },
+      { id:'h_smith',ico:'🔨', w:'铁匠入队',     minLv:5, apply:()=>addHero('smith') },
+    ],
+    heroes:{   /* 英雄图鉴：各自独门本事 */
+      pea:   { ico:'🫛', nm:'豌豆炮手', ds:'底线自动炮台，持续开火' },
+      chili: { ico:'🌶️', nm:'辣椒勇士', ds:'全队火力光环 +30%' },
+      smith: { ico:'🔨', nm:'铁匠',     ds:'每关修好一台割草机(上限3)' },
+    },
+    mowersEach:2,
+    shop:[
+      { id:'line', ico:'🔸', nm:'弹道+1',    base:50, grow:1.5, minLv:1, apply:()=>S.lines++ },
+      { id:'ally', ico:'🧒', nm:'角色+1',    base:48, grow:2.2, minLv:2, apply:()=>S.allies++ },
+      { id:'atk',  ico:'💥', nm:'攻击力+80%', base:34, grow:1.7, minLv:3, apply:()=>S.dmg*=1.8 },
+      { id:'spd',  ico:'⚡', nm:'攻速x2',    base:18, grow:1.9, minLv:4, apply:()=>S.interval/=2 },
+    ],
+  };
+  let S, P, zoms, shots, ebullets, floats, items, sparks, boss, skyT, level, kills, quota, spawnT, mowers, hp, stats, transitioning, shake=0, flash=0;
+
+  /* 竖版游乐区 */
+  function view(){ const w=Math.min(W, H*0.62); return { x:(W-w)/2, w }; }
+  function laneX(i){ const V=view(); return V.x + V.w*(0.5+CFG.lanes[i]); }
+  function cost(it){ return Math.round(it.base*Math.pow(it.grow, S.buy[it.id]||0)); }
+
+  function start(){
+    S={ lines:1, allies:0, dmg:CFG.player.dmg, interval:CFG.player.fireInterval, buy:{}, coins:40, buffAtk:0, buffSpd:0, combo:0, comboT:0, heroes:[] };
+    P={ lane:0, x:laneX(0) };
+    zoms=[];shots=[];ebullets=[];floats=[];items=[];sparks=[];boss=null;
+    level=0; mowers=[CFG.mowersEach,CFG.mowersEach]; hp=CFG.player.hp; stats={kill:0,maxCombo:0}; transitioning=false;
+    running=true; lastT=performance.now(); nextLevel();
+  }
+  function nextLevel(){
+    level++; kills=0; quota=CFG.ramp.quota(level); spawnT=0.6; skyT=CFG.ramp.skyEvery(level);
+    if(S.heroes.includes('smith')&&mowers[0]<3){ mowers[0]++; mowers[1]++; banner('🔨 铁匠修好一台割草机',1100); }
+    if(level%CFG.bossEvery===0){
+      boss={ x:view().x+view().w/2, y:-80, ty:H*CFG.boss.y, hp:CFG.boss.hp(level), maxhp:0,
+             volleyT:2.2, warnLane:-1, warnT:0, firingLane:-1, minT:CFG.boss.minion(level), hurt:0 };
+      boss.maxhp=boss.hp;
+      banner('⚠ 第 '+level+' 关 · BOSS 战！', 1600); buzz(90,.4,'sawtooth');
+    } else banner('第 '+level+' 关 · 目标 '+quota+' 只');
+    shopHTML();
+  }
+  /* 按关卡进度过滤道具池（前期不出大招） */
+  function pickItem(){
+    const pool=[]; CFG.items.forEach(it=>{ if(level>=it.minLv) pool.push(it); });
+    return pool[Math.floor(rnd(0,pool.length))];
+  }
+  /* 防护道具：要打掉护盾才能吃（子弹争夺战的核心张力） */
+  function shieldDrop(){
+    const r=Math.random();
+    if(r<0.5)  return { ico:'📦', w:'木箱 +60币', shield:{kind:'wood',maxHp:3,hp:3},
+      apply:()=>{ S.coins+=60; } };
+    if(r<0.8)  return { ico:'🔒', w:'铁甲 双倍强化!', shield:{kind:'iron',maxHp:6,hp:6},
+      apply:()=>{ const p=powerDrop(); p.apply(); p.apply(); } };
+    return { ico:'🎁', w:'彩蛋 随机大礼', shield:{kind:'egg',maxHp:4,hp:4},
+      apply:()=>{ pickItem().apply(); if(level>=5&&Math.random()<.5) nukeItem().apply(); } };
+  }
+  function powerDrop(){
+    const pool=CFG.items.filter(it=>['line','rage','haste'].includes(it.id)&&level>=it.minLv);
+    return pool[Math.floor(rnd(0,pool.length))]||CFG.items[2];
+  }
+  function nukeItem(){ return CFG.items.find(it=>it.id==='nuke')||CFG.items[0]; }
+  /* 伙伴与英雄 */
+  function addAlly(){ S.allies++; banner('🧑‍🤝‍🧑 伙伴加入！',900); }
+  function addHero(id){
+    if(S.heroes.includes(id)){ S.coins+=40; banner(CFG.heroes[id].nm+' 已在队 → +40币',1000); return; }
+    S.heroes.push(id); banner(CFG.heroes[id].ico+' '+CFG.heroes[id].nm+' 入队！',1300); buzz(720,.2);
+  }
+  function dmgMul(){ return (S.buffAtk>0?2:1)*(S.heroes.includes('chili')?1.3:1); }
+  function nuke(){ buzz(60,.5,'sawtooth'); flash=.5; shake=8;
+    zoms.forEach(z=>{ kills++; stats.kill++; burst(z.x,z.y,'#ff9d3d',6); });
+    zoms=[]; ebullets=[];
+    if(boss){ boss.hp-=boss.maxhp*0.25; boss.hurt=1; }
+    floats.push({x:view().x+view().w/2,y:H*0.4,t:'☄️ 轰！',life:1,item:true,big:true});
+  }
+  function burst(x,y,c,n=8){ for(let i=0;i<n;i++){ const a=rnd(0,6.28),s=rnd(70,210);
+    sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.45,c}); } }
+
+  function update(dt){
+    shake=Math.max(0,shake-dt*18); flash=Math.max(0,flash-dt*1.6);
+    /* 道具天降（频率随关卡提升） */
+    skyT-=dt;
+    if(skyT<=0){ skyT=CFG.ramp.skyEvery(level);
+      const t = Math.random()<CFG.ramp.shieldP(level) ? shieldDrop() : pickItem();
+      items.push({lane:Math.random()<.5?0:1, x:laneX(Math.random()<.5?0:1), y:-20, type:t, shield:t.shield||null}); }
+    S.buffAtk=Math.max(0,S.buffAtk-dt); S.buffSpd=Math.max(0,S.buffSpd-dt);
+    S.comboT=Math.max(0,(S.comboT||0)-dt); if(S.comboT<=0) S.combo=0;
+
+    /* 双道出怪：间隔/成簇随关卡 */
+    const bossLv=!!boss;
+    spawnT-=dt;
+    if(spawnT<=0 && (!bossLv ? kills<quota : zoms.length<7)){
+      spawnT=bossLv? rnd(1.3,2.0) : CFG.ramp.spawnGap(level)*rnd(.8,1.25);
+      const cp=CFG.ramp.clusterP(level);
+      const n=bossLv?1:(Math.random()<cp?3:(Math.random()<cp?2:1));
+      for(let i=0;i<n;i++){
+        const lane=Math.random()<.5?0:1, hpz=CFG.ramp.zomHp(level);
+        zoms.push({ lane, x:laneX(lane)+rnd(-10,10), y:-30-rnd(0,50),
+          hp:hpz, maxhp:hpz, speed:CFG.ramp.zomSpeed(level)*rnd(.9,1.25),
+          armed:Math.random()<Math.min(.05*level,.35) });
+      }
+    }
+
+    /* 玩家双道吸附 */
+    const tx=laneX(P.lane);
+    P.x += (tx-P.x)*Math.min(1, CFG.player.snapSpeed*dt);
+
+    /* 自动射击（伤害=基数×buff×辣椒光环） */
+    P.cd=(P.cd||0)-dt;
+    if(P.cd<=0){ P.cd=S.interval/(S.buffSpd>0?2:1);
+      const xs=[P.x]; for(let i=0;i<S.allies;i++) xs.push(P.x+(i%2?-44:44));
+      for(const gx of xs) for(let i=0;i<S.lines;i++)
+        shots.push({x:gx+(i-(S.lines-1)/2)*13, y:H*CFG.player.y-18, vy:-680, dmg:S.dmg*dmgMul()}); }
+    /* 英雄：豌豆炮台 */
+    if(S.heroes.includes('pea')){
+      S.peaCd=(S.peaCd||0)-dt;
+      if(S.peaCd<=0){ S.peaCd=0.5;
+        let lane=0, near=1e18;
+        for(const z of zoms){ if(z.y<near&&z.y>-10){ near=z.y; lane=z.lane; } }   // 援护最迫近的道
+        shots.push({x:laneX(lane), y:H*0.84, vy:-540, dmg:S.dmg*dmgMul()*0.5, pea:true}); }
+    }
+
+    /* Boss：预警式道内弹幕 */
+    if(boss){
+      if(boss.y<boss.ty) boss.y+=64*dt;
+      else {
+        boss.volleyT-=dt; boss.minT-=dt;
+        if(boss.volleyT<=0 && boss.firingLane<0){
+          boss.warnLane=Math.random()<.5?0:1; boss.warnT=CFG.boss.warn; boss.volleyT=-1;
+        }
+        if(boss.warnLane>=0){
+          boss.warnT-=dt;
+          if(boss.warnT<=0){
+            const ln=boss.warnLane;
+            for(let i=0;i<3;i++) ebullets.push({x:laneX(ln), y:boss.y+44-i*26, vx:0, vy:300, life:4});
+            buzz(150,.14,'square'); shake=Math.max(shake,3);
+            boss.firingLane=ln; boss.warnLane=-1; boss.volleyT=CFG.boss.volleyGap(level);
+            setTimeout(()=>{ if(boss) boss.firingLane=-1; },400);
+          }
+        }
+        if(boss.minT<=0){ boss.minT=CFG.boss.minion(level);
+          for(let i=0;i<2;i++){ const lane=Math.random()<.5?0:1, hpz=CFG.ramp.zomHp(level);
+            zoms.push({lane,x:laneX(lane)+rnd(-16,16),y:boss.y+50,hp:hpz,maxhp:hpz,speed:CFG.ramp.zomSpeed(level)*1.5,armed:false}); } }
+      }
+      boss.hurt=Math.max(0,boss.hurt-dt*5);
+      if(boss.hp<=0){ burst(boss.x,boss.y,'#ffd34d',42); buzz(880,.4); flash=.35; shake=9;
+        for(let i=0;i<8;i++) items.push({lane:Math.random()<.5?0:1,x:laneX(Math.random()<.5?0:1)+rnd(-22,22),y:boss.y+rnd(-40,40),type:pickItem()});
+        boss=null; levelClear(); }
+    }
+
+    for(const s of shots) s.y+=s.vy*dt;
+    for(const e of ebullets){ e.x+=e.vx*dt; e.y+=e.vy*dt; e.life-=dt; }
+    ebullets=ebullets.filter(e=>e.life>0&&e.y<H+20);
+
+    /* 僵尸下行/过线/击杀 */
+    const bottom=H*0.80;
+    zoms=zoms.filter(z=>{
+      z.y+=z.speed*dt;
+      if(z.hp<=0){
+        stats.kill++; S.combo++; stats.maxCombo=Math.max(stats.maxCombo,S.combo); S.comboT=1.8;
+        const cb=S.combo>=8?1.5:1; S.coins+=Math.round(4*cb);
+        burst(z.x,z.y,'#7ee27e',z.armed?12:8);
+        buzz(Math.min(300+S.combo*24,1300),.035,'triangle');
+        floats.push({x:z.x,y:z.y-10,t:'+'+Math.round(4*cb),life:.5});
+        if(S.combo>=12) shake=Math.max(shake,2);
+        if(Math.random()<CFG.ramp.onKill(level)) items.push({lane:z.lane,x:z.x,y:z.y,type:pickItem()});
+        shopHTML();
+        if(!boss){ kills++; if(kills>=quota) levelClear(); }
+        return false; }
+      if(z.y>=bottom){
+        if(mowers[z.lane]>0){ mowers[z.lane]--; banner('🚜 '+(['左','右'][z.lane])+'道割草机出动！',900);
+          zoms=zoms.filter(zz=>zz.lane===z.lane&&zz.y>H*0.3); buzz(200,.3,'sawtooth'); }
+        else hp-=CFG.zomDmg||16;
+        return false; }
+      return true; });
+
+    /* 命中 */
+    for(const s of shots){
+      for(const it of items){ if(it.shield&&Math.abs(s.x-it.x)<26&&Math.abs(s.y-it.y)<26){
+        it.shield.hp--; s.dead=true; burst(s.x,s.y,'#cfcfcf',2); buzz(1000,.02,'square');
+        if(it.shield.hp<=0){ it.shield=null; burst(it.x,it.y,'#ffd34d',10); buzz(560,.12); }
+        break; } }
+      if(s.dead) continue;
+      for(const z of zoms){ if(Math.abs(s.x-z.x)<26&&Math.abs(s.y-z.y)<30){
+        z.hp-=s.dmg||S.dmg; s.dead=true;
+        floats.push({x:z.x,y:z.y-22,t:'-'+Math.round(s.dmg||S.dmg),life:.55,dmg:true}); break; } }
+      if(!s.dead&&boss&&Math.abs(s.x-boss.x)<54&&Math.abs(s.y-boss.y)<54){
+        boss.hp-=s.dmg||S.dmg; boss.hurt=.5; s.dead=true; }
+    }
+    shots=shots.filter(s=>!s.dead&&s.y>-20);
+
+    /* 敌弹命中 */
+    for(const e of ebullets){ if(Math.abs(e.x-P.x)<26&&Math.abs(e.y-H*CFG.player.y)<28){ hp-=CFG.boss.dmg; e.life=0; } }
+
+    /* 道具：同道拾取 */
+    const py=H*CFG.player.y;
+    items=items.filter(it=>{
+      it.y+=(it.shield?CFG.drop.shieldFall:CFG.drop.fall)*dt;
+      if(!it.shield && it.lane===P.lane && Math.abs(it.y-py)<48){
+        it.type.apply(); floats.push({x:it.x,y:it.y,t:it.type.w,life:1,item:true}); buzz(760,.07); shopHTML(); return false; }
+      if(it.shield && it.y>H*0.82){ floats.push({x:it.x,y:H*0.8,t:'沉底了…',life:.8}); return false; }
+      return it.y<H+30; });
+    floats=floats.filter(f=>(f.life-=dt)>0);
+    sparks=sparks.filter(p=>{ p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt; return p.t>0; });
+
+    if(hp<=0) gameOver('💀 尸潮突破了防线',`打到第 ${level} 关 · 收割 ${stats.kill} 僵尸 · 最高连击 ${stats.maxCombo}`);
+  }
+  function levelClear(){
+    if(transitioning) return; transitioning=true;
+    const reward=CFG.ramp.clearCoin(level);
+    S.coins+=reward;
+    banner('🎉 第 '+level+' 关通过！ +'+reward+'🪙',1300); buzz(660,.15);
+    setTimeout(()=>{ if(MODE==='main'&&running){ hp=Math.min(CFG.player.hp,hp+40); transitioning=false; nextLevel(); } },1400);
+  }
+
+  function shopHTML(){
+    const el=$('gameshop'); if(!el) return;
+    el.innerHTML = CFG.shop.map(it=>{
+      if(level<it.minLv) return `<div class="sbtn no" style="opacity:.3">🔒 ${it.nm}<b>${it.minLv}关</b></div>`;
+      const c=cost(it), ok=S.coins>=c;
+      return `<div class="sbtn${ok?'':' no'}" data-id="${it.id}"><span class="si">${it.ico}</span>${it.nm}<b>${c}</b></div>`;
+    }).join('');
+    el.querySelectorAll('.sbtn[data-id]').forEach(b=>b.onclick=()=>{
+      const it=CFG.shop.find(x=>x.id===b.dataset.id), c=cost(it);
+      if(S.coins>=c){ S.coins-=c; S.buy[it.id]=(S.buy[it.id]||0)+1; it.apply(); shopHTML(); buzz(880,.08); } });
+  }
+  function pointer(x){ setLane(x<W/2?0:1); }
+  function setLane(i){ if(P.lane!==i){ P.lane=i; buzz(520,.04,'triangle'); } }
+
+  function draw(){
+    ctx.save();
+    if(shake>0) ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+    const V=view();
+    /* 场地：一条整路（无隔断） */
+    ctx.fillStyle='#222c22'; ctx.fillRect(-12,-12,W+24,H+24);
+    const rx=laneX(0)-V.w*0.115, rw=(laneX(1)-laneX(0))+V.w*0.23;
+    ctx.fillStyle='#3d3d4e'; ctx.fillRect(rx,0,rw,H);
+    let eg=ctx.createLinearGradient(rx,0,rx+26,0); eg.addColorStop(0,'#0004'); eg.addColorStop(1,'#0000');
+    ctx.fillStyle=eg; ctx.fillRect(rx,0,26,H);
+    eg=ctx.createLinearGradient(rx+rw-26,0,rx+rw,0); eg.addColorStop(0,'#0000'); eg.addColorStop(1,'#0004');
+    ctx.fillStyle=eg; ctx.fillRect(rx+rw-26,0,26,H);
+    for(let i=0;i<2;i++) if(boss&&boss.warnLane===i){
+      const cx=laneX(i), bw=V.w*0.24;
+      ctx.fillStyle=`rgba(255,60,40,${0.22*Math.abs(Math.sin(performance.now()/90))})`;
+      ctx.fillRect(cx-bw/2,0,bw,H);
+    }
+    const bottom=H*0.80;
+    ctx.font='19px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(let i=0;i<2;i++) for(let m=0;m<mowers[i];m++) ctx.fillText('🚜', laneX(i)-18+m*25, bottom+22);
+    for(const z of zoms){
+      ctx.font=(z.armed?'27px':'24px')+' sans-serif';
+      ctx.fillText(z.armed?'🧟‍♂️':'🧟', z.x, z.y);
+      ctx.fillStyle='#0009'; ctx.fillRect(z.x-13,z.y-24,26,4);
+      ctx.fillStyle='#7ee27e'; ctx.fillRect(z.x-13,z.y-24,26*Math.max(0,z.hp/z.maxhp),4);
+    }
+    if(boss){
+      ctx.font='58px sans-serif';
+      ctx.globalAlpha=boss.hurt>0?.5:1; ctx.fillText('👹',boss.x,boss.y); ctx.globalAlpha=1;
+      ctx.fillStyle='#0009'; ctx.fillRect(V.x+V.w*0.12,54,V.w*0.76,14);
+      ctx.fillStyle='#c0392b'; ctx.fillRect(V.x+V.w*0.12,54,V.w*0.76*Math.max(0,boss.hp/boss.maxhp),14);
+    }
+    for(const s of shots){ ctx.fillStyle='#ffd34d'; ctx.beginPath();ctx.arc(s.x,s.y,5,0,6.28);ctx.fill(); }
+    if(P.cd>S.interval/(S.buffSpd>0?2:1)-0.05){
+      ctx.fillStyle='#ffe98a'; ctx.beginPath();ctx.arc(P.x,H*CFG.player.y-28,7,0,6.28);ctx.fill();
+    }
+    ctx.fillStyle='#ff6a4d';
+    for(const e of ebullets){ ctx.beginPath();ctx.arc(e.x,e.y,8,0,6.28);ctx.fill(); }
+    /* 豌豆小子弹 */
+    ctx.fillStyle='#9f9';
+    for(const s of shots) if(s.pea){ ctx.beginPath();ctx.arc(s.x,s.y,4,0,6.28);ctx.fill(); }
+    /* 豌豆炮台 */
+    if(S.heroes.includes('pea')){ ctx.font='26px sans-serif'; ctx.fillText('🫛', view().x+view().w/2, H*0.87); }
+    ctx.font='30px sans-serif';
+    ctx.fillText('🧒',P.x,H*CFG.player.y);
+    for(let i=0;i<S.allies;i++) ctx.fillText('🧒', P.x+(i%2?-44:44), H*CFG.player.y+(i%2?24:-24));
+    if(S.heroes.includes('chili')) ctx.fillText('🌶️', P.x-70, H*CFG.player.y+6);
+    ctx.font='23px sans-serif';
+    for(const it of items){
+      if(it.shield){
+        const cols={wood:'#b8863a',iron:'#a9b2c4',egg:'#b06ae0'};
+        const c=cols[it.shield.kind]||'#999';
+        ctx.strokeStyle=c; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(it.x,it.y,20,0,6.28); ctx.stroke();
+        for(let p=0;p<it.shield.maxHp;p++){
+          ctx.globalAlpha=p<it.shield.hp?1:.18; ctx.fillStyle=c;
+          ctx.fillRect(it.x-16+p*8,it.y-30,6,4); }
+        ctx.globalAlpha=1;
+        ctx.fillText(it.type.ico, it.x, it.y);
+      } else ctx.fillText(it.type.ico, it.x, it.y);
+      if(!it.shield&&it.lane===P.lane&&it.y>H*0.45){ ctx.strokeStyle='#7ee27e88'; ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(it.x,it.y,18,0,6.28);ctx.stroke(); }
+    }
+    ctx.textBaseline='alphabetic';
+    for(const p of sparks){ ctx.globalAlpha=Math.max(0,p.t*2.2); ctx.fillStyle=p.c; ctx.fillRect(p.x-2,p.y-2,4,4); } ctx.globalAlpha=1;
+    ctx.textAlign='center';
+    for(const f of floats){ ctx.fillStyle=f.item?'#7ee27e':'#fff'; ctx.font=(f.big?'bold 26px':'bold 13px')+' sans-serif';
+      ctx.globalAlpha=Math.min(1,f.life*2); ctx.fillText(f.t,f.x,f.y-(1-f.life)*46); } ctx.globalAlpha=1;
+    /* HUD（贴游乐区） */
+    const hx=V.x;
+    ctx.fillStyle='#0009'; roundRect(hx+12,14,110,28,14); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.font='bold 14px sans-serif';
+    ctx.fillText('第 '+level+' 关'+(boss?' · BOSS':''),hx+24,33);
+    if(!boss){ ctx.fillStyle='#0009'; roundRect(hx+132,19,V.w*0.32,18,9); ctx.fill();
+      ctx.fillStyle='#7ee27e'; roundRect(hx+134,21,(V.w*0.32-4)*Math.min(1,kills/quota)+2,14,7); ctx.fill(); }
+    ctx.fillStyle='#333'; ctx.fillRect(hx+12,H-38,170,10);
+    ctx.fillStyle='#ff5a5a'; ctx.fillRect(hx+12,H-38,170*Math.max(0,hp/CFG.player.hp),10);
+    ctx.fillStyle='#ffd34d'; ctx.font='bold 12px sans-serif'; ctx.fillText('🪙 '+(S.coins|0),hx+190,H-29);
+    /* 我方阵营栏：伙伴数 + 英雄 */
+    ctx.font='14px sans-serif'; ctx.textAlign='left';
+    let ax=hx+14; const ay=H-52;
+    ctx.fillStyle='#cfd8cf'; ctx.fillText('🧑‍🤝‍🧑×'+S.allies, ax, ay); ax+=64;
+    for(const id of S.heroes){ ctx.fillText(CFG.heroes[id].ico, ax, ay); ax+=22; }
+    if(S.combo>=3){ ctx.fillStyle='#ff9d3d'; ctx.font='bold 24px sans-serif'; ctx.textAlign='right';
+      ctx.globalAlpha=Math.min(1,S.comboT); ctx.fillText('×'+S.combo,V.x+V.w-14,68); ctx.globalAlpha=1; }
+    let bx=V.x+V.w-106;
+    if(S.buffAtk>0){ ctx.fillStyle='#fff'; ctx.font='13px sans-serif'; ctx.textAlign='left'; ctx.fillText('💥'+S.buffAtk.toFixed(0)+'s',bx,33); bx-=56; }
+    if(S.buffSpd>0){ ctx.fillStyle='#fff'; ctx.font='13px sans-serif'; ctx.fillText('⚡'+S.buffSpd.toFixed(0)+'s',bx,33); }
+    ctx.restore();
+    if(flash>0){ ctx.fillStyle='#fff'; ctx.globalAlpha=flash*.7; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+  }
+  function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  return {start, update, draw, pointer};
+})();
+
+/* ==================== 模式二：守中路（PvZ-lite 强化版） ====================
+ * 设计语言对齐主线：阳光经济(点击收集=参与感)、三种炮塔按波解锁(渐进)、
+ * 四种怪(普通/快速/重甲/巨人Boss)、每行割草机保底、连击与打击反馈。
+ * ============================================================================ */
+const LANE = (()=>{
+  const CFG = {
+    rows:3, cols:8,
+    baseHp:100,
+    sun:{ skyEvery:5, skyVal:25, flowerEvery:8, start:75 },   // 阳光经济
+    turrets:[
+      { id:'pea', ico:'🫛', nm:'豌豆',   cost:50,  dmg:12, gap:0.8, minWave:1, ds:'单体' },
+      { id:'snow',ico:'❄️', nm:'冰豆',   cost:80,  dmg:8,  gap:0.8, minWave:3, ds:'减速40%', slow:.4 },
+      { id:'rep', ico:'🫛💥',nm:'双发',   cost:130, dmg:12, gap:0.8, minWave:5, ds:'×2火力', twin:true },
+    ],
+    zom:{ hp:30, speed:24, coin:6, dmg:20 },
+    kinds:{ normal:{hp:1,sp:1,ico:'🧟'},
+            fast:  {hp:.6,sp:1.9,ico:'🏃',minWave:3},
+            armor: {hp:3.2,sp:.55,ico:'🛡️',minWave:4},
+            giant: {hp:9,sp:.4,ico:'👹',boss:true} },
+    ramp:{ hp:w=>Math.pow(1.16,w), n:w=>1+Math.floor(w/3), gap:w=>Math.max(1.4,4-w*0.14) },
+  };
+  let grid, sun, baseHp, zoms, shots, wave, spawnT, stats, sel, sunT, flowerT, combo, comboT, shake, sparks, floats, mowers, transitioning;
+
+  function geom(){ const pad=10; const gw=W-pad*2, gh=H*0.66, y0=H*0.12;
+    return {pad,y0,cw:gw/CFG.cols,ch:gh/CFG.rows}; }
+  function kindPool(w){ return Object.keys(CFG.kinds).filter(k=>{ const kd=CFG.kinds[k]; return !kd.boss&&!kd.minWave||(!kd.boss&&w>=(kd.minWave||1)); }); }
+
+  function start(){
+    grid=Array.from({length:CFG.rows},()=>Array(CFG.cols).fill(null));
+    sun=CFG.sun.start; baseHp=CFG.baseHp; zoms=[];shots=[];wave=0;spawnT=2.5;stats={kill:0};
+    sel=CFG.turrets[0].id; sunT=CFG.sun.skyEvery; flowerT=CFG.sun.flowerEvery;
+    combo=0;comboT=0;shake=0;sparks=[];floats=[];mowers=[1,1,1];transitioning=false;
+    running=true; lastT=performance.now(); banner('守中路 · 点格子种炮塔，点阳光收集 ☀️');
+  }
+  function burst(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(50,160);sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.4,c});}}
+  let sunDrops=[];
+
+  function tap(x,y){
+    /* 收阳光优先 */
+    for(const s of sunDrops){ if(Math.hypot(s.x-x,s.y-y)<34){ sun+=s.v; floats.push({x:s.x,y:s.y-10,t:'+'+s.v+'☀️',life:.8}); buzz(880,.08); s.dead=true; } }
+    sunDrops=sunDrops.filter(s=>!s.dead);
+    /* 炮塔选择条 */
+    if(y>H-58){ CFG.turrets.forEach((t,i)=>{ const bx=14+i*118; if(x>=bx&&x<=bx+110) sel=t.id; }); return; }
+    /* 种/卖炮塔：前三列 */
+    const g=geom(), col=Math.floor((x-g.pad)/g.cw), row=Math.floor((y-g.y0)/g.ch);
+    if(row<0||row>=CFG.rows||col<0||col>=3) return;
+    const t=CFG.turrets.find(t=>t.id===sel);
+    if(grid[row][col]){ sun+=Math.round(CFG.turrets.find(q=>q.id===grid[row][col].id).cost*0.6); grid[row][col]=null; buzz(300,.06); return; }
+    if(wave<t.minWave){ banner('🔒 第'+t.minWave+'波解锁 '+t.nm,900); return; }
+    if(sun<t.cost){ banner('☀️ 不足（需要 '+t.cost+'）',800); buzz(160,.1,'square'); return; }
+    sun-=t.cost; grid[row][col]={id:t.id,cd:0,pop:.25}; burst(g.pad+(col+.5)*g.cw,g.y0+(row+.5)*g.ch,'#7ee27e',8); buzz(620,.1);
+  }
+
+  function update(dt){
+    shake=Math.max(0,shake-dt*16);
+    comboT-=dt; if(comboT<=0) combo=0;
+    /* 阳光：天降 + 向日葵 */
+    sunT-=dt; if(sunT<=0){ sunT=CFG.sun.skyEvery; sunDrops.push({x:rnd(40,W-40),y:-20,v:CFG.sun.skyVal,vy:36}); }
+    flowerT-=dt; if(flowerT<=0){ flowerT=CFG.sun.flowerEvery; sunDrops.push({x:rnd(40,W-40),y:-20,v:15,vy:36,flower:true}); }
+    for(const s of sunDrops) s.y+=s.vy*dt;
+    sunDrops=sunDrops.filter(s=>s.y<H*0.75);
+    /* 出怪 */
+    spawnT-=dt;
+    if(spawnT<=0){ wave++;
+      const n=CFG.ramp.n(wave), pool=kindPool(wave);
+      for(let i=0;i<n;i++){ const k=pool[Math.floor(rnd(0,pool.length))], kd=CFG.kinds[k];
+        const row=Math.floor(rnd(0,CFG.rows)), hpv=CFG.zom.hp*kd.hp*CFG.ramp.hp(wave);
+        zoms.push({row,x:W+30+i*34,kind:k,hp:hpv,maxhp:hpv,speed:CFG.zom.speed*kd.sp*(1+wave*0.015),slow:0,hurt:0}); }
+      spawnT=CFG.ramp.gap(wave);
+      if(wave%5===0){ const hpv=CFG.zom.hp*CFG.kinds.giant.hp*CFG.ramp.hp(wave);
+        zoms.push({row:1,x:W+90,kind:'giant',hp:hpv,maxhp:hpv,speed:CFG.zom.speed*0.4,slow:0,hurt:0});
+        banner('⚠ 巨人来袭！',1200); buzz(90,.35,'sawtooth'); }
+    }
+    /* 炮塔开火 */
+    for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){ const u=grid[r][c]; if(!u)continue;
+      u.cd-=dt; if(u.pop>0)u.pop-=dt;
+      if(u.cd<=0){ const t=CFG.turrets.find(q=>q.id===u.id); u.cd=t.gap; const g=geom();
+        const shots_=t.twin?2:1;
+        for(let k=0;k<shots_;k++) shots.push({row:r,x:g.pad+(c+.5)*g.cw+k*10,y:g.y0+(r+.5)*g.ch-14,vx:320,t});
+      } }
+    for(const s of shots) s.x+=s.vx*dt;
+    /* 僵尸移动（含减速） */
+    for(const z of zoms){ z.x-=z.speed*(z.slow>0?.6:1)*dt; z.slow=Math.max(0,z.slow-dt); z.hurt=Math.max(0,z.hurt-dt*5); }
+    /* 命中 */
+    for(const s of shots){ for(const z of zoms){ if(z.row!==s.row) continue;
+      if(Math.abs(s.x-z.x)<26){ z.hp-=s.t.dmg; z.hurt=1; s.dead=true;
+        if(s.t.slow) z.slow=2;
+        if(z.hp<=0){ stats.kill++; combo++; comboT=2; sun+=CFG.zom.coin;
+          burst(z.x,g_rowY(z.row),'#7ee27e',z.kind==='giant'?18:7);
+          buzz(Math.min(320+combo*26,1300),.035,'triangle');
+          floats.push({x:z.x,y:g_rowY(z.row)-24,t:'+'+CFG.zom.coin+'☀️',life:.7});
+          if(combo>=12)shake=3; }
+        break; } } }
+    shots=shots.filter(s=>!s.dead&&s.x<W+30);
+    zoms=zoms.filter(z=>{
+      if(z.hp<=0) return false;
+      const g=geom();
+      if(z.x<g.pad+g.cw*0.5){
+        if(mowers[z.row]>0){ mowers[z.row]--; banner('🚜 '+(['上','中','下'][z.row])+'路割草机出动！',900);
+          zoms=zoms.filter(zz=>zz.row===z.row&&zz.x<W*0.5); buzz(200,.3,'sawtooth'); shake=4; }
+        else { baseHp-=CFG.zom.dmg*(z.kind==='giant'?3:1); banner('突破防线！',800); }
+        return false; }
+      return true; });
+    sparks=sparks.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.t>0;});
+    floats=floats.filter(f=>(f.life-=dt)>0);
+    if(baseHp<=0) gameOver('🏚️ 中路失守',`守住 ${wave} 波 · 击杀 ${stats.kill} · 最高连击 ${combo}`);
+  }
+  function g_rowY(r){ const g=geom(); return g.y0+(r+.5)*g.ch; }
+
+  function draw(){
+    ctx.save(); if(shake>0) ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
+    ctx.fillStyle='#1d2b1d'; ctx.fillRect(-10,-10,W+20,H+20);
+    const g=geom();
+    /* 草地格 + 可种植列提示 */
+    for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){
+      ctx.fillStyle=(r+c)%2?'#263a26':'#2b422b';
+      ctx.fillRect(g.pad+c*g.cw+1,g.y0+r*g.ch+1,g.cw-2,g.ch-2);
+      if(c<3){ ctx.strokeStyle='#ffffff14'; ctx.strokeRect(g.pad+c*g.cw+5,g.y0+r*g.ch+5,g.cw-10,g.ch-10); } }
+    /* 阳光 */
+    ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const s of sunDrops){ ctx.globalAlpha=s.flower?.95:1; ctx.fillText(s.flower?'🌻':'☀️',s.x,s.y); ctx.globalAlpha=1; }
+    /* 炮塔 */
+    for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){ const u=grid[r][c]; if(!u)continue;
+      const t=CFG.turrets.find(q=>q.id===u.id);
+      const sc=u.pop>0?1+u.pop*1.2:1;
+      ctx.font=`${24*sc}px sans-serif`;
+      ctx.fillText(t.ico,g.pad+(c+.5)*g.cw,g.y0+(r+.5)*g.ch);
+      if(t.slow){ ctx.fillStyle='#8df'; ctx.fillRect(g.pad+(c+.5)*g.cw-8,g.y0+(r+.5)*g.ch+16,16,3); } }
+    /* 子弹 */
+    for(const s of shots){ ctx.fillStyle=s.t.slow?'#8df':'#9f9'; ctx.beginPath();ctx.arc(s.x,s.y,s.t.twin?4:5,0,6.28);ctx.fill(); }
+    /* 僵尸 */
+    for(const z of zoms){ const y=g_rowY(z.row), kd=CFG.kinds[z.kind];
+      ctx.font=(z.kind==='giant'?'40px':z.kind==='fast'?'21px':'26px')+' sans-serif';
+      ctx.globalAlpha=z.hurt>0?.4:1; ctx.fillText(kd.ico,z.x,y); ctx.globalAlpha=1;
+      if(z.slow>0){ ctx.fillStyle='#8df8'; ctx.fillRect(z.x-13,y-30,26,3); }
+      ctx.fillStyle='#0009'; ctx.fillRect(z.x-14,y-26,28,4);
+      ctx.fillStyle='#7ee27e'; ctx.fillRect(z.x-14,y-26,28*Math.max(0,z.hp/z.maxhp),4); }
+    ctx.textBaseline='alphabetic';
+    /* 割草机 */
+    ctx.font='20px sans-serif'; ctx.textBaseline='middle';
+    for(let r=0;r<3;r++) if(mowers[r]>0) ctx.fillText('🚜',g.pad+18,g_rowY(r));
+    ctx.textBaseline='alphabetic';
+    /* 火花/飘字 */
+    for(const p of sparks){ ctx.globalAlpha=Math.max(0,p.t*2.5); ctx.fillStyle=p.c; ctx.fillRect(p.x-2,p.y-2,4,4);}ctx.globalAlpha=1;
+    for(const f of floats){ ctx.globalAlpha=Math.min(1,f.life*2); ctx.fillStyle='#ffd34d'; ctx.font='bold 13px sans-serif';
+      ctx.fillText(f.t,f.x,f.y-(0.8-f.life)*40);}ctx.globalAlpha=1;
+    /* HUD */
+    ctx.fillStyle='#ffd34d'; ctx.textAlign='left'; ctx.font='bold 15px sans-serif';
+    ctx.fillText(`☀️ ${sun}`,14,24);
+    ctx.fillStyle='#fff'; ctx.font='bold 13px sans-serif'; ctx.fillText(`第 ${wave} 波 · 击杀 ${stats.kill}`,100,24);
+    ctx.fillStyle='#333'; ctx.fillRect(14,32,170,9);
+    ctx.fillStyle='#5ab0ff'; ctx.fillRect(14,32,170*Math.max(0,baseHp/CFG.baseHp),9);
+    if(combo>=3){ ctx.fillStyle='#ff9d3d'; ctx.font='bold 22px sans-serif'; ctx.textAlign='right'; ctx.fillText('×'+combo,W-14,50); }
+    /* 炮塔选择条（按波解锁） */
+    CFG.turrets.forEach((t,i)=>{
+      const bx=14+i*118, ok=wave>=t.minWave, afford=sun>=t.cost, act=sel===t.id;
+      ctx.globalAlpha=ok?1:.35;
+      ctx.fillStyle=act?'#2c4f2c':'#22331f';
+      ctx.beginPath(); ctx.roundRect?ctx.roundRect(bx,H-56,110,46,10):ctx.rect(bx,H-56,110,46); ctx.fill();
+      if(act){ ctx.strokeStyle='#ffd34d'; ctx.lineWidth=2; ctx.stroke(); }
+      ctx.font='20px sans-serif'; ctx.textAlign='left'; ctx.fillText(ok?t.ico:'🔒',bx+10,H-38);
+      ctx.fillStyle=afford&&ok?'#fff':'#a77'; ctx.font='bold 12px sans-serif';
+      ctx.fillText(t.nm+' '+t.cost+'☀️',bx+38,H-42);
+      ctx.fillStyle='#9a9'; ctx.font='10px sans-serif'; ctx.fillText(ok?t.ds:'第'+t.minWave+'波',bx+38,H-26);
+      ctx.globalAlpha=1;
+    });
+    ctx.restore();
+  }
+  return {start, update, draw, tap};
+})();
+
+/* ==================== 模式三：僵尸狂潮（割草生存） ==================== */
+const HORDE = (()=>{
+  const CFG = {
+    player:{ hp:100, speed:170, radius:16, pickup:70 },
+    pickupR:80,
+    bullet:{ speed:520, radius:5, life:0.9 },
+    fire:{ dmg:12, interval:0.37, count:1 },
+    enemy:{ hp:20, speed:60, dmg:8, radius:14, xp:1 },
+    grow:{ hp:1.22, speed:1.02, dmg:1.08 },
+    bossEvery:5, bossMult:{ hp:14, dmg:1.6, speed:0.75, xp:40 },
+    xpToLevel: lv=>5+lv*3,
+  };
+  const UPG=[
+    {ico:'🔫',nm:'火力强化',ds:'子弹伤害 +25%',apply:s=>s.dmg*=1.25},
+    {ico:'⚡',nm:'射速提升',ds:'发射间隔 -18%',apply:s=>s.interval*=0.82},
+    {ico:'🎯',nm:'多重射击',ds:'同时发射 +1',apply:s=>s.count+=1},
+    {ico:'👟',nm:'疾走',ds:'移动速度 +15%',apply:()=>CFG.player.speed*=1.15},
+    {ico:'❤️',nm:'生命回复',ds:'回 40 血，上限 +10',apply:()=>{P.maxhp+=10;P.hp=Math.min(P.maxhp,P.hp+40);}},
+    {ico:'🧲',nm:'拾取磁场',ds:'吸取范围 +45%',apply:()=>CFG.player.pickup*=1.45},
+  ];
+  let P,enemies,bullets,gems,parts,wave,spawnQueue,gun,stats,HCombo=0,HComboT=0,Hdrops=[];
+  function start(){ HCombo=0;HComboT=0;Hdrops=[];
+    P={x:W/2,y:H/2,hp:CFG.player.hp,maxhp:CFG.player.hp,lv:1,xp:0,hitFlash:0};
+    enemies=[];bullets=[];gems=[];parts=[];wave=0;spawnQueue=[];gun={...CFG.fire};
+    stats={kill:0,time:0}; running=true; lastT=performance.now(); banner('僵尸狂潮 · 开始！');
+  }
+  function buildWave(w){
+    const list=[], n=6+w*3, tier=Math.min(1+Math.floor(w/2),17);
+    for(let i=0;i<n;i++) list.push({tier:Math.max(1,tier-(Math.random()<0.3?1:0)),boss:false,delay:i*(4.8/n)});
+    if(w%CFG.bossEvery===0) list.push({tier,boss:true,delay:1});
+    return list;
+  }
+  function spawn(tier,boss){
+    const m=30,side=Math.floor(rnd(0,4));
+    const x=side===0?rnd(0,W):side===1?W+m:side===2?rnd(0,W):-m;
+    const y=side===0?-m:side===1?rnd(0,H):side===2?H+m:rnd(0,H);
+    const g=CFG.grow, e={
+      x,y,tier,boss,
+      hp:CFG.enemy.hp*Math.pow(g.hp,wave-1)*(boss?CFG.bossMult.hp:1),
+      speed:CFG.enemy.speed*(1+(tier-1)*.05)*Math.pow(g.speed,wave-1)*(boss?CFG.bossMult.speed:1),
+      dmg:CFG.enemy.dmg*Math.pow(g.dmg,wave-1)*(boss?CFG.bossMult.dmg:1),
+      r:CFG.enemy.radius*(boss?2.2:1)*(1+(tier-1)*.04),
+      xp:CFG.enemy.xp*tier*(boss?CFG.bossMult.xp/tier:1), hurt:0 };
+    e.maxhp=e.hp; enemies.push(e);
+  }
+  function offerLevelUp(){
+    running=false; const pool=[...UPG].sort(()=>Math.random()-.5).slice(0,3), c=$('cards');
+    c.innerHTML='';
+    pool.forEach(u=>{ const d=document.createElement('div'); d.className='card';
+      d.innerHTML=`<div class="ico">${u.ico}</div><div class="nm">${u.nm}</div><div class="ds">${u.ds}</div>`;
+      d.onclick=()=>{u.apply(gun);$('levelup').style.display='none';running=true;lastT=performance.now();};
+      c.appendChild(d); });
+    $('levelup').style.display='flex';
+  }
+  function gainXp(n){ P.xp+=n; while(P.xp>=CFG.xpToLevel(P.lv)){P.xp-=CFG.xpToLevel(P.lv);P.lv++;offerLevelUp();} }
+  function burst(x,y,c,n=8){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(40,140);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.5,c});}}
+  function update(dt){
+    stats.time+=dt; wave._t=(wave._t||0)-dt;
+    if(!spawnQueue.length&&!enemies.length&&wave._t<=0){ wave++; banner('第 '+wave+' 波'+(wave%CFG.bossEvery===0?' · ⚠ BOSS':'')); spawnQueue=buildWave(wave); wave._t=4; }
+    spawnQueue=spawnQueue.filter(s=>{s.delay-=dt;if(s.delay<=0){spawn(s.tier,s.boss);return false;}return true;});
+    if(stick.on&&(stick.dx||stick.dy)){const m=Math.hypot(stick.dx,stick.dy)||1;
+      P.x+=stick.dx/m*CFG.player.speed*dt*(m/52); P.y+=stick.dy/m*CFG.player.speed*dt*(m/52);}
+    P.x=Math.max(20,Math.min(W-20,P.x)); P.y=Math.max(20,Math.min(H-20,P.y));
+    P.hitFlash=Math.max(0,P.hitFlash-dt*4);
+    gun.cd=(gun.cd||0)-dt;
+    if(gun.cd<=0&&enemies.length){
+      let near=enemies[0],nd=1e18;
+      for(const e of enemies){const d=dist2(e,P);if(d<nd){nd=d;near=e;}}
+      gun.cd=gun.interval; const a0=Math.atan2(near.y-P.y,near.x-P.x);
+      for(let i=0;i<gun.count;i++){const a=a0+(i-(gun.count-1)/2)*.14;
+        bullets.push({x:P.x,y:P.y,vx:Math.cos(a)*CFG.bullet.speed,vy:Math.sin(a)*CFG.bullet.speed,life:CFG.bullet.life});}
+    }
+    for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;}
+    bullets=bullets.filter(b=>b.life>0&&b.x>-30&&b.x<W+30&&b.y>-30&&b.y<H+30);
+    for(const e of enemies){
+      const dx=P.x-e.x,dy=P.y-e.y,m=Math.hypot(dx,dy)||1;
+      e.x+=dx/m*e.speed*dt; e.y+=dy/m*e.speed*dt; e.hurt=Math.max(0,e.hurt-dt*5);
+      const rr=e.r+CFG.player.radius;
+      if(dist2(e,P)<rr*rr){P.hp-=e.dmg*dt*1.2;P.hitFlash=1;}
+    }
+    for(const b of bullets){for(const e of enemies){const rr=e.r+CFG.bullet.radius;
+      if(dist2(b,e)<rr*rr){e.hp-=gun.dmg;e.hurt=1;b.life=0;burst(b.x,b.y,'#ffd34d',3);
+        if(e.hp<=0){stats.kill++;HCombo++;HComboT=2;gems.push({x:e.x,y:e.y,v:e.xp});burst(e.x,e.y,'#7ee27e',e.boss?24:8);
+          buzz(Math.min(320+HCombo*26,1300),.035,'triangle');
+          if(Math.random()<0.07) Hdrops.push({x:e.x,y:e.y,kind:Math.random()<.6?'heal':'nuke'});}break;}}}
+    enemies=enemies.filter(e=>e.hp>0);
+    for(const g of gems){const d=Math.hypot(P.x-g.x,P.y-g.y);
+      if(d<CFG.player.pickup){const pull=(1-d/CFG.player.pickup)*420+80;g.x+=(P.x-g.x)/d*pull*dt;g.y+=(P.y-g.y)/d*pull*dt;}
+      if(d<CFG.player.radius+8){gainXp(g.v);g.dead=true;}}
+    gems=gems.filter(g=>!g.dead);
+    for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;} parts=parts.filter(p=>p.t>0);
+    HComboT-=dt; if(HComboT<=0)HCombo=0;
+    for(const d of Hdrops){ const dd=Math.hypot(P.x-d.x,P.y-d.y);
+      if(dd<CFG.pickupR){ d.dead=true; buzz(760,.08);
+        if(d.kind==='heal'){ P.hp=Math.min(P.maxhp,P.hp+30); burst(P.x,P.y,'#ff8a8a',8); }
+        else { enemies.forEach(e=>{e.hp=0;}); burst(P.x,P.y,'#ff9d3d',30); } } }
+    Hdrops=Hdrops.filter(d=>!d.dead);
+    if(P.hp<=0) gameOver('💀 你被吞噬了',`撑到第 ${wave} 波 · 击杀 ${stats.kill} · 存活 ${(stats.time/60|0)}分${(stats.time%60|0)}秒`);
+  }
+  function draw(){
+    ctx.fillStyle='#232330'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#3a3a4c'; ctx.lineWidth=2; ctx.setLineDash([18,14]);
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#4de08a'; for(const g of gems){ctx.beginPath();ctx.arc(g.x,g.y,4,0,6.28);ctx.fill();}
+    for(const e of enemies){
+      ctx.fillStyle=e.boss?'#c0392b':`hsl(${100+e.tier*12},45%,${38+e.tier}%)`; if(e.hurt>0)ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,6.28);ctx.fill();
+      ctx.fillStyle='#0009';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2,4);
+      ctx.fillStyle=e.boss?'#ff5a5a':'#7ee27e';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2*(e.hp/e.maxhp),4);
+      if(e.boss){ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('BOSS',e.x,e.y-e.r-12);}
+    }
+    ctx.fillStyle='#ffd34d'; for(const b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,CFG.bullet.radius,0,6.28);ctx.fill();}
+    ctx.fillStyle=P.hitFlash>0?'#fff':'#5ab0ff'; ctx.beginPath();ctx.arc(P.x,P.y,CFG.player.radius,0,6.28);ctx.fill();
+    ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.globalAlpha=.12;
+    ctx.beginPath();ctx.arc(P.x,P.y,CFG.player.pickup,0,6.28);ctx.stroke();ctx.globalAlpha=1;
+    if(stick.on){ctx.strokeStyle='#fff5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(stick.ox,stick.oy,52,0,6.28);ctx.stroke();
+      ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(stick.ox+stick.dx,stick.oy+stick.dy,22,0,6.28);ctx.fill();}
+    for(const p of parts){ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.c;ctx.fillRect(p.x-2,p.y-2,4,4);}ctx.globalAlpha=1;
+    ctx.font='16px sans-serif'; ctx.textAlign='center';
+    for(const d of Hdrops) ctx.fillText(d.kind==='heal'?'❤️':'☄️',d.x,d.y);
+    if(HCombo>=3){ ctx.fillStyle='#ff9d3d'; ctx.font='bold 22px sans-serif'; ctx.textAlign='right'; ctx.fillText('×'+HCombo,W-14,66); }
+    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 14px sans-serif';
+    ctx.fillText(`第 ${wave} 波`,14,26); ctx.fillText(`Lv.${P.lv}  击杀 ${stats.kill}`,14,46);
+    ctx.fillStyle='#333';ctx.fillRect(14,54,170,10);
+    ctx.fillStyle='#ff5a5a';ctx.fillRect(14,54,170*Math.max(0,P.hp/P.maxhp),10);
+    ctx.fillStyle='#333';ctx.fillRect(14,68,170,5);
+    ctx.fillStyle='#4de08a';ctx.fillRect(14,68,170*Math.min(1,P.xp/CFG.xpToLevel(P.lv)),5);
+  }
+  return {start, update, draw};
+})();
+
+/* ==================== 模式四：魔王对决（三阶段Boss） ==================== */
+const BOSS = (()=>{
+  const CFG = {
+    player:{ hp:150, speed:190, radius:15 },
+    fire:{ dmg:10, interval:0.32 },
+    bullet:{ speed:560, radius:5, life:1.1 },
+    boss:{ hp:2600, speed:55, radius:52, contact:26, burstEvery:[3.2,2.4,1.6], minionEvery:5 },
+    phases:[1.0, .6, .25],
+  };
+  let P,boss,shots,parts,minions,t,phase,burstT,minionT,stats,shakeB=0;
+  function start(){
+    P={x:W/2,y:H*0.72,hp:CFG.player.hp,maxhp:CFG.player.hp,hitFlash:0};
+    boss={x:W/2,y:H*0.24,hp:CFG.boss.hp,maxhp:CFG.boss.hp,flash:0};
+    shots=[];parts=[];minions=[];t=0;phase=0;burstT=3;minionT=CFG.boss.minionEvery;stats={time:0};
+    running=true; lastT=performance.now(); banner('👹 魔王对决 · 僵尸博士来袭！');
+  }
+  function burst(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(40,150);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.5,c});}}
+  function update(dt){
+    t+=dt; stats.time+=dt;
+    const ph=CFG.phases;
+    const newPhase = boss.hp/boss.maxhp>ph[1]?0 : boss.hp/boss.maxhp>ph[2]?1 : 2;
+    if(newPhase!==phase){ phase=newPhase; banner('⚠ 魔王狂暴 阶段 '+(phase+1)+'！'); boss.flash=1; }
+    if(stick.on&&(stick.dx||stick.dy)){const m=Math.hypot(stick.dx,stick.dy)||1;
+      P.x+=stick.dx/m*CFG.player.speed*dt*(m/52);P.y+=stick.dy/m*CFG.player.speed*dt*(m/52);}
+    P.x=Math.max(20,Math.min(W-20,P.x));P.y=Math.max(20,Math.min(H-20,P.y));
+    P.hitFlash=Math.max(0,P.hitFlash-dt*4);
+    P.cd=(P.cd||0)-dt;
+    if(P.cd<=0){ P.cd=CFG.fire.interval;
+      const a=Math.atan2(boss.y-P.y,boss.x-P.x);
+      shots.push({x:P.x,y:P.y,vx:Math.cos(a)*CFG.bullet.speed,vy:Math.sin(a)*CFG.bullet.speed,life:CFG.bullet.life,foe:false}); }
+    const sp=CFG.boss.speed*(1+phase*0.5);
+    const dx=P.x-boss.x,dy=P.y-boss.y,m=Math.hypot(dx,dy)||1;
+    if(m>110){ boss.x+=dx/m*sp*dt; boss.y+=dy/m*sp*dt; }
+    boss.flash=Math.max(0,boss.flash-dt*4);
+    burstT-=dt;
+    if(burstT<=0){ burstT=CFG.boss.burstEvery[phase];
+      const n=6+phase*4, off=rnd(0,6.28);
+      for(let i=0;i<n;i++){ const a=off+i*6.28/n;
+        shots.push({x:boss.x,y:boss.y,vx:Math.cos(a)*180,vy:Math.sin(a)*180,life:3.2,foe:true}); }
+      buzz(140,.12,'square'); shakeB=4; }
+    minionT-=dt;
+    if(minionT<=0){ minionT=CFG.boss.minionEvery-phase*1.2;
+      for(let i=0;i<2+phase;i++) minions.push({x:boss.x+rnd(-60,60),y:boss.y+rnd(-40,40),hp:40+phase*30,maxhp:40+phase*30,speed:75,r:12,hurt:0}); }
+    for(const s of shots){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt; }
+    for(const s of shots){ if(s.foe) continue;
+      const rb=CFG.boss.radius;
+      if(dist2(s,boss)<rb*rb){ boss.hp-=CFG.fire.dmg; s.life=0; burst(s.x,s.y,'#ffd34d',2); continue; }
+      for(const mn of minions){ const rr=mn.r+CFG.bullet.radius;
+        if(dist2(s,mn)<rr*rr){ mn.hp-=CFG.fire.dmg; s.life=0;
+          if(mn.hp<=0){ P.hp=Math.min(P.maxhp,P.hp+18); burst(mn.x,mn.y,'#ff8a8a',10); buzz(760,.07); }
+          break; } } }
+    for(const s of shots){ if(!s.foe) continue;
+      const rr=CFG.player.radius+7;
+      if(dist2(s,P)<rr*rr){ P.hp-=8+phase*4; s.life=0; P.hitFlash=1; } }
+    const rrb=CFG.boss.radius+CFG.player.radius;
+    if(dist2(boss,P)<rrb*rrb){ P.hp-=30*dt; P.hitFlash=1; }
+    for(const mn of minions){ const rr=mn.r+CFG.player.radius;
+      if(dist2(mn,P)<rr*rr){ P.hp-=12*dt; P.hitFlash=1; }
+      const dx2=P.x-mn.x,dy2=P.y-mn.y,m2=Math.hypot(dx2,dy2)||1;
+      mn.x+=dx2/m2*mn.speed*dt; mn.y+=dy2/m2*mn.speed*dt; mn.hurt=Math.max(0,mn.hurt-dt*5); }
+    shots=shots.filter(s=>s.life>0);
+    minions=minions.filter(mn=>mn.hp>0);
+    if(boss.hp<=0){ burst(boss.x,boss.y,'#ffd34d',40);
+      gameOver('🏆 魔王已倒！',`击败僵尸博士用时 ${(stats.time/60|0)}分${(stats.time%60|0)}秒`, true); }
+    if(P.hp<=0) gameOver('💀 败于魔王之手',`将魔王打到 ${Math.max(0,boss.hp/boss.maxhp*100)|0}% · 坚持 ${(stats.time/60|0)}分${(stats.time%60|0)}秒`);
+  }
+  function draw(){
+    ctx.save(); if(shakeB>0){ ctx.translate(rnd(-shakeB,shakeB),rnd(-shakeB,shakeB)); shakeB=Math.max(0,shakeB-0.5); }
+    ctx.fillStyle='#211826'; ctx.fillRect(-10,-10,W+20,H+20);
+    ctx.strokeStyle='#3a2c42'; ctx.lineWidth=2; ctx.setLineDash([18,14]);
+    ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#0008'; ctx.fillRect(W*0.1,18,W*0.8,16);
+    ctx.fillStyle=phase===2?'#ff2a2a':'#c0392b';
+    ctx.fillRect(W*0.1,18,W*0.8*Math.max(0,boss.hp/boss.maxhp),16);
+    ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(`僵尸博士 · 阶段 ${phase+1}`,W/2,30);
+    for(const mn of minions){ ctx.fillStyle=mn.hurt>0?'#fff':'#5a8a3a';
+      ctx.beginPath();ctx.arc(mn.x,mn.y,mn.r,0,6.28);ctx.fill(); }
+    ctx.font='72px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.globalAlpha=boss.flash>0?0.6:1; ctx.fillText('👹',boss.x,boss.y); ctx.globalAlpha=1;
+    for(const s of shots){ ctx.fillStyle=s.foe?'#ff6a4d':'#ffd34d';
+      ctx.beginPath();ctx.arc(s.x,s.y,CFG.bullet.radius+(s.foe?1:0),0,6.28);ctx.fill(); }
+    ctx.fillStyle=P.hitFlash>0?'#fff':'#5ab0ff';
+    ctx.beginPath();ctx.arc(P.x,P.y,CFG.player.radius,0,6.28);ctx.fill();
+    ctx.textBaseline='alphabetic';
+    if(stick.on){ctx.strokeStyle='#fff5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(stick.ox,stick.oy,52,0,6.28);ctx.stroke();
+      ctx.fillStyle='#fff8';ctx.beginPath();ctx.arc(stick.ox+stick.dx,stick.oy+stick.dy,22,0,6.28);ctx.fill();}
+    ctx.fillStyle='#333';ctx.fillRect(14,H-24,170,10);
+    ctx.fillStyle='#5ab0ff';ctx.fillRect(14,H-24,170*Math.max(0,P.hp/P.maxhp),10);
+    ctx.restore();
+  }
+  return {start, update, draw};
+})();
+
+/* ==================== 主循环 ==================== */
+function frame(t){
+  requestAnimationFrame(frame);
+  if(!lastT) lastT=t;
+  const dt=Math.min((t-lastT)/1000,0.05); lastT=t;
+  if(!running||!MODE) return;
+  ({main:MAIN,horde:HORDE,lane:LANE,boss:BOSS})[MODE].update(dt);
+  if(running) ({main:MAIN,horde:HORDE,lane:LANE,boss:BOSS})[MODE].draw();
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

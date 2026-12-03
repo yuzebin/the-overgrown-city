@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>羊了个羊 · 复刻教学版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a1520;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+/* =====================================================================
+ * 羊了个羊 · 复刻教学版 v1.0（产品级）
+ * 教学锚点：概率设计（0.1%通关率的商业设计）、牌堆遮挡逻辑、槽位管理
+ * 品质标准：程序化牌面+完整流程+音频+撤销/洗牌道具+触屏
+ * ===================================================================== */
+const CFG={
+  cols:7, rows:6, layers:3, traySize:7,
+  tileTypes:['🌾','🧺','🌻','🌽','🍄','🌰','🥕','🍎','🍐','🧀'],
+  typeColors:['#c9a04a','#a07a4a','#d4a020','#e8c020','#a05a4a','#8a6a3a','#e07a2a','#c0303a','#8aaa3a','#d4a050'],
+  matchNeed:3,
+  props:{shuffle:3,undo:3,remove:1},
+  levels:[
+    {name:'第一关（体验）',tiles:36,types:6,solvable:true},
+    {name:'第二关（地狱）',tiles:66,types:10,solvable:false},
+  ],
+  ranks:[[0,'牧羊新手'],[1,'过关勇士'],[2,'通关疯子']],
+};
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function view(){const w=Math.min(W,H*.62);return{x:(W-w)/2,w}}
+function round(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function panel(x,y,w,h,r){ctx.fillStyle='rgba(28,22,44,.85)';ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;round(x,y,w,h,r);ctx.fill();ctx.stroke()}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);const r=Math.max(0,Math.min(255,(n>>16)+255*amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+255*amt)),b=Math.max(0,Math.min(255,(n&255)+255*amt));return`rgb(${r|0},${g|0},${b|0})`}
+let AC=null,SET={sound:true};
+try{const s=JSON.parse(localStorage.getItem('sheepSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,d,type,vol){const a=ac();if(!a||!SET.sound)return;const t=a.currentTime;
+  const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+/* 状态 */
+let scene='title',board,tray,score,level,props,stats,tGlobal,lastT,anim,flash,selected;
+let cleared=0,totalTiles=0;
+best=+(localStorage.getItem('sheepBest')||0);
+function reset(lv){
+  level=lv||0;
+  const L=CFG.levels[level];
+  board=[];tray=[];props={...CFG.props};stats={matches:0,shuffles:0,undos:0};
+  cleared=0;totalTiles=L.tiles;anim=[];flash=0;selected=-1;
+  /* 生成牌堆 */
+  const tiles=[];
+  const groups=Math.floor(L.tiles/3);
+  const remainder=L.tiles%3;
+  for(let g=0;g<groups;g++){
+    const t=Math.floor(rnd(0,L.types));
+    for(let k=0;k<3;k++)tiles.push(t)}
+  for(let k=0;k<remainder;k++)tiles.push(Math.floor(rnd(0,L.types)));
+  /* 洗牌 */
+  for(let i=tiles.length-1;i>0;i--){const j=Math.floor(rnd(0,i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
+  /* 按层分布 */
+  const perLayer=Math.ceil(tiles.length/CFG.layers);
+  let idx=0;
+  for(let l=0;l<CFG.layers&&idx<tiles.length;l++){
+    const count=Math.min(perLayer,tiles.length-idx);
+    for(let c=0;c<count;c++){
+      const row=Math.floor(rnd(0,CFG.rows));
+      const col=Math.floor(rnd(0,CFG.cols));
+      board.push({type:tiles[idx++],layer:l,row,col,dead:false,pop:0,
+        x:0,y:0,covered:false})}}
+  layoutBoard();
+}
+function layoutBoard(){
+  const V=view();
+  const tw=V.w/CFG.cols*.8,th=tw*.9;
+  const y0=H*.14;
+  for(const t of board){
+    if(t.dead)continue;
+    t.x=V.x+(t.col+.5)*(V.w/CFG.cols)+(t.layer-1)*6;
+    t.y=y0+(t.row+.5)*th+(t.layer-1)*4;
+    t.w=tw*.85;t.h=th*.85;
+    t.covered=board.some(o=>!o.dead&&o.layer>t.layer&&
+      Math.abs(o.col-t.col)<=0&&Math.abs(o.row-t.row)<=0)}
+  /* 更精确的遮挡：同格上层覆盖 */
+  for(const t of board){
+    if(t.dead)continue;
+    t.covered=board.some(o=>!o.dead&&o.layer>t.layer&&o.col===t.col&&o.row===t.row)}
+}
+function tapTile(x,y){
+  for(let i=board.length-1;i>=0;i--){
+    const t=board[i];
+    if(t.dead||t.covered)continue;
+    if(Math.abs(x-t.x)<t.w/2+4&&Math.abs(y-t.y)<t.h/2+4){
+      /* 加入槽位 */
+      if(tray.length>=CFG.traySize){tone(160,.15,'square');say('槽位已满！');return}
+      t.dead=true;tray.push(t.type);
+      tone(500+rnd(0,100),.08,'triangle',.05);
+      checkMatch();
+      layoutBoard();
+      if(tray.length>=CFG.traySize){setTimeout(()=>{if(scene==='play')gameOver()},600)}
+      return}}
+}
+function checkMatch(){
+  const counts={};
+  tray.forEach(t=>counts[t]=(counts[t]||0)+1);
+  for(const[type,n]of Object.entries(counts)){
+    if(n>=CFG.matchNeed){
+      let removed=0;
+      tray=tray.filter(t=>{
+        if(t===+type&&removed<3){removed++;return false}return true});
+      cleared+=3;stats.matches++;
+      score+=10+stats.matches*2;
+      chord(400+stats.matches*30);
+      burst(W/2,H*.78,'#ffd34d',12);
+      if(cleared>=totalTiles){scene='win';tone(880,.4,'sine',.06);tone(1100,.4,'sine',.05);flash=.4;
+        if(level>=CFG.levels.length-1)best=Math.max(best,2);else best=Math.max(best,1);
+        localStorage.setItem('sheepBest',best)}
+    }}
+}
+function useShuffle(){
+  if(props.shuffle<=0){say('洗牌次数用完');return}
+  props.shuffle--;stats.shuffles++;
+  const alive=board.filter(t=>!t.dead);
+  const types=alive.map(t=>t.type);
+  for(let i=types.length-1;i>0;i--){const j=Math.floor(rnd(0,i+1));[types[i],types[j]]=[types[j],types[i]]}
+  alive.forEach((t,i)=>t.type=types[i]);
+  tone(600,.15);tone(800,.1);say('🔀 洗牌！');
+  layoutBoard()}
+function useUndo(){
+  if(props.undo<=0){say('撤销次数用完');return}
+  /* 找最后死的 */
+  const dead=board.filter(t=>t.dead).sort((a,b)=>b.layer-a.layer);
+  if(!dead.length)return;
+  props.undo--;stats.undos++;
+  const t=dead[0];t.dead=false;
+  tray.pop();tone(400,.1);say('↩️ 撤销');
+  layoutBoard()}
+function useRemove(){
+  if(props.remove<=0){say('移除次数用完');return}
+  if(!tray.length){say('槽位是空的');return}
+  props.remove--;
+  const counts={};tray.forEach(t=>counts[t]=(counts[t]||0)+1);
+  const most=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  tray=tray.filter(t=>t!==+most);
+  cleared++;
+  tone(700,.12);say('🗑️ 移除一组');
+  checkMatch()}
+function gameOver(){scene='over';tone(120,.5,'sawtooth',.06)}
+let toast='',toastT=0;
+function say(t,ms){toast=t;toastT=ms||1.5}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(50,180);
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:.5,c,r:rnd(2,4)})}}
+let parts=[];
+function chord(base){[1,1.25,1.5].forEach((m,i)=>tone(base*m,.12,'sine',.04,i*.02))}
+/* 输入 */
+cv.addEventListener('pointerdown',e=>{ac();const x=e.clientX,y=e.clientY;
+  if(scene==='title'){if(Math.abs(x-W/2)<100&&Math.abs(y-H*.6)<28){scene='play';reset(0);tone(660,.15)}return}
+  if(scene==='over'||scene==='win'){scene='play';reset(level>=CFG.levels.length-1?0:level+1);return}
+  if(scene!=='play')return;
+  /* 道具区 */
+  const V=view();
+  const py=H-110;
+  if(y>py-20&&y<py+30){
+    if(x<V.x+V.w*.33)useShuffle();
+    else if(x<V.x+V.w*.66)useUndo();
+    else useRemove();
+    return}
+  tapTile(x,y)});
+/* 绘制 */
+function drawTile(t){
+  ctx.save();ctx.translate(t.x,t.y);
+  const s=t.pop>0?1+t.pop:1;
+  ctx.scale(s,s);
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  round(-t.w/2+2,-t.h/2+3,t.w,t.h,8);ctx.fill();
+  const c=CFG.typeColors[t.type]||'#999';
+  const g=ctx.createLinearGradient(0,-t.h/2,0,t.h/2);
+  g.addColorStop(0,shade(c,.25));g.addColorStop(1,c);
+  ctx.fillStyle=g;
+  round(-t.w/2,-t.h/2,t.w,t.h,8);ctx.fill();
+  ctx.strokeStyle=t.covered?'rgba(255,255,255,.1)':'rgba(255,255,255,.4)';
+  ctx.lineWidth=t.covered?1:2;
+  round(-t.w/2,-t.h/2,t.w,t.h,8);ctx.stroke();
+  ctx.font=(t.w*.42|0)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.globalAlpha=t.covered?.35:1;
+  ctx.fillText(CFG.tileTypes[t.type],0,0);
+  ctx.globalAlpha=1;
+  /* 层级标识 */
+  if(t.layer>0){ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='8px sans-serif';ctx.textAlign='right';
+    ctx.fillText('L'+(t.layer+1),t.w/2-3,-t.h/2+10)}
+  ctx.restore()}
+function draw(){
+  ctx.fillStyle='#1a1520';ctx.fillRect(0,0,W,H);
+  const V=view();
+  if(scene==='title'){
+    ctx.textAlign='center';
+    for(let i=0;i<6;i++){const t=(tGlobal*.3+i*.17)%1;
+      const fx=W/2+Math.sin(t*5+i*2)*W*.3,fy=H*.15+t*H*.4;
+      ctx.font='30px sans-serif';ctx.globalAlpha=1-t*.5;
+      ctx.fillText(CFG.tileTypes[i%CFG.tileTypes.length],fx,fy)}
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#fff';ctx.font='900 38px system-ui';ctx.fillText('羊了个羊',W/2,H*.24);
+    ctx.fillStyle='#889';ctx.font='13px system-ui';ctx.fillText('三层牌堆消除 · 通关率 0.1% 的传说',W/2,H*.3);
+    const pul=1+Math.sin(tGlobal*4)*.04;
+    ctx.save();ctx.translate(W/2,H*.6);ctx.scale(pul,pul);
+    ctx.fillStyle='#ff8ab0';round(-90,-24,180,48,24);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText('开始游戏',0,7);ctx.restore();
+    ctx.fillStyle='#667';ctx.font='12px system-ui';
+    ctx.fillText(best>0?'已通关 '+best+' 关':'尚未通关',W/2,H*.72)}
+  else if(scene==='win'){
+    ctx.textAlign='center';ctx.fillStyle='rgba(10,6,16,.85)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#7ee27e';ctx.font='900 34px system-ui';ctx.fillText('🎉 通关了！',W/2,H*.3);
+    ctx.fillStyle='#fff';ctx.font='700 18px system-ui';
+    ctx.fillText('你做到了 0.1% 的人才能做到的事',W/2,H*.38);
+    ctx.fillStyle='#778';ctx.font='13px system-ui';
+    ctx.fillText('配对 '+stats.matches+' 组 · 洗牌 '+stats.shuffles+' 次 · 撤销 '+stats.undos+' 次',W/2,H*.44);
+    const pul=1+Math.sin(tGlobal*4)*.04;
+    ctx.save();ctx.translate(W/2,H*.58);ctx.scale(pul,pul);
+    ctx.fillStyle='#ff8ab0';round(-90,-24,180,48,24);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 18px system-ui';
+    ctx.fillText(level>=CFG.levels.length-1?'再来一局':'下一关',0,7);ctx.restore()}
+  else if(scene==='over'){
+    ctx.textAlign='center';ctx.fillStyle='rgba(10,6,16,.85)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#ff5a5a';ctx.font='900 30px system-ui';ctx.fillText('槽位已满',W/2,H*.28);
+    ctx.fillStyle='#fff';ctx.font='800 24px system-ui';
+    ctx.fillText('已消除 '+cleared+'/'+totalTiles+' 块',W/2,H*.36);
+    ctx.fillStyle='#778';ctx.font='13px system-ui';
+    ctx.fillText('配对 '+stats.matches+' 组 · 剩余槽位 0',W/2,H*.42);
+    ctx.fillStyle='#666';ctx.font='11px system-ui';
+    ctx.fillText('讨论：为什么第二关几乎不可能通关？',W/2,H*.48);
+    const pul=1+Math.sin(tGlobal*4)*.04;
+    ctx.save();ctx.translate(W/2,H*.62);ctx.scale(pul,pul);
+    ctx.fillStyle='#ff8ab0';round(-90,-24,180,48,24);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 18px system-ui';ctx.fillText('重试',0,7);ctx.restore()}
+  else{ /* play */
+    /* 背景草地 */
+    const bg=ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#2a3a2a');bg.addColorStop(1,'#1a2a1a');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+    /* 牌堆（从底层到顶层绘制） */
+    const alive=board.filter(t=>!t.dead).sort((a,b)=>a.layer-b.layer);
+    for(const t of alive){
+      if(t.pop>0)t.pop-=1/30;
+      drawTile(t)}
+    /* 槽位区 */
+    const ty=H*.78,V2=view();
+    panel(V2.x+8,ty-14,V2.w-16,56,14);
+    const slotW=(V2.w-40)/CFG.traySize;
+    for(let i=0;i<CFG.traySize;i++){
+      const sx=V2.x+24+i*slotW;
+      ctx.strokeStyle=tray[i]!==undefined?'transparent':'rgba(255,255,255,.15)';
+      ctx.lineWidth=1.5;round(sx,ty,slotW-6,40,8);ctx.stroke();
+      if(tray[i]!==undefined){
+        const c=CFG.typeColors[tray[i]];
+        ctx.fillStyle=c;round(sx,ty,slotW-6,40,8);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.4)';round(sx,ty,slotW-6,40,8);ctx.stroke();
+        ctx.font='18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(CFG.tileTypes[tray[i]],sx+(slotW-6)/2,ty+20)}}
+    ctx.textBaseline='alphabetic';
+    /* 道具区 */
+    const py=H-110;
+    const propsList=[['🔀','洗牌',props.shuffle],['↩️','撤销',props.undo],['🗑️','移除',props.remove]];
+    propsList.forEach((p,i)=>{
+      const px=V2.x+V2.w*(0.17+i*0.33);
+      ctx.fillStyle=p[2]>0?'rgba(60,50,80,.9)':'rgba(40,36,50,.5)';
+      round(px-28,py-14,56,42,12);ctx.fill();
+      ctx.strokeStyle=p[2]>0?'#ffd34d':'#444';ctx.lineWidth=1.5;
+      round(px-28,py-14,56,42,12);ctx.stroke();
+      ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText(p[0],px-8,py+4);
+      ctx.fillStyle='#ffd34d';ctx.font='700 12px system-ui';ctx.textAlign='left';
+      ctx.fillText('×'+p[2],px+4,py+4);
+      ctx.fillStyle='#889';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText(p[1],px,py+22)});
+    /* HUD */
+    panel(V2.x+8,8,V2.w-16,42,12);
+    ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='800 15px system-ui';
+    ctx.fillText(CFG.levels[level].name,V2.x+20,34);
+    ctx.textAlign='right';ctx.fillStyle='#778';ctx.font='12px system-ui';
+    ctx.fillText(cleared+'/'+totalTiles+' 已消除',V2.x+V2.w-20,34);
+    /* 粒子 */
+    for(const p of parts){if(!p.ring){p.t-=1/60;p.x+=p.vx/60;p.y+=p.vy/60;
+      ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}}
+    parts=parts.filter(p=>p.t>0);ctx.globalAlpha=1}
+  if(toastT>0){toastT-=1/60;
+    ctx.font='13px system-ui';const w=ctx.measureText(toast).width+30;
+    ctx.fillStyle='rgba(10,6,16,.85)';round(W/2-w/2,H*.05,w,30,15);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(toast,W/2,H*.05+20)}
+  if(flash>0){flash-=1/60;ctx.fillStyle='#fff';ctx.globalAlpha=flash;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
+let lastFrame=0;
+function frame(t){requestAnimationFrame(frame);if(!lastFrame)lastFrame=t;
+  const dt=Math.min((t-lastFrame)/1000,.033);lastFrame=t;
+  tGlobal+=dt;draw()}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

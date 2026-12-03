@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>我是搬砖王 · 复刻教学版</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#12182c; font-family:system-ui,sans-serif; touch-action:none; color:#eee; }
+  canvas { display:block; width:100vw; height:100vh; }
+  #ups { position:fixed; right:8px; top:15%; z-index:10; display:flex; flex-direction:column; gap:8px; }
+  .up { background:#1e2a4a; border:1px solid #4a5a8a; border-radius:14px; padding:8px 10px; font-size:12px;
+        font-weight:700; cursor:pointer; text-align:center; min-width:78px; line-height:1.5; transition:transform .08s; }
+  .up:active { transform:scale(.93); }
+  .up small { display:block; color:#ffd34d; font-size:11px; }
+  .up.no { opacity:.4; pointer-events:none; }
+  .up.lock { background:#20242f; border-style:dashed; color:#777; }
+  #fin { position:fixed; inset:0; background:rgba(8,10,20,.9); display:none; align-items:center; justify-content:center;
+         flex-direction:column; z-index:20; text-align:center; }
+  #fin h1 { font-size:30px; color:#7ee27e; margin-bottom:8px; }
+  #fin p { color:#aab; font-size:13px; margin-bottom:24px; }
+  #fin button { background:#ffd34d; border:none; color:#222; font-size:15px; font-weight:700; padding:12px 34px; border-radius:24px; cursor:pointer; }
+  #tip { position:fixed; top:10px; left:0; right:0; text-align:center; z-index:15; color:#ffd34d; font-size:15px;
+         font-weight:700; text-shadow:0 2px 4px #000; pointer-events:none; transition:opacity .4s; opacity:0; }
+  #combo { position:fixed; top:38%; right:6%; z-index:14; color:#ff9d3d; font-size:26px; font-weight:900;
+           text-shadow:0 2px 8px #000, 0 0 18px #ff9d3d88; pointer-events:none; opacity:0; transition:transform .1s; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ups"></div>
+<div id="tip"></div>
+<div id="combo"></div>
+<div id="fin">
+  <h1>🎉 全部搬空！</h1>
+  <p id="finstat"></p>
+  <button onclick="nextLevel()">下一关</button>
+</div>
+
+<script>
+/* =====================================================================
+ * 我是搬砖王 · 复刻教学版 v4（爽快版：蜂群出击 + 打击感反馈）
+ *   点颜色卡 → 蜂群瞬间涌出 → 高速连搬 → 爆砖/金币/连击/屏震/音效
+ *   教学锚点：爽快感 = 密度(蚁数) × 速度 × 反馈(视音) 三件套，全在 CONFIG
+ * ===================================================================== */
+
+const CONFIG = {
+  cell: 26,
+  worker:{ speed:260, base:3 },        // 蚁速大幅提升（爽快核心①）
+  swarm:{ min:10, max:26 },            // 每次派单涌出的蜂群规模（爽快核心②）
+  grabDist: 10,
+  unlockAt: { x2:2, auto:3 },
+  comboBonus: 10,                      // 连击≥此值后金币×1.5
+  upgrades: [
+    { id:'worker', ico:'🐜', nm:'常驻蚁+1',  base:30, grow:1.6  },
+    { id:'speed',  ico:'⚡', nm:'搬速+35%',  base:40, grow:1.75 },
+    { id:'value',  ico:'🪙', nm:'砖价+30%',  base:50, grow:1.85 },
+    { id:'swarm',  ico:'🌪️', nm:'蜂群+4只',  base:80, grow:1.9  },
+  ],
+};
+
+const PALETTES = { G:'#3a9e4f', P:'#f06292', W:'#f5f0e6', K:'#222', R:'#e5453c', D:'#1d6b30', L:'#7ac74f', Y:'#f7c948', O:'#f28c28' };
+const LEVELS = [
+  { name:'第 1 关 · 火龙果', art:[
+    '..GGG....GGG..','.GPPG....GPPG.','GPPPPGGGGPPPPG','GPPWWWWWWWWPPG','PPWWKWWWWKWWPP',
+    'PPWWWWKWWWWWPP','PPWWWWWWWWWWPP','.PPWWKWWWWWPP.','.PPPWWWWWWPPP.','..PPPPPPPPPP..','....GGGGGG....',
+  ]},
+  { name:'第 2 关 · 西瓜', art:[
+    '....DDDDDD....','..DDLLLLLLDD..','.DLLWWWWWWLOD.','DLWWWRRRRWWOLD','DLWWRRKRRRWOLD',
+    'DLWRRKRRKRRWLD','DLWRRRRRRRRWLD','DLWWRRKRRRWWLD','.DLWWWRRWWOLD.','..DDLLLLLLDD..','....DDDDDD....',
+  ]},
+  { name:'第 3 关 · 橙子', art:[
+    '....YYYYYY....','..YYYYYYYYYY..','.YYYOOOOOOYYY.','YYOOYYYYYYOOYY','YYOYYYWWYYYOYY',
+    'YYOOYYWWYYOOYY','YYYOOOYYOOOYYY','.YYYOOOOOOYYY.','..YYYYYYYYYY..','....YYYYYY....',
+  ]},
+  { name:'第 4 关 · 草莓', art:[
+    '....LLLL....','...LL..LL...','..RRRRRRRR..','.RRKRRRRKRR.','RRRRRKRRRRRR',
+    'RKKRRRRRKRRR','RRRRRKRRRRRR','.RRKRRRRKRR.','..RRRRRRRR..','...RRRRRR...','....YYYY....',
+  ]},
+];
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W,H,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){ W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0); layout(); }
+addEventListener('resize',resize);
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+let level, cells, coins, ants, order, valMul, auto, x2, done, stats, holeX, holeY;
+let showSet=false, paused=false, gameScene='title';
+let shards=[], floats=[], ripples=[], trails=[], confetti=[], shake=0, combo=0, comboT=0;
+
+function layout(){
+  if(!cells) return;
+  const art=LEVELS[level%LEVELS.length].art;
+  const gw=art[0].length*CONFIG.cell, gh=art.length*CONFIG.cell;
+  cells.gx=W/2-gw/2; cells.gy=H*0.28-gh/2;
+  holeX=W/2; holeY=H*0.66;
+}
+function cellXY(c){ return { x:cells.gx+c.c*CONFIG.cell+CONFIG.cell/2, y:cells.gy+c.r*CONFIG.cell+CONFIG.cell/2 }; }
+/* 暴露判定（剥洋葱规则）：四邻至少一侧为空/已搬走 → 可搬 */
+function exposed(c){
+  return [[1,0],[-1,0],[0,1],[0,-1]].some(([dr,dc])=>{
+    const n=cells.map[(c.r+dr)*100+(c.c+dc)]; return !n||!n.here; });
+}
+
+function buildLevel(){
+  const L=LEVELS[level%LEVELS.length];
+  cells={ list:[], removed:0, total:0 };
+  L.art.forEach((row,r)=>{ [...row].forEach((ch,c)=>{ if(ch==='.') return;
+    cells.list.push({r,c,ch,here:true,pop:0}); cells.total++; }); });
+  cells.map={}; cells.list.forEach(c=>cells.map[c.r*100+c.c]=c);   // 邻居索引（暴露判定用）
+  layout();
+  const cnt={}; cells.list.forEach(c=>cnt[c.ch]=(cnt[c.ch]||0)+1);
+  const maxN=Math.max(...Object.values(cnt));
+  CONFIG.coinPer={}; Object.keys(cnt).forEach(ch=>CONFIG.coinPer[ch]=Math.max(1,Math.round(maxN/cnt[ch])));
+  coins=coins??60; order=null; valMul=1; x2=level>=CONFIG.unlockAt.x2; auto=level>=CONFIG.unlockAt.auto;
+  ants=[]; const n=CONFIG.worker.base+Math.floor(level*0.6)+(stats?.buy?.worker||0);
+  for(let i=0;i<n;i++) ants.push(newAnt(false));
+  combo=0; comboT=0;
+  done=false; stats={ buy:stats?.buy||{}, carried:0, speedMul:stats?.speedMul||1, swarmBonus:stats?.swarmBonus||0 };
+  renderUps(); tip(L.name+' · 点颜色卡，放蜂群！');
+}
+function newAnt(swarm){
+  return { x:holeX+rnd(-50,50), y:holeY+rnd(-10,10), state:'idle', carry:null, target:null,
+           swarm, alpha:1, wob:rnd(0,6.28) };
+}
+
+/* ---------- 点卡派单：蜂群涌出（爽快核心②） ---------- */
+function giveOrder(ch){
+  if(done||paused||gameScene!=='play') return;
+  const remain=cells.list.filter(c=>c.here&&c.ch===ch&&exposed(c));
+  if(!remain.length){
+    const any=cells.list.some(c=>c.here&&c.ch===ch);
+    tip(any?`🔒 ${colorName(ch)}砖被外层挡住，先搬外围！`:`${colorName(ch)}砖已搬完`);
+    buzz(160,.12,'square'); return;
+  }
+  order=ch; shake=Math.max(shake,5); buzz(140,.06,'square');
+  const swarmN=Math.max(CONFIG.swarm.min, Math.min(CONFIG.swarm.max+(stats.swarmBonus||0), remain.length));
+  for(let i=0;i<swarmN;i++) ants.push(newAnt(true));
+  for(const a of ants) if(a.state==='idle') a.state='go';
+  tip(`🌪️ 蜂群出击：搬走${colorName(ch)}砖 ×${remain}！`);
+}
+function colorName(ch){ return ({G:'绿',P:'粉',W:'白',K:'黑',R:'红',D:'深绿',L:'浅绿',Y:'黄',O:'橙'})[ch]||ch; }
+function nearest(a,ch){
+  let best=null,bd=1e9;
+  cells.list.forEach(c=>{ if(!c.here||c.ch!==ch||!exposed(c)) return;
+    const p=cellXY(c), d=(p.x-a.x)**2+(p.y-a.y)**2;
+    if(d<bd){bd=d;best=c;} });
+  return best;
+}
+
+function update(dt){
+  if(done) return;
+  comboT-=dt; if(comboT<=0){ combo=0; $('combo').style.opacity=0; }
+  shake=Math.max(0,shake-dt*18);
+  if(auto && (!order || !cells.list.some(c=>c.here&&c.ch===order&&exposed(c)))){
+    const cnt={}; cells.list.forEach(c=>{ if(c.here&&exposed(c)) cnt[c.ch]=(cnt[c.ch]||0)+1; });
+    const ks=Object.keys(cnt); if(ks.length) giveOrder(ks.sort((a,b)=>cnt[b]-cnt[a])[0]);
+  }
+  const sp=CONFIG.worker.speed*stats.speedMul;
+  for(const a of ants){
+    a.wob+=dt*10;
+    if(a.state==='idle'){
+      if(order&&a.swarm===false) a.state='go';
+      else if(!a.swarm) a.x+=Math.sin(a.wob)*14*dt;
+      else { a.y+=60*dt; a.alpha-=dt*2; }                    // 蜂群散场：下潜淡出
+    } else if(a.state==='go'){
+      if(!order||!cells.list.some(c=>c.here&&c.ch===order)){ a.state='idle'; a.target=null; continue; }
+      if(!a.target||!a.target.here){ a.target=nearest(a,order); if(!a.target){ a.state='idle'; continue; } }
+      const p=cellXY(a.target), dx=p.x-a.x, dy=p.y-a.y, m=Math.hypot(dx,dy);
+      if(m<CONFIG.grabDist){
+        a.target.here=false; a.target.pop=0.22;               // 爆砖动画
+        for(let i=0;i<5;i++) shards.push({x:p.x,y:p.y,vx:rnd(-90,90),vy:rnd(-140,-30),t:.5,c:PALETTES[a.target.ch]});
+        buzz(rnd(600,900),.03,'triangle');
+        a.carry=a.target.ch; a.target=null; cells.removed++; a.state='back';
+      } else { a.x+=dx/m*sp*dt; a.y+=dy/m*sp*dt; if(Math.random()<.3) trails.push({x:a.x,y:a.y,t:.25}); }
+    } else if(a.state==='back'){
+      const dx=holeX-a.x, dy=holeY-a.y, m=Math.hypot(dx,dy);
+      if(m<14){
+        combo++; comboT=2;                                     // 连击（爽快核心③）
+        let v=Math.round(CONFIG.coinPer[a.carry]*valMul*(x2?2:1));
+        if(combo>=CONFIG.comboBonus) v=Math.round(v*1.5);
+        coins+=v; stats.carried++;
+        floats.push({x:holeX+rnd(-30,30),y:holeY-14,t:'+'+v,life:.8,c:'#ffd34d'});
+        ripples.push({x:holeX,y:holeY,t:.5});
+        ding(combo);
+        const ce=$('combo'); ce.textContent='×'+combo+' 连搬!'; ce.style.opacity=1;
+        ce.style.transform=`scale(${1+Math.min(combo,30)*0.012}) rotate(${rnd(-4,4)}deg)`;
+        if(combo%15===0) shake=Math.max(shake,4);
+        a.carry=null; a.state=order?'go':'idle';
+        if(cells.removed>=cells.total) finish();
+      } else { a.x+=dx/m*sp*dt; a.y+=dy/m*sp*dt; if(Math.random()<.3) trails.push({x:a.x,y:a.y,t:.25}); }
+    }
+  }
+  ants=ants.filter(a=>!(a.swarm&&a.alpha<=0));
+  shards=shards.filter(s=>{ s.t-=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=400*dt; return s.t>0; });
+  floats=floats.filter(f=>{ f.life-=dt; f.y-=46*dt; return f.life>0; });
+  ripples=ripples.filter(r=>(r.t-=dt)>0);
+  trails=trails.filter(t=>(t.t-=dt)>0);
+  cells.list.forEach(c=>{ if(c.pop>0) c.pop-=dt; });
+}
+
+/* ---------- 音效（WebAudio 合成，无素材依赖） ---------- */
+let AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+let SET={sound:true,music:true};
+try{const s=JSON.parse(localStorage.getItem('brickSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
+function saveSet(){localStorage.setItem('brickSet',JSON.stringify(SET))}
+let MUS={on:false,timer:null,step:0};
+function musicStart(){const a=ac();if(!a||MUS.on||!SET.music)return;MUS.on=true;
+  const prog=[[196,247,294],[174,220,261],[147,196,247],[174,220,261]];
+  MUS.timer=setInterval(()=>{if(!MUS.on||!AC||!SET.music)return;
+    prog[MUS.step%4].forEach((f,i)=>tone(f,.9,'sine',.012,i*.02));MUS.step++},2000)}
+function musicStop(){MUS.on=false;if(MUS.timer)clearInterval(MUS.timer)}
+function buzz(f,d,type){ const a=ac(); if(!a||!SET.sound) return;
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.value=f;
+  g.gain.setValueAtTime(.05,a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);
+  o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+d); }
+function ding(combo){ buzz(520+Math.min(combo,24)*28,.09,'sine'); }
+
+/* ---------- 升级 ---------- */
+function upCost(u){ return Math.round(u.base*Math.pow(u.grow,(stats.buy?.[u.id])||0)); }
+function renderUps(){
+  stats.buy=stats.buy||{};
+  const el=$('ups'); el.innerHTML='';
+  CONFIG.upgrades.forEach(u=>{
+    const c=upCost(u), ok=coins>=c;
+    const d=document.createElement('div');
+    d.className='up'+(ok?'':' no');
+    d.innerHTML=`${u.ico} ${u.nm}<small>${c} 🪙</small>`;
+    d.onclick=()=>{ if(coins>=upCost(u)){ coins-=upCost(u); stats.buy[u.id]=(stats.buy[u.id]||0)+1;
+      if(u.id==='worker') ants.push(newAnt(false));
+      if(u.id==='speed') stats.speedMul*=1.35;
+      if(u.id==='value') valMul*=1.3;
+      renderUps(); buzz(880,.08); } };
+    el.appendChild(d);
+  });
+  if(!x2){ const d=document.createElement('div'); d.className='up lock';
+    d.innerHTML=`🔒 ×2 砖价<small>第 ${CONFIG.unlockAt.x2} 关解锁</small>`; el.appendChild(d); }
+  if(!auto){ const d=document.createElement('div'); d.className='up lock';
+    d.innerHTML=`🔒 自动派单<small>第 ${CONFIG.unlockAt.auto} 关解锁</small>`; el.appendChild(d); }
+}
+
+function finish(){
+  done=true; order=null;
+  $('finstat').textContent=`${LEVELS[level%LEVELS.length].name} 清空 · 搬走 ${stats.carried} 块 · 最高连击 ${combo} · 金币 ${coins|0}`;
+  $('fin').style.display='flex';
+  for(let i=0;i<110;i++) confetti.push({x:rnd(0,W),y:rnd(-H*0.3,0),vy:rnd(120,340),vx:rnd(-50,50),
+    c:`hsl(${rnd(0,360)},80%,60%)`,t:rnd(2,4)});
+}
+function nextLevel(){ $('fin').style.display='none'; level++; buildLevel(); }
+
+function tip(t){ const e=$('tip'); e.textContent=t; e.style.opacity=1; clearTimeout(tip._t);
+  tip._t=setTimeout(()=>e.style.opacity=0,1600); }
+
+/* ---------- 渲染 ---------- */
+function draw(dt){
+  ctx.save();
+  if(shake>0) ctx.translate(rnd(-shake,shake),rnd(-shake,shake));   // 屏震
+  ctx.fillStyle='#12182c'; ctx.fillRect(-10,-10,W+20,H+20);
+  /* 坑位（虚线）+ 剩余砖（含爆砖缩小动画） */
+  ctx.strokeStyle='#ffffff14'; ctx.lineWidth=1;
+  for(const c of cells.list){
+    const p=cellXY(c), s=CONFIG.cell-3;
+    roundRect(p.x-s/2,p.y-s/2,s,s,5); ctx.stroke();
+    if(c.here){
+      const open=exposed(c);
+      ctx.fillStyle=PALETTES[c.ch]; roundRect(p.x-s/2,p.y-s/2,s,s,5); ctx.fill();
+      if(open){ ctx.fillStyle='#ffffff22'; ctx.fillRect(p.x-s/2,p.y-s/2,s,3); }
+      else { ctx.fillStyle='rgba(6,10,20,.55)'; roundRect(p.x-s/2,p.y-s/2,s,s,5); ctx.fill(); }  // 内层压暗=锁定
+    } else if(c.pop>0){
+      const k=c.pop/0.22;
+      ctx.globalAlpha=k; ctx.fillStyle=PALETTES[c.ch];
+      roundRect(p.x-s*k/2,p.y-s*k/2,s*k,s*k,5); ctx.fill(); ctx.globalAlpha=1;
+    }
+  }
+  /* 洞口 */
+  ctx.fillStyle='#0a0d18'; ctx.beginPath(); ctx.ellipse(holeX,holeY,48,16,0,0,6.28); ctx.fill();
+  ctx.strokeStyle='#4a5a8a'; ctx.stroke();
+  ctx.font='12px sans-serif'; ctx.fillStyle='#889'; ctx.textAlign='center';
+  ctx.fillText('蚁巢',holeX,holeY+32);
+  /* 蚁迹 */
+  for(const t of trails){ ctx.globalAlpha=t.t*2.4; ctx.fillStyle='#ffffff';
+    ctx.fillRect(t.x-1,t.y-1,2,2); } ctx.globalAlpha=1;
+  /* 蚂蚁（高频摆动小碎步感） */
+  ctx.font='19px sans-serif'; ctx.textBaseline='middle';
+  for(const a of ants){ ctx.globalAlpha=a.alpha;
+    ctx.fillText(a.wob%6.28>3.14?'🐜':'🐜', a.x+Math.sin(a.wob)*1.5, a.y);
+    if(a.carry){ ctx.fillStyle=PALETTES[a.carry]; roundRect(a.x+7,a.y-13,10,10,2); ctx.fill(); } }
+  ctx.globalAlpha=1; ctx.textBaseline='alphabetic';
+  /* 爆砖碎屑 */
+  for(const s of shards){ ctx.globalAlpha=Math.min(1,s.t*2); ctx.fillStyle=s.c; ctx.fillRect(s.x-2,s.y-2,5,5); } ctx.globalAlpha=1;
+  /* 金币涟漪+飘字 */
+  for(const r of ripples){ ctx.globalAlpha=r.t; ctx.strokeStyle='#ffd34d';
+    ctx.beginPath(); ctx.ellipse(r.x,r.y,48*(1-r.t)+20,16*(1-r.t)+8,0,0,6.28); ctx.stroke(); } ctx.globalAlpha=1;
+  for(const f of floats){ ctx.globalAlpha=Math.min(1,f.life*2); ctx.fillStyle=f.c; ctx.font='bold 15px sans-serif';
+    ctx.fillText(f.t,f.x,f.y); } ctx.globalAlpha=1;
+  /* 标题 */
+  if(gameScene==='title'){
+    ctx.fillStyle='#12182c';ctx.fillRect(0,0,W,H);
+    for(let i=0;i<4;i++){const t=(tGlobal*.2+i*.25)%1;
+      const fx=W/2+Math.sin(t*4+i*2)*W*.3;
+      const fy=H*.12+t*H*.5;
+      const art=LEVELS[i%LEVELS.length].art;
+      art.forEach((row,r)=>{[...row].forEach((ch,c)=>{
+        if(ch==='.')return;ctx.fillStyle=PALETTES[ch]||'#fff';
+        ctx.globalAlpha=(1-t)*.5;ctx.fillRect(fx+c*8,fy+r*8,7,7)})})}
+    ctx.globalAlpha=1;ctx.textAlign='center';
+    ctx.fillStyle='#fff';ctx.font='900 36px system-ui';ctx.fillText('我是搬砖王',W/2,H*.25);
+    ctx.fillStyle='#889';ctx.font='13px system-ui';ctx.fillText('剥洋葱拆除 · 蜂群搬运 · 稀有度定价',W/2,H*.31);
+    const pul=1+Math.sin(tGlobal*4)*.04;
+    ctx.save();ctx.translate(W/2,H*.6);ctx.scale(pul,pul);
+    ctx.fillStyle='#a07a4a';ctx.beginPath();ctx.arc(-90,-24,10,0,6.28);ctx.fill();roundRect(-90,-24,180,48,24);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText('开始搬砖',0,7);ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.5;roundRect(W/2-80,H*.68-16,160,36,18);ctx.stroke();
+    ctx.fillStyle='#889';ctx.font='13px system-ui';ctx.fillText('⚙ 设置',W/2,H*.68+6);
+    ctx.fillStyle='#667';ctx.font='12px system-ui';ctx.fillText('点击开始',W/2,H*.88);
+    return}
+  if(showSet){
+    const w2=Math.min(W,H*.62),x2=(W-w2)/2;
+    ctx.fillStyle='rgba(28,22,44,.9)';roundRect(x2+20,H*.2,w2-40,140,16);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.2)';roundRect(x2+20,H*.2,w2-40,140,16);ctx.stroke();
+    ctx.textAlign='center';ctx.fillStyle='#ffd34d';ctx.font='800 15px system-ui';ctx.fillText('⚙ 设置',W/2,H*.2+28);
+    ctx.font='13px system-ui';
+    [['音效',SET.sound],['音乐',SET.music]].forEach((r,i)=>{
+      const ry=H*.2+55+i*40;ctx.textAlign='left';ctx.fillStyle='#ccc';ctx.fillText(r[0],x2+44,ry+14);
+      ctx.fillStyle=r[1]?'#4a8e3a':'#444';roundRect(x2+w2-100,ry,50,24,12);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x2+w2-100+(r[1]?32:16),ry+12,9,0,6.28);ctx.fill()});
+    return}
+  if(paused){
+    ctx.fillStyle='rgba(10,6,16,.85)';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 28px system-ui';ctx.fillText('已暂停',W/2,H*.35);
+    ctx.fillStyle='#778';ctx.font='14px system-ui';ctx.fillText('点击继续',W/2,H*.45);return}
+  /* HUD */
+  ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.font='bold 15px sans-serif';
+  ctx.fillText(LEVELS[level%LEVELS.length].name,14,26);
+  ctx.fillText(`🪙 ${coins|0}`,150,26);
+  const prog=cells.removed/cells.total;
+  ctx.fillStyle='#333a55'; roundRect(14,38,180,10,5); ctx.fill();
+  ctx.fillStyle='#7ee27e'; roundRect(14,38,180*prog,10,5); ctx.fill();
+  ctx.fillStyle='#889'; ctx.font='11px sans-serif';
+  ctx.fillText(`已搬 ${cells.removed}/${cells.total} · 常驻蚁 ${ants.filter(a=>!a.swarm).length}${x2?' · ×2':''}${auto?' · 自动':''}`,14,64);
+  /* 颜色卡：数字=当前暴露可搬数；内层被挡时压暗上锁 */
+  const exp={}, tot={};
+  cells.list.forEach(c=>{ if(!c.here) return; tot[c.ch]=(tot[c.ch]||0)+1; if(exposed(c)) exp[c.ch]=(exp[c.ch]||0)+1; });
+  const ks=Object.keys(tot).filter(ch=>tot[ch]>0); const cardW=Math.min(78,(W-28)/Math.max(1,ks.length)-6);
+  let ix=14; ctx.textAlign='center';
+  for(const ch of ks){
+    const active=order===ch, blocked=!(exp[ch]>0);
+    ctx.globalAlpha=blocked?0.42:1;
+    ctx.fillStyle=active?'#2c3f75':'#1e2a4a'; roundRect(ix,H-74,cardW,54,10); ctx.fill();
+    if(active){ ctx.strokeStyle='#ffd34d'; ctx.lineWidth=2.5; roundRect(ix,H-74,cardW,54,10); ctx.stroke(); ctx.lineWidth=1; }
+    ctx.fillStyle=PALETTES[ch]; roundRect(ix+cardW/2-10,H-66,20,20,4); ctx.fill();
+    if(blocked){ ctx.font='14px sans-serif'; ctx.fillText('🔒',ix+cardW/2,H-32); }
+    else { ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.fillText(exp[ch],ix+cardW/2,H-32); }
+    ctx.globalAlpha=1;
+    ix+=cardW+6;
+  }
+  ctx.textAlign='left';
+  ctx.fillStyle='#667'; ctx.font='10px sans-serif'; ctx.fillText('点颜色卡 → 放蜂群',14,H-82);
+  /* 彩带 */
+  confetti=confetti.filter(c=>(c.t-=dt)>0);
+  for(const c of confetti){ c.y+=c.vy*dt; c.x+=c.vx*dt; ctx.fillStyle=c.c; ctx.fillRect(c.x,c.y,6,10); }
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* ---------- 点卡判定 ---------- */
+cv.addEventListener('pointerdown',e=>{
+  const y=e.clientY, x=e.clientX;
+  if(gameScene==='title'){
+    if(Math.abs(x-W/2)<100&&Math.abs(y-H*.6)<26){gameScene='play';musicStart();tone(660,.15)}
+    else if(Math.abs(x-W/2)<100&&Math.abs(y-H*.68)<20){showSet=!showSet}
+    return}
+  if(showSet){showSet=false;saveSet();return}
+  if(paused){paused=false;return}
+  if(done) return;
+  if(y>H-78){
+    const cnt={}; cells.list.forEach(c=>{ if(c.here) cnt[c.ch]=(cnt[c.ch]||0)+1; });
+    const ks=Object.keys(cnt); const cardW=Math.min(78,(W-28)/Math.max(1,ks.length)-6);
+    let ix=14;
+    for(const ch of ks){ if(x>=ix&&x<=ix+cardW){ giveOrder(ch); return; } ix+=cardW+6; }
+  } else if(!done){
+    /* 点画布手拍一砖：同样只允许暴露块 */
+    for(const c of cells.list){ if(!c.here||!exposed(c)) continue;
+      const p=cellXY(c);
+      if(Math.abs(p.x-x)<CONFIG.cell/2 && Math.abs(p.y-y)<CONFIG.cell/2){
+        c.here=false; c.pop=0.22; cells.removed++;
+        for(let i=0;i<5;i++) shards.push({x:p.x,y:p.y,vx:rnd(-90,90),vy:rnd(-140,-30),t:.5,c:PALETTES[c.ch]});
+        coins+=Math.round(CONFIG.coinPer[c.ch]*valMul*(x2?2:1)); buzz(900,.05,'triangle');
+        if(cells.removed>=cells.total) finish();
+        return; } }
+  }
+});
+
+setInterval(()=>{ if(!done&&gameScene==='play'&&!paused) renderUps(); },800);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&gameScene==='play')paused=!paused});
+
+let lastT=0;
+function frame(t){
+  requestAnimationFrame(frame);
+  if(!lastT) lastT=t;
+  const dt=Math.min((t-lastT)/1000,0.05); lastT=t;
+  if(!cells) return;
+  update(dt); draw(dt);
+}
+level=0; coins=60; gameScene='title'; buildLevel(); resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

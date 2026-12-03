@@ -1,0 +1,1437 @@
+[
+ {
+  "slug": "wave-rider-nusantara",
+  "title": "Wave Rider Nusantara",
+  "author": "@abusofianid",
+  "x": "https://x.com/abusofianid",
+  "wizGenre": "Exploration",
+  "summaryEn": "Arcade-style game inspired by the culture and visual identity of the Indonesian archipelago. Built with Gemini + ChatGPT.",
+  "published": "2026-11-13",
+  "cover": "https://vibe.wiz.games/covers/wave-rider-nusantara.webp",
+  "links": [
+   [
+    "查看源码",
+    "https://github.com/abusofianid/game-wave-rider-nusantara"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2121088313658572857"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "受印度尼西亚群岛的文化与视觉风格启发的街机风格游戏。使用 Gemini + ChatGPT 制作。探索。"
+ },
+ {
+  "slug": "patchwork-quilt",
+  "title": "Patchwork Quilt",
+  "author": "@BlendiByl",
+  "x": "https://x.com/BlendiByl",
+  "wizGenre": "Puzzle &amp; toys",
+  "summaryEn": "A quilted, stop-motion style toy world. Built with Claude Fable 5.2.",
+  "published": "2026-11-12",
+  "cover": "https://vibe.wiz.games/covers/patchwork-quilt.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://patch.gg/blendi/patchwork-quilt"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120746541636047347"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "拼布定格动画风格的玩具世界。使用 Claude Fable 5.2 制作。解谜与玩具。"
+ },
+ {
+  "slug": "fortnite-in-three-js",
+  "title": "Fortnite in Three.js",
+  "author": "@aabyzov",
+  "x": "https://x.com/aabyzov",
+  "wizGenre": "Action",
+  "summaryEn": "A battle-royale clone in Three.js. Built with Claude Fable 5.2.",
+  "published": "2026-11-12",
+  "cover": "https://vibe.wiz.games/covers/fortnite-in-three-js.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://anton-abyzov.github.io/fortnite-3js/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120702690845933702"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "用 Three.js 复刻的大逃杀。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "wu-suo-shan-men",
+  "title": "雾锁山门",
+  "author": "@op7418",
+  "x": "https://x.com/op7418",
+  "wizGenre": "Action",
+  "summaryEn": "One afternoon, 4.5B tokens: models, scenes, moves and optimisation in a single 30 MB HTML file. Built with Claude Fable 5.2.",
+  "published": "2026-11-12",
+  "cover": "https://vibe.wiz.games/covers/wu-suo-shan-men.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://op7418.github.io/guizang-game-skill/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120694045299327187"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一个下午、45 亿 token：模型、场景、动作和优化全塞进一个 30 MB 的 HTML 文件。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "bayhaven",
+  "title": "Bayhaven",
+  "author": "@FablestarGames",
+  "x": "https://x.com/FablestarGames",
+  "wizGenre": "Sandbox",
+  "summaryEn": "Drive and drift 3.2 km of beachfront in 14 vehicles, from a city bus to a hopping lowrider. Built with Claude Fable 5.2.",
+  "published": "2026-11-11",
+  "cover": "https://vibe.wiz.games/covers/bayhaven.webp",
+  "links": [
+   [
+    "在 X 上观看",
+    "https://x.com/i/status/2120641504951603394"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "在 3.2 公里的海滨开车漂移，14 种载具，从城市公交到会跳的低底盘车。使用 Claude Fable 5.2 制作。沙盒。"
+ },
+ {
+  "slug": "dead-headway",
+  "title": "Dead Headway",
+  "author": "@AugustCastilIo",
+  "x": "https://x.com/AugustCastilIo",
+  "wizGenre": "Action",
+  "summaryEn": "A short game built for speedrunning. Built with Claude Fable 5.2.",
+  "published": "2026-11-11",
+  "cover": "https://vibe.wiz.games/covers/dead-headway.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://dead-headway.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120628693420904489"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "专为速通打造的小游戏。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "maad-maxxing",
+  "title": "Maad Maxxing",
+  "author": "@Andrew_Blumson",
+  "x": "https://x.com/Andrew_Blumson",
+  "wizGenre": "Racing",
+  "summaryEn": "100% code, no assets. Three.js + WebGPU, first 3 stages playable. Built with Claude Fable 5.2.",
+  "published": "2026-11-11",
+  "cover": "https://vibe.wiz.games/covers/maad-maxxing.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://maad-maxxing.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120599812512833557"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "100% 代码，零素材。Three.js + WebGPU，前 3 关可玩。使用 Claude Fable 5.2 制作。竞速。"
+ },
+ {
+  "slug": "reef-dive",
+  "title": "Reef Dive",
+  "author": "@boona11",
+  "x": "https://x.com/boona11",
+  "wizGenre": "Exploration",
+  "summaryEn": "Spear-fish, dodge sharks, pilot a sub and dive 140 m into the Blue Hole. Built with Claude Fable 5.2.",
+  "published": "2026-11-11",
+  "cover": "https://vibe.wiz.games/covers/reef-dive.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://wavedash.com/games/reef-dive"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120482516733702472"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "用鱼叉捕鱼、躲避鲨鱼、驾驶潜艇，下潜 140 米直达蓝洞。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "skyflare",
+  "title": "Skyflare",
+  "author": "@AugustCastilIo",
+  "x": "https://x.com/AugustCastilIo",
+  "wizGenre": "Shooter",
+  "summaryEn": "A fighter-jet game made in three hours. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/skyflare.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://skyflare-game.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120290751502581879"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "三小时做出来的战斗机游戏。使用 Claude Fable 5.2 制作。射击。"
+ },
+ {
+  "slug": "starry-night-rider",
+  "title": "Starry Night Rider",
+  "author": "@ebbyamir",
+  "x": "https://x.com/ebbyamir",
+  "wizGenre": "Exploration",
+  "summaryEn": "Ride with Van Gogh through his own Starry Night. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/starry-night-rider.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://starrynightrider.com"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120284261089673376"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "跟着梵高骑行穿过他的《星月夜》。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "lanternfall",
+  "title": "Lanternfall",
+  "author": "@loktar00",
+  "x": "https://github.com/loktar00",
+  "wizGenre": "Action",
+  "summaryEn": "Models, animation and effects all generated, down to the enemy death frames. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/lanternfall.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://loktar00.github.io/lanternfall/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120279060303520034"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "模型、动画、特效全部生成，连敌人死亡帧都不放过。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "dread-and-district",
+  "title": "Dread and District",
+  "author": "@emollick",
+  "x": "https://x.com/emollick",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "A fantasy logistics sim where good supply chains defeat evil. Built with a swarm of agents. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/dread-and-district.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://dread-and-district.netlify.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120248525254742318"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "奇幻物流模拟：好的供应链打败邪恶。由一群智能体协作完成。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "evensong",
+  "title": "Evensong",
+  "author": "@kevin_t_ngo",
+  "x": "https://x.com/kevin_t_ngo",
+  "wizGenre": "Action",
+  "summaryEn": "A dark-fantasy boss fight, playable in the browser. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/evensong.webp",
+  "links": [
+   [
+    "在 X 上观看",
+    "https://x.com/i/status/2120238844754923874"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "黑暗奇幻 Boss 战，可在浏览器中游玩。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "siege-wing",
+  "title": "Siege Wing",
+  "author": "@builderjaydub",
+  "x": "https://x.com/builderjaydub",
+  "wizGenre": "Shooter",
+  "summaryEn": "Fly a helicopter into a medieval war. Cannons, rockets and missiles against ballistas and castles. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/siege-wing.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://bannerfall.itch.io/siege-wing"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120223731520040966"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "驾驶直升机闯入中世纪战场，用加农炮、火箭和导弹对抗弩炮与城堡。使用 Claude Fable 5.2 制作。射击。"
+ },
+ {
+  "slug": "the-vast-horizon",
+  "title": "The Vast Horizon",
+  "author": "@OdinLovis",
+  "x": "https://x.com/OdinLovis",
+  "wizGenre": "Exploration",
+  "summaryEn": "Multiplayer surfing on one shared lake. Type a word and it changes the world. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/the-vast-horizon.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://the-vast-horizon.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120198469755503091"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "多人共享一片湖冲浪。输入一个词，世界就随之改变。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "tiny-planet",
+  "title": "Tiny Planet",
+  "author": "@prasenx",
+  "x": "https://x.com/prasenx",
+  "wizGenre": "Exploration",
+  "summaryEn": "A tiny planet you can walk around. Open source. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/tiny-planet.webp",
+  "links": [
+   [
+    "查看源码",
+    "https://github.com/StarKnightt/tiny-planet"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120188077855613174"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一颗可以四处走动的小星球。开源。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "stray-cat",
+  "title": "Stray Cat",
+  "author": "@aimikoda",
+  "x": "https://x.com/aimikoda",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "Rescue kittens, scare dogs, face the old tomcat. Sound synthesised in code. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/stray-cat.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://claude.ai/artifact/4nPXUKJjQWNsZEHVNmXXCt"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120120133712593118"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "救小猫、吓跑狗、直面老公猫。音效由代码合成。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "roost",
+  "title": "Roost",
+  "author": "@tejas3732",
+  "x": "https://x.com/tejas3732",
+  "wizGenre": "Racing",
+  "summaryEn": "Dirt-bike racing with AI rivals, nitro and a handlebar camera. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/roost.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://claude.ai/artifact/DLnFodkTwvawCNwurDmSZK"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120091513657139549"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "越野摩托赛车：AI 对手、氮气加速、车把视角。使用 Claude Fable 5.2 制作。竞速。"
+ },
+ {
+  "slug": "courtyard-kings",
+  "title": "Courtyard Kings",
+  "author": "@promodenstudio",
+  "x": "https://x.com/promodenstudio",
+  "wizGenre": "Action",
+  "summaryEn": "A four-character fighting game with 39 voice and sound clips. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/courtyard-kings.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://claude.ai/artifact/1QGGhB68jMCjjjeeKtKNUo"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120085977079107788"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "四角色格斗游戏，含 39 段语音与音效。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "tria-prima",
+  "title": "Tria Prima",
+  "author": "@winchxyz",
+  "x": "https://x.com/winchxyz",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "Dark-fantasy alchemy: five missions on an open-world island. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/tria-prima.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://winchxyz.github.io/tria-prima/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120078399482020160"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "黑暗奇幻炼金术：开放世界岛屿上的五个任务。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "vippi",
+  "title": "Vippi",
+  "author": "@Shrit1401",
+  "x": "https://x.com/Shrit1401",
+  "wizGenre": "Shooter",
+  "summaryEn": "A fast, arcade-style first-person shooter. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/vippi.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://vippi.vercel.app/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120060593763926314"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "快节奏街机风格第一人称射击。使用 Claude Fable 5.2 制作。射击。"
+ },
+ {
+  "slug": "tilt-labyrinth",
+  "title": "Tilt Labyrinth",
+  "author": "@mylifcc",
+  "x": "https://x.com/mylifcc",
+  "wizGenre": "Puzzle &amp; toys",
+  "summaryEn": "A wooden ball maze in about 2,000 lines of Three.js. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/tilt-labyrinth.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://blog.silencestar.com/posts/tilt-labyrinth/play/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120054646282870910"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "约 2,000 行 Three.js 写成的木制滚珠迷宫。使用 Claude Fable 5.2 制作。解谜与玩具。"
+ },
+ {
+  "slug": "frontline-warfare-deathmatch",
+  "title": "Frontline Warfare Deathmatch",
+  "author": "@alightinastorm",
+  "x": "https://x.com/alightinastorm",
+  "wizGenre": "Shooter",
+  "summaryEn": "A military shooter deathmatch in the browser. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/frontline-warfare-deathmatch.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://spawn.co/@robot/frontline-warfare-deathmatch"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120020469487440210"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "浏览器里的军事射击死斗。使用 Claude Fable 5.2 制作。射击。"
+ },
+ {
+  "slug": "cloud-stunt-3d",
+  "title": "Cloud Stunt 3D",
+  "author": "@jev_chat",
+  "x": "https://x.com/jev_chat",
+  "wizGenre": "Racing",
+  "summaryEn": "A stunt game generated in 30 minutes. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/cloud-stunt-3d.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://finderchangchang.github.io/cloud-stunt-3d/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2120015641151426838"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "30 分钟生成的特技游戏。使用 Claude Fable 5.2 制作。竞速。"
+ },
+ {
+  "slug": "feed-the-backrooms",
+  "title": "Feed the Backrooms",
+  "author": "@LexnLin",
+  "x": "https://x.com/LexnLin",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "Play the monster and catch people lost in the Backrooms. Built with Claude Fable 5.2.",
+  "published": "2026-11-10",
+  "cover": "https://vibe.wiz.games/covers/feed-the-backrooms.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://feed-backrooms.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119966127149429093"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "扮演怪物，抓捕迷失在后室的人。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "worm-rider",
+  "title": "Worm Rider",
+  "author": "@AmirMushich",
+  "x": "https://x.com/AmirMushich",
+  "wizGenre": "Action",
+  "summaryEn": "An open-source 220 KB game built in Claude Code. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/worm-rider.webp",
+  "links": [
+   [
+    "查看源码",
+    "https://github.com/amirmushichge/worm-rider"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119937977426338283"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "用 Claude Code 构建的 220 KB 开源游戏。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "rambo-dino",
+  "title": "Rambo Dino",
+  "author": "@noclipepe",
+  "x": "https://x.com/noclipepe",
+  "wizGenre": "Action",
+  "summaryEn": "The Chrome T-Rex game, reworked as an action game. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/rambo-dino.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://noclipepe.pages.dev/dino"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119927838321328577"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "Chrome 小恐龙游戏，改造成动作游戏。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "stonehenge-solstice",
+  "title": "Stonehenge Solstice",
+  "author": "@MeltTheManual",
+  "x": "https://x.com/MeltTheManual",
+  "wizGenre": "Puzzle &amp; toys",
+  "summaryEn": "Stonehenge in one HTML file: grass, shadows and the solstice sun path. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/stonehenge-solstice.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://meltthemanual.github.io/stonehenge-solstice/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119926820963532984"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一个 HTML 文件里的巨石阵：草地、阴影与夏至太阳轨迹。使用 Claude Fable 5.2 制作。解谜与玩具。"
+ },
+ {
+  "slug": "saltline",
+  "title": "Saltline",
+  "author": "@felixrieseberg",
+  "x": "https://x.com/felixrieseberg",
+  "wizGenre": "Shooter",
+  "summaryEn": "One-shot FPS. Models, sounds and textures all generated in code, no human feedback. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/saltline.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119925633564463609"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一次性提示生成的 FPS。模型、音效、纹理全部用代码生成，无人工反馈。使用 Claude Fable 5.2 制作。射击。"
+ },
+ {
+  "slug": "silicon-seduction",
+  "title": "Silicon Seduction",
+  "author": "@ZryMiller",
+  "x": "https://x.com/ZryMiller",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "Escape without getting seduced. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/silicon-seduction.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://silicon-seduction.vercel.app/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119918766691954691"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "逃出去，别被诱惑。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "portals-endless-worlds",
+  "title": "Portals: Endless Worlds",
+  "author": "@emollick",
+  "x": "https://x.com/emollick",
+  "wizGenre": "Exploration",
+  "summaryEn": "450+ code-only 3D worlds linked by portals, built by 25,000 agents. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/portals-endless-worlds.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://portals-endless-worlds.netlify.app/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119918307457577163"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "450+ 个纯代码 3D 世界由传送门相连，由 25,000 个智能体建造。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "spud-smash",
+  "title": "Spud Smash",
+  "author": "@argofowl",
+  "x": "https://x.com/argofowl",
+  "wizGenre": "Action",
+  "summaryEn": "A potato that smashes and torches blue chairs. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/spud-smash.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://fowllabs.com/fable-5-2/spud-smash"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119913148929187960"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一颗土豆，砸烂并烧掉蓝色椅子。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "turbo-tails",
+  "title": "Turbo Tails",
+  "author": "@petergyang",
+  "x": "https://x.com/petergyang",
+  "wizGenre": "Racing",
+  "summaryEn": "3D kart racer with six racers, drifting, ramps, items and multiplayer. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/turbo-tails.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://turbo-tails.vercel.app"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119901658394358005"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "3D 卡丁车：六名车手、漂移、跳台、道具，支持多人。使用 Claude Fable 5.2 制作。竞速。"
+ },
+ {
+  "slug": "mirror-earth",
+  "title": "Mirror Earth",
+  "author": "@mattshumer_",
+  "x": "https://x.com/mattshumer_",
+  "wizGenre": "Sandbox",
+  "summaryEn": "A destructible game world of the whole planet, with weather that matches real Earth. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/mirror-earth.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://www.spawn.co/@mattshumer/earth"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119877065701036047"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "整个地球都是可破坏的游戏世界，天气与真实地球同步。使用 Claude Fable 5.2 制作。沙盒。"
+ },
+ {
+  "slug": "i-would-have-gotten-away-with-it",
+  "title": "I Would Have Gotten Away With It",
+  "author": "@emollick",
+  "x": "https://x.com/emollick",
+  "wizGenre": "Story &amp; sim",
+  "summaryEn": "A reverse Scooby-Doo: you are the villain scaring off the meddling kids. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/i-would-have-gotten-away-with-it.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://i-would-have-gotten-away-with-it.netlify.app/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119876449494540554"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "反向《史酷比》：你是反派，负责吓跑那群多管闲事的孩子。使用 Claude Fable 5.2 制作。剧情与模拟。"
+ },
+ {
+  "slug": "hogwarts-royale",
+  "title": "Hogwarts Royale",
+  "author": "@mattshumer_",
+  "x": "https://x.com/mattshumer_",
+  "wizGenre": "Action",
+  "summaryEn": "A wizard-school battle royale from a one-line prompt. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/hogwarts-royale.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://www.spawn.co/@mattshumer/hogwarts-royale"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119872098306810226"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "一句提示生成的魔法学院大逃杀。使用 Claude Fable 5.2 制作。动作。"
+ },
+ {
+  "slug": "voxel-engine",
+  "title": "Voxel Engine",
+  "author": "@mattshumer_",
+  "x": "https://x.com/mattshumer_",
+  "wizGenre": "Sandbox",
+  "summaryEn": "A voxel engine with sound, from a single prompt. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/voxel-engine.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://www.spawn.co/@mattshumer/voxel-engine"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119870965106483384"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "带音效的体素引擎，一句提示生成。使用 Claude Fable 5.2 制作。沙盒。"
+ },
+ {
+  "slug": "what-the-water-keeps",
+  "title": "What the Water Keeps",
+  "author": "@kevin_t_ngo",
+  "x": "https://x.com/kevin_t_ngo",
+  "wizGenre": "Exploration",
+  "summaryEn": "A calm boat ride through eight dreamlike worlds. Built with Claude Fable 5.2.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/what-the-water-keeps.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://what-the-water-keeps.vercel.app/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119868968307695818"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "平静的小船之旅，穿过八个梦境般的世界。使用 Claude Fable 5.2 制作。探索。"
+ },
+ {
+  "slug": "childhood-rug-racer",
+  "title": "Childhood Rug Racer",
+  "author": "@noclipepe",
+  "x": "https://x.com/noclipepe",
+  "wizGenre": "Racing",
+  "summaryEn": "Race toy cars across a childhood play rug. Built with GPT-6.2 Sol vs Fable.",
+  "published": "2026-11-09",
+  "cover": "https://vibe.wiz.games/covers/childhood-rug-racer.webp",
+  "links": [
+   [
+    "在浏览器中游玩",
+    "https://noclipepe.pages.dev/rug/"
+   ],
+   [
+    "查看原帖",
+    "https://x.com/i/status/2119728047754547326"
+   ],
+   [
+    "关注获取新推荐 · @ suzukaze_had",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "GitHub",
+    "https://github.com/yldm-tech/awesome-vibe-games"
+   ],
+   [
+    "申请下架",
+    "https://x.com/suzukaze_haduki"
+   ],
+   [
+    "@ suzukaze_haduki",
+    "https://x.com/suzukaze_haduki"
+   ]
+  ],
+  "ogDesc": "在童年的游戏地毯上开玩具车赛跑。使用 GPT-6.2 Sol vs Fable 制作。竞速。"
+ }
+]

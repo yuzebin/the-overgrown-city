@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>QQ 飞车 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#87CEEB;font-family:system-ui,sans-serif;touch-action:none}
+canvas{display:block}
+#load{position:fixed;inset:0;background:#87CEEB;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;color:#456;gap:12px}
+#load .bar{width:200px;height:5px;background:#ddd;border-radius:3px;overflow:hidden}
+#load .fill{height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#fbbf24);transition:width .3s}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;color:#fff;display:none}
+#hud .top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:24px;font-size:16px;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.3)}
+#hud .speed{position:absolute;bottom:24px;right:28px;font-size:42px;font-weight:900;color:#fff;text-shadow:0 0 16px #4ade8088,0 2px 6px rgba(0,0,0,.4)}
+#hud .speed small{font-size:14px;color:#ddd}
+#hud .boost{position:absolute;bottom:64px;right:28px;width:160px;height:10px;background:rgba(0,0,0,.3);border-radius:5px;overflow:hidden}
+#hud .boost .fill{height:100%;background:linear-gradient(90deg,#fbbf24,#ff8ab0);border-radius:5px}
+#hud .drift{position:absolute;bottom:84px;right:28px;font-size:15px;font-weight:700;color:#ff8ab0;text-shadow:0 2px 6px rgba(0,0,0,.5);display:none}
+#hud .lap{position:absolute;top:46px;left:50%;transform:translateX(-50%);font-size:13px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+#title{position:fixed;inset:0;background:linear-gradient(180deg,#87CEEB,#b8e0f5);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20;color:#333;pointer-events:auto;cursor:pointer}
+#title h1{font-size:42px;color:#2a6a2a;text-shadow:0 3px 0 #a0d080;margin-bottom:6px}
+#title p{color:#567;font-size:14px;margin-bottom:28px}
+#title .keys{display:flex;gap:14px;font-size:12px;color:#678;margin-top:14px}
+#title .keys span{background:#ffffff88;padding:5px 14px;border-radius:10px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+</head>
+<body>
+<div id="load"><div style="font-size:16px">🏎️ 构建赛道…</div><div class="bar"><div class="fill" id="lf"></div></div></div>
+<div id="hud">
+  <div class="top"><span id="lap">第 1 圈 / 3</span><span id="time">00:00</span></div>
+  <div class="speed" id="speed">0<small> km/h</small></div>
+  <div class="boost"><div class="fill" id="boostFill" style="width:0%"></div></div>
+  <div class="drift" id="driftTxt">⟲ DRIFT!</div>
+</div>
+<div id="title">
+  <h1>🏎️ QQ 飞车 3D</h1>
+  <p>阳光草地 · 漂移蓄能 · 氮气加速</p>
+  <div id="trackSel" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0"></div>
+<div style="background:#4ade80;color:#fff;font-size:19px;font-weight:800;padding:14px 48px;border-radius:30px;box-shadow:0 6px 24px #4ade8044;cursor:pointer">点击开始</div>
+  <div class="keys"><span>WASD 驾驶</span><span>Shift 漂移</span><span>Ctrl 氮气</span><span>R 复位</span></div>
+</div>
+<script>
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const L=document.getElementById('load'),LF=document.getElementById('lf');
+let lp=0;function prog(p){lp=Math.max(lp,p);LF.style.width=lp+'%';if(lp>=100)setTimeout(()=>L.style.display='none',300)}
+prog(5);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87CEEB);
+scene.fog=new THREE.Fog(0xb8e0f5,30,120);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+document.body.appendChild(renderer.domElement);
+prog(15);
+/* ===== 明亮阳光光照 ===== */
+const sunLight=new THREE.DirectionalLight(0xfff4d0,2.2);
+sunLight.position.set(15,25,10);sunLight.castShadow=true;
+sunLight.shadow.mapSize.set(2048,2048);
+sunLight.shadow.camera.left=-30;sunLight.shadow.camera.right=30;
+sunLight.shadow.camera.top=30;sunLight.shadow.camera.bottom=-30;
+scene.add(sunLight);
+scene.add(new THREE.AmbientLight(0xb0d0f0,1.0));
+scene.add(new THREE.HemisphereLight(0x87CEEB,0x4a7a3a,.5));
+prog(25);
+/* ===== 赛道基础 ===== */
+const trackPts=[];
+const R=50;
+for(let i=0;i<20;i++){
+  const a=i/20*Math.PI*2;
+  const r=R+Math.sin(a*3)*10+Math.cos(a*5)*5;
+  trackPts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}
+const curve=new THREE.CatmullRomCurve3(trackPts,true,'catmullrom',.5);
+const roadSegs=100,roadW=10;
+const roadGeo=new THREE.BufferGeometry();
+const rp=[],ri=[],rn=[],ru=[];
+for(let i=0;i<=roadSegs;i++){
+  const t=i/roadSegs;
+  const p=curve.getPointAt(t);
+  const tan=curve.getTangentAt(t);
+  const n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  const w=roadW/2;
+  rp.push(p.x-n.x*w,.02,p.z-n.z*w, p.x+n.x*w,.02,p.z+n.z*w);
+  ru.push(0,0,1,0);rn.push(0,1,0,0,1,0);
+  if(i<roadSegs){const b=i*2;ri.push(b,b+1,b+2,b+1,b+3,b+2)}}
+roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
+roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(ru,2));
+roadGeo.setAttribute('normal',new THREE.Float32BufferAttribute(rn,3));
+roadGeo.setIndex(ri);
+const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:0x555560,roughness:.85}));
+road.receiveShadow=true;scene.add(road);
+/* 黄色双实线 */
+for(let i=0;i<roadSegs;i++){
+  const t=i/roadSegs;const p=curve.getPointAt(t);
+  const tan=curve.getTangentAt(t);const ang=Math.atan2(tan.x,tan.z);
+  for(const off of[-.2,.2]){
+    const line=new THREE.Mesh(new THREE.PlaneGeometry(.12,roadW/roadSegs*2.2),
+      new THREE.MeshBasicMaterial({color:0xffd700}));
+    line.rotation.x=-Math.PI/2;line.rotation.z=ang;
+    line.position.set(p.x+tan.z*off,.045,p.z-tan.x*off);scene.add(line)}}
+/* 白色虚线 */
+for(let i=0;i<40;i++){
+  const t=i/40;const p=curve.getPointAt(t);
+  const tan=curve.getTangentAt(t);
+  const n=new THREE.Vector3(-tan.z,0,tan.x);const ang=Math.atan2(tan.x,tan.z);
+  for(const side of[-1,1]){
+    const dash=new THREE.Mesh(new THREE.PlaneGeometry(.15,1.5),
+      new THREE.MeshBasicMaterial({color:0xffffff}));
+    dash.rotation.x=-Math.PI/2;dash.rotation.z=ang;
+    dash.position.set(p.x+n.x*roadW*.22*side,.045,p.z+n.z*roadW*.22*side);scene.add(dash)}}
+/* 红白护栏 */
+for(let i=0;i<50;i++){
+  const t=i/50;const p=curve.getPointAt(t);
+  const tan=curve.getTangentAt(t);
+  const n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  const ang=Math.atan2(tan.x,tan.z);
+  for(const side of[-1,1]){
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(1.5,.5,.3),
+      new THREE.MeshStandardMaterial({color:i%2?0xd93a3a:0xf0f0f0,roughness:.6}));
+    wall.position.set(p.x+n.x*(roadW/2+.7)*side,.25,p.z+n.z*(roadW/2+.7)*side);
+    wall.rotation.y=ang;wall.castShadow=true;scene.add(wall)}}
+/* 地面 */
+const ground=new THREE.Mesh(new THREE.CircleGeometry(90,64),
+  new THREE.MeshStandardMaterial({color:0x5a9e3a,roughness:.95}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+/* 云 */
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+const clouds=[];
+for(let i=0;i<8;i++){
+  const c=new THREE.Group();
+  for(let k=0;k<4;k++){
+    const puff=new THREE.Mesh(new THREE.SphereGeometry(rnd(1.5,3),8,6),cloudMat);
+    puff.position.set(rnd(-2.5,2.5),rnd(-.5,.5),rnd(-1.5,1.5));c.add(puff)}
+  c.position.set(rnd(-60,60),rnd(20,35),rnd(-60,40));
+  c.userData.sp=rnd(.3,.8);clouds.push(c);scene.add(c)}
+/* ===== 7 套主题配置 ===== */
+const TRACKS={
+  city:{nm:'🏙️ 城市',sky:0x87CEEB,fog:[0xb8e0f5,30,120],ground:0x5a9e3a,
+    grass:0x5a9e3a,sun:0xfff4d0,sunI:2.2,amb:0xb0d0f0,ambI:1.0},
+  desert:{nm:'🏜️ 沙漠',sky:0xF4A460,fog:[0xE8C07A,20,90],ground:0xE8C07A,
+    grass:0xD4A860,sun:0xFFD700,sunI:2.8,amb:0xF0C080,ambI:1.2},
+  country:{nm:'🌾 乡村',sky:0x87CEEB,fog:[0xC8E8C8,30,110],ground:0x6ab84a,
+    grass:0x7ac85a,sun:0xFFF8D0,sunI:2.0,amb:0xB8E0B8,ambI:1.1},
+  mountain:{nm:'🏔️ 高山',sky:0xA0C8E8,fog:[0xC8D8E8,25,100],ground:0x7a8a7a,
+    grass:0x8a9a8a,sun:0xF0F8FF,sunI:2.4,amb:0xC0D0E0,ambI:1.0},
+  rain:{nm:'🌧️ 雨夜',sky:0x0a0a1a,fog:[0x1a1a3a,8,50],ground:0x1a2a1a,
+    grass:0x1a2a1a,sun:0x4a4a6a,sunI:.5,amb:0x2a2a4a,ambI:.8},
+  snow:{nm:'❄️ 冰雪',sky:0xC8DCF0,fog:[0xE0ECF8,20,80],ground:0xE8ECF0,
+    grass:0xF0F4F8,sun:0xF0F8FF,sunI:2.0,amb:0xD0E0F0,ambI:1.3},
+  forest:{nm:'🌲 森林',sky:0x7AB87A,fog:[0x8AC88A,15,70],ground:0x2a5a2a,
+    grass:0x3a6a3a,sun:0xD0F0C0,sunI:1.5,amb:0x6A9A6A,ambI:1.2},
+};
+let curTrack='city';
+let envGroup=new THREE.Group();scene.add(envGroup);
+function clearEnv(){
+  while(envGroup.children.length>0){
+    const c=envGroup.children[0];
+    envGroup.remove(c);
+    if(c.geometry)c.geometry.dispose();
+    if(c.material)c.material.dispose()}
+  /* 恢复默认地面 */
+  ground.visible=true;
+  /* 恢复光照 */
+  scene.remove(sunLight);scene.remove(scene.children.find(c=>c instanceof THREE.AmbientLight));
+  scene.add(sunLight);scene.add(new THREE.AmbientLight(TRACKS[curTrack].amb,TRACKS[curTrack].ambI));
+  scene.background=new THREE.Color(TRACKS[curTrack].sky);
+  scene.fog=new THREE.Fog(TRACKS[curTrack].fog[0],TRACKS[curTrack].fog[1],TRACKS[curTrack].fog[2]);
+  ground.material.color.setHex(TRACKS[curTrack].ground);
+  sunLight.color.setHex(TRACKS[curTrack].sun);
+  sunLight.intensity=TRACKS[curTrack].sunI;}
+function M(g,c,o){const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
+  color:c,roughness:o?.r??.6,metalness:o?.m??.05}));m.castShadow=true;return m}
+function buildEnv(){
+  clearEnv();
+  const T=TRACKS[curTrack];
+  const g=envGroup;
+  if(curTrack==='city'){
+    /* 草地色块 */
+    for(let i=0;i<20;i++){
+      const p=M(new THREE.CircleGeometry(rnd(2,5),12),i%2?0x4a8e2a:0x6ab84a,{r:.95});
+      p.rotation.x=-Math.PI/2;const a=rnd(0,6.28),d=rnd(20,80);
+      p.position.set(Math.cos(a)*d,.01,Math.sin(a)*d);g.add(p)}
+    /* 球形树 */
+    for(let i=0;i<25;i++){
+      const t=i/25;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const tx=p.x+n.x*rnd(6,14)*side,tz=p.z+n.z*rnd(6,14)*side;
+      const h=rnd(1.5,3);
+      const tr=M(new THREE.CylinderGeometry(.15,.25,h,8),0x6a4a2a,{r:.9});
+      tr.position.set(tx,h/2,tz);g.add(tr);
+      const cr=M(new THREE.SphereGeometry(rnd(.8,1.5),10,8),
+        [0x3a8a2a,0x4a9e3a,0x2a7a1a][i%3]);
+      cr.position.set(tx,h+1,tz);g.add(cr)}
+    /* 摩天楼 */
+    for(let i=0;i<14;i++){
+      const a=i/14*Math.PI*2;const d=rnd(50,75);const h=rnd(10,25);const w=rnd(4,7);
+      const b=M(new THREE.BoxGeometry(w,h,w),[0x4a90d9,0x5bb8d0,0xd8d8d0][i%3],{r:.3,m:.6});
+      b.position.set(Math.cos(a)*d,h/2,Math.sin(a)*d);g.add(b)}
+    /* 路灯 */
+    for(let i=0;i<12;i++){
+      const t=i/12;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const lx=p.x+n.x*(roadW/2+2.5)*side,lz=p.z+n.z*(roadW/2+2.5)*side;
+      const pole=M(new THREE.CylinderGeometry(.05,.07,4.2,6),0x2a2a2a,{r:.5,m:.7});
+      pole.position.set(lx,2.1,lz);g.add(pole);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshBasicMaterial({color:0xfff4d0}));
+      lamp.position.set(lx,4.2,lz);g.add(lamp)}
+    /* 花朵 */
+    for(let i=0;i<25;i++){
+      const a=rnd(0,6.28),d=rnd(15,70);
+      const f=new THREE.Mesh(new THREE.SphereGeometry(rnd(.08,.15),6,4),
+        new THREE.MeshBasicMaterial({color:[0xff6a8a,0xffd34d,0xff8a50][i%3]}));
+      f.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);g.add(f)}}
+  else if(curTrack==='desert'){
+    /* 沙丘 */
+    for(let i=0;i<15;i++){
+      const dune=M(new THREE.SphereGeometry(rnd(5,12),10,6,0,Math.PI*2,0,Math.PI*.4),0xE8C07A,{r:.95});
+      const a=rnd(0,6.28),d=rnd(20,70);
+      dune.position.set(Math.cos(a)*d,0,Math.sin(a)*d);dune.scale.set(1,.3,1);g.add(dune)}
+    /* 仙人掌 */
+    for(let i=0;i<18;i++){
+      const t=i/18;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const cx=p.x+n.x*rnd(5,12)*side,cz=p.z+n.z*rnd(5,12)*side;
+      const h=rnd(1.2,2.5);
+      const body=M(new THREE.CylinderGeometry(.15,.2,h,8),0x2a7a3a,{r:.8});
+      body.position.set(cx,h/2,cz);g.add(body);
+      for(const s of[-1,1]){
+        const arm=M(new THREE.CylinderGeometry(.08,.1,.8,6),0x2a7a3a,{r:.8});
+        arm.position.set(cx+s*.35,h*.6,cz);arm.rotation.z=s*.5;g.add(arm)}}
+    /* 岩石 */
+    for(let i=0;i<10;i++){
+      const rock=M(new THREE.DodecahedronGeometry(rnd(.5,1.5),0),0xA08060,{r:.9});
+      const a=rnd(0,6.28),d=rnd(15,60);
+      rock.position.set(Math.cos(a)*d,rnd(.2,.5),Math.sin(a)*d);g.add(rock)}
+    /* 骷髅头装饰 */
+    for(let i=0;i<3;i++){
+      const skull=M(new THREE.SphereGeometry(.3,8,6),0xF0E8D8,{r:.8});
+      const a=rnd(0,6.28),d=rnd(20,50);
+      skull.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);g.add(skull)}}
+  else if(curTrack==='country'){
+    /* 麦田色块 */
+    for(let i=0;i<20;i++){
+      const field=M(new THREE.PlaneGeometry(rnd(5,10),rnd(5,10)),
+        i%2?0xD4A830:0xC89828,{r:.9});
+      field.rotation.x=-Math.PI/2;
+      const a=rnd(0,6.28),d=rnd(15,70);
+      field.position.set(Math.cos(a)*d,.01,Math.sin(a)*d);g.add(field)}
+    /* 木栅栏 */
+    for(let i=0;i<30;i++){
+      const t=i/30;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const fx=p.x+n.x*(roadW/2+2)*side,fz=p.z+n.z*(roadW/2+2)*side;
+      const post=M(new THREE.BoxGeometry(.1,.8,.1),0x8a6a3a,{r:.85});
+      post.position.set(fx,.4,fz);g.add(post)}
+    /* 干草堆 */
+    for(let i=0;i<8;i++){
+      const hay=M(new THREE.CylinderGeometry(.8,.8,.6,10),0xE8C848,{r:.95});
+      const a=rnd(0,6.28),d=rnd(20,60);
+      hay.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);g.add(hay)}
+    /* 谷仓 */
+    for(let i=0;i<3;i++){
+      const barn=new THREE.Group();
+      const body=M(new THREE.BoxGeometry(3,2,2.5),0xB04030,{r:.8});
+      body.position.y=1;barn.add(body);
+      const roof=M(new THREE.ConeGeometry(2.2,1.2,4),0x6a3a2a,{r:.7});
+      roof.position.y=2.6;roof.rotation.y=Math.PI/4;barn.add(roof);
+      const a=rnd(0,6.28),d=rnd(15,50);
+      barn.position.set(Math.cos(a)*d,0,Math.sin(a)*d);barn.rotation.y=rnd(0,6.28);g.add(barn)}
+    /* 风车 */
+    const mill=new THREE.Group();
+    const tower=M(new THREE.CylinderGeometry(.8,1.2,4,8),0xd0c0a0,{r:.8});
+    tower.position.y=2;mill.add(tower);
+    const blades=new THREE.Group();
+    for(let k=0;k<4;k++){
+      const bl=M(new THREE.BoxGeometry(.2,2,.05),0xC0C0A0,{r:.7});
+      bl.position.y=1;const h=new THREE.Group();h.rotation.z=k*Math.PI/2;h.add(bl);blades.add(h)}
+    blades.position.set(0,4.5,1);mill.add(blades);
+    mill.position.set(25,0,25);mill.userData.blades=blades;g.add(mill);
+    /* 向日葵 */
+    for(let i=0;i<20;i++){
+      const sun=M(new THREE.SphereGeometry(.15,8,6),0xFFD700,{r:.4});
+      const a=rnd(0,6.28),d=rnd(10,60);
+      sun.position.set(Math.cos(a)*d,rnd(.5,1),Math.sin(a)*d);g.add(sun)}}
+  else if(curTrack==='mountain'){
+    /* 雪峰 */
+    for(let i=0;i<8;i++){
+      const peak=M(new THREE.ConeGeometry(rnd(8,15),rnd(10,25),5),0x8a8a9a,{r:.9});
+      const a=i/8*Math.PI*2;const d=rnd(30,70);
+      peak.position.set(Math.cos(a)*d,0,Math.sin(a)*d);g.add(peak);
+      const snow=M(new THREE.ConeGeometry(rnd(3,5),rnd(4,8),5),0xFFFFFF,{r:.3});
+      snow.position.set(peak.position.x,peak.geometry.parameters.height*.7,peak.position.z);g.add(snow)}
+    /* 松树 */
+    for(let i=0;i<20;i++){
+      const t=i/20;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const tx=p.x+n.x*rnd(5,12)*side,tz=p.z+n.z*rnd(5,12)*side;
+      const h=rnd(1.5,3);
+      const tr=M(new THREE.CylinderGeometry(.1,.15,h,6),0x5a3a1a,{r:.9});
+      tr.position.set(tx,h/2,tz);g.add(tr);
+      for(let k=0;k<3;k++){
+        const cone=M(new THREE.ConeGeometry(.8-k*.2,.8,6),0x2a5a2a,{r:.8});
+        cone.position.set(tx,h*.5+k*.5,tz);g.add(cone)}}
+    /* 岩石 */
+    for(let i=0;i<12;i++){
+      const rock=M(new THREE.DodecahedronGeometry(rnd(.4,1.2),0),0x7a7a8a,{r:.85});
+      const a=rnd(0,6.28),d=rnd(12,60);
+      rock.position.set(Math.cos(a)*d,rnd(.1,.4),Math.sin(a)*d);g.add(rock)}
+    /* 雄鹰装饰 */
+    for(let i=0;i<2;i++){
+      const eagle=new THREE.Mesh(new THREE.ConeGeometry(.3,1,4),
+        new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:.6}));
+      eagle.rotation.x=Math.PI/2;
+      eagle.position.set(rnd(-30,30),rnd(10,18),rnd(-30,30));g.add(eagle)}}
+  else if(curTrack==='rain'){
+    /* 反光路面 */
+    road.material.color.setHex(0x2a2a3a);road.material.metalness=.9;road.material.roughness=.05;
+    /* 霓虹灯柱 */
+    const neonC=[0xff0066,0x00ccff,0xffaa00,0x00ff88];
+    for(let i=0;i<16;i++){
+      const t=i/16;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const lx=p.x+n.x*(roadW/2+2)*side,lz=p.z+n.z*(roadW/2+2)*side;
+      const pole=M(new THREE.CylinderGeometry(.04,.06,5,6),0x1a1a2a,{r:.4,m:.8});
+      pole.position.set(lx,2.5,lz);g.add(pole);
+      const neon=new THREE.Mesh(new THREE.BoxGeometry(.3,1.5,.05),
+        new THREE.MeshBasicMaterial({color:neonC[i%4]}));
+      neon.position.set(lx,3.5,lz);neon.rotation.y=rnd(0,6.28);g.add(neon);
+      const glow=new THREE.PointLight(neonC[i%4],1.2,10);
+      glow.position.set(lx,3.5,lz);g.add(glow)}
+    /* 暗色建筑 */
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;const d=rnd(40,70);const h=rnd(8,22);
+      const b=M(new THREE.BoxGeometry(rnd(4,8),h,rnd(4,8)),0x1a1a2e,{r:.3,m:.7});
+      b.position.set(Math.cos(a)*d,h/2,Math.sin(a)*d);g.add(b);
+      const win=new THREE.Mesh(new THREE.PlaneGeometry(2,h*.6),
+        new THREE.MeshBasicMaterial({color:0x4a8ad0,transparent:true,opacity:.3}));
+      win.position.set(b.position.x-3,h/2,b.position.z);win.rotation.y=-Math.PI/2;g.add(win)}
+    /* 雨滴粒子 */
+    const rainGeo=new THREE.BufferGeometry();
+    const rainN=300;const rainPos=new Float32Array(rainN*3);
+    for(let i=0;i<rainN;i++){rainPos[i*3]=rnd(-50,50);rainPos[i*3+1]=rnd(0,20);rainPos[i*3+2]=rnd(-50,50)}
+    rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+    const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({
+      color:0x8899bb,size:.08,transparent:true,opacity:.5}));
+    rain.userData.isRain=true;g.add(rain)}
+  else if(curTrack==='snow'){
+    /* 雪地 */
+    ground.material.color.setHex(0xF0F4F8);
+    /* 雪松 */
+    for(let i=0;i<20;i++){
+      const t=i/20;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;const tx=p.x+n.x*rnd(5,12)*side,tz=p.z+n.z*rnd(5,12)*side;
+      const h=rnd(1.5,3);
+      const tr=M(new THREE.CylinderGeometry(.1,.15,h,6),0x4a3a2a,{r:.9});
+      tr.position.set(tx,h/2,tz);g.add(tr);
+      for(let k=0;k<3;k++){
+        const cone=M(new THREE.ConeGeometry(.8-k*.2,.8,6),k===0?0xE8ECF0:0x2a5a4a,{r:.6});
+        cone.position.set(tx,h*.5+k*.5,tz);g.add(cone)}}
+    /* 雪人 */
+    for(let i=0;i<5;i++){
+      const snowman=new THREE.Group();
+      const b1=M(new THREE.SphereGeometry(.5,10,8),0xFFFFFF,{r:.4});
+      b1.position.y=.5;snowman.add(b1);
+      const b2=M(new THREE.SphereGeometry(.35,8,6),0xFFFFFF,{r:.4});
+      b2.position.y=1.1;snowman.add(b2);
+      const hat=M(new THREE.CylinderGeometry(.15,.15,.25,8),0x222,{r:.5});
+      hat.position.y=1.45;snowman.add(hat);
+      const a=rnd(0,6.28),d=rnd(15,60);
+      snowman.position.set(Math.cos(a)*d,0,Math.sin(a)*d);g.add(snowman)}
+    /* 冰晶 */
+    for(let i=0;i<10;i++){
+      const ice=M(new THREE.OctahedronGeometry(rnd(.2,.5),0),0xB0D8F0,{r:.05,m:.8});
+      const a=rnd(0,6.28),d=rnd(10,60);
+      ice.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);g.add(ice)}
+    /* 雪花飘落粒子 */
+    const snowGeo=new THREE.BufferGeometry();
+    const snowN=200;const snowPos=new Float32Array(snowN*3);
+    for(let i=0;i<snowN;i++){snowPos[i*3]=rnd(-50,50);snowPos[i*3+1]=rnd(0,15);snowPos[i*3+2]=rnd(-50,50)}
+    snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+    const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({
+      color:0xFFFFFF,size:.15,transparent:true,opacity:.8}));
+    snow.userData.isSnow=true;g.add(snow)}
+  else if(curTrack==='forest'){
+    /* 密林树冠 */
+    for(let i=0;i<40;i++){
+      const t=i/40;const p=curve.getPointAt(t);
+      const n=new THREE.Vector3(-curve.getTangentAt(t).z,0,curve.getTangentAt(t).x).normalize();
+      const side=i%2?1:-1;
+      const tx=p.x+n.x*rnd(4,15)*side,tz=p.z+n.z*rnd(4,15)*side;
+      const h=rnd(3,6);
+      const tr=M(new THREE.CylinderGeometry(.2,.35,h,8),0x4a3a1a,{r:.9});
+      tr.position.set(tx,h/2,tz);g.add(tr);
+      const cr=M(new THREE.SphereGeometry(rnd(1.5,2.5),10,8),
+        [0x1a4a1a,0x2a5a2a,0x0a3a0a][i%3],{r:.85});
+      cr.position.set(tx,h+1,tz);g.add(cr)}
+    /* 蘑菇 */
+    for(let i=0;i<15;i++){
+      const mushroom=new THREE.Group();
+      const stem=M(new THREE.CylinderGeometry(.08,.12,.3,6),0xE8D8C8,{r:.8});
+      stem.position.y=.15;mushroom.add(stem);
+      const cap=M(new THREE.SphereGeometry(.2,8,6,0,Math.PI*2,0,Math.PI/2),
+        i%2?0xD04030:0xF0E840,{r:.6});
+      cap.position.y=.3;mushroom.add(cap);
+      const a=rnd(0,6.28),d=rnd(10,50);
+      mushroom.position.set(Math.cos(a)*d,0,Math.sin(a)*d);g.add(mushroom)}
+    /* 倒木 */
+    for(let i=0;i<5;i++){
+      const log=M(new THREE.CylinderGeometry(.3,.35,rnd(2,4),8),0x5a4a2a,{r:.9});
+      log.rotation.z=Math.PI/2;log.rotation.y=rnd(0,6.28);
+      const a=rnd(0,6.28),d=rnd(15,50);
+      log.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);g.add(log)}
+    /* 萤火虫 */
+    const ffGeo=new THREE.BufferGeometry();
+    const ffN=30;const ffPos=new Float32Array(ffN*3);
+    for(let i=0;i<ffN;i++){ffPos[i*3]=rnd(-30,30);ffPos[i*3+1]=rnd(.5,3);ffPos[i*3+2]=rnd(-30,30)}
+    ffGeo.setAttribute('position',new THREE.BufferAttribute(ffPos,3));
+    const ff=new THREE.Points(ffGeo,new THREE.PointsMaterial({
+      color:0xAAFF44,size:.1,transparent:true,opacity:.7,blending:THREE.AdditiveBlending}));
+    ff.userData.isFirefly=true;g.add(ff)}
+}
+prog(50);
+buildEnv();
+prog(70);
+/* ===== 卡丁车 ===== */
+const car=new THREE.Group();
+/* 车身材质 */
+const bodyM=new THREE.MeshStandardMaterial({color:0xff4433,roughness:.2,metalness:.6});
+const darkM=new THREE.MeshStandardMaterial({color:0x223344,roughness:.15,metalness:.8});
+const whiteM=new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.3,metalness:.3});
+const metalM=new THREE.MeshStandardMaterial({color:0xd0d0e0,roughness:.05,metalness:1});
+/* 底盘 */
+const chassis=new THREE.Mesh(new THREE.BoxGeometry(1.3,.15,2.4),darkM);
+chassis.position.y=.22;chassis.castShadow=true;car.add(chassis);
+/* 车头（尖头整流罩） */
+const nose=new THREE.Mesh(new THREE.ConeGeometry(.55,.9,4),bodyM);
+nose.rotation.x=Math.PI/2;nose.rotation.y=Math.PI/4;
+nose.scale.set(1,.9,.5);nose.position.set(0,.32,1.3);nose.castShadow=true;car.add(nose);
+/* 车身侧板 */
+for(const s of[-1,1]){
+  const side=new THREE.Mesh(new THREE.BoxGeometry(.1,.25,1.8),bodyM);
+  side.position.set(s*.62,.36,0);side.castShadow=true;car.add(side);
+  /* 白色条纹 */
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.11,.06,1.7),whiteM);
+  stripe.position.set(s*.62,.42,0);car.add(stripe)}
+/* 座椅 */
+const seat=new THREE.Mesh(new THREE.BoxGeometry(.55,.5,.15),darkM);
+seat.position.set(0,.55,-.35);seat.castShadow=true;car.add(seat);
+const seatBack=new THREE.Mesh(new THREE.BoxGeometry(.55,.4,.1),darkM);
+seatBack.position.set(0,.7,-.45);seatBack.rotation.x=-.15;car.add(seatBack);
+/* 方向盘 */
+const wheelCol=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.3,8),darkM);
+wheelCol.rotation.x=.6;wheelCol.position.set(0,.5,.15);car.add(wheelCol);
+const steerWheel=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,6,12),darkM);
+steerWheel.rotation.x=.6;steerWheel.position.set(0,.58,.25);car.add(steerWheel);
+/* 车轮：大后轮+小前轮 */
+const tireM=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.95});
+const hubM=new THREE.MeshStandardMaterial({color:0xffd700,roughness:.15,metalness:.9});
+const wheels=[];
+for(const[wx,wz,r]of[[-.75,.85,.28],[.75,.85,.28],[-.78,-.85,.34],[.78,-.85,.34]]){
+  const wg=new THREE.Group();
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(r,r*.42,10,18),tireM);
+  tire.rotation.y=Math.PI/2;tire.castShadow=true;wg.add(tire);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.5,r*.3,10),hubM);
+  hub.rotation.z=Math.PI/2;wg.add(hub);
+  wg.position.set(wx,r*.42+0.08,wz);car.add(wg);wheels.push(wg)}
+/* 前保险杠 */
+const fBumper=new THREE.Mesh(new THREE.BoxGeometry(1.3,.08,.15),metalM);
+fBumper.position.set(0,.2,1.35);car.add(fBumper);
+/* 后保险杠 */
+const rBumper=new THREE.Mesh(new THREE.BoxGeometry(1.35,.08,.15),metalM);
+rBumper.position.set(0,.2,-1.3);car.add(rBumper);
+/* 大型金色尾翼+发光端点 */
+const wingPost=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.35,8),
+  new THREE.MeshStandardMaterial({color:0xc0a030,roughness:.15,metalness:1}));
+wingPost.position.set(-.28,.6,-1.15);car.add(wingPost);
+const wingPost2=wingPost.clone();wingPost2.position.x=.28;car.add(wingPost2);
+const wing=new THREE.Mesh(new THREE.BoxGeometry(1.35,.05,.35),
+  new THREE.MeshStandardMaterial({color:0xe8b830,roughness:.1,metalness:1,emissive:0x604010,emissiveIntensity:.3}));
+wing.position.set(0,.8,-1.2);wing.castShadow=true;car.add(wing);
+for(const s of[-1,1]){
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),
+    new THREE.MeshBasicMaterial({color:0xff8800}));
+  tip.position.set(s*.68,.8,-1.2);car.add(tip);
+  const tg=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),
+    new THREE.MeshBasicMaterial({color:0xff8800,transparent:true,opacity:.3}));
+  tg.position.copy(tip.position);car.add(tg)}
+/* 白橙装饰条纹 */
+for(const s of[-1,1]){
+  const o=new THREE.Mesh(new THREE.BoxGeometry(.11,.04,1.6),
+    new THREE.MeshStandardMaterial({color:0xff8830,roughness:.2,metalness:.5}));
+  o.position.set(s*.63,.38,0);car.add(o)}
+/* 底部引擎红光 */
+const uGlow=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.6),
+  new THREE.MeshBasicMaterial({color:0xff2200,transparent:true,opacity:.12}));
+uGlow.rotation.x=-Math.PI/2;uGlow.position.set(0,.05,-.8);car.add(uGlow);
+/* 排气 */
+const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.15,8),metalM);
+exhaust.rotation.x=Math.PI/2;exhaust.position.set(0,.15,-1.35);car.add(exhaust);
+/* 头灯 */
+for(const s of[-1,1]){
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),
+    new THREE.MeshBasicMaterial({color:0xffffff}));
+  led.position.set(s*.3,.35,1.55);car.add(led)}
+/* 尾灯 */
+const tail=new THREE.Mesh(new THREE.BoxGeometry(.6,.04,.03),
+  new THREE.MeshBasicMaterial({color:0xff2200}));
+tail.position.set(0,.35,-1.32);car.add(tail);
+/* 车手头盔 */
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),
+  new THREE.MeshStandardMaterial({color:0x4ade80,roughness:.2,metalness:.5}));
+helmet.position.set(0,.78,-.25);helmet.castShadow=true;car.add(helmet);
+const visor=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6,0,Math.PI*.8,Math.PI*.35,Math.PI*.3),
+  new THREE.MeshStandardMaterial({color:0x223344,roughness:.05,metalness:.9}));
+visor.position.set(0,.78,-.22);visor.rotation.y=Math.PI/2;car.add(visor);
+/* 氮气 */
+const nitroM=new THREE.MeshBasicMaterial({color:0x4a9aff,transparent:true,opacity:0});
+for(const s of[-1,1]){
+  const n=new THREE.Mesh(new THREE.ConeGeometry(.06,.5,6),nitroM);
+  n.rotation.x=Math.PI/2;n.position.set(s*.1,.18,-1.5);car.add(n)}
+scene.add(car);
+prog(80);
+/* ===== 游戏逻辑 ===== */
+const G={speed:0,maxSpeed:35,accel:20,brake:30,friction:.4,
+  steer:1.5,driftSteer:2.5,boost:0,boostMax:100,boostGain:20,boostUse:50,
+  isDrifting:false,isBoosting:false,lap:1,totalLaps:3,
+  trackT:0,prevT:0,raceTime:0,state:'title',startTime:0};
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+  if(e.key==='r'||e.key==='R')resetCar();
+  if(G.state==='title'&&(e.key==='Enter'||e.key===' '))startRace()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+function resetCar(){
+  const p=curve.getPointAt(G.trackT);
+  const tan=curve.getTangentAt(G.trackT);
+  car.position.set(p.x,0,p.z);
+  car.rotation.y=Math.atan2(tan.x,tan.z);
+  G.speed=0}
+function startRace(){
+  document.getElementById('title').style.display='none';
+  document.getElementById('hud').style.display='block';
+  G.state='play';G.lap=1;G.raceTime=0;G.speed=0;G.trackT=0;G.prevT=0;
+  resetCar();tone(660,.2);tone(880,.15,'sine',.04,.1)}
+/* 赛道选择 */
+const selEl=document.getElementById('trackSel');
+function buildSel(){
+  selEl.innerHTML='';
+  Object.keys(TRACKS).forEach(id=>{
+    const btn=document.createElement('div');
+    btn.style.cssText='padding:8px 16px;border-radius:14px;cursor:pointer;font-size:14px;font-weight:700;transition:all .15s;'+
+      (id===curTrack?'background:#4ade80;color:#fff;box-shadow:0 3px 12px #4ade8066':'background:#ffffff88;color:#456');
+    btn.textContent=TRACKS[id].nm;
+    btn.onclick=(e)=>{e.stopPropagation();curTrack=id;buildEnv();buildSel();tone(600,.05)};
+    selEl.appendChild(btn)})}
+buildSel();
+document.getElementById('title').addEventListener('click',startRace);
+function findNearestT(pos){
+  let best=0,bd=1e9;
+  for(let i=0;i<100;i++){const t=i/100;
+    const p=curve.getPointAt(t);
+    const d=(p.x-pos.x)**2+(p.z-pos.z)**2;
+    if(d<bd){bd=d;best=t}}
+  return best}
+function updateCar(dt){
+  if(G.state!=='play')return;
+  G.raceTime+=dt;
+  const fwd=keys['w']||keys['arrowup'];
+  const back=keys['s']||keys['arrowdown'];
+  const left=keys['a']||keys['arrowleft'];
+  const right=keys['d']||keys['arrowright'];
+  G.isDrifting=(keys['shift']||keys['Shift'])&&G.speed>8;
+  G.isBoosting=(keys['control']||keys['Control'])&&G.boost>0;
+  if(fwd)G.speed+=G.accel*dt;
+  else if(back)G.speed-=G.brake*dt;
+  else G.speed*=1-Math.min(1,dt*G.friction);
+  if(G.isBoosting){G.speed+=G.accel*1.6*dt;G.boost-=G.boostUse*dt;
+    nitroM.opacity=.9;if(G.boost<0)G.boost=0}
+  else nitroM.opacity=0;
+  G.speed=Math.max(0,Math.min(G.maxSpeed*(G.isBoosting?1.4:1),G.speed));
+  if(G.isDrifting)G.boost=Math.min(G.boostMax,G.boost+G.boostGain*dt);
+  let steer=0;
+  if(left)steer=1;if(right)steer=-1;
+  const steerRate=(G.isDrifting?G.driftSteer:G.steer)*dt*Math.min(G.speed/12,1);
+  car.rotation.y+=steer*steerRate;
+  const dir=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
+  car.position.addScaledVector(dir,G.speed*dt);
+  if(G.isDrifting){
+    const side=new THREE.Vector3(dir.z,0,-dir.x);
+    car.position.addScaledVector(side,steer*G.speed*.12*dt)}
+  /* 赛道边界 */
+  const nearest=findNearestT(car.position);
+  const trackP=curve.getPointAt(nearest);
+  const dist=Math.hypot(car.position.x-trackP.x,car.position.z-trackP.z);
+  if(dist>roadW*.7){G.speed*=.92;
+    const toTrack=trackP.clone().sub(car.position).normalize();
+    car.position.addScaledVector(toTrack,dt*10)}
+  /* 圈数 */
+  if(nearest<.05&&G.prevT>.9){G.lap++;
+    if(G.lap>G.totalLaps)finishRace();
+    document.getElementById('lap').textContent=`第 ${G.lap} / ${G.totalLaps} 圈`}
+  G.prevT=nearest;G.trackT=nearest;
+  wheels.forEach(w=>w.children.forEach(c=>c.rotation.x+=G.speed*dt));
+  /* HUD */
+  document.getElementById('speed').innerHTML=Math.round(G.speed*3.6)+'<small> km/h</small>';
+  document.getElementById('boostFill').style.width=G.boost+'%';
+  document.getElementById('driftTxt').style.display=G.isDrifting?'block':'none';
+  const m=Math.floor(G.raceTime/60),s=Math.floor(G.raceTime%60);
+  document.getElementById('time').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function finishRace(){
+  G.state='over';
+  const m=Math.floor(G.raceTime/60),s=Math.floor(G.raceTime%60);
+  const t=document.getElementById('title');
+  t.innerHTML=`<h1>🏁 完成！</h1><p style="font-size:20px;color:#fbbf24">用时 ${m}:${String(s).padStart(2,'0')}</p><p>Shift 漂移蓄能 → Ctrl 氮气加速</p><p style="color:#4ade80;cursor:pointer;margin-top:16px">点击重赛</p>`;
+  t.style.display='flex';
+  t.addEventListener('click',()=>location.reload())}
+prog(90);
+/* ===== 音效 ===== */
+let AC;function tone(f,d,t,v,dl){try{if(!AC)AC=new AudioContext();
+  const tm=AC.currentTime+(dl||0);
+  const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(v||.05,tm);g.gain.exponentialRampToValueAtTime(.001,tm+d);
+  o.connect(g).connect(AC.destination);o.start(tm);o.stop(tm+d)}catch(e){}}
+/* ===== 相机 ===== */
+function updateCamera(dt){
+  const idealDist=7+G.speed*.12;
+  const idealH=2.5+G.speed*.03;
+  const back=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y)).multiplyScalar(-idealDist);
+  const idealPos=car.position.clone().add(back).add(new THREE.Vector3(0,idealH,0));
+  camera.position.lerp(idealPos,Math.min(1,dt*5));
+  camera.lookAt(car.position.x,car.position.y+.5,car.position.z)}
+prog(95);
+/* ===== 主循环 ===== */
+const clock=new THREE.Clock();
+let camInit=false;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  const t=clock.elapsedTime;
+  clouds.forEach(c=>{c.position.x+=c.userData.sp*dt;if(c.position.x>70)c.position.x=-70});
+  /* 环境动画 */
+  envGroup.children.forEach(c=>{
+    if(c.userData&&c.userData.blades)c.userData.blades.rotation.z+=dt*.5;
+    if(c.userData&&c.userData.isRain){
+      const p=c.geometry.attributes.position;
+      for(let i=0;i<p.array.length/3;i++){p.array[i*3+1]-=dt*15;
+        if(p.array[i*3+1]<0)p.array[i*3+1]=20}
+      p.needsUpdate=true}
+    if(c.userData&&c.userData.isSnow){
+      const p=c.geometry.attributes.position;
+      for(let i=0;i<p.array.length/3;i++){
+        p.array[i*3+1]-=dt*2;p.array[i*3]+=Math.sin(t+i)*dt*.5;
+        if(p.array[i*3+1]<0)p.array[i*3+1]=15}
+      p.needsUpdate=true}
+    if(c.userData&&c.userData.isFirefly){
+      const p=c.geometry.attributes.position;
+      for(let i=0;i<p.array.length/3;i++){
+        p.array[i*3]+=Math.sin(t*.5+i)*dt;p.array[i*3+1]+=Math.cos(t+i)*dt*.3}
+      p.needsUpdate=true}});
+  updateCar(dt);
+  if(!camInit&&G.state==='title'){
+    const a=t*.12;
+    camera.position.set(Math.cos(a)*55,12,Math.sin(a)*55);
+    camera.lookAt(0,0,0)}
+  else{camInit=true;updateCamera(dt)}
+  renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+animate();
+prog(100);
+</script>
+</body>
+</html>

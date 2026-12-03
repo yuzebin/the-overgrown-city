@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>合成农场物语</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#141020;font-family:system-ui,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+/* ========== 合成农场物语 v2 —— 棋盘拖拽合成 × 农场经营 × 动物图鉴 ==========
+ * 制式参考：肥鹅健身房（网格拖拽合成 / 订单产币+星 / 空间解锁装扮 / 角色收集）
+ * 教学点：棋盘策略（摆位=资源）、双货币经济、角色AI游走、程序化美术
+ * ===================================================================== */
+const CFG={
+  cols:6,rows:7,
+  energy:{max:40,regen:2,cost:1},
+  chain:[['种子',1,'#a08a5a','#d8c8a0'],['嫩芽',3,'#6ba43a','#b8e08a'],
+    ['麦穗',6,'#cf9f2a','#ffe38a'],['草莓',10,'#e0453a','#ff9d8a'],
+    ['苹果',16,'#d0455a','#ff9fae'],['蜂蜜',24,'#e8a425','#ffd98a'],
+    ['鸡蛋',34,'#e8ddc4','#fffbea'],['牛奶',50,'#dfe8f0','#ffffff'],
+    ['面包',80,'#c98a4a','#f0c890'],['果酱派',130,'#d06a4a','#ffb98a'],
+    ['丰收礼盒',220,'#e5453a','#ffd34d']],
+  orderTiers:[2,3,4,5,6,7,8],
+  buildings:[
+    {nm:'鸡舍',need:2,c:'#b0453a'},{nm:'蜂房',need:3,c:'#c9973a'},
+    {nm:'果园',need:5,c:'#4a9e5a'},{nm:'烘焙坊',need:7,c:'#a05a7a'},
+    {nm:'谷仓',need:9,c:'#7a6a4a'}],
+  animals:[
+    {nm:'铁头鹅',line:'今天也要举铁！',c:'#f5f0e6',beak:1,ear:0},
+    {nm:'咕咕鸡',line:'咯咯哒，别踩我的麦子。',c:'#c98a4a',beak:1,ear:0,comb:1},
+    {nm:'哞哞牛',line:'慢慢来，比较快。',c:'#f0ead8',ear:0,spots:1},
+    {nm:'咩咩羊',line:'云朵就是我的远房亲戚。',c:'#eeeeee',ear:0,wool:1},
+    {nm:'佩奇猪',line:'泥坑五星级好评。',c:'#f0a0b0',ear:1,snout:1},
+    {nm:'狸花猫',line:'这里的老鼠归我管。',c:'#8a8a8a',ear:1},
+    {nm:'大黄狗',line:'骨头埋在第三棵树下。',c:'#c9a05a',ear:2},
+    {nm:'蹦蹦兔',line:'萝卜！萝卜！萝卜！',c:'#ffffff',ear:3}],
+  animalUnlock:['start','ch3','鸡舍','蜂房','ch6','果园','烘焙坊','谷仓'],
+  decos:[
+    {nm:'篱笆',cost:30,c:'#a08a5a'},{nm:'花圃',cost:40,c:'#e06a8a'},
+    {nm:'果树',cost:60,c:'#4a9e5a'},{nm:'路灯',cost:80,c:'#ffd98a'},
+    {nm:'长椅',cost:90,c:'#b08a5a'},{nm:'稻草人',cost:100,c:'#c9a05a'},
+    {nm:'风车',cost:120,c:'#d0d8e0'},{nm:'池塘',cost:150,c:'#5ab0d0'}],
+  skills:[{id:'storm',ico:'🌪️',nm:'全场合成',cd:45,unlock:2},
+    {id:'surge',ico:'🌱',nm:'急速产出',cd:30,unlock:4}],
+  story:['爷爷把老农场的钥匙交给了我。','第一批种子埋进了土里。','村口的奶奶说：你的麦子闻起来像春天。','果园的第一颗苹果红透了。','蜜蜂们搬进了新家。','母鸡开始下蛋，农场活了过来。','牛奶车第一次开进了村。','烤面包的香味飘过了三条街。','全村人来吃了我烤的果酱派。','这不再是爷爷的农场，是我的了。'],
+};
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function view(){const w=Math.min(W,H*.62);return{x:(W-w)/2,w}}
+function round(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function panel(x,y,w,h,r){ctx.fillStyle='rgba(28,22,44,.85)';ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;round(x,y,w,h,r);ctx.fill();ctx.stroke()}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);
+  const r=Math.max(0,Math.min(255,(n>>16)+255*amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+255*amt)),b=Math.max(0,Math.min(255,(n&255)+255*amt));
+  return `rgb(${r|0},${g|0},${b|0})`}
+let AC=null,MUS={on:false,timer:null,step:0};
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function musicStart(){const a=ac();if(!a||MUS.on)return;MUS.on=true;
+  const prog=[[220,277,330],[196,247,294],[174,220,261],[196,247,294]]; /* Am-G-F-G */
+  MUS.timer=setInterval(()=>{if(!MUS.on||!AC)return;
+    const ch=prog[MUS.step%prog.length];
+    ch.forEach((f,i)=>tone(f,.9,'sine',.014,i*.02));
+    if(MUS.step%2===0)tone(ch[0]/2,.5,'triangle',.02);
+    MUS.step++;},2100)}
+function musicStop(){MUS.on=false;if(MUS.timer)clearInterval(MUS.timer)}
+function tone(f,d,type,vol){const a=ac();if(!a||!SET.sound)return;const t=a.currentTime;
+  const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+function chord(tier){const b=330+tier*46;[1,1.25,1.5].forEach((m,i)=>tone(b*m,.18,'sine',.05,i*.03))}
+/* ---------- 状态 ---------- */
+let scene='title',S,tGlobal=0,lastT=0,drag=null,toast='',toastT=0,bubbles=[];
+let combo=0,comboT=0,parts=[],placing=null;
+function fresh(){return{grid:Array(CFG.cols*CFG.rows).fill(null),coins:60,stars:0,energy:20,energyTs:Date.now(),
+  order:null,ordersDone:0,chapter:0,seen:[1,1,0,0,0,0,0,0,0,0,0],buildings:[],decos:[],animals:[0],skCd:{storm:0,surge:0}}}
+S=fresh();
+try{const d=JSON.parse(localStorage.getItem('farmv2'));if(d&&d.grid)S=Object.assign(fresh(),d)}catch(e){}
+function save(){S.energyTs=Date.now();localStorage.setItem('farmv2',JSON.stringify(S))}
+addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+setInterval(save,3000);
+function say(t,ms){toast=t;toastT=ms||1.6}
+let SET={sound:true,music:true,quality:'high'};
+try{const s=JSON.parse(localStorage.getItem('farmSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
+function saveSet(){localStorage.setItem('farmSet',JSON.stringify(SET))}
+function drawSettings(){
+  const V=view();const w=V.w-40,x=W/2-w/2,y=H*.22;
+  panel(x,y,w,220,16);
+  ctx.textAlign='center';ctx.fillStyle='#ffd34d';ctx.font='800 16px system-ui';ctx.fillText('⚙ 设置',W/2,y+30);
+  ctx.font='13px system-ui';
+  const rows=[['音效',()=>SET.sound,(v)=>SET.sound=v],['音乐',()=>SET.music,(v)=>{SET.music=v;v?musicStart():musicStop()}],['高品质粒子',()=>SET.quality==='high',(v)=>SET.quality=v?'high':'low']];
+  rows.forEach((r,i)=>{const ry=y+60+i*44;
+    ctx.textAlign='left';ctx.fillStyle='#ccc';ctx.fillText(r[0],x+24,ry+16);
+    const on=r[1]();
+    ctx.fillStyle=on?'#4a8e3a':'#444';round(x+w-80,ry,56,26,13);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w-80+(on?38:18),ry+13,10,0,6.28);ctx.fill();
+    if(on){ctx.fillStyle='#7ee27e';ctx.font='10px system-ui';ctx.fillText('ON',x+w-76,ry+17)}});
+  ctx.textAlign='center';ctx.fillStyle='#778';ctx.font='11px system-ui';
+  ctx.fillText('点击开关切换 · 点击外部关闭',W/2,y+200)}
+let showSettings=false;
+(function(){const el=(Date.now()-S.energyTs)/1000/CFG.energy.regen;
+  S.energy=Math.min(CFG.energy.max,S.energy+Math.floor(el))})();
+/* ---------- 订单 ---------- */
+function newOrder(){
+  const t=CFG.orderTiers[Math.min(CFG.orderTiers.length-1,Math.floor(S.ordersDone/2))];
+  S.order={tier:t,n:2+Math.min(3,Math.floor(S.ordersDone/3)),got:0};
+}
+function deliver(tier){
+  if(!S.order||tier!==S.order.tier){say('订单要的是 '+CFG.chain[S.order.tier][0]);return false}
+  S.order.got++;
+  if(S.order.got>=S.order.n){S.ordersDone++;
+    const val=CFG.chain[S.order.tier];
+    const coin=val[1]*S.order.n+15, star=S.order.tier>=6?2:1;
+    S.coins+=coin;S.stars+=star;chord(S.order.tier);
+    say('订单完成！ +'+coin+'🪙 +'+star+'⭐',2);
+    if(S.ordersDone%2===0&&S.chapter<CFG.story.length){unlockAnimal('ch'+(S.chapter+1));scene='chapter';tone(520,.4,'sine',.05)}
+    newOrder()}
+  save();return true}
+function unlockAnimal(key){
+  const i=CFG.animalUnlock.indexOf(key);
+  if(i>=0&&!S.animals.includes(i)){S.animals.push(i);
+    bubbles.push({animal:i,text:'新伙伴 '+CFG.animals[i].nm+' 加入了农场！',t:4})}}
+/* ---------- 棋盘几何 ---------- */
+function gridGeom(){const V=view();
+  const top=H*.16,bot=H-176;
+  const cell=Math.min((V.w-12)/CFG.cols,(bot-top)/CFG.rows);
+  const gw=cell*CFG.cols,gh=cell*CFG.rows;
+  return{x:V.x+(V.w-gw)/2,y:top,cell,gw,gh,bot}}
+function cellAt(gx,gy){const g=gridGeom();
+  const c=Math.floor((gx-g.x)/g.cell),r=Math.floor((gy-g.y)/g.cell);
+  return(c<0||c>=CFG.cols||r<0||r>=CFG.rows)?-1:r*CFG.cols+c}
+function cellXY(i){const g=gridGeom();
+  return{x:g.x+(i%CFG.cols+.5)*g.cell,y:g.y+(Math.floor(i/CFG.cols)+.5)*g.cell}}
+/* ---------- 产出与合成 ---------- */
+function spawn(){ if(S.energy<CFG.energy.cost){say('能量不足，休息一会儿吧');tone(160,.12,'square');return}
+  const empt=[];S.grid.forEach((c,i)=>{if(!c)empt.push(i)});
+  if(!empt.length){say('棚满了！先合成或拖到出售区');tone(160,.12,'square');return}
+  S.energy-=CFG.energy.cost;
+  /* 随机品种：档位上限随订单进度提升；一次涌出 2~3 个（爽快） */
+  const cap=Math.min(5,1+Math.floor(S.ordersDone/1.5));
+  const n=Math.min(empt.length,2+(Math.random()<.5?1:0));
+  for(let k=0;k<n;k++){
+    const t=Math.floor(Math.pow(Math.random(),1.6)*(cap+1));   // 低档多、高档少
+    const i=empt.splice(Math.floor(rnd(0,empt.length)),1)[0];
+    const mag=S.grid.filter(c=>c&&c.magnet).length<2&&S.ordersDone>=2&&Math.random()<.07;
+    S.grid[i]=mag?{magnet:true,pop:.4}:{tier:t,pop:.35};
+    const p=cellXY(i);
+    if(mag){burst(p.x,p.y,'#7ec8ff','#ffd34d',14);tone(880,.15)}
+    else burst(p.x,p.y,CFG.chain[t][3],CFG.chain[t][2],6)}
+  tone(340,.08,'triangle',.06);tone(480,.1,'triangle',.05)}
+function mergeAt(t,i){
+  const nt=t+1;
+  if(nt>=CFG.chain.length){S.coins+=500;S.stars+=3;const p=cellXY(i);burst(p.x,p.y,'#ffd34d','#fff',50);
+    tone(880,.5,'sine',.07);say('丰收礼盒合璧！+500🪙 +3⭐',2.2);S.grid[i]=null;return}
+  S.grid[i]={tier:nt,pop:.45};S.seen[nt]=1;
+  const p=cellXY(i);burst(p.x,p.y,CFG.chain[nt][3],CFG.chain[nt][2],10+nt*2);chord(nt);
+  combo++;comboT=1.5}
+function burst(x,y,c1,c2,n){if(SET.quality==='low')n=Math.ceil(n*.4);
+  for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(60,220);
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,t:.55,c:i%3?c1:c2,r:rnd(2,5)})}
+  parts.push({x,y,ring:1,t:.35,c:c2,r:30})}
+/* ---------- 🧲 磁力风暴：自动连环吸合全棋盘可合并对 ---------- */
+let magQ=null,magT=0;
+function scanPairs(){
+  const byTier={};
+  S.grid.forEach((c,i)=>{ if(c&&!c.magnet){ (byTier[c.tier]=byTier[c.tier]||[]).push(i); }});
+  const pairs=[];
+  for(const t in byTier){ const a=byTier[t];
+    for(let k=0;k+1<a.length;k+=2) pairs.push({a:a[k],b:a[k+1],t:+t}); }
+  return pairs}
+function startMagnet(i){
+  const p=cellXY(i);S.grid[i]=null;
+  burst(p.x,p.y,'#7ec8ff','#ffd34d',26);
+  parts.push({x:p.x,y:p.y,ring:1,t:.5,c:'#7ec8ff',r:70});
+  tone(180,.3,'sawtooth',.06);tone(720,.2,'sine',.05);
+  magQ={list:scanPairs(),count:0};magT=.15;
+  if(!magQ.list.length){say('磁力场里没有可吸的配对…');magQ=null}}
+function finishMagnet(){
+  const lb=magQ.label||'磁力风暴';
+  if(magQ.count>=6){S.coins+=magQ.count*5;say((magQ.label?'🌀 ':'🧲 ')+lb+' ×'+magQ.count+'！ +'+magQ.count*5+'🪙',2)}
+  else say(lb+' ×'+magQ.count,1.4);
+  magQ=null;save()}
+/* ---------- 输入 ---------- */
+cv.addEventListener('pointerdown',e=>{ac();const x=e.clientX,y=e.clientY;
+  if(showSettings){const V=view();
+    if(x<V.x+20||x>V.x+V.w-20||y<H*.18||y>H*.52){showSettings=false;saveSet();return}
+    const w=V.w-40,sx=W/2-w/2;
+    const rows=[0,1,2];for(let i=0;i<3;i++){const ry=H*.22+60+i*44;
+      if(x>sx+w-90&&x<sx+w-16&&y>ry&&y<ry+30){tone(600,.05);
+        if(i===0)SET.sound=!SET.sound;
+        if(i===1){SET.music=!SET.music;SET.music?musicStart():musicStop()}
+        if(i===2)SET.quality=SET.quality==='high'?'low':'high';
+        saveSet()}}
+    return}
+  if(scene==='title'){
+    const V=view(),cy=H*.64;
+    if(Math.abs(x-W/2)<95&&Math.abs(y-cy)<26){scene='board';tone(660,.15);musicStart();return}
+    if(Math.abs(x-W/2)<95&&Math.abs(y-(cy+52))<22){showSettings=true;return}
+    return}
+  if(scene==='chapter'){scene='board';return}
+  const g=gridGeom();
+  if(scene==='board'){
+    if(y>H-106&&y<H-56&&skillTap(x,y))return;
+    if(y>H-64){navTap(x);return}
+    if(y>g.bot&&y<H-64){zoneTap(x,y);return}
+    const i=cellAt(x,y);
+    if(i>=0&&S.grid[i]){drag={from:i,tier:S.grid[i].tier,magnet:!!S.grid[i].magnet,x,y};tone(500,.03,'triangle',.03)}
+  }else if(scene==='farm'){farmTap(x,y)}});
+cv.addEventListener('pointermove',e=>{if(drag){drag.x=e.clientX;drag.y=e.clientY}});
+cv.addEventListener('pointerup',e=>{if(!drag||scene!=='board')return;
+  const x=e.clientX,y=e.clientY,g=gridGeom();
+  if(y>g.bot&&y<H-64){
+    if(x>g.x+g.gw*.55){const v=drag.magnet?25:Math.max(1,Math.round(CFG.chain[drag.tier][1]*.6));
+      S.coins+=v;S.grid[drag.from]=null;burst(x,y,'#ffd34d','#fff',8);tone(700,.08);say('出售 +'+v+'🪙')}
+    else if(S.order&&drag.tier===S.order.tier){S.grid[drag.from]=null;deliver(drag.tier);burst(x,y,'#7ee27e','#fff',10)}
+    else say('订单要 '+CFG.chain[S.order.tier][0]);
+  }else{const i=cellAt(x,y);
+    if(i===drag.from&&S.grid[i]&&S.grid[i].magnet){startMagnet(i);drag=null;save();return}
+    if(i>=0&&i!==drag.from){
+      if(!S.grid[i]){S.grid[i]=S.grid[drag.from];S.grid[drag.from]=null}
+      else if(S.grid[i].tier===drag.tier){S.grid[drag.from]=null;mergeAt(drag.tier,i)}
+      else say('等级不同不能合成')}}
+  drag=null;save()});
+function skillTap(x,y){
+  const V=view();
+  for(let i=0;i<CFG.skills.length;i++){const sk=CFG.skills[i];
+    const cx=V.x+V.w*.5-39+i*78;
+    if(Math.hypot(x-cx,y-(H-84))<24){
+      if(S.ordersDone<sk.unlock){say('完成 '+sk.unlock+' 单后解锁「'+sk.nm+'」');return true}
+      if((S.skCd[sk.id]||0)>0){say(sk.nm+' 冷却中 '+Math.ceil(S.skCd[sk.id])+'s');return true}
+      useSkill(sk.id);return true}}
+  return false}
+function useSkill(id){
+  if(id==='storm'){
+    S.skCd.storm=CFG.skills[0].cd;
+    magQ={list:scanPairs(),count:0,label:'收割风暴'};magT=.1;
+    tone(180,.3,'sawtooth',.06);tone(720,.2,'sine',.05);
+    if(!magQ.list.length){say('场上没有可合成的配对');magQ=null;S.skCd.storm=4}
+  }else{
+    S.skCd.surge=CFG.skills[1].cd;
+    const empt=[];S.grid.forEach((c,i)=>{if(!c)empt.push(i)});
+    if(!empt.length){say('棚满了！');S.skCd.surge=5;save();return}
+    const cap=Math.min(5,1+Math.floor(S.ordersDone/1.5));
+    let placed=0;
+    for(let k=0;k<5&&empt.length;k++){
+      const t=Math.floor(Math.pow(Math.random(),1.6)*(cap+1));
+      const i=empt.splice(Math.floor(rnd(0,empt.length)),1)[0];
+      S.grid[i]={tier:t,pop:.4};
+      const p=cellXY(i);burst(p.x,p.y,CFG.chain[t][3],CFG.chain[t][2],8);placed++}
+    say('🌱 急速产出 ×'+placed+'！');tone(340,.1,'triangle',.06);tone(520,.12,'triangle',.05)}
+  save()}
+function navTap(x){const V=view();
+  if(x<V.x+V.w/2){scene='board';tone(520,.05)}else{scene='farm';tone(440,.05)}}
+function zoneTap(x,y){const g=gridGeom();
+  if(x<g.x+g.gw*.55)spawn()}
+/* ---------- 农场 ---------- */
+function farmPlots(){const V=view();
+  return CFG.buildings.map((b,i)=>{const r=Math.floor(i/3),c=i%3;
+    return{nm:b.nm,need:b.need,c:b.c,i,x:V.x+V.w*(0.18+c*0.32),y:H*(0.28+r*0.22),w:V.w*0.26,h:H*0.17,unlocked:S.buildings.includes(i)}})}
+function farmTap(x,y){
+  const V=view();
+  if(y>H-64){navTap(x);return}
+  if(y>H-128){shopTap(x,y);return}
+  if(placing!=null){S.decos.push({k:placing,x,y});S.coins-=CFG.decos[placing].cost;
+    say(CFG.decos[placing].nm+' 摆好了！');placing=null;tone(720,.1);save();return}
+  for(const p of farmPlots()){
+    if(!p.unlocked&&Math.abs(x-p.x)<p.w/2&&Math.abs(y-p.y)<p.h/2){
+      if(S.stars>=p.need){S.buildings.push(p.i);unlockAnimal(p.nm);S.energy+=8;
+        scene='chapter';tone(600,.3);say(p.nm+' 建成了！能量+8',2)}
+      else say('需要 '+p.need+'⭐（当前 '+S.stars+'）');
+      save();return}}
+  for(let ai=S.animals.length-1;ai>=0;ai--){const a=animState(ai);
+    if(Math.hypot(a.x-x,a.y-y)<40){
+      bubbles.push({animal:ai,text:CFG.animals[ai].line,t:2.6});tone(600+ai*40,.1);
+      /* 图鉴卡 */
+      const an=CFG.animals[ai],V2=view(),cx=V2.x+V2.w/2,cy2=H*.38;
+      ctx2save();return}}
+  say('点底部商店买装饰，或点小动物聊天')}
+function shopTap(x,y){const V=view();
+  CFG.decos.forEach((d,i)=>{const bx=V.x+12+i*(V.w-24)/8,bw=(V.w-24)/8-4;
+    if(x>=bx&&x<=bx+bw&&y>H-102){
+      if(S.coins>=d.cost){placing=i;say('点农场空地摆放 '+d.nm);tone(660,.06)}
+      else say('金币不足（需 '+d.cost+'）')}})}
+const anims={};
+function animState(i){const key='a'+i;
+  if(!anims[key])anims[key]={x:view().x+rnd(40,view().w-40),y:H*rnd(.35,.7),tx:0,ty:0,t:0,ph:rnd(0,6)};
+  const a=anims[key];a.t-=1/60;
+  if(a.t<=0){a.tx=view().x+rnd(30,view().w-30);a.ty=H*rnd(.32,.7);a.t=rnd(2,5)}
+  const m=Math.hypot(a.tx-a.x,a.ty-a.y);
+  if(m>4){a.x+=(a.tx-a.x)/m*.8;a.y+=(a.ty-a.y)/m*.8}
+  return a}
+/* ---------- 绘制 ---------- */
+function drawItem(x,y,r,tier,sq){
+  const ch=CFG.chain[tier];sq=sq||0;
+  ctx.save();ctx.translate(x,y);ctx.scale(1+sq*.35,1-sq*.35);
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,r*.8,r*.8,r*.2,0,0,6.28);ctx.fill();
+  const g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.05);
+  g.addColorStop(0,ch[3]);g.addColorStop(.55,ch[2]);g.addColorStop(1,shade(ch[2],-.28));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(-r*.36,-r*.42,r*.2,r*.12,-.6,0,6.28);ctx.fill();
+  if(tier<=1){ctx.fillStyle='#4a8e3a';ctx.beginPath();ctx.ellipse(r*.1,-r*.95,r*.28,r*.14,-.4,0,6.28);ctx.fill()}
+  const er=Math.max(1.4,r*.09);
+  ctx.fillStyle='#221';ctx.beginPath();ctx.arc(-r*.28,-r*.05,er,0,6.28);ctx.arc(r*.28,-r*.05,er,0,6.28);ctx.fill();
+  ctx.strokeStyle='#221';ctx.lineWidth=Math.max(1,r*.05);
+  ctx.beginPath();ctx.arc(0,r*.26,Math.max(2,r*.15),.15*Math.PI,.85*Math.PI);ctx.stroke();
+  ctx.restore()}
+function drawMagnet(x,y,r){
+  const pul=1+Math.sin(tGlobal*6)*.06;
+  ctx.save();ctx.translate(x,y);ctx.scale(pul,pul);
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,r*.8,r*.8,r*.2,0,0,6.28);ctx.fill();
+  const g=ctx.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r);
+  g.addColorStop(0,'#bfe8ff');g.addColorStop(.5,'#5a9ed8');g.addColorStop(1,'#2a5a8a');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();
+  ctx.font=(r*1.05|0)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🧲',0,r*.05);ctx.textBaseline='alphabetic';
+  ctx.strokeStyle='rgba(126,200,255,.6)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,r+4+Math.sin(tGlobal*5)*2,0,6.28);ctx.stroke();
+  ctx.restore()}
+function drawAnimal(x,y,i){
+  const a=CFG.animals[i],r=17,bob=Math.sin(tGlobal*4+i*1.7)*2.5;
+  ctx.save();ctx.translate(x,y+bob);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,r*1.15,r*1.05,r*.28,0,0,6.28);ctx.fill();
+  const g=ctx.createRadialGradient(-r*.3,-r*.4,2,0,0,r*1.4);
+  g.addColorStop(0,shade(a.c,.3));g.addColorStop(1,shade(a.c,-.15));
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(0,r*.45,r*.95,r*.7,0,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.arc(0,-r*.5,r*.62,0,6.28);ctx.fill();
+  if(a.wool){ctx.fillStyle='#fff';for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(-r*.5+k*r*.25,-r*.95,r*.22,0,6.28);ctx.fill()}}
+  if(a.comb){ctx.fillStyle='#d0453a';ctx.beginPath();ctx.arc(0,-r*1.15,r*.2,0,6.28);ctx.fill()}
+  ctx.fillStyle=shade(a.c,-.2);
+  if(a.ear===1){ctx.beginPath();ctx.moveTo(-r*.5,-r*.9);ctx.lineTo(-r*.25,-r*1.35);ctx.lineTo(-r*.05,-r*.95);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(r*.05,-r*.95);ctx.lineTo(r*.25,-r*1.35);ctx.lineTo(r*.5,-r*.9);ctx.closePath();ctx.fill()}
+  if(a.ear===2){ctx.beginPath();ctx.ellipse(-r*.55,-r*.85,r*.18,r*.34,-.4,0,6.28);ctx.fill();
+    ctx.beginPath();ctx.ellipse(r*.55,-r*.85,r*.18,r*.34,.4,0,6.28);ctx.fill()}
+  if(a.ear===3){ctx.beginPath();ctx.ellipse(-r*.3,-r*1.2,r*.13,r*.55,-.15,0,6.28);ctx.fill();
+    ctx.beginPath();ctx.ellipse(r*.3,-r*1.2,r*.13,r*.55,.15,0,6.28);ctx.fill()}
+  if(a.spots){ctx.fillStyle='#3a3530';ctx.beginPath();ctx.arc(-r*.35,r*.4,r*.22,0,6.28);ctx.arc(r*.4,r*.55,r*.16,0,6.28);ctx.fill()}
+  ctx.fillStyle='#221';ctx.beginPath();ctx.arc(-r*.2,-r*.55,r*.08,0,6.28);ctx.arc(r*.2,-r*.55,r*.08,0,6.28);ctx.fill();
+  if(a.beak){ctx.fillStyle='#e8a025';ctx.beginPath();ctx.moveTo(-r*.14,-r*.38);ctx.lineTo(r*.14,-r*.38);ctx.lineTo(0,-r*.22);ctx.closePath();ctx.fill()}
+  if(a.snout){ctx.fillStyle='#e08a9a';ctx.beginPath();ctx.ellipse(0,-r*.34,r*.18,r*.13,0,0,6.28);ctx.fill()}
+  ctx.restore()}
+function drawHut(p){
+  ctx.save();ctx.translate(p.x,p.y);
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(0,p.h*.5,p.w*.6,p.h*.14,0,0,6.28);ctx.fill();
+  const g=ctx.createLinearGradient(0,-p.h*.5,0,p.h*.5);
+  g.addColorStop(0,shade(p.c,.25));g.addColorStop(1,p.c);
+  ctx.fillStyle=g;round(-p.w*.35,-p.h*.15,p.w*.7,p.h*.62,6);ctx.fill();
+  ctx.fillStyle=shade(p.c,-.3);
+  ctx.beginPath();ctx.moveTo(-p.w*.46,-p.h*.12);ctx.lineTo(0,-p.h*.62);ctx.lineTo(p.w*.46,-p.h*.12);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#3a2f28';round(-p.w*.09,p.h*.18,p.w*.18,p.h*.3,4);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 12px system-ui';ctx.textAlign='center';ctx.fillText(p.nm,0,p.h*.08);
+  ctx.restore()}
+function drawDeco(d){
+  ctx.save();ctx.translate(d.x,d.y);const k=CFG.decos[d.k];
+  if(k.nm==='风车'){const a=tGlobal*1.2;
+    ctx.fillStyle='#c9c2b0';ctx.fillRect(-3,-34,6,40);
+    for(let i=0;i<4;i++){ctx.save();ctx.rotate(a+i*1.5708);
+      ctx.fillStyle='#e8e0d0';round(0,-4,26,8,3);ctx.fill();ctx.restore()}}
+  else if(k.nm==='池塘'){ctx.fillStyle='#5ab0d0';ctx.beginPath();ctx.ellipse(0,0,38,16,0,0,6.28);ctx.fill();
+    ctx.strokeStyle='#ffffff88';ctx.beginPath();ctx.ellipse(0,0,24+Math.sin(tGlobal*2)*3,10,0,0,6.28);ctx.stroke()}
+  else if(k.nm==='果树'){ctx.fillStyle='#7a5a3a';ctx.fillRect(-4,-10,8,26);
+    ctx.fillStyle=k.c;ctx.beginPath();ctx.arc(-12,-18,14,0,6.28);ctx.arc(10,-20,15,0,6.28);ctx.arc(0,-32,15,0,6.28);ctx.fill();
+    ctx.fillStyle='#e0453a';ctx.beginPath();ctx.arc(-8,-28,3,0,6.28);ctx.arc(12,-14,3,0,6.28);ctx.fill()}
+  else if(k.nm==='花圃'){for(let i=0;i<5;i++){const a=i*1.256;
+    ctx.fillStyle=i%2?k.c:'#ffd34d';ctx.beginPath();ctx.arc(Math.cos(a)*12,-Math.abs(Math.sin(a))*6,5,0,6.28);ctx.fill()}}
+  else if(k.nm==='稻草人'){ctx.strokeStyle='#8a6a3a';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-20);ctx.moveTo(-16,-8);ctx.lineTo(16,-8);ctx.stroke();
+    ctx.fillStyle='#c9a05a';ctx.beginPath();ctx.arc(0,-24,8,0,6.28);ctx.fill();
+    ctx.fillStyle='#d0453a';ctx.beginPath();ctx.moveTo(-10,-32);ctx.lineTo(10,-32);ctx.lineTo(0,-44);ctx.closePath();ctx.fill()}
+  else if(k.nm==='路灯'){ctx.strokeStyle='#889999';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,18);ctx.lineTo(0,-26);ctx.stroke();
+    ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(0,-30,6,0,6.28);ctx.fill();
+    ctx.fillStyle='rgba(255,217,138,.2)';ctx.beginPath();ctx.arc(0,-30,14,0,6.28);ctx.fill()}
+  else if(k.nm==='长椅'){ctx.fillStyle='#b08a5a';round(-20,-6,40,6,2);ctx.fill();round(-20,-18,40,5,2);ctx.fill();
+    ctx.fillRect(-16,0,4,12);ctx.fillRect(12,0,4,12)}
+  else{ctx.fillStyle=k.c;
+    for(let i=-2;i<=2;i++){round(i*10-3,-14,6,26,2);ctx.fill()}
+    ctx.fillRect(-24,-8,48,4)}
+  ctx.restore()}
+/* ---------- HUD/导航 ---------- */
+function drawHUD(){
+  const V=view();
+  panel(V.x+8,8,V.w-16,50,14);
+  ctx.textAlign='left';ctx.fillStyle='#ffd34d';ctx.font='800 15px system-ui';
+  ctx.fillText('🪙'+S.coins,V.x+22,38);
+  ctx.fillStyle='#ffe98a';ctx.fillText('⭐'+S.stars,V.x+110,38);
+  ctx.fillStyle='#778';ctx.font='11px system-ui';ctx.fillText('⚡'+(S.energy|0)+'/'+CFG.energy.max,V.x+186,24);
+  ctx.fillStyle='#333a55';round(V.x+182,30,120,8,4);ctx.fill();
+  ctx.fillStyle='#7ec8ff';round(V.x+182,30,120*S.energy/CFG.energy.max,8,4);ctx.fill();
+  ctx.textAlign='right';ctx.fillStyle='#778';
+  ctx.fillText('订单'+(S.ordersDone+1)+' · 第'+Math.min(CFG.story.length,Math.floor(S.ordersDone/2)+1)+'章',V.x+V.w-16,24)}
+function drawNav(){
+  const V=view();
+  panel(V.x+8,H-58,V.w-16,48,16);
+  ctx.textAlign='center';ctx.font='700 14px system-ui';
+  ctx.fillStyle=scene==='board'?'#ffd34d':'#778';ctx.fillText('🧺 合成棚',V.x+V.w*.25,H-29);
+  ctx.fillStyle=scene==='farm'?'#ffd34d':'#778';ctx.fillText('🌾 农场',V.x+V.w*.75,H-29)}
+function drawToast(){if(toastT>0){toastT-=1/60;
+  ctx.font='13px system-ui';const w=ctx.measureText(toast).width+30;
+  ctx.fillStyle='rgba(10,6,16,.82)';round(W/2-w/2,H*.13,w,32,16);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(toast,W/2,H*.13+21)}}
+/* ---------- 场景 ---------- */
+function drawBoard(){
+  const g=gridGeom();
+  ctx.fillStyle='#241c33';round(g.x-6,g.y-6,g.gw+12,g.gh+12,14);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=2;round(g.x-6,g.y-6,g.gw+12,g.gh+12,14);ctx.stroke();
+  for(let i=0;i<CFG.cols*CFG.rows;i++){const p=cellXY(i);
+    ctx.fillStyle=(i%CFG.cols+Math.floor(i/CFG.cols))%2?'#2c2340':'#28203a';
+    round(p.x-g.cell*.46,p.y-g.cell*.46,g.cell*.92,g.cell*.92,8);ctx.fill()}
+  for(let i=0;i<S.grid.length;i++){const it=S.grid[i];if(!it)continue;
+    const p=cellXY(i);
+    if(drag&&drag.from===i){ctx.globalAlpha=.25;
+      if(it.magnet)drawMagnet(p.x,p.y,g.cell*.34);else drawItem(p.x,p.y,g.cell*.34,it.tier,0);
+      ctx.globalAlpha=1;continue}
+    if(it.pop>0)it.pop-=1/40;
+    if(it.magnet){drawMagnet(p.x,p.y,g.cell*.34);continue}
+    drawItem(p.x,p.y,g.cell*.34,it.tier,it.pop>0?it.pop:0)}
+  if(drag){
+    if(drag.magnet)drawMagnet(drag.x,drag.y-26,g.cell*.36);
+    else drawItem(drag.x,drag.y-26,g.cell*.36,drag.tier,0);
+    const ti=cellAt(drag.x,drag.y);
+    if(ti>=0&&ti!==drag.from&&S.grid[ti]&&S.grid[ti].tier===drag.tier){
+      const p=cellXY(ti);ctx.strokeStyle='#7ee27e';ctx.lineWidth=3;
+      round(p.x-g.cell*.46,p.y-g.cell*.46,g.cell*.92,g.cell*.92,8);ctx.stroke()}
+    if(drag.y>g.bot&&drag.y<H-64){
+      const sell=drag.x>g.x+g.gw*.55;
+      ctx.fillStyle=sell?'#ffd34d':'#7ee27e';ctx.font='700 13px system-ui';ctx.textAlign='center';
+      ctx.fillText(sell?'松手出售':'松手交付',drag.x,drag.y-58)}}
+  const V=view(),y0=g.bot+6,h=60;
+  panel(V.x+8,y0,V.w*.53,h,12);
+  ctx.textAlign='left';ctx.fillStyle='#ffd34d';ctx.font='700 13px system-ui';
+  ctx.fillText('🌱 产出台（点我）',V.x+20,y0+18);
+  ctx.fillStyle='#fff';ctx.font='800 14px system-ui';
+  const on=S.order;
+  ctx.fillText(on?CFG.chain[on.tier][0]+' '+on.got+'/'+on.n:'—',V.x+20,y0+38);
+  ctx.fillStyle='#778';ctx.font='10px system-ui';ctx.fillText('拖到此处=交付 · 点🧲=磁力风暴',V.x+20,y0+54);
+  if(on)drawItem(V.x+V.w*.53-28,y0+32,13,on.tier,0);
+  panel(V.x+V.w*.55+4,y0,V.w*.44-12,h,12);
+  ctx.textAlign='center';ctx.fillStyle='#ffd34d';ctx.font='700 14px system-ui';
+  ctx.fillText('🪙 出售区',V.x+V.w*.77,y0+26);
+  ctx.fillStyle='#778';ctx.font='10px system-ui';ctx.fillText('拖到此=按价60%回收',V.x+V.w*.77,y0+46);
+  /* 技能栏 */
+  CFG.skills.forEach((sk,i)=>{
+    const cx=V.x+V.w*.5-39+i*78, cy=H-84;
+    const cd=S.skCd[sk.id]||0, locked=S.ordersDone<sk.unlock, ready=cd<=0&&!locked;
+    ctx.fillStyle=ready?'rgba(122,74,178,.95)':'rgba(40,36,50,.92)';
+    ctx.beginPath();ctx.arc(cx,cy,17,0,6.28);ctx.fill();
+    ctx.strokeStyle=ready?'#ffd34d':'#555';ctx.lineWidth=2;ctx.stroke();
+    ctx.font='15px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(sk.ico,cx,cy+5);
+    if(cd>0){ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.arc(cx,cy,17,0,6.28);ctx.fill();
+      ctx.font='700 11px system-ui';ctx.fillText(Math.ceil(cd),cx,cy+4)}
+    else if(locked){ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.arc(cx,cy,17,0,6.28);ctx.fill();
+      ctx.font='8px system-ui';ctx.fillText('🔒'+sk.unlock,cx,cy+3)}
+    ctx.fillStyle=ready?'#ffd34d':'#778';ctx.font='8px system-ui';ctx.fillText(sk.nm,cx,cy+28)});
+  if(comboT>0&&combo>=2){ctx.fillStyle='#ff9d3d';ctx.font='900 24px system-ui';ctx.textAlign='right';
+    ctx.globalAlpha=Math.min(1,comboT);ctx.fillText('连合 ×'+combo,V.x+V.w-14,H*.12);ctx.globalAlpha=1}
+  /* 棋盘顶部微光呼吸 */
+  if(SET.quality!=='low'){
+    ctx.fillStyle=`rgba(126,200,255,${.02+.02*Math.sin(tGlobal*2)})`;
+    const g2=gridGeom();ctx.fillRect(g2.x,g2.y,g2.gw,4)}}
+function drawFarm(){
+  const V=view();
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#7ec8ff');sky.addColorStop(.32,'#b8e0f5');sky.addColorStop(.38,'#7ac74f');sky.addColorStop(1,'#4a8e3a');
+  ctx.fillStyle=sky;ctx.fillRect(V.x,0,V.w,H);
+  ctx.fillStyle='#e8d8a0';ctx.fillRect(V.x+V.w*.43,H*.26,V.w*.14,H*.44);
+  for(const p of farmPlots()){
+    if(p.unlocked)drawHut(p);
+    else{ctx.fillStyle='rgba(40,32,20,.35)';round(p.x-p.w/2,p.y-p.h/2,p.w,p.h,10);ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([6,6]);round(p.x-p.w/2,p.y-p.h/2,p.w,p.h,10);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 13px system-ui';
+      ctx.fillText('🔒'+p.need+'⭐',p.x,p.y-4);ctx.font='11px system-ui';ctx.fillStyle='#fffe';ctx.fillText(p.nm,p.x,p.y+14)}}
+  for(const d of S.decos)drawDeco(d);
+  for(const i of S.animals){const a=animState(i);drawAnimal(a.x,a.y,i)}
+  bubbles=bubbles.filter(b=>(b.t-=1/60)>0);
+  for(const b of bubbles){const a=animState(b.animal);
+    ctx.font='11px system-ui';const w=ctx.measureText(b.text).width+18;
+    ctx.fillStyle='#fff';round(a.x-w/2,a.y-66,w,26,12);ctx.fill();
+    ctx.beginPath();ctx.moveTo(a.x-5,a.y-40);ctx.lineTo(a.x+5,a.y-40);ctx.lineTo(a.x,a.y-32);ctx.fill();
+    ctx.fillStyle='#333';ctx.textAlign='center';ctx.fillText(b.text,a.x,a.y-49)}
+  ctx.fillStyle='rgba(10,6,16,.6)';round(V.x+8,H-124,V.w-16,56,12);ctx.fill();
+  ctx.textAlign='left';ctx.fillStyle='#ffe';ctx.font='11px system-ui';
+  ctx.fillText('装饰商店：点购买 → 点空地摆放（金币 '+S.coins+'）',V.x+18,H-108);
+  CFG.decos.forEach((d,i)=>{const bx=V.x+12+i*(V.w-24)/8,bw=(V.w-24)/8-4;
+    const ok=S.coins>=d.cost&&placing==null;
+    ctx.globalAlpha=ok?1:.4;
+    ctx.fillStyle=placing===i?'rgba(255,211,77,.4)':'rgba(0,0,0,.3)';round(bx,H-100,bw,26,8);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='9px system-ui';ctx.textAlign='center';
+    ctx.fillText(d.nm,bx+bw/2,H-89);ctx.fillStyle='#ffd34d';ctx.fillText(d.cost+'',bx+bw/2,H-78);
+    ctx.globalAlpha=1});
+  if(placing!=null){ctx.fillStyle='#ffd34d';ctx.font='700 13px system-ui';ctx.textAlign='center';
+    ctx.fillText('摆放中：点农场任意空地放置',W/2,H*.12)}
+  /* 环境萤火虫（品质控制） */
+  if(SET.quality!=='low')for(let i=0;i<6;i++){
+    const fx=V.x+((tGlobal*7+i*137)%V.w),fy=H*.2+Math.sin(tGlobal*3+i*2.1)*H*.3+H*.15;
+    ctx.fillStyle=`rgba(255,220,130,${.3+.3*Math.sin(tGlobal*5+i)})`;
+    ctx.beginPath();ctx.arc(fx,fy,2.5,0,6.28);ctx.fill()} }
+function drawTitle(){
+  ctx.fillStyle='#141020';ctx.fillRect(0,0,W,H);
+  const V=view();
+  const g=ctx.createRadialGradient(W/2,H*.28,20,W/2,H*.28,V.w*.9);
+  g.addColorStop(0,'#2c2440');g.addColorStop(1,'#141020');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const n=Math.max(4,S.animals.length+2);
+  for(let i=0;i<n;i++){const t=((tGlobal*.05+i/n)%1);
+    drawAnimal(V.x+t*V.w,H*(.48+Math.sin(t*12+i)*.025),S.animals[i%S.animals.length]||0)}
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 40px system-ui';ctx.fillText('合成农场物语',W/2,H*.22);
+  ctx.fillStyle='#889';ctx.font='13px system-ui';
+  ctx.fillText('棋盘合成 · 订单经营 · 动物图鉴 · 爷爷农场十章',W/2,H*.27);
+  const pul=1+Math.sin(tGlobal*4)*.04;
+  ctx.save();ctx.translate(W/2,H*.64);ctx.scale(pul,pul);
+  ctx.fillStyle='#ff8ab0';round(-95,-26,190,52,26);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText('继续经营',0,7);ctx.restore();
+  ctx.fillStyle='#667';ctx.font='12px system-ui';
+  ctx.fillText('🪙'+S.coins+' · ⭐'+S.stars+' · 图鉴 '+S.animals.length+'/8 · 已完成订单 '+S.ordersDone,W/2,H*.78);
+  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.5;round(W/2-90,H*.64+30,180,42,21);ctx.stroke();
+  ctx.fillStyle='#889';ctx.font='13px system-ui';ctx.fillText('⚙ 设置',W/2,H*.64+56)}
+function drawChapter(){
+  ctx.fillStyle='rgba(10,6,16,.9)';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.fillStyle='#ffd34d';ctx.font='900 20px system-ui';
+  ctx.fillText('—— 第 '+(S.chapter+1)+' 章 ——',W/2,H*.24);
+  ctx.fillStyle='#fff';ctx.font='700 22px system-ui';
+  wrapText(CFG.story[Math.min(S.chapter,CFG.story.length-1)],W/2,H*.4,W*.72,38);
+  if(S.animals.length)drawAnimal(W/2,H*.58,S.animals[S.animals.length-1]);
+  ctx.fillStyle='#778';ctx.font='13px system-ui';ctx.fillText('点击继续打理农场',W/2,H*.84);
+  S.chapter++}
+function wrapText(t,x,y,w,lh){const ch=[...t];let line='',yy=y;
+  for(const c of ch){if(ctx.measureText(line+c).width>w){ctx.fillText(line,x,yy);line=c;yy+=lh}else line+=c}
+  ctx.fillText(line,x,yy)}
+/* ---------- 主循环 ---------- */
+function update(dt){
+  tGlobal+=dt;comboT-=dt;if(comboT<=0)combo=0;
+  S.energy=Math.min(CFG.energy.max,S.energy+dt/CFG.energy.regen);
+  CFG.skills.forEach(sk=>{ if(S.skCd[sk.id]>0)S.skCd[sk.id]=Math.max(0,S.skCd[sk.id]-dt) });
+  if(magQ){magT-=dt;
+    if(magT<=0&&magQ.list.length){magT=.11;
+      const pr=magQ.list.shift(),A=S.grid[pr.a],B=S.grid[pr.b];
+      if(A&&B&&!A.magnet&&!B.magnet&&A.tier===B.tier&&A.tier===pr.t){
+        S.grid[pr.b]=null;mergeAt(pr.t,pr.a);magQ.count++}}
+    if(magQ&&!magQ.list.length){
+      const np=magQ.count<40?scanPairs():[];
+      if(np.length)magQ.list=np;else finishMagnet()}}
+  for(const p of parts){p.t-=dt;if(!p.ring){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=700*dt}}
+  parts=parts.filter(p=>p.t>0)}
+function draw(){
+  ctx.fillStyle='#141020';ctx.fillRect(0,0,W,H);
+  if(scene==='title')drawTitle();
+  else if(scene==='chapter')drawChapter();
+  else if(scene==='board')drawBoard();
+  else if(scene==='farm')drawFarm();
+  if(scene==='board'||scene==='farm'){drawHUD();drawNav()}
+  for(const p of parts){if(p.ring){ctx.strokeStyle=p.c;ctx.lineWidth=3;ctx.globalAlpha=p.t*2.5;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1.6-p.t*1.4),0,6.28);ctx.stroke()}
+    else{ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill()}}
+  ctx.globalAlpha=1;
+  if(showSettings)drawSettings();
+  drawToast()}
+function frame(t){requestAnimationFrame(frame);if(!lastT)lastT=t;
+  const dt=Math.min((t-lastT)/1000,.033);lastT=t;update(dt);draw()}
+if(!S.order)newOrder();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
