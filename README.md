@@ -4,7 +4,13 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 
 ## Play
 
-Open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) — no build step or server required.
+- **Play Online (GitHub Pages)**: https://yuzebin.github.io/the-overgrown-city/
+- **Play Locally**: Open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) — no build step or server required.
+
+## Documentation
+
+- [PROMPT.md](./PROMPT.md) — 原始完整提示词记录
+- [TUTORIAL.md](./TUTORIAL.md) — 从零构建单文件像素画 Metroidvania 实战教程
 
 Optional URL query parameter:
 - `?seed=1` — Deterministic PRNG seed for the fixed 60 Hz simulation.
