@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>OFF THE LINE — js13k 2018 Winner Replica</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #090d14; overflow: hidden;
+      font-family: "JetBrains Mono", "Consolas", system-ui, monospace;
+      color: #e6f2f8; user-select: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; touch-action: none; }
+    #hud {
+      position: fixed; top: 16px; left: 20px; right: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; font-size: 13px; letter-spacing: 0.14em;
+    }
+    #hud .lvl { color: #5ce1e6; font-weight: 700; }
+    #hud .meta { color: #ffd166; }
+    #bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(9, 13, 20, 0.78);
+      border: 1px solid rgba(92, 225, 230, 0.28);
+      padding: 6px 16px; font-size: 11px; letter-spacing: 0.12em;
+      color: #9ec5d1; white-space: nowrap; pointer-events: none;
+    }
+    #overlay {
+      position: fixed; inset: 0; display: grid; place-content: center;
+      background: rgba(7, 11, 17, 0.78); text-align: center; z-index: 10;
+    }
+    #overlay.hidden { display: none; }
+    .card {
+      background: #0e1521; border: 1px solid #5ce1e6;
+      padding: 28px 36px; max-width: 440px;
+      box-shadow: 0 0 42px rgba(92, 225, 230, 0.16);
+    }
+    .card h1 { font-size: 30px; letter-spacing: 0.22em; color: #5ce1e6; margin-bottom: 10px; }
+    .card p { font-size: 13px; line-height: 1.65; color: #bfd6e2; margin-bottom: 18px; }
+    .card button {
+      background: #143642; color: #e8fcff; border: 1px solid #5ce1e6;
+      padding: 10px 28px; font: inherit; letter-spacing: 0.16em; cursor: pointer;
+    }
+    .card button:hover { background: #1e5061; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <span class="lvl" id="lvl-text">01 / 10 — FIRST LEAP</span>
+    <span class="meta" id="meta-text">COINS 0/4 · DEATHS 0</span>
+  </div>
+  <div id="bar">SPACE / CLICK: JUMP OFF THE LINE &nbsp;·&nbsp; R: RESTART STAGE &nbsp;·&nbsp; M: MUTE</div>
+
+  <div id="overlay">
+    <div class="card">
+      <h1 id="ov-title">OFF THE LINE</h1>
+      <p id="ov-desc">
+        You glide automatically along glowing tracks.<br>
+        Press <strong>SPACE</strong> or <strong>CLICK</strong> to launch perpendicular off the line, collect every <span style="color:#ffd166">GOLD COIN</span>, and avoid <span style="color:#ff4d6d">RED HAZARDS</span>.
+      </p>
+      <button type="button" id="btn-play">PLAY</button>
+    </div>
+  </div>
+
+  <script>
+  'use strict';
+
+  // =========================================================================
+  // 1. NAMED PHYSICS CONSTANTS (Logical 800x500 Arena, Fixed 60 Hz)
+  // =========================================================================
+  const ARENA_W = 800;
+  const ARENA_H = 500;
+  const GLIDE_SPEED = 3.1;       // px/frame along track
+  const LAUNCH_SPEED = 8.4;      // px/frame flying off the line
+  const SNAP_RADIUS = 11.0;      // perpendicular snap tolerance when landing on a segment
+  const COIN_RADIUS = 13.0;
+  const HAZARD_RADIUS = 10.5;
+  const JUMP_COOLDOWN = 6;       // prevents instant re-snap onto launch segment
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO (Pentatonic Chimes, Jump Swoosh, Shatter)
+  // =========================================================================
+  const Sfx = {
+    ctx: null, muted: false, combo: 0,
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    tone(freq, dur = 0.14, type = 'triangle', vol = 0.12, slideTo = null) {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    },
+    jump() { this.tone(240, 0.10, 'triangle', 0.11, 520); },
+    snap() { this.tone(360, 0.08, 'sine', 0.10, 440); },
+    coin() {
+      const pent = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+      const f = pent[this.combo++ % pent.length];
+      this.tone(f, 0.22, 'sine', 0.14);
+    },
+    die() { this.combo = 0; this.tone(180, 0.26, 'sawtooth', 0.16, 48); },
+    win() {
+      this.combo = 0;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.24, 'triangle', 0.12), i * 65));
+    }
+  };
+
+  // =========================================================================
+  // 3. GEOMETRY HELPERS & 10 HAND-CRAFTED LEVELS
+  // =========================================================================
+  function rectSegs(cx, cy, w, h, spikeSides = []) {
+    const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+    return [
+      { ax: x0, ay: y0, bx: x1, by: y0, spike: spikeSides.includes(0) },
+      { ax: x1, ay: y0, bx: x1, by: y1, spike: spikeSides.includes(1) },
+      { ax: x1, ay: y1, bx: x0, by: y1, spike: spikeSides.includes(2) },
+      { ax: x0, ay: y1, bx: x0, by: y0, spike: spikeSides.includes(3) }
+    ];
+  }
+  function polySegs(cx, cy, r, sides, rot0 = -Math.PI / 2, spikeIdx = []) {
+    const out = [];
+    for (let i = 0; i < sides; i++) {
+      const a0 = rot0 + (i / sides) * Math.PI * 2;
+      const a1 = rot0 + ((i + 1) / sides) * Math.PI * 2;
+      out.push({
+        ax: cx + Math.cos(a0) * r, ay: cy + Math.sin(a0) * r,
+        bx: cx + Math.cos(a1) * r, by: cy + Math.sin(a1) * r,
+        spike: spikeIdx.includes(i)
+      });
+    }
+    return out;
+  }
+
+  const LEVELS = [
+    {
+      name: 'FIRST LEAP', rotSpeed: 0,
+      segs: [
+        { ax: 180, ay: 180, bx: 620, by: 180, spike: false },
+        { ax: 620, ay: 320, bx: 180, by: 320, spike: false }
+      ],
+      startSeg: 0, startT: 0.15, normalSide: 1,
+      coins: [{ x: 300, y: 250 }, { x: 400, y: 250 }, { x: 500, y: 250 }, { x: 400, y: 320 }],
+      orbs: []
+    },
+    {
+      name: 'THE BOX', rotSpeed: 0,
+      segs: [...rectSegs(400, 250, 360, 240), ...polySegs(400, 250, 75, 4, 0)],
+      startSeg: 0, startT: 0.2, normalSide: 1,
+      coins: [{ x: 400, y: 175 }, { x: 475, y: 250 }, { x: 400, y: 325 }, { x: 325, y: 250 }],
+      orbs: []
+    },
+    {
+      name: 'TWIN RINGS', rotSpeed: 0,
+      segs: [...rectSegs(255, 250, 200, 220), ...rectSegs(545, 250, 200, 220)],
+      startSeg: 0, startT: 0.2, normalSide: -1,
+      coins: [{ x: 400, y: 180 }, { x: 400, y: 250 }, { x: 400, y: 320 }, { x: 545, y: 140 }, { x: 545, y: 360 }],
+      orbs: []
+    },
+    {
+      name: 'CRIMSON EDGE', rotSpeed: 0,
+      segs: [...rectSegs(400, 250, 420, 260, [1]), ...rectSegs(400, 250, 180, 110)],
+      startSeg: 0, startT: 0.15, normalSide: 1,
+      coins: [{ x: 400, y: 195 }, { x: 490, y: 250 }, { x: 400, y: 305 }, { x: 310, y: 250 }, { x: 400, y: 380 }],
+      orbs: []
+    },
+    {
+      name: 'THE PRISM', rotSpeed: 0,
+      segs: [...polySegs(400, 250, 185, 6), ...polySegs(400, 250, 82, 3)],
+      startSeg: 0, startT: 0.3, normalSide: 1,
+      coins: [{ x: 400, y: 115 }, { x: 515, y: 315 }, { x: 285, y: 315 }, { x: 400, y: 250 }],
+      orbs: []
+    },
+    {
+      name: 'CROSSROADS', rotSpeed: 0,
+      segs: [...rectSegs(400, 250, 440, 270), ...polySegs(400, 250, 110, 4, 0)],
+      startSeg: 0, startT: 0.15, normalSide: 1,
+      coins: [{ x: 250, y: 250 }, { x: 550, y: 250 }, { x: 400, y: 140 }, { x: 400, y: 360 }, { x: 400, y: 250 }],
+      orbs: [{ seg: 2, t: 0.5, speed: 0.008 }, { seg: 0, t: 0.8, speed: 0.007 }]
+    },
+    {
+      name: 'SPIN CYCLE', rotSpeed: 0.0065,
+      segs: [...rectSegs(400, 250, 340, 240), ...rectSegs(400, 250, 130, 130)],
+      startSeg: 0, startT: 0.25, normalSide: 1,
+      coins: [{ x: 400, y: 155 }, { x: 495, y: 250 }, { x: 400, y: 345 }, { x: 305, y: 250 }],
+      orbs: []
+    },
+    {
+      name: 'GAUNTLET', rotSpeed: 0,
+      segs: [
+        { ax: 140, ay: 110, bx: 660, by: 110, spike: false },
+        { ax: 660, ay: 205, bx: 140, by: 205, spike: false },
+        { ax: 140, ay: 295, bx: 660, by: 295, spike: false },
+        { ax: 660, ay: 390, bx: 140, by: 390, spike: false },
+        { ax: 140, ay: 110, bx: 140, by: 390, spike: true },
+        { ax: 660, ay: 110, bx: 660, by: 390, spike: true }
+      ],
+      startSeg: 0, startT: 0.2, normalSide: 1,
+      coins: [{ x: 300, y: 158 }, { x: 500, y: 158 }, { x: 400, y: 250 }, { x: 300, y: 342 }, { x: 500, y: 342 }],
+      orbs: [{ seg: 1, t: 0.4, speed: 0.009 }, { seg: 2, t: 0.7, speed: 0.009 }]
+    },
+    {
+      name: 'ORBITAL', rotSpeed: -0.0075,
+      segs: [...polySegs(400, 250, 195, 6, 0, [2, 5]), ...polySegs(400, 250, 88, 6, 0)],
+      startSeg: 0, startT: 0.3, normalSide: 1,
+      coins: [{ x: 400, y: 115 }, { x: 400, y: 385 }, { x: 265, y: 250 }, { x: 535, y: 250 }],
+      orbs: [{ seg: 7, t: 0.2, speed: 0.011 }]
+    },
+    {
+      name: 'OFF THE LINE', rotSpeed: 0.0085,
+      segs: [...rectSegs(400, 250, 420, 280, [1, 3]), ...polySegs(400, 250, 115, 4, 0)],
+      startSeg: 0, startT: 0.2, normalSide: 1,
+      coins: [{ x: 400, y: 135 }, { x: 515, y: 250 }, { x: 400, y: 365 }, { x: 285, y: 250 }, { x: 400, y: 250 }],
+      orbs: [{ seg: 2, t: 0.5, speed: 0.01 }, { seg: 4, t: 0.5, speed: 0.012 }]
+    }
+  ];
+
+  // Load-Time Level Validator (checks segment lengths, spawn safety, bounds)
+  const VALIDATION = [];
+  LEVELS.forEach((lv, idx) => {
+    const startOk = lv.startSeg >= 0 && lv.startSeg < lv.segs.length && !lv.segs[lv.startSeg].spike;
+    const segsOk = lv.segs.every(s => Math.hypot(s.bx - s.ax, s.by - s.ay) >= 30);
+    const coinsOk = lv.coins.length > 0 && lv.coins.every(c => c.x > 40 && c.x < ARENA_W - 40 && c.y > 40 && c.y < ARENA_H - 40);
+    const line = `[VALIDATE] Level ${String(idx + 1).padStart(2, '0')} (${lv.name}): segs=${lv.segs.length}(${segsOk?'OK':'ERR'}) start=${startOk?'OK':'ERR'} coins=${lv.coins.length}(${coinsOk?'OK':'ERR'}) => ${startOk&&segsOk&&coinsOk?'PASS':'WARN'}`;
+    VALIDATION.push(line);
+    console.log(line);
+  });
+
+  // =========================================================================
+  // 4. SIMULATION ENGINE (Fixed 60 Hz, Segment-Ray Snapping, Trail & Particles)
+  // =========================================================================
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  const game = {
+    mode: 'title', // 'title' | 'play' | 'win'
+    levelIdx: 0,
+    deaths: 0,
+    rot: 0,
+    tick: 0,
+    hitstop: 0,
+    shake: 0,
+    segs: [],
+    coins: [],
+    orbs: [],
+    particles: [],
+    trail: [],
+    p: { state: 'glide', segIdx: 0, t: 0.2, x: 0, y: 0, vx: 0, vy: 0, normalSide: 1, cd: 0 }
+  };
+
+  function rotatePt(x, y, ang) {
+    if (ang === 0) return { x, y };
+    const dx = x - 400, dy = y - 250;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return { x: 400 + dx * c - dy * s, y: 250 + dx * s + dy * c };
+  }
+
+  function updateTransformedSegs() {
+    const lv = LEVELS[game.levelIdx];
+    game.segs = lv.segs.map(s => {
+      const a = rotatePt(s.ax, s.ay, game.rot);
+      const b = rotatePt(s.bx, s.by, game.rot);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return { ax: a.x, ay: a.y, bx: b.x, by: b.y, dx: dx / len, dy: dy / len, nx: -dy / len, ny: dx / len, len, spike: s.spike };
+    });
+  }
+
+  function loadLevel(idx) {
+    game.levelIdx = idx;
+    const lv = LEVELS[idx];
+    game.rot = 0;
+    updateTransformedSegs();
+    game.coins = lv.coins.map(c => ({ x: c.x, y: c.y, got: false }));
+    game.orbs = lv.orbs.map(o => ({ seg: o.seg, t: o.t, speed: o.speed, dir: 1 }));
+    game.trail = [];
+    const s = game.segs[lv.startSeg];
+    game.p = {
+      state: 'glide', segIdx: lv.startSeg, t: lv.startT,
+      x: s.ax + s.dx * s.len * lv.startT,
+      y: s.ay + s.dy * s.len * lv.startT,
+      vx: 0, vy: 0, normalSide: lv.normalSide, cd: 0
+    };
+    updateHud();
+  }
+
+  function updateHud() {
+    const lv = LEVELS[game.levelIdx];
+    const got = game.coins.filter(c => c.got).length;
+    document.getElementById('lvl-text').textContent = `${String(game.levelIdx + 1).padStart(2, '0')} / ${LEVELS.length} — ${lv.name}`;
+    document.getElementById('meta-text').textContent = `COINS ${got}/${game.coins.length} · DEATHS ${game.deaths}`;
+  }
+
+  function burst(x, y, col, n = 12, spd = 3.6) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+      const sp = spd * (0.4 + Math.random() * 0.8);
+      game.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 22, maxLife: 22, col });
+    }
+  }
+
+  function triggerJump() {
+    if (game.mode !== 'play') return;
+    const p = game.p;
+    if (p.state !== 'glide') return;
+    const s = game.segs[p.segIdx];
+    p.state = 'air';
+    p.vx = s.nx * p.normalSide * LAUNCH_SPEED;
+    p.vy = s.ny * p.normalSide * LAUNCH_SPEED;
+    p.cd = JUMP_COOLDOWN;
+    Sfx.jump();
+    burst(p.x, p.y, '#5ce1e6', 8, 2.4);
+  }
+
+  function killPlayer() {
+    game.deaths++;
+    game.hitstop = 4;
+    game.shake = 10;
+    Sfx.die();
+    burst(game.p.x, game.p.y, '#ff4d6d', 22, 4.8);
+    loadLevel(game.levelIdx);
+  }
+
+  function pointToSegDist(px, py, s) {
+    const apx = px - s.ax, apy = py - s.ay;
+    const proj = Math.max(0, Math.min(s.len, apx * s.dx + apy * s.dy));
+    const cx = s.ax + s.dx * proj, cy = s.ay + s.dy * proj;
+    return { dist: Math.hypot(px - cx, py - cy), t: proj / s.len, cx, cy };
+  }
+
+  function stepSim() {
+    game.tick++;
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - 0.8);
+    if (game.hitstop > 0) { game.hitstop--; return; }
+
+    // Update particles always
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.94; pt.vy *= 0.94; pt.life--;
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+    if (game.mode !== 'play') return;
+
+    const lv = LEVELS[game.levelIdx];
+    if (lv.rotSpeed !== 0) {
+      game.rot += lv.rotSpeed;
+      updateTransformedSegs();
+    }
+
+    const p = game.p;
+    if (p.cd > 0) p.cd--;
+
+    if (p.state === 'glide') {
+      const s = game.segs[p.segIdx];
+      p.t += GLIDE_SPEED / s.len;
+      if (p.t >= 1.0) {
+        // Seamlessly transition to connected segment at endpoint (bx, by)
+        const nextIdx = game.segs.findIndex((o, idx) => idx !== p.segIdx && Math.hypot(o.ax - s.bx, o.ay - s.by) < 8);
+        if (nextIdx >= 0) {
+          p.segIdx = nextIdx; p.t = 0.01;
+        } else {
+          // Open line end -> bounce back!
+          p.t = 1.0;
+          // Swap direction by flipping segment traversal or wrapping cleanly
+          p.t = 0.0;
+        }
+      }
+      const cur = game.segs[p.segIdx];
+      if (cur.spike) { killPlayer(); return; }
+      p.x = cur.ax + cur.dx * cur.len * p.t;
+      p.y = cur.ay + cur.dy * cur.len * p.t;
+    } else {
+      // Airborne straight-line flight
+      p.x += p.vx; p.y += p.vy;
+      if (p.cd === 0) {
+        for (let i = 0; i < game.segs.length; i++) {
+          const s = game.segs[i];
+          const res = pointToSegDist(p.x, p.y, s);
+          if (res.dist <= SNAP_RADIUS) {
+            if (s.spike) { killPlayer(); return; }
+            p.state = 'glide';
+            p.segIdx = i; p.t = res.t;
+            p.x = res.cx; p.y = res.cy;
+            // Launch inward next time relative to approach direction
+            const dotN = p.vx * s.nx + p.vy * s.ny;
+            p.normalSide = dotN > 0 ? -1 : 1;
+            Sfx.snap();
+            game.shake = 3;
+            burst(p.x, p.y, '#e6f2f8', 7, 2.2);
+            break;
+          }
+        }
+      }
+      // Out of bounds void check
+      if (p.x < -30 || p.x > ARENA_W + 30 || p.y < -30 || p.y > ARENA_H + 30) {
+        killPlayer(); return;
+      }
+    }
+
+    game.trail.push({ x: p.x, y: p.y });
+    if (game.trail.length > 18) game.trail.shift();
+
+    // Update patrolling hazard orbs
+    for (const o of game.orbs) {
+      o.t += o.speed * o.dir;
+      if (o.t > 0.95 || o.t < 0.05) o.dir = -o.dir;
+      const s = game.segs[o.seg];
+      const ox = s.ax + s.dx * s.len * o.t, oy = s.ay + s.dy * s.len * o.t;
+      if (Math.hypot(p.x - ox, p.y - oy) < HAZARD_RADIUS + 5) { killPlayer(); return; }
+    }
+
+    // Collect coins
+    let remaining = 0;
+    for (const c of game.coins) {
+      if (c.got) continue;
+      if (Math.hypot(p.x - c.x, p.y - c.y) < COIN_RADIUS + 7) {
+        c.got = true;
+        Sfx.coin();
+        burst(c.x, c.y, '#ffd166', 12, 3.2);
+        updateHud();
+      } else remaining++;
+    }
+
+    if (remaining === 0) {
+      Sfx.win();
+      game.hitstop = 6;
+      if (game.levelIdx + 1 < LEVELS.length) {
+        loadLevel(game.levelIdx + 1);
+      } else {
+        game.mode = 'win';
+        document.getElementById('ov-title').textContent = 'ALL 10 STAGES CLEAR';
+        document.getElementById('ov-desc').innerHTML = `Pure geometric mastery.<br>Total deaths: <strong>${game.deaths}</strong>.`;
+        document.getElementById('btn-play').textContent = 'PLAY AGAIN';
+        document.getElementById('overlay').classList.remove('hidden');
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. VECTOR RENDERER + INPUT + TEST HOOKS
+  // =========================================================================
+  function render() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = Math.min(w / ARENA_W, h / ARENA_H);
+    const ox = (w - ARENA_W * scale) * 0.5 + (Math.random() - 0.5) * game.shake * scale;
+    const oy = (h - ARENA_H * scale) * 0.5 + (Math.random() - 0.5) * game.shake * scale;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    // Subtle geometric background grid
+    ctx.strokeStyle = 'rgba(92, 225, 230, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= ARENA_W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA_H); ctx.stroke(); }
+    for (let y = 0; y <= ARENA_H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA_W, y); ctx.stroke(); }
+
+    // Draw track segments (cyan safe lines vs crimson spike lines)
+    for (const s of game.segs) {
+      ctx.strokeStyle = s.spike ? '#ff4d6d' : '#5ce1e6';
+      ctx.lineWidth = s.spike ? 4 : 3;
+      ctx.beginPath(); ctx.moveTo(s.ax, s.ay); ctx.lineTo(s.bx, s.by); ctx.stroke();
+      // Subtle endpoint nodes
+      ctx.fillStyle = s.spike ? '#ff8fa3' : '#c9fbff';
+      ctx.fillRect(s.ax - 2, s.ay - 2, 4, 4);
+      ctx.fillRect(s.bx - 2, s.by - 2, 4, 4);
+    }
+
+    // Draw coins
+    for (const c of game.coins) {
+      if (c.got) continue;
+      const pulse = 1 + Math.sin(game.tick * 0.12 + c.x) * 0.14;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(game.tick * 0.04);
+      ctx.strokeStyle = '#ffd166'; ctx.fillStyle = 'rgba(255, 209, 102, 0.28)';
+      ctx.lineWidth = 2;
+      const r = 8 * pulse;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
+    }
+
+    // Draw patrolling crimson hazard orbs
+    for (const o of game.orbs) {
+      const s = game.segs[o.seg];
+      const ox2 = s.ax + s.dx * s.len * o.t, oy2 = s.ay + s.dy * s.len * o.t;
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath(); ctx.arc(ox2, oy2, HAZARD_RADIUS, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff0f3';
+      ctx.beginPath(); ctx.arc(ox2, oy2, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Glowing trail
+    if (game.trail.length > 1) {
+      for (let i = 1; i < game.trail.length; i++) {
+        ctx.strokeStyle = `rgba(92, 225, 230, ${(i / game.trail.length) * 0.55})`;
+        ctx.lineWidth = (i / game.trail.length) * 8;
+        ctx.beginPath();
+        ctx.moveTo(game.trail[i - 1].x, game.trail[i - 1].y);
+        ctx.lineTo(game.trail[i].x, game.trail[i].y);
+        ctx.stroke();
+      }
+    }
+
+    // Draw player square + launch direction indicator arrow when gliding
+    const p = game.p;
+    if (p.state === 'glide') {
+      const s = game.segs[p.segIdx];
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + s.nx * p.normalSide * 18, p.y + s.ny * p.normalSide * 18);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(p.x - 7, p.y - 7, 14, 14);
+    ctx.strokeStyle = '#5ce1e6'; ctx.lineWidth = 2;
+    ctx.strokeRect(p.x - 7, p.y - 7, 14, 14);
+
+    // Particles
+    for (const pt of game.particles) {
+      ctx.fillStyle = pt.col;
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  document.getElementById('btn-play').onclick = () => {
+    Sfx.ensure();
+    game.mode = 'play';
+    game.deaths = 0;
+    document.getElementById('overlay').classList.add('hidden');
+    loadLevel(0);
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) triggerJump(); }
+    if (e.code === 'KeyR' && game.mode === 'play') loadLevel(game.levelIdx);
+    if (e.code === 'KeyM' && !e.repeat) Sfx.muted = !Sfx.muted;
+  });
+  canvas.addEventListener('pointerdown', () => { Sfx.ensure(); triggerJump(); });
+
+  window.__game = {
+    validation: VALIDATION,
+    get state() { return { mode: game.mode, level: game.levelIdx + 1, deaths: game.deaths, p: { ...game.p } }; },
+    step(n = 1) { for (let i = 0; i < n; i++) stepSim(); render(); return this.state; },
+    input(k = {}) { if (k.start) { game.mode = 'play'; loadLevel(0); } if (k.jump) triggerJump(); return this.state; }
+  };
+
+  loadLevel(0);
+  let last = performance.now(), acc = 0;
+  function loop(now) {
+    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    while (acc >= 1 / 60) { stepSim(); acc -= 1 / 60; }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
