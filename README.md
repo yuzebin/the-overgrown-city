@@ -17,7 +17,7 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[OFF THE LINE 复刻版](./off-the-line/index.html)** — js13kGames 2018 总冠军极简单键几何轨道脱离动作游戏 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/off-the-line/) · [教程](./off-the-line/TUTORIAL.md))
 - **[SWIPE CRYPT（手机竖屏单指）](./swipe-crypt/index.html)** — 移动端优先 9:16 单指滑动战术肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/swipe-crypt/) · [教程](./swipe-crypt/TUTORIAL.md))
 - **[SLING BOUNCE（手机竖屏单指）](./sling-bounce/index.html)** — 移动端优先 9:16 单指拖拽弹射肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/sling-bounce/) · [教程](./sling-bounce/TUTORIAL.md))
-- **[纪念碑谷 · 错觉圣殿（手机竖屏单指）](./monument-valley/index.html)** — 5 章等距视错觉建筑解谜（转轮 + 珊瑚升降塔 + 埃舍尔不可能通路） ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/monument-valley/) · [教程](./monument-valley/TUTORIAL.md))
+- **[纪念碑谷 · 错觉圣殿（手机竖屏单指）](./monument-valley/index.html)** — 10 章等距视错觉建筑解谜（转轮 + 三轴珊瑚滑块 + 乌鸦人 + 折跃拱门 + 埃舍尔不可能通路） ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/monument-valley/) · [教程](./monument-valley/TUTORIAL.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:
