@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>纪念碑谷 · 错觉圣殿（复刻版）</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100dvh;
+      background: #141c2b; color: #f6efe6;
+      font-family: "PingFang SC", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+      overflow: hidden; touch-action: none; user-select: none;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .shell {
+      position: relative;
+      width: 100%; max-width: 480px; height: 100dvh; max-height: 900px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+    }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+
+    .topbar {
+      position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; z-index: 5;
+    }
+    .chapter-badge {
+      pointer-events: auto;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    }
+    .chapter-badge small {
+      display: block; font-size: 10px; letter-spacing: 0.24em; opacity: 0.8;
+      font-family: system-ui, sans-serif;
+    }
+    .chapter-badge strong { font-size: 18px; letter-spacing: 0.14em; font-weight: 500; }
+
+    .actions { display: flex; gap: 8px; pointer-events: auto; }
+    .btn-circle {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff; font-size: 14px; cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: grid; place-items: center;
+    }
+    .btn-circle:active { transform: scale(0.92); }
+
+    .hint-bar {
+      position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 36, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 16px; border-radius: 999px;
+      font: 400 12px/1.3 "PingFang SC", system-ui, sans-serif;
+      letter-spacing: 0.08em; color: #f8f2e8;
+      white-space: nowrap; pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .overlay {
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 28px; gap: 16px;
+      background: linear-gradient(180deg, rgba(24,36,56,0.88), rgba(16,24,38,0.94));
+      backdrop-filter: blur(6px);
+      transition: opacity 0.45s ease;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .overlay h1 { font-size: 32px; letter-spacing: 0.24em; font-weight: 400; color: #fff6e8; }
+    .overlay p {
+      font: 400 13px/1.75 "PingFang SC", system-ui, sans-serif;
+      color: rgba(246, 239, 230, 0.82); max-width: 300px;
+    }
+    .btn-start {
+      margin-top: 6px; padding: 12px 34px; border-radius: 999px;
+      background: rgba(255, 246, 232, 0.16);
+      border: 1px solid rgba(255, 246, 232, 0.65);
+      color: #fff6e8; font-size: 14px; letter-spacing: 0.2em; cursor: pointer;
+    }
+    .btn-start:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="chapter-badge">
+        <small id="ui-num">CHAPTER I</small>
+        <strong id="ui-title">旋转之桥</strong>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-circle" id="btn-prev" title="上一章">‹</button>
+        <button type="button" class="btn-circle" id="btn-next" title="下一章">›</button>
+        <button type="button" class="btn-circle" id="btn-mute" title="音效">♪</button>
+      </div>
+    </header>
+
+    <canvas id="c"></canvas>
+    <div class="hint-bar" id="ui-hint">点击石阶移动 · 点击/拖动金轮或珊瑚柱触发视错觉</div>
+
+    <div id="ov" class="overlay">
+      <svg width="56" height="72" viewBox="0 0 56 72" fill="none" aria-hidden="true">
+        <polygon points="28,4 42,36 14,36" fill="#fff8ee"/>
+        <circle cx="28" cy="40" r="6" fill="#1e293b"/>
+        <polygon points="28,44 46,68 10,68" fill="#fff8ee"/>
+      </svg>
+      <h1 id="ov-title">纪念碑谷</h1>
+      <p id="ov-desc">在不可能的等距建筑中，旋转机关与滑动高塔，利用<strong>二维视觉对齐</strong>拼接出本不存在的通路，引导白衣旅人抵达圣坛。</p>
+      <button type="button" class="btn-start" id="btn-play">踏入圣殿</button>
+    </div>
+  </div>
+
+  <script>
+  'use strict';
+
+  // =========================================================================
+  // 1. ETHEREAL PROCEDURAL WEB AUDIO (Harp/Marimba Footsteps, Crank Click, Chime)
+  // =========================================================================
+  const AudioSys = {
+    ctx: null, muted: false, stepIdx: 0,
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    note(freq, dur = 0.5, type = 'sine', vol = 0.09, delay = 0) {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime + delay;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    },
+    step() {
+      const scale = [392.0, 440.0, 493.88, 587.33, 659.25, 739.99]; // G Lydian
+      this.note(scale[this.stepIdx++ % scale.length], 0.28, 'sine', 0.07);
+    },
+    crank() {
+      this.note(185, 0.14, 'triangle', 0.11);
+      this.note(277.18, 0.22, 'sine', 0.07, 0.04);
+    },
+    illusion() {
+      [523.25, 659.25, 783.99, 987.77].forEach((f, i) => this.note(f, 0.7, 'sine', 0.06, i * 0.055));
+    },
+    win() {
+      [392.0, 493.88, 587.33, 739.99, 783.99, 1174.66].forEach((f, i) => this.note(f, 1.1, 'triangle', 0.08, i * 0.09));
+    }
+  };
+
+  // =========================================================================
+  // 2. ISOMETRIC PROJECTION & OPTICAL-ILLUSION GRAPH ENGINE
+  //    In orthographic isometric projection, two 3D blocks shifted by (k, k, k)
+  //    project to the EXACT same 2D screen pixel! That's Monument Valley's magic!
+  // =========================================================================
+  const COS30 = Math.cos(Math.PI / 6); // 0.8660254
+  const SIN30 = 0.5;
+
+  function isoProject(x, y, z, scale, cx, cy) {
+    return {
+      sx: cx + (x - z) * COS30 * scale,
+      sy: cy + (x + z) * SIN30 * scale - y * scale
+    };
+  }
+
+  // Rotate (x, y, z) around pivot (px, py, pz) on specified axis ('y' or 'z' or 'x')
+  function rotate3D(x, y, z, px, py, pz, axis, angleRad) {
+    let dx = x - px, dy = y - py, dz = z - pz;
+    const c = Math.cos(angleRad), s = Math.sin(angleRad);
+    if (axis === 'y') return [px + dx * c + dz * s, y, pz - dx * s + dz * c];
+    if (axis === 'z') return [px + dx * c - dy * s, py + dx * s + dy * c, z];
+    if (axis === 'x') return [x, py + dy * c - dz * s, pz + dy * s + dz * c];
+    return [x, y, z];
+  }
+
+  // =========================================================================
+  // 3. 5 HAND-CRAFTED CHAPTERS (True Isometric Optical Illusions + Mechanics)
+  // =========================================================================
+  const CHAPTERS = [
+    {
+      num: 'CHAPTER I', title: '旋转之桥',
+      hint: '点击金色转轮旋转桥梁，再点击金色圣坛引导旅人',
+      palette: { bgTop: '#1d3549', bgBot: '#4d7c8a', top: '#f7ead6', left: '#e6b89c', right: '#a66b6b', accent: '#f2c14e', water: '#2c5364' },
+      blocks: [
+        // Start tower
+        { id: 's0', x: -2, y: 0, z: 0, walkable: true },
+        { id: 's1', x: -1, y: 0, z: 0, walkable: true },
+        // Rotating bridge (starts rotated 90 deg along Z -> rotate to 0 deg along X!)
+        { id: 'b0', x: 0, y: 0, z: 0, walkable: true, group: 'rot0' },
+        { id: 'b1', x: 1, y: 0, z: 0, walkable: true, group: 'rot0' },
+        { id: 'b2', x: 2, y: 0, z: 0, walkable: true, group: 'rot0' },
+        // Goal tower
+        { id: 'g0', x: 3, y: 0, z: 0, walkable: true },
+        { id: 'g1', x: 3, y: 0, z: -1, walkable: true, goal: true },
+        // Decorative pillars beneath
+        { id: 'd0', x: -2, y: -1, z: 0 }, { id: 'd1', x: -2, y: -2, z: 0 },
+        { id: 'd2', x: 3, y: -1, z: -1 }, { id: 'd3', x: 3, y: -2, z: -1 }
+      ],
+      mechanisms: [
+        { id: 'rot0', kind: 'rotate', axis: 'y', px: 1, py: 0, pz: 0, step: 1, targetStep: 0, handle: [1, -1.1, 0] }
+      ],
+      startId: 's0'
+    },
+    {
+      num: 'CHAPTER II', title: '埃舍尔错觉',
+      hint: '转动转轮，让不同深度的两座高塔在平面上「无缝重合」',
+      palette: { bgTop: '#2b2442', bgBot: '#7c5c78', top: '#fbeee6', left: '#e8a598', right: '#8c5268', accent: '#ffd166', water: '#3b3054' },
+      blocks: [
+        // Foreground lower walkway
+        { id: 'a0', x: -2, y: 0, z: 1, walkable: true },
+        { id: 'a1', x: -1, y: 0, z: 1, walkable: true },
+        { id: 'a2', x: 0, y: 0, z: 1, walkable: true },
+        // Rotating L-arm: when step=0, end (1,0,1) visually aligns with (3,2,3) shifted by (+2,+2,+2)!!
+        // Wait: (+2,+2,+2) has exact same 2D projection as (0,0,0)!
+        // Let's place distant upper tower at (3, 2, 2) -> adjacent in 2D to (1, 0, 1) along -Z!
+        { id: 'r0', x: 0, y: 0, z: 0, walkable: true, group: 'rot1' },
+        { id: 'r1', x: 1, y: 0, z: 0, walkable: true, group: 'rot1' },
+        // Impossible elevated background tower shifted by (+2, +2, +2) from (2,0,0) => (4, 2, 2)!
+        // Check 2D: (4-2)=2, (4+2-4)=2. And (2,0,0) has (2-0)=2, (2+0-0)=2 -> IDENTICAL 2D SCREEN POS!
+        { id: 'u0', x: 4, y: 2, z: 2, walkable: true, illusion: true },
+        { id: 'u1', x: 4, y: 2, z: 1, walkable: true },
+        { id: 'u2', x: 4, y: 2, z: 0, walkable: true, goal: true },
+        // Tall architectural columns
+        { id: 'c0', x: -2, y: -1, z: 1 }, { id: 'c1', x: -2, y: -2, z: 1 },
+        { id: 'c2', x: 4, y: 1, z: 0 }, { id: 'c3', x: 4, y: 0, z: 0 }, { id: 'c4', x: 4, y: -1, z: 0 }
+      ],
+      mechanisms: [
+        { id: 'rot1', kind: 'rotate', axis: 'y', px: 0, py: 0, pz: 0, step: 2, targetStep: 0, handle: [0, -1.2, 0] }
+      ],
+      startId: 'a0'
+    },
+    {
+      num: 'CHAPTER III', title: '珊瑚升降塔',
+      hint: '点击珊瑚滑块上下移动石柱，接通上层圣坛',
+      palette: { bgTop: '#13313d', bgBot: '#3a7d7c', top: '#f4f1de', left: '#e07a5f', right: '#7d3c3c', accent: '#f2cc8f', water: '#1b4958' },
+      blocks: [
+        // Lower platform
+        { id: 'p0', x: -2, y: 0, z: 1, walkable: true },
+        { id: 'p1', x: -1, y: 0, z: 1, walkable: true },
+        { id: 'p2', x: 0, y: 0, z: 1, walkable: true },
+        // Sliding coral elevator pillar (slides along Y from 0 to +2!)
+        { id: 'sl0', x: 1, y: 0, z: 1, walkable: true, group: 'slide0', coral: true },
+        { id: 'sl1', x: 1, y: -1, z: 1, group: 'slide0', coral: true },
+        // Upper gallery at y=2
+        { id: 'hi0', x: 2, y: 2, z: 1, walkable: true },
+        { id: 'hi1', x: 2, y: 2, z: 0, walkable: true },
+        { id: 'hi2', x: 2, y: 2, z: -1, walkable: true, goal: true },
+        // Pillars
+        { id: 'd0', x: 2, y: 1, z: -1 }, { id: 'd1', x: 2, y: 0, z: -1 }, { id: 'd2', x: 2, y: -1, z: -1 }
+      ],
+      mechanisms: [
+        { id: 'slide0', kind: 'slide', axis: 'y', min: 0, max: 2, val: 0, handle: [1, -1.1, 1] }
+      ],
+      startId: 'p0'
+    },
+    {
+      num: 'CHAPTER IV', title: '双重幻境',
+      hint: '先踩下金色机关升起隐藏桥，再旋转石桥完成错觉连通',
+      palette: { bgTop: '#1f243b', bgBot: '#c97b63', top: '#fff1e0', left: '#f2a679', right: '#8f4f4f', accent: '#ffe066', water: '#2a3352' },
+      blocks: [
+        { id: 's0', x: -2, y: 0, z: 1, walkable: true },
+        { id: 's1', x: -1, y: 0, z: 1, walkable: true },
+        { id: 'sw', x: -1, y: 0, z: 2, walkable: true, isSwitch: true },
+        // Hidden bridge rises from y=-2 to y=0 when switch pressed!
+        { id: 'hb0', x: 0, y: -2, z: 1, walkable: true, switchRise: 2 },
+        // Rotating bridge
+        { id: 'rb0', x: 1, y: 0, z: 1, walkable: true, group: 'rot4' },
+        { id: 'rb1', x: 2, y: 0, z: 1, walkable: true, group: 'rot4' },
+        // Optical illusion upper altar shifted by (+2, +2, +2) from (3,0,1) => (5,2,3)!
+        { id: 'al0', x: 5, y: 2, z: 3, walkable: true, illusion: true },
+        { id: 'al1', x: 5, y: 2, z: 2, walkable: true, goal: true },
+        { id: 'c0', x: 5, y: 1, z: 2 }, { id: 'c1', x: 5, y: 0, z: 2 }
+      ],
+      mechanisms: [
+        { id: 'rot4', kind: 'rotate', axis: 'y', px: 1, py: 0, pz: 1, step: 1, targetStep: 0, handle: [1, -1.2, 1] }
+      ],
+      startId: 's0'
+    },
+    {
+      num: 'CHAPTER V', title: '纪念碑之巅',
+      hint: '结合转轮、升降塔与视错觉，登上最高圣坛',
+      palette: { bgTop: '#141b2d', bgBot: '#465c88', top: '#f8f5f0', left: '#9fb8d9', right: '#4f6485', accent: '#ffd166', water: '#1b2640' },
+      blocks: [
+        // Start terrace
+        { id: 'st0', x: -3, y: 0, z: 1, walkable: true },
+        { id: 'st1', x: -2, y: 0, z: 1, walkable: true },
+        // Rotating entry bridge
+        { id: 'e0', x: -1, y: 0, z: 1, walkable: true, group: 'rot5' },
+        { id: 'e1', x: 0, y: 0, z: 1, walkable: true, group: 'rot5' },
+        // Sliding coral lift at (1, 0..2, 1)
+        { id: 'l0', x: 1, y: 0, z: 1, walkable: true, group: 'sl5', coral: true },
+        { id: 'l1', x: 1, y: -1, z: 1, group: 'sl5', coral: true },
+        // Upper sky bridge at y=2
+        { id: 'sk0', x: 2, y: 2, z: 1, walkable: true },
+        // Final Escher illusion summit shifted by (+1,+1,+1) from (3,2,1) => (4,3,2)!
+        { id: 'fn0', x: 4, y: 3, z: 2, walkable: true, illusion: true },
+        { id: 'fn1', x: 4, y: 3, z: 1, walkable: true },
+        { id: 'fn2', x: 4, y: 3, z: 0, walkable: true, goal: true },
+        // Monument base columns
+        { id: 'm0', x: 4, y: 2, z: 0 }, { id: 'm1', x: 4, y: 1, z: 0 }, { id: 'm2', x: 4, y: 0, z: 0 }
+      ],
+      mechanisms: [
+        { id: 'rot5', kind: 'rotate', axis: 'y', px: -1, py: 0, pz: 1, step: 1, targetStep: 0, handle: [-1, -1.2, 1] },
+        { id: 'sl5',  kind: 'slide',  axis: 'y', min: 0, max: 2, val: 0, handle: [1, -1.1, 1] }
+      ],
+      startId: 'st0'
+    }
+  ];
+
+  // =========================================================================
+  // 4. GAME STATE, DYNAMIC ILLUSION GRAPH & BFS PATHFINDING
+  // =========================================================================
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  const game = {
+    started: false,
+    chapIdx: 0,
+    switchOn: false,
+    switchAnim: 0,
+    mechs: [],
+    blocks: [],
+    ida: { blockId: '', path: [], t: 0, fromId: '', toId: '', x: 0, y: 0, z: 0, walking: false },
+    ripples: [],
+    particles: [],
+    winTimer: 0,
+    scale: 34, cx: 200, cy: 360
+  };
+
+  function loadChapter(idx) {
+    game.chapIdx = ((idx % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
+    const ch = CHAPTERS[game.chapIdx];
+    game.switchOn = false;
+    game.switchAnim = 0;
+    game.winTimer = 0;
+    game.mechs = ch.mechanisms.map(m => ({
+      ...m,
+      curAngle: (m.step || 0) * (Math.PI / 2),
+      targetAngle: (m.step || 0) * (Math.PI / 2),
+      curVal: m.val || 0,
+      targetVal: m.val || 0
+    }));
+    game.blocks = ch.blocks.map(b => ({ ...b, wx: b.x, wy: b.y, wz: b.z }));
+    updateBlockPositions(1.0);
+    const st = game.blocks.find(b => b.id === ch.startId);
+    game.ida = { blockId: st.id, path: [], t: 0, fromId: st.id, toId: st.id, x: st.wx, y: st.wy, z: st.wz, walking: false };
+    document.getElementById('ui-num').textContent = ch.num;
+    document.getElementById('ui-title').textContent = ch.title;
+    document.getElementById('ui-hint').textContent = ch.hint;
+  }
+
+  function updateBlockPositions(lerpRate = 0.16) {
+    game.switchAnim += ((game.switchOn ? 1 : 0) - game.switchAnim) * lerpRate;
+    for (const m of game.mechs) {
+      if (m.kind === 'rotate') m.curAngle += (m.targetAngle - m.curAngle) * lerpRate;
+      if (m.kind === 'slide')  m.curVal += (m.targetVal - m.curVal) * lerpRate;
+    }
+    for (const b of game.blocks) {
+      let x = b.x, y = b.y, z = b.z;
+      if (b.switchRise) y += b.switchRise * game.switchAnim;
+      if (b.group) {
+        const m = game.mechs.find(k => k.id === b.group);
+        if (m && m.kind === 'rotate') [x, y, z] = rotate3D(x, y, z, m.px, m.py, m.pz, m.axis, m.curAngle);
+        if (m && m.kind === 'slide')  y += m.curVal;
+      }
+      b.wx = x; b.wy = y; b.wz = z;
+    }
+  }
+
+  // Are two walkable blocks connected?
+  // TRUE if adjacent in 3D (dist == 1 on same Y) OR adjacent in 2D ISOMETRIC SCREEN SPACE (Optical Illusion!)
+  function areConnected(a, b) {
+    if (!a.walkable || !b.walkable || a.id === b.id) return false;
+    // 1. Real 3D adjacency
+    const d3 = Math.abs(a.wx - b.wx) + Math.abs(a.wz - b.wz);
+    if (Math.abs(a.wy - b.wy) < 0.12 && Math.abs(d3 - 1.0) < 0.15) return true;
+    // 2. Monument Valley Optical Illusion: 2D orthographic projection adjacency!
+    // Unit step along X or Z in isometric screen space has delta (+-COS30, +-SIN30)
+    const pa = isoProject(a.wx, a.wy, a.wz, 1, 0, 0);
+    const pb = isoProject(b.wx, b.wy, b.wz, 1, 0, 0);
+    const dx = Math.abs(pa.sx - pb.sx), dy = Math.abs(pa.sy - pb.sy);
+    if (Math.abs(dx - COS30) < 0.12 && Math.abs(dy - SIN30) < 0.12) return true;
+    return false;
+  }
+
+  function findPath(startId, targetId) {
+    if (startId === targetId) return [];
+    const q = [[startId]], vis = new Set([startId]);
+    while (q.length) {
+      const path = q.shift();
+      const cur = game.blocks.find(b => b.id === path[path.length - 1]);
+      for (const nb of game.blocks) {
+        if (!vis.has(nb.id) && areConnected(cur, nb)) {
+          const next = [...path, nb.id];
+          if (nb.id === targetId) return next.slice(1);
+          vis.add(nb.id);
+          q.push(next);
+        }
+      }
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // 5. ISOMETRIC ARCHITECTURAL RENDERER (Painter's Depth Sort)
+  // =========================================================================
+  function drawIsoBlock(b, pal) {
+    const S = game.scale, cx = game.cx, cy = game.cy;
+    const p = isoProject(b.wx, b.wy, b.wz, S, cx, cy);
+    const dx = COS30 * S, dy = SIN30 * S;
+
+    const topCol   = b.coral ? '#f4a28c' : (b.goal ? '#fff7d6' : pal.top);
+    const leftCol  = b.coral ? '#e07a5f' : pal.left;
+    const rightCol = b.coral ? '#b85346' : pal.right;
+
+    // Top diamond face
+    ctx.beginPath();
+    ctx.moveTo(p.sx, p.sy - dy);
+    ctx.lineTo(p.sx + dx, p.sy);
+    ctx.lineTo(p.sx, p.sy + dy);
+    ctx.lineTo(p.sx - dx, p.sy);
+    ctx.closePath();
+    ctx.fillStyle = topCol; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+
+    // Left shaded face
+    ctx.beginPath();
+    ctx.moveTo(p.sx - dx, p.sy);
+    ctx.lineTo(p.sx, p.sy + dy);
+    ctx.lineTo(p.sx, p.sy + dy + S);
+    ctx.lineTo(p.sx - dx, p.sy + S);
+    ctx.closePath();
+    ctx.fillStyle = leftCol; ctx.fill();
+
+    // Right deep-shadow face
+    ctx.beginPath();
+    ctx.moveTo(p.sx + dx, p.sy);
+    ctx.lineTo(p.sx, p.sy + dy);
+    ctx.lineTo(p.sx, p.sy + dy + S);
+    ctx.lineTo(p.sx + dx, p.sy + S);
+    ctx.closePath();
+    ctx.fillStyle = rightCol; ctx.fill();
+
+    // Golden Sacred Altar on goal block
+    if (b.goal) {
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.28, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+    // Pressure switch pad
+    if (b.isSwitch) {
+      ctx.fillStyle = game.switchOn ? '#4ade80' : pal.accent;
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.22, 0, Math.PI * 2); ctx.fill();
+    }
+    // Coral slider 3-dot tactile grip
+    if (b.coral && !b.walkable) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath(); ctx.arc(p.sx - dx * 0.5, p.sy + S * 0.65 + i * 6, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawIda(x, y, z) {
+    const S = game.scale;
+    const p = isoProject(x, y, z, S, game.cx, game.cy);
+    const bob = game.ida.walking ? Math.abs(Math.sin(performance.now() * 0.015)) * 4 : 0;
+    const bx = p.sx, by = p.sy - bob;
+    // Soft ground shadow
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+    ctx.beginPath(); ctx.ellipse(p.sx, p.sy, S * 0.22, S * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+    // White dress / cape
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(bx, by - S * 0.55); ctx.lineTo(bx + S * 0.22, by); ctx.lineTo(bx - S * 0.22, by); ctx.closePath(); ctx.fill();
+    // Dark head
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(bx, by - S * 0.62, S * 0.13, 0, Math.PI * 2); ctx.fill();
+    // Iconic white conical hat
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(bx, by - S * 1.15); ctx.lineTo(bx + S * 0.20, by - S * 0.64); ctx.lineTo(bx - S * 0.20, by - S * 0.64); ctx.closePath(); ctx.fill();
+  }
+
+  function step() {
+    updateBlockPositions(0.15);
+
+    // Move Ida along BFS path
+    const ida = game.ida;
+    if (ida.walking) {
+      ida.t += 0.075;
+      const a = game.blocks.find(b => b.id === ida.fromId);
+      const b = game.blocks.find(b => b.id === ida.toId);
+      if (ida.t >= 1) {
+        ida.blockId = b.id; ida.x = b.wx; ida.y = b.wy; ida.z = b.wz;
+        AudioSys.step();
+        if (b.isSwitch && !game.switchOn) {
+          game.switchOn = true; AudioSys.illusion();
+        }
+        if (b.goal && game.winTimer === 0) {
+          AudioSys.win();
+          game.winTimer = 85;
+          for (let i = 0; i < 24; i++) {
+            const ang = (i / 24) * Math.PI * 2;
+            game.particles.push({ x: b.wx, y: b.wy + 0.5, z: b.wz, vx: Math.cos(ang) * 0.06, vy: 0.07 + Math.random() * 0.05, vz: Math.sin(ang) * 0.06, life: 55 });
+          }
+        }
+        if (ida.path.length > 0) {
+          ida.fromId = b.id; ida.toId = ida.path.shift(); ida.t = 0;
+        } else {
+          ida.walking = false;
+        }
+      } else {
+        ida.x = a.wx + (b.wx - a.wx) * ida.t;
+        ida.y = a.wy + (b.wy - a.wy) * ida.t;
+        ida.z = a.wz + (b.wz - a.wz) * ida.t;
+      }
+    } else {
+      const cur = game.blocks.find(b => b.id === ida.blockId);
+      if (cur) { ida.x = cur.wx; ida.y = cur.wy; ida.z = cur.wz; }
+    }
+
+    if (game.winTimer > 0 && --game.winTimer === 0) {
+      loadChapter(game.chapIdx + 1);
+    }
+
+    render();
+    requestAnimationFrame(step);
+  }
+
+  function render() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(100, Math.floor(rect.width * dpr));
+    const h = Math.max(100, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+    game.scale = Math.min(w / 11.5, h / 16.5);
+    game.cx = w * 0.48;
+    game.cy = h * 0.54;
+
+    const pal = CHAPTERS[game.chapIdx].palette;
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, pal.bgTop);
+    grad.addColorStop(0.76, pal.bgBot);
+    grad.addColorStop(0.765, pal.water);
+    grad.addColorStop(1, '#0d1522');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle shimmering water lines at bottom
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let i = 0; i < 6; i++) {
+      const wy = h * 0.79 + i * 18;
+      const wx = Math.sin(performance.now() * 0.001 + i) * 18;
+      ctx.fillRect(w * 0.18 + wx, wy, w * 0.64, 2);
+    }
+
+    // Painter's depth sort: back-to-front by (x + z + y * 0.15)
+    const sorted = [...game.blocks].sort((a, b) => (a.wx + a.wz + a.wy * 0.05) - (b.wx + b.wz + b.wy * 0.05));
+    const idaDepth = game.ida.x + game.ida.z + game.ida.y * 0.05 + 0.15;
+    let idaDrawn = false;
+
+    for (const b of sorted) {
+      if (!idaDrawn && (b.wx + b.wz + b.wy * 0.05) > idaDepth) {
+        drawIda(game.ida.x, game.ida.y, game.ida.z);
+        idaDrawn = true;
+      }
+      drawIsoBlock(b, pal);
+    }
+    if (!idaDrawn) drawIda(game.ida.x, game.ida.y, game.ida.z);
+
+    // Draw interactive brass crank wheels & coral slider handles
+    for (const m of game.mechs) {
+      const hy = m.kind === 'slide' ? m.handle[1] + m.curVal : m.handle[1];
+      const hp = isoProject(m.handle[0], hy, m.handle[2], game.scale, game.cx, game.cy);
+      m._sx = hp.sx; m._sy = hp.sy;
+      ctx.save();
+      ctx.translate(hp.sx, hp.sy);
+      if (m.kind === 'rotate') {
+        ctx.rotate(m.curAngle);
+        ctx.strokeStyle = pal.accent; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, game.scale * 0.44, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * game.scale * 0.56, Math.sin(a) * game.scale * 0.56); ctx.stroke();
+          ctx.fillStyle = '#fff6e0';
+          ctx.beginPath(); ctx.arc(Math.cos(a) * game.scale * 0.58, Math.sin(a) * game.scale * 0.58, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#e07a5f'; ctx.strokeStyle = '#fff6e8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, game.scale * 0.36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff6e8'; ctx.font = `700 ${Math.floor(game.scale * 0.38)}px system-ui`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('↕', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    // Tap ripples & celebration sparkles
+    for (let i = game.ripples.length - 1; i >= 0; i--) {
+      const rp = game.ripples[i];
+      rp.r += 1.6; rp.a -= 0.045;
+      ctx.strokeStyle = `rgba(255, 246, 232, ${Math.max(0, rp.a)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+      if (rp.a <= 0) game.ripples.splice(i, 1);
+    }
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz; pt.life--;
+      const pp = isoProject(pt.x, pt.y, pt.z, game.scale, game.cx, game.cy);
+      ctx.fillStyle = pal.accent; ctx.globalAlpha = pt.life / 55;
+      ctx.beginPath(); ctx.arc(pp.sx, pp.sy, 3.5, 0, Math.PI * 2); ctx.fill();
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // =========================================================================
+  // 6. ONE-FINGER TAP INTERACTION (Tap Wheel/Slider OR Tap Any Walkable Tile)
+  // =========================================================================
+  function triggerMech(m) {
+    // Don't move a mechanism Ida is currently standing on if it rotates
+    const curB = game.blocks.find(b => b.id === game.ida.blockId);
+    if (m.kind === 'rotate' && curB && curB.group === m.id) return;
+    if (m.kind === 'rotate') {
+      m.step = (m.step + 1) % 4;
+      m.targetAngle = m.step * (Math.PI / 2);
+      AudioSys.crank();
+      if (m.step === m.targetStep) AudioSys.illusion();
+    } else if (m.kind === 'slide') {
+      m.val = (m.val === m.max) ? m.min : m.max;
+      m.targetVal = m.val;
+      AudioSys.crank();
+      if (m.val === m.max) AudioSys.illusion();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    AudioSys.ensure();
+    if (!game.started || game.winTimer > 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const px = (e.clientX - rect.left) * dpr;
+    const py = (e.clientY - rect.top) * dpr;
+    game.ripples.push({ x: px, y: py, r: 4, a: 0.9 });
+
+    // 1. Check brass wheels & coral slider handles first
+    for (const m of game.mechs) {
+      if (Math.hypot(px - m._sx, py - m._sy) < game.scale * 0.75) {
+        triggerMech(m);
+        return;
+      }
+    }
+
+    // 2. Otherwise pick closest walkable tile under finger & walk via BFS!
+    let best = null, bestD = game.scale * 0.88;
+    for (const b of game.blocks) {
+      if (!b.walkable) continue;
+      const p = isoProject(b.wx, b.wy, b.wz, game.scale, game.cx, game.cy);
+      const d = Math.hypot(px - p.sx, py - p.sy);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) {
+      const path = findPath(game.ida.blockId, best.id);
+      if (path && path.length > 0) {
+        game.ida.path = path;
+        game.ida.fromId = game.ida.blockId;
+        game.ida.toId = game.ida.path.shift();
+        game.ida.t = 0;
+        game.ida.walking = true;
+      }
+    }
+  });
+
+  document.getElementById('btn-play').onclick = () => {
+    AudioSys.ensure();
+    game.started = true;
+    document.getElementById('ov').classList.add('hidden');
+  };
+  document.getElementById('btn-prev').onclick = () => loadChapter(game.chapIdx - 1);
+  document.getElementById('btn-next').onclick = () => loadChapter(game.chapIdx + 1);
+  document.getElementById('btn-mute').onclick = (e) => {
+    AudioSys.muted = !AudioSys.muted;
+    e.target.style.opacity = AudioSys.muted ? '0.45' : '1';
+  };
+
+  // Export verification hook
+  window.__game = {
+    chapters: CHAPTERS.length,
+    loadChapter,
+    triggerMech: (i) => triggerMech(game.mechs[i]),
+    setSwitch: (v) => { game.switchOn = v; updateBlockPositions(1.0); },
+    snapAnim: () => updateBlockPositions(1.0),
+    findPathToGoal: () => {
+      const g = game.blocks.find(b => b.goal);
+      return findPath(game.ida.blockId, g.id);
+    }
+  };
+
+  loadChapter(0);
+  step();
+  </script>
+</body>
+</html>
