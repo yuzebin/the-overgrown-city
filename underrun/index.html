@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>UNDERRUN — 2.5D WebGL Dynamic-Light Replica</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #05070b; overflow: hidden;
+      font-family: "JetBrains Mono", "Consolas", "SFMono-Regular", monospace;
+      color: #d8e6f2; user-select: none;
+    }
+    canvas {
+      display: block; width: 100vw; height: 100vh;
+      image-rendering: pixelated; cursor: crosshair;
+    }
+    #hud {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; font-size: 13px; letter-spacing: 0.08em;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .hud-box {
+      background: rgba(6, 12, 18, 0.72);
+      border: 1px solid rgba(82, 196, 232, 0.35);
+      padding: 8px 12px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .hp-bar { width: 150px; height: 8px; background: #18222c; border: 1px solid #355066; }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #ff4b4b, #ff9944); transition: width 0.1s; }
+    #minimap {
+      width: 112px; height: 112px;
+      background: rgba(4, 10, 14, 0.84);
+      border: 1px solid rgba(82, 196, 232, 0.45);
+      image-rendering: pixelated;
+    }
+    #center-msg {
+      position: fixed; inset: 0; display: grid; place-content: center;
+      background: rgba(4, 8, 12, 0.76); text-align: center; z-index: 10;
+    }
+    #center-msg.hidden { display: none; }
+    .card {
+      background: rgba(9, 16, 24, 0.94); border: 1px solid #52c4e8;
+      padding: 26px 34px; max-width: 460px;
+      box-shadow: 0 0 40px rgba(82, 196, 232, 0.18);
+    }
+    .card h1 { font-size: 32px; letter-spacing: 0.22em; color: #7ce8ff; margin-bottom: 10px; }
+    .card p { font-size: 13px; line-height: 1.65; color: #b7cad8; margin-bottom: 16px; }
+    .card button {
+      background: #143547; color: #e8f8ff; border: 1px solid #7ce8ff;
+      padding: 10px 26px; font: inherit; letter-spacing: 0.14em; cursor: pointer;
+    }
+    .card button:hover { background: #1e4f68; }
+    #bottom-bar {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(5, 10, 15, 0.78); border: 1px solid rgba(82, 196, 232, 0.28);
+      padding: 5px 14px; font-size: 11px; letter-spacing: 0.1em; color: #9db8cc;
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      background: rgba(10, 26, 36, 0.92); border: 1px solid #7ce8ff;
+      padding: 6px 16px; font-size: 12px; letter-spacing: 0.12em; color: #7ce8ff;
+      opacity: 0; transition: opacity 0.25s; pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <div id="hud">
+    <div class="hud-box">
+      <div id="sector-label" style="color:#7ce8ff;font-weight:700;">SECTOR 01 // SUBLEVEL ALPHA</div>
+      <div class="hp-bar"><div id="hp-fill" class="hp-fill" style="width:100%"></div></div>
+      <div id="obj-label" style="font-size:11px;color:#ffb86c;">TERMINALS REBOOTED: 0 / 3</div>
+      <div id="score-label" style="font-size:11px;color:#9db8cc;">HOSTILES PURGED: 0</div>
+    </div>
+    <canvas id="minimap" width="28" height="28"></canvas>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="center-msg">
+    <div class="card">
+      <h1 id="card-title">UNDERRUN</h1>
+      <p id="card-desc">
+        Subterranean mainframe corrupted. Descend through 3 sectors, purge hostile spider-bots, and stand beside every glowing <span style="color:#ff5e5e">RED TERMINAL</span> to reboot it.<br><br>
+        <strong>WASD</strong> Move &nbsp;·&nbsp; <strong>MOUSE + CLICK</strong> Aim &amp; Fire &nbsp;·&nbsp; <strong>SPACE</strong> Dash &nbsp;·&nbsp; <strong>M</strong> Mute
+      </p>
+      <button type="button" id="btn-start">DEPLOY UNIT</button>
+    </div>
+  </div>
+
+  <div id="bottom-bar">WASD: MOVE &nbsp;·&nbsp; MOUSE + LMB: PLASMA RIFLE &nbsp;·&nbsp; SPACE: DASH &nbsp;·&nbsp; M: MUTE</div>
+
+  <script>
+  'use strict';
+
+  // =========================================================================
+  // 1. NAMED CONSTANTS & DETERMINISTIC SEEDED PRNG (?seed=1)
+  // =========================================================================
+  const MAP_SIZE = 28;
+  const MAX_LIGHTS = 24;
+  const PLAYER_SPEED = 0.088;
+  const DASH_SPEED = 0.26;
+  const DASH_FRAMES = 9;
+  const DASH_COOLDOWN = 42;
+  const BULLET_SPEED = 0.34;
+  const FIRE_COOLDOWN = 7;
+  const TERMINAL_REBOOT_RATE = 0.0085; // ~2 seconds standing near terminal
+  const HITSTOP_KILL = 3;
+
+  const qs = new URLSearchParams(location.search);
+  const SEED = Math.max(1, (parseInt(qs.get('seed'), 10) || 1) >>> 0);
+  let rngState = SEED;
+  function rand() {
+    rngState = (rngState + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  // =========================================================================
+  // 2. PROCEDURAL 16x16 PIXEL-ART ATLAS (10 Tiles on 160x16 Offscreen Canvas)
+  // =========================================================================
+  const ATLAS_TILES = 10;
+  function buildProceduralAtlas() {
+    const c = document.createElement('canvas');
+    c.width = ATLAS_TILES * 16; c.height = 16;
+    const g = c.getContext('2d');
+    const px = (tile, x, y, col) => { g.fillStyle = col; g.fillRect(tile * 16 + x, y, 1, 1); };
+    const rc = (tile, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(tile * 16 + x, y, w, h); };
+
+    // 0: Industrial grated metal floor
+    rc(0, 0, 0, 16, 16, '#232c36');
+    rc(0, 0, 0, 16, 1, '#161c24'); rc(0, 0, 0, 1, 16, '#161c24');
+    for (let y = 2; y < 15; y += 3) for (let x = 2; x < 15; x += 3) {
+      px(0, x, y, '#32404f'); px(0, x + 1, y + 1, '#192028');
+    }
+    px(0, 2, 2, '#44576b'); px(0, 13, 13, '#44576b');
+
+    // 1: Riveted steel dungeon wall face
+    rc(1, 0, 0, 16, 16, '#394654');
+    rc(1, 0, 0, 16, 2, '#536578');
+    rc(1, 0, 14, 16, 2, '#1d252e');
+    rc(1, 1, 3, 14, 10, '#2e3945');
+    rc(1, 7, 3, 2, 10, '#222b35');
+    px(1, 2, 4, '#6a7f94'); px(1, 13, 4, '#6a7f94');
+    px(1, 2, 11, '#6a7f94'); px(1, 13, 11, '#6a7f94');
+
+    // 2: Wall top cap (dark trim)
+    rc(2, 0, 0, 16, 16, '#121820');
+    rc(2, 1, 1, 14, 14, '#1b242f');
+    rc(2, 2, 2, 12, 12, '#141b24');
+
+    // 3: Corrupted RED Terminal
+    rc(3, 2, 1, 12, 14, '#2a333d');
+    rc(3, 4, 3, 8, 6, '#ff3344');
+    rc(3, 5, 4, 6, 2, '#ff99a2');
+    rc(3, 4, 11, 8, 2, '#546475');
+
+    // 4: Rebooted CYAN Terminal
+    rc(4, 2, 1, 12, 14, '#2a333d');
+    rc(4, 4, 3, 8, 6, '#2be0ff');
+    rc(4, 5, 4, 6, 2, '#c8f8ff');
+    rc(4, 4, 11, 8, 2, '#546475');
+
+    // 5: Player Marine Sprite
+    rc(5, 5, 2, 6, 5, '#466278');   // helmet
+    rc(5, 6, 4, 4, 2, '#7ce8ff');   // glowing visor
+    rc(5, 4, 7, 8, 5, '#304352');   // armor torso
+    rc(5, 5, 12, 2, 3, '#222e38');  // left leg
+    rc(5, 9, 12, 2, 3, '#222e38');  // right leg
+    rc(5, 11, 8, 4, 2, '#a8b8c8');  // plasma rifle
+
+    // 6: Spider-Bot Enemy Sprite
+    rc(6, 5, 5, 6, 5, '#3a2229');
+    rc(6, 6, 6, 4, 3, '#782838');
+    px(6, 6, 7, '#ff3b3b'); px(6, 9, 7, '#ff3b3b'); // glowing red eyes
+    // Mechanical legs
+    rc(6, 2, 6, 3, 1, '#58444d'); rc(6, 1, 7, 2, 4, '#58444d');
+    rc(6, 11, 6, 3, 1, '#58444d'); rc(6, 13, 7, 2, 4, '#58444d');
+    rc(6, 3, 10, 2, 3, '#46333c'); rc(6, 11, 10, 2, 3, '#46333c');
+
+    // 7: Heavy Stalker / Sentry Bot
+    rc(7, 3, 2, 10, 10, '#3a3446');
+    rc(7, 4, 3, 8, 8, '#594868');
+    rc(7, 5, 5, 6, 2, '#ff6b35');   // orange visor
+    rc(7, 4, 12, 3, 3, '#282230'); rc(7, 9, 12, 3, 3, '#282230');
+
+    // 8: Glowing Plasma Bolt / Spark
+    rc(8, 5, 5, 6, 6, '#7ce8ff');
+    rc(8, 6, 6, 4, 4, '#ffffff');
+
+    // 9: Health Pickup Cell
+    rc(9, 4, 4, 8, 8, '#1b4736');
+    rc(9, 5, 5, 6, 6, '#38e890');
+    rc(9, 7, 5, 2, 6, '#e8fff2');
+    rc(9, 5, 7, 6, 2, '#e8fff2');
+
+    return c;
+  }
+
+  // =========================================================================
+  // 3. PURE WEBGL2 2.5D RENDERER WITH 24 REAL-TIME DYNAMIC POINT LIGHTS
+  // =========================================================================
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+  if (!gl) {
+    document.getElementById('card-desc').textContent = 'WebGL2 is required to run UNDERRUN.';
+    throw new Error('WebGL2 unavailable');
+  }
+
+  const VS_SRC = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNormal;
+    layout(location=2) in vec2 aUv;
+    layout(location=3) in vec4 aTint;
+    uniform mat4 uVP;
+    out vec3 vWorldPos;
+    out vec3 vNormal;
+    out vec2 vUv;
+    out vec4 vTint;
+    void main() {
+      vWorldPos = aPos;
+      vNormal = aNormal;
+      vUv = aUv;
+      vTint = aTint;
+      gl_Position = uVP * vec4(aPos, 1.0);
+    }
+  `;
+
+  const FS_SRC = `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    in vec3 vNormal;
+    in vec2 vUv;
+    in vec4 vTint;
+    uniform sampler2D uAtlas;
+    uniform int uLightCount;
+    uniform vec3 uLightPos[${MAX_LIGHTS}];
+    uniform vec3 uLightCol[${MAX_LIGHTS}];
+    out vec4 outColor;
+
+    void main() {
+      vec4 tex = texture(uAtlas, vUv);
+      if (tex.a < 0.2) discard;
+
+      // vTint.a > 0.5 means emissive / flash-white override!
+      if (vTint.a > 0.9) {
+        outColor = vec4(vTint.rgb, 1.0);
+        return;
+      }
+
+      vec3 N = normalize(vNormal);
+      vec3 lightSum = vec3(0.032, 0.048, 0.068); // Deep cold bunker ambient
+
+      for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+        if (i >= uLightCount) break;
+        vec3 toL = uLightPos[i] - vWorldPos;
+        float d2 = dot(toL, toL);
+        vec3 L = toL * inversesqrt(max(d2, 0.001));
+        float diff = max(dot(N, L), 0.14);
+        float atten = 1.0 / (1.0 + d2 * 0.30);
+        lightSum += uLightCol[i] * diff * atten;
+      }
+
+      vec3 col = tex.rgb * vTint.rgb * lightSum + tex.rgb * vTint.rgb * (vTint.a * 1.4);
+      // Subtle distance vignette into bunker darkness
+      outColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  const uVP = gl.getUniformLocation(prog, 'uVP');
+  const uLightCount = gl.getUniformLocation(prog, 'uLightCount');
+  const uLightPos = gl.getUniformLocation(prog, 'uLightPos');
+  const uLightCol = gl.getUniformLocation(prog, 'uLightCol');
+
+  // Upload procedural pixel atlas with NEAREST filtering
+  const atlasTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildProceduralAtlas());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  // Dynamic batch vertex buffer: 12 floats/vertex (pos3 + norm3 + uv2 + tint4)
+  const MAX_VERTS = 42000;
+  const vData = new Float32Array(MAX_VERTS * 12);
+  let vCount = 0;
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, vData.byteLength, gl.DYNAMIC_DRAW);
+  const stride = 12 * 4;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 24);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, stride, 32);
+
+  function pushVert(x, y, z, nx, ny, nz, u, v, r, g, b, a) {
+    if (vCount >= MAX_VERTS) return;
+    let o = vCount * 12;
+    vData[o++] = x; vData[o++] = y; vData[o++] = z;
+    vData[o++] = nx; vData[o++] = ny; vData[o++] = nz;
+    vData[o++] = u; vData[o++] = v;
+    vData[o++] = r; vData[o++] = g; vData[o++] = b; vData[o++] = a;
+    vCount++;
+  }
+
+  function pushQuad(p0, p1, p2, p3, n, tileIdx, r = 1, g = 1, b = 1, a = 0) {
+    const u0 = (tileIdx + 0.01) / ATLAS_TILES;
+    const u1 = (tileIdx + 0.99) / ATLAS_TILES;
+    const v0 = 0.01, v1 = 0.99;
+    pushVert(p0[0], p0[1], p0[2], n[0], n[1], n[2], u0, v0, r, g, b, a);
+    pushVert(p1[0], p1[1], p1[2], n[0], n[1], n[2], u1, v0, r, g, b, a);
+    pushVert(p2[0], p2[1], p2[2], n[0], n[1], n[2], u1, v1, r, g, b, a);
+    pushVert(p0[0], p0[1], p0[2], n[0], n[1], n[2], u0, v0, r, g, b, a);
+    pushVert(p2[0], p2[1], p2[2], n[0], n[1], n[2], u1, v1, r, g, b, a);
+    pushVert(p3[0], p3[1], p3[2], n[0], n[1], n[2], u0, v1, r, g, b, a);
+  }
+
+  // Push angled 2.5D billboard sprite standing on floor
+  function pushSprite(x, y, z, w, h, tileIdx, r = 1, g = 1, b = 1, a = 0) {
+    const hw = w * 0.5;
+    pushQuad(
+      [x - hw, y + h, z - h * 0.25],
+      [x + hw, y + h, z - h * 0.25],
+      [x + hw, y,     z + h * 0.25],
+      [x - hw, y,     z + h * 0.25],
+      [0, 0.7, 0.7], tileIdx, r, g, b, a
+    );
+  }
+
+  // Minimal 4x4 Matrix Math (Perspective + LookAt + Multiply + Inverse for Mouse Ray)
+  function mat4Persp(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+  function mat4LookAt(eye, ctr, up) {
+    let zx = eye[0] - ctr[0], zy = eye[1] - ctr[1], zz = eye[2] - ctr[2];
+    let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    let yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return o;
+  }
+
+  // =========================================================================
+  // 4. PROCEDURAL WEB AUDIO (Industrial Dark Synth + Plasma + Explosions)
+  // =========================================================================
+  const AudioSys = {
+    ctx: null, master: null, muted: false, step: 0,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.34;
+        const comp = this.ctx.createDynamicsCompressor();
+        this.master.connect(comp); comp.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    },
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.34, this.ctx.currentTime, 0.02);
+    },
+    ready() { return this.ctx && this.ctx.state === 'running' && !this.muted; },
+    shoot() {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(680, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+      g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
+    },
+    boom(heavy = false) {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(heavy ? 120 : 180, t); o.frequency.exponentialRampToValueAtTime(34, t + (heavy ? 0.24 : 0.12));
+      g.gain.setValueAtTime(heavy ? 0.24 : 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.26 : 0.14));
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.28);
+    },
+    reboot() {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      [330, 440, 660, 880].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.07);
+        g.gain.setValueAtTime(0.14, t + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.28);
+        o.connect(g); g.connect(this.master); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.3);
+      });
+    },
+    pulse() {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const notes = [55, 55, 65.41, 55, 73.42, 55, 49, 55];
+      const f = notes[this.step++ % notes.length];
+      const o = this.ctx.createOscillator(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+      flt.type = 'lowpass'; flt.frequency.setValueAtTime(260, t);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.20);
+      o.connect(flt); flt.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.22);
+    }
+  };
+
+  // =========================================================================
+  // 5. PROCEDURAL SERVER-BUNKER LEVEL GENERATOR & GAMEPLAY SIMULATION
+  // =========================================================================
+  const game = {
+    mode: 'title', // 'title' | 'play' | 'win' | 'gameover'
+    sector: 1,
+    tick: 0,
+    kills: 0,
+    hitstop: 0,
+    shake: 0,
+    muzzleFlash: 0,
+    map: new Uint8Array(MAP_SIZE * MAP_SIZE), // 1 = wall, 0 = floor
+    player: { x: 14, z: 14, vx: 0, vz: 0, aimX: 1, aimZ: 0, hp: 100, maxHp: 100, fireCD: 0, dashT: 0, dashCD: 0, invuln: 0, flash: 0 },
+    terminals: [],
+    enemies: [],
+    bullets: [],
+    particles: [],
+    pickups: [],
+    camX: 14, camZ: 14
+  };
+
+  function isWall(tx, tz) {
+    if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return true;
+    return game.map[tz * MAP_SIZE + tx] === 1;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function buildSector(sectorNum) {
+    game.sector = sectorNum;
+    game.map.fill(1);
+    game.terminals = [];
+    game.enemies = [];
+    game.bullets = [];
+    game.particles = [];
+    game.pickups = [];
+
+    // Carve connected industrial rooms + corridors
+    const rooms = [];
+    const carve = (x0, z0, w, h) => {
+      for (let z = z0; z < z0 + h; z++) for (let x = x0; x < x0 + w; x++) {
+        if (x > 0 && z > 0 && x < MAP_SIZE - 1 && z < MAP_SIZE - 1) game.map[z * MAP_SIZE + x] = 0;
+      }
+    };
+    // Central hub
+    carve(11, 11, 6, 6);
+    rooms.push({ cx: 14, cz: 14 });
+    const count = 6 + sectorNum;
+    for (let i = 0; i < count; i++) {
+      const rw = 4 + Math.floor(rand() * 4), rh = 4 + Math.floor(rand() * 4);
+      const rx = 2 + Math.floor(rand() * (MAP_SIZE - rw - 4));
+      const rz = 2 + Math.floor(rand() * (MAP_SIZE - rh - 4));
+      carve(rx, rz, rw, rh);
+      const cx = Math.floor(rx + rw / 2), cz = Math.floor(rz + rh / 2);
+      const prev = rooms[rooms.length - 1];
+      // Wide 2-tile corridors connecting rooms
+      const xMin = Math.min(prev.cx, cx), xMax = Math.max(prev.cx, cx);
+      const zMin = Math.min(prev.cz, cz), zMax = Math.max(prev.cz, cz);
+      carve(xMin, prev.cz, xMax - xMin + 2, 2);
+      carve(cx, zMin, 2, zMax - zMin + 2);
+      rooms.push({ cx, cz });
+    }
+
+    // Place player in central hub
+    game.player.x = 14.0; game.player.z = 14.0;
+    game.player.hp = Math.min(game.player.maxHp, game.player.hp + 35);
+    game.camX = 14.0; game.camZ = 14.0;
+
+    // Place 3–4 Terminals in outer rooms
+    const termTarget = 2 + sectorNum;
+    const farRooms = rooms.slice(1).sort((a, b) => Math.hypot(b.cx - 14, b.cz - 14) - Math.hypot(a.cx - 14, a.cz - 14));
+    for (let i = 0; i < Math.min(termTarget, farRooms.length); i++) {
+      game.terminals.push({ x: farRooms[i].cx + 0.5, z: farRooms[i].cz + 0.5, progress: 0, online: false });
+    }
+
+    // Spawn Spider-Bots & Heavy Stalkers
+    const foeCount = 9 + sectorNum * 4;
+    for (let i = 0; i < foeCount; i++) {
+      const rm = rooms[1 + (i % (rooms.length - 1))];
+      const heavy = (i % 4 === 0 && sectorNum >= 2) || (i % 5 === 0);
+      game.enemies.push({
+        x: rm.cx + (rand() - 0.5) * 2.4,
+        z: rm.cz + (rand() - 0.5) * 2.4,
+        vx: 0, vz: 0,
+        type: heavy ? 'stalker' : 'spider',
+        hp: heavy ? 6 : 3,
+        maxHp: heavy ? 6 : 3,
+        speed: heavy ? 0.038 : 0.056,
+        flash: 0,
+        cd: 40 + Math.floor(rand() * 40)
+      });
+    }
+
+    const names = ['SUBLEVEL ALPHA', 'COOLING CORE', 'MAINFRAME VAULT'];
+    document.getElementById('sector-label').textContent = `SECTOR 0${sectorNum} // ${names[sectorNum - 1] || 'DEEP CORE'}`;
+    showToast(`ENTERING SECTOR 0${sectorNum} — REBOOT ${game.terminals.length} TERMINALS`);
+  }
+
+  // Input state
+  const keys = Object.create(null);
+  let mouseNdcX = 0, mouseNdcY = 0, mouseDown = false;
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyM' && !e.repeat) AudioSys.toggleMute();
+    if (e.code === 'Space') e.preventDefault();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  canvas.addEventListener('pointermove', (e) => {
+    mouseNdcX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseNdcY = -(e.clientY / window.innerHeight) * 2 + 1;
+  });
+  canvas.addEventListener('pointerdown', () => { AudioSys.init(); mouseDown = true; });
+  window.addEventListener('pointerup', () => { mouseDown = false; });
+
+  document.getElementById('btn-start').onclick = () => {
+    AudioSys.init();
+    game.mode = 'play';
+    game.kills = 0;
+    game.player.hp = game.player.maxHp;
+    document.getElementById('center-msg').classList.add('hidden');
+    buildSector(1);
+  };
+
+  function moveWithCollide(ent, dx, dz, rad = 0.28) {
+    const nx = ent.x + dx;
+    if (!isWall(Math.floor(nx - rad), Math.floor(ent.z - rad)) &&
+        !isWall(Math.floor(nx + rad), Math.floor(ent.z - rad)) &&
+        !isWall(Math.floor(nx - rad), Math.floor(ent.z + rad)) &&
+        !isWall(Math.floor(nx + rad), Math.floor(ent.z + rad))) {
+      ent.x = nx;
+    }
+    const nz = ent.z + dz;
+    if (!isWall(Math.floor(ent.x - rad), Math.floor(nz - rad)) &&
+        !isWall(Math.floor(ent.x + rad), Math.floor(nz - rad)) &&
+        !isWall(Math.floor(ent.x - rad), Math.floor(nz + rad)) &&
+        !isWall(Math.floor(ent.x + rad), Math.floor(nz + rad))) {
+      ent.z = nz;
+    }
+  }
+
+  function spawnExplosion(x, z, count, r, g, b) {
+    for (let i = 0; i < count; i++) {
+      const a = rand() * Math.PI * 2, sp = 0.03 + rand() * 0.11;
+      game.particles.push({
+        x, y: 0.45, z, vx: Math.cos(a) * sp, vy: 0.04 + rand() * 0.06, vz: Math.sin(a) * sp,
+        life: 16 + Math.floor(rand() * 14), maxLife: 30, r, g, b, glow: i < 2
+      });
+    }
+  }
+
+  function stepSim() {
+    game.tick++;
+    if (game.tick % 16 === 0 && game.mode === 'play') AudioSys.pulse();
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - 0.035);
+    if (game.muzzleFlash > 0) game.muzzleFlash--;
+    if (game.hitstop > 0) { game.hitstop--; return; }
+    if (game.mode !== 'play') return;
+
+    const p = game.player;
+    if (p.fireCD > 0) p.fireCD--;
+    if (p.dashCD > 0) p.dashCD--;
+    if (p.invuln > 0) p.invuln--;
+    if (p.flash > 0) p.flash--;
+
+    // Movement + Tactical Dash
+    let mx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    let mz = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+    const ml = Math.hypot(mx, mz);
+    if (ml > 0) { mx /= ml; mz /= ml; }
+
+    if (keys['Space'] && p.dashCD === 0 && ml > 0) {
+      p.dashT = DASH_FRAMES; p.dashCD = DASH_COOLDOWN; p.invuln = Math.max(p.invuln, DASH_FRAMES + 4);
+      p.vx = mx * DASH_SPEED; p.vz = mz * DASH_SPEED;
+      spawnExplosion(p.x, p.z, 6, 0.4, 0.9, 1.0);
+    }
+    if (p.dashT > 0) {
+      p.dashT--;
+      moveWithCollide(p, p.vx, p.vz, 0.28);
+    } else {
+      moveWithCollide(p, mx * PLAYER_SPEED, mz * PLAYER_SPEED, 0.28);
+    }
+
+    // Aim direction from mouse offset relative to screen center (smooth 2.5D projection)
+    const ax = mouseNdcX, az = -mouseNdcY * 1.25;
+    const al = Math.hypot(ax, az) || 1;
+    p.aimX = ax / al; p.aimZ = az / al;
+
+    // Rapid plasma fire
+    if (mouseDown && p.fireCD === 0) {
+      p.fireCD = FIRE_COOLDOWN;
+      game.muzzleFlash = 3;
+      game.shake = Math.max(game.shake, 0.08);
+      AudioSys.shoot();
+      const spread = (rand() - 0.5) * 0.07;
+      const ca = Math.cos(spread), sa = Math.sin(spread);
+      const dx = p.aimX * ca - p.aimZ * sa, dz = p.aimX * sa + p.aimZ * ca;
+      game.bullets.push({ x: p.x + dx * 0.4, z: p.z + dz * 0.4, vx: dx * BULLET_SPEED, vz: dz * BULLET_SPEED, life: 45, enemy: false });
+    }
+
+    // Terminals reboot check
+    let onlineCount = 0;
+    for (const tm of game.terminals) {
+      if (tm.online) { onlineCount++; continue; }
+      if (Math.hypot(p.x - tm.x, p.z - tm.z) < 1.85) {
+        tm.progress = Math.min(1, tm.progress + TERMINAL_REBOOT_RATE);
+        if (tm.progress >= 1) {
+          tm.online = true; onlineCount++;
+          AudioSys.reboot();
+          game.shake = 0.24;
+          spawnExplosion(tm.x, tm.z, 16, 0.2, 0.95, 1.0);
+          showToast(`TERMINAL REBOOTED (${onlineCount}/${game.terminals.length})`);
+        }
+      }
+    }
+    if (onlineCount === game.terminals.length && game.terminals.length > 0) {
+      if (game.sector < 3) {
+        buildSector(game.sector + 1);
+      } else {
+        game.mode = 'win';
+        document.getElementById('card-title').textContent = 'SYSTEM RESTORED';
+        document.getElementById('card-desc').innerHTML = `All 3 subterranean sectors rebooted.<br>Hostiles purged: <strong>${game.kills}</strong>.`;
+        document.getElementById('btn-start').textContent = 'PLAY AGAIN';
+        document.getElementById('center-msg').classList.remove('hidden');
+      }
+      return;
+    }
+
+    // Update bullets
+    for (let i = game.bullets.length - 1; i >= 0; i--) {
+      const b = game.bullets[i];
+      b.x += b.vx; b.z += b.vz; b.life--;
+      if (b.life <= 0 || isWall(Math.floor(b.x), Math.floor(b.z))) {
+        spawnExplosion(b.x, b.z, 5, b.enemy ? 1.0 : 0.4, b.enemy ? 0.4 : 0.9, b.enemy ? 0.2 : 1.0);
+        game.bullets.splice(i, 1); continue;
+      }
+      if (!b.enemy) {
+        for (let j = game.enemies.length - 1; j >= 0; j--) {
+          const e = game.enemies[j];
+          if (Math.hypot(b.x - e.x, b.z - e.z) < 0.45) {
+            e.hp--; e.flash = 2;
+            moveWithCollide(e, b.vx * 0.45, b.vz * 0.45, 0.26);
+            game.bullets.splice(i, 1);
+            if (e.hp <= 0) {
+              game.kills++;
+              game.hitstop = HITSTOP_KILL;
+              game.shake = 0.28;
+              AudioSys.boom(e.type === 'stalker');
+              spawnExplosion(e.x, e.z, 14, 1.0, 0.52, 0.18);
+              if (rand() < 0.28) game.pickups.push({ x: e.x, z: e.z });
+              game.enemies.splice(j, 1);
+            } else {
+              AudioSys.boom(false);
+              spawnExplosion(b.x, b.z, 4, 1.0, 0.85, 0.4);
+            }
+            break;
+          }
+        }
+      } else if (p.invuln === 0 && Math.hypot(b.x - p.x, b.z - p.z) < 0.42) {
+        p.hp = Math.max(0, p.hp - 12); p.invuln = 26; p.flash = 3; game.shake = 0.25;
+        AudioSys.boom(true);
+        game.bullets.splice(i, 1);
+      }
+    }
+
+    // Update Enemies
+    for (const e of game.enemies) {
+      if (e.flash > 0) e.flash--;
+      const dx = p.x - e.x, dz = p.z - e.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d < 11.5) {
+        moveWithCollide(e, (dx / d) * e.speed, (dz / d) * e.speed, 0.26);
+        if (e.type === 'stalker' && --e.cd <= 0 && d < 8.5) {
+          e.cd = 85;
+          game.bullets.push({ x: e.x, z: e.z, vx: (dx / d) * 0.16, vz: (dz / d) * 0.16, life: 70, enemy: true });
+        }
+      }
+      if (d < 0.56 && p.invuln === 0) {
+        p.hp = Math.max(0, p.hp - 14); p.invuln = 32; p.flash = 3; game.shake = 0.30;
+        AudioSys.boom(true);
+        spawnExplosion(p.x, p.z, 8, 1.0, 0.25, 0.25);
+      }
+    }
+
+    // Pickups
+    for (let i = game.pickups.length - 1; i >= 0; i--) {
+      if (Math.hypot(p.x - game.pickups[i].x, p.z - game.pickups[i].z) < 0.65) {
+        p.hp = Math.min(p.maxHp, p.hp + 24);
+        AudioSys.reboot();
+        game.pickups.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.x += pt.vx; pt.y = Math.max(0.05, pt.y + pt.vy); pt.z += pt.vz;
+      pt.vy -= 0.008; pt.life--;
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+
+    if (p.hp <= 0) {
+      game.mode = 'gameover';
+      document.getElementById('card-title').textContent = 'SIGNAL LOST';
+      document.getElementById('card-desc').innerHTML = `Unit offline in Sector 0${game.sector}.<br>Hostiles purged: <strong>${game.kills}</strong>.`;
+      document.getElementById('btn-start').textContent = 'REDEPLOY';
+      document.getElementById('center-msg').classList.remove('hidden');
+    }
+
+    // Smooth camera follow with aim lookahead
+    game.camX += (p.x + p.aimX * 1.1 - game.camX) * 0.14;
+    game.camZ += (p.z + p.aimZ * 1.1 - game.camZ) * 0.14;
+
+    // HUD updates
+    document.getElementById('hp-fill').style.width = `${(p.hp / p.maxHp) * 100}%`;
+    document.getElementById('obj-label').textContent = `TERMINALS REBOOTED: ${onlineCount} / ${game.terminals.length}`;
+    document.getElementById('score-label').textContent = `HOSTILES PURGED: ${game.kills}`;
+  }
+
+  // =========================================================================
+  // 6. RENDER 2.5D DUNGEON + DYNAMIC LIGHTS + MINIMAP
+  // =========================================================================
+  const lightPosArr = new Float32Array(MAX_LIGHTS * 3);
+  const lightColArr = new Float32Array(MAX_LIGHTS * 3);
+  const mmCtx = document.getElementById('minimap').getContext('2d');
+
+  function render() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rw = Math.floor(window.innerWidth * dpr * 0.55); // Crisp retro pixel scale!
+    const rh = Math.floor(window.innerHeight * dpr * 0.55);
+    if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
+    gl.viewport(0, 0, rw, rh);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.02, 0.03, 0.05, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // Build dynamic lights list (up to 24 real-time point lights!)
+    let lc = 0;
+    const addLight = (x, y, z, r, g, b) => {
+      if (lc >= MAX_LIGHTS) return;
+      lightPosArr[lc * 3] = x; lightPosArr[lc * 3 + 1] = y; lightPosArr[lc * 3 + 2] = z;
+      lightColArr[lc * 3] = r; lightColArr[lc * 3 + 1] = g; lightColArr[lc * 3 + 2] = b;
+      lc++;
+    };
+
+    const p = game.player;
+    // 1. Player visor / headlamp + blazing muzzle flash light
+    addLight(p.x, 0.9, p.z, 0.95, 1.45, 1.75);
+    if (game.muzzleFlash > 0) {
+      addLight(p.x + p.aimX * 0.6, 0.65, p.z + p.aimZ * 0.6, 4.2, 3.2, 1.6);
+    }
+    // 2. Flickering Terminals (Red corrupted -> Cyan online)
+    for (const tm of game.terminals) {
+      const flk = 0.85 + Math.sin(game.tick * 0.18 + tm.x) * 0.18;
+      if (tm.online) addLight(tm.x, 0.9, tm.z, 0.4 * flk, 2.2 * flk, 2.6 * flk);
+      else addLight(tm.x, 0.9, tm.z, 2.5 * flk, 0.35 * flk, 0.35 * flk);
+    }
+    // 3. Flying Plasma Bolts illuminate corridors as they travel!
+    for (const b of game.bullets) {
+      if (b.enemy) addLight(b.x, 0.55, b.z, 2.0, 0.7, 0.25);
+      else addLight(b.x, 0.55, b.z, 0.55, 1.85, 2.3);
+    }
+    // 4. Explosion glow particles
+    for (const pt of game.particles) {
+      if (pt.glow) {
+        const f = pt.life / pt.maxLife;
+        addLight(pt.x, pt.y + 0.3, pt.z, pt.r * 3.0 * f, pt.g * 3.0 * f, pt.b * 3.0 * f);
+      }
+    }
+
+    // Build visible 2.5D dungeon geometry around camera
+    vCount = 0;
+    const x0 = Math.max(0, Math.floor(game.camX) - 10), x1 = Math.min(MAP_SIZE - 1, Math.floor(game.camX) + 10);
+    const z0 = Math.max(0, Math.floor(game.camZ) - 9),  z1 = Math.min(MAP_SIZE - 1, Math.floor(game.camZ) + 9);
+    const H = 1.05;
+
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
+        if (!isWall(x, z)) {
+          // Floor tile
+          pushQuad([x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 1, 0], 0);
+        } else {
+          // Wall top cap
+          pushQuad([x, H, z], [x + 1, H, z], [x + 1, H, z + 1], [x, H, z + 1], [0, 1, 0], 2);
+          // South vertical face (most visible to angled camera!)
+          if (!isWall(x, z + 1)) pushQuad([x, H, z + 1], [x + 1, H, z + 1], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 0, 1], 1);
+          if (!isWall(x - 1, z)) pushQuad([x, H, z], [x, H, z + 1], [x, 0, z + 1], [x, 0, z], [-1, 0, 0], 1);
+          if (!isWall(x + 1, z)) pushQuad([x + 1, H, z + 1], [x + 1, H, z], [x + 1, 0, z], [x + 1, 0, z + 1], [1, 0, 0], 1);
+        }
+      }
+    }
+
+    // Terminals, Pickups, Enemies, Player, Bullets, Particles
+    for (const tm of game.terminals) {
+      pushSprite(tm.x, 0, tm.z, 0.9, 1.05, tm.online ? 4 : 3, 1, 1, 1, 0.55);
+    }
+    for (const pk of game.pickups) {
+      pushSprite(pk.x, 0.1 + Math.sin(game.tick * 0.12) * 0.08, pk.z, 0.55, 0.55, 9, 1, 1, 1, 0.5);
+    }
+    for (const e of game.enemies) {
+      const sz = e.type === 'stalker' ? 0.95 : 0.72;
+      pushSprite(e.x, 0, e.z, sz, sz, e.type === 'stalker' ? 7 : 6, 1, 1, 1, e.flash > 0 ? 1.0 : 0.12);
+    }
+    pushSprite(p.x, 0, p.z, 0.78, 0.85, 5, 1, 1, 1, p.flash > 0 ? 1.0 : 0.18);
+
+    for (const b of game.bullets) {
+      pushSprite(b.x, 0.35, b.z, 0.28, 0.28, 8, b.enemy ? 1.0 : 0.5, b.enemy ? 0.45 : 0.95, b.enemy ? 0.2 : 1.0, 1.0);
+    }
+    for (const pt of game.particles) {
+      const s = 0.18 * (pt.life / pt.maxLife);
+      pushSprite(pt.x, pt.y, pt.z, s, s, 8, pt.r, pt.g, pt.b, 1.0);
+    }
+
+    // Upload & Draw
+    const sx = (rand() - 0.5) * game.shake;
+    const sz = (rand() - 0.5) * game.shake;
+    const proj = mat4Persp(Math.PI / 3.2, rw / rh, 0.1, 45);
+    const view = mat4LookAt([game.camX + sx, 7.6, game.camZ + 5.2 + sz], [game.camX + sx, 0.2, game.camZ + sz], [0, 1, 0]);
+    const vp = mat4Mul(proj, view);
+
+    gl.uniformMatrix4fv(uVP, false, vp);
+    gl.uniform1i(uLightCount, lc);
+    gl.uniform3fv(uLightPos, lightPosArr);
+    gl.uniform3fv(uLightCol, lightColArr);
+
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vData.subarray(0, vCount * 12));
+    gl.drawArrays(gl.TRIANGLES, 0, vCount);
+
+    // Draw crisp 28x28 pixel minimap
+    mmCtx.fillStyle = '#060c12'; mmCtx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
+    for (let z = 0; z < MAP_SIZE; z++) for (let x = 0; x < MAP_SIZE; x++) {
+      if (!isWall(x, z)) { mmCtx.fillStyle = '#1b2c3b'; mmCtx.fillRect(x, z, 1, 1); }
+    }
+    for (const tm of game.terminals) {
+      mmCtx.fillStyle = tm.online ? '#2be0ff' : '#ff3b4b';
+      mmCtx.fillRect(Math.floor(tm.x), Math.floor(tm.z), 2, 2);
+    }
+    mmCtx.fillStyle = '#ffffff';
+    mmCtx.fillRect(Math.floor(p.x), Math.floor(p.z), 1, 1);
+  }
+
+  // Test Hook
+  window.__game = {
+    get state() { return { mode: game.mode, sector: game.sector, hp: game.player.hp, kills: game.kills, terminals: game.terminals.length }; },
+    step(n = 1) { for (let i = 0; i < n; i++) stepSim(); render(); return this.state; }
+  };
+
+  buildSector(1);
+  let last = performance.now(), acc = 0;
+  function loop(now) {
+    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    while (acc >= 1 / 60) { stepSim(); acc -= 1 / 60; }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
