@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fjord Flight — Procedural 3D Replica</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #0d1520;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    body.director, body.director canvas { cursor: none; }
+    body.director #hud, body.director #status { opacity: 0 !important; pointer-events: none; }
+
+    canvas {
+      display: block;
+      width: 100vw; height: 100vh;
+      touch-action: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    canvas.shown { opacity: 1; }
+
+    #loader {
+      position: fixed; inset: 0; z-index: 20;
+      display: grid; place-content: center; gap: 20px;
+      text-align: center; color: #f2e6d8;
+      background: linear-gradient(#111c2e 0%, #2b3a55 52%, #6a5560 63%, #101a24 64%, #0a1118 100%);
+      transition: opacity 1.0s ease;
+    }
+    #loader.gone { opacity: 0; pointer-events: none; }
+    #loader .title {
+      font: 400 clamp(28px, 4vw, 48px)/1.1 "Palatino Linotype", Palatino, Georgia, serif;
+      letter-spacing: 0.04em;
+    }
+    #loader .bar {
+      width: min(380px, 64vw); height: 1px; margin: 0 auto;
+      background: rgba(242, 230, 216, 0.18); overflow: hidden;
+    }
+    #loader .bar i {
+      display: block; height: 100%; width: 100%;
+      transform-origin: 0 50%; transform: scaleX(0);
+      background: linear-gradient(90deg, #c06a4a, #f2c690);
+      transition: transform 0.35s ease;
+    }
+    #loader .stage {
+      font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.78;
+    }
+    #loader .retry {
+      display: none; margin: 4px auto 0; padding: 8px 18px;
+      background: rgba(192, 106, 74, 0.25); color: #f6ecda;
+      border: 1px solid #f2c690; font: 400 12px/1.2 inherit;
+      letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+    }
+    #loader .retry.show { display: inline-block; }
+
+    #hud {
+      position: fixed; bottom: clamp(16px, 2.4vw, 32px); left: 50%;
+      transform: translateX(-50%);
+      color: #f6ecda; font-size: 12px; letter-spacing: 0.08em;
+      white-space: nowrap; pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85), 0 0 14px rgba(6,10,16,0.85);
+      opacity: 0; transition: opacity 0.8s ease;
+    }
+    #hud.show { opacity: 0.88; }
+
+    #status {
+      position: fixed; top: 18px; left: 22px;
+      color: rgba(246, 236, 218, 0.78);
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      pointer-events: none;
+      opacity: 0; transition: opacity 0.8s ease;
+    }
+    #status.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="loader" role="progressbar" aria-label="Loading">
+    <div class="title">Fjord Flight</div>
+    <div class="bar"><i id="bar-fill"></i></div>
+    <div class="stage" id="stage-text">Loading 3D engine…</div>
+    <button type="button" class="retry" id="retry-btn">Reload</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="hud">C director &nbsp;·&nbsp; 1–5 cameras &nbsp;·&nbsp; mouse looks &nbsp;·&nbsp; W / S speed &nbsp;·&nbsp; A / D bank &nbsp;·&nbsp; T time &nbsp;·&nbsp; M audio</div>
+
+  <script type="module">
+    const barFill = document.getElementById('bar-fill');
+    const stageText = document.getElementById('stage-text');
+    const loaderEl = document.getElementById('loader');
+    const retryBtn = document.getElementById('retry-btn');
+    const hudEl = document.getElementById('hud');
+    const statusEl = document.getElementById('status');
+    retryBtn.addEventListener('click', () => location.reload());
+
+    function setProgress(pct, label) {
+      barFill.style.transform = `scaleX(${Math.max(0, Math.min(1, pct))})`;
+      if (label) stageText.textContent = label;
+    }
+
+    // Multi-CDN resilient Three.js loader with per-CDN timeout (prevents hanging on slow/blocked CDN)
+    async function loadThree() {
+      const cdns = [
+        'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+        'https://unpkg.com/three@0.170.0/build/three.module.js',
+        'https://esm.sh/three@0.170.0'
+      ];
+      for (let i = 0; i < cdns.length; i++) {
+        setProgress(0.08 + i * 0.06, i === 0 ? 'Loading 3D engine' : `Trying mirror ${i + 1}/${cdns.length}`);
+        try {
+          const mod = await Promise.race([
+            import(cdns[i]),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('CDN timeout')), 8000))
+          ]);
+          if (mod && mod.Scene) return mod;
+        } catch (_) {}
+      }
+      stageText.textContent = '3D engine failed to load — check network & retry';
+      retryBtn.classList.add('show');
+      throw new Error('Unable to load Three.js from any CDN');
+    }
+
+    const THREE = await loadThree();
+    setProgress(0.28, 'Finding the sun');
+
+    // =========================================================================
+    // 1. DETERMINISTIC MATH & FJORD TERRAIN HEIGHTFIELD (Shared by CPU & GPU)
+    // =========================================================================
+    const REBASE_STEP = 1600;       // Floating-origin rebase interval (meters)
+    const WATER_LEVEL = 0.0;
+    const CHUNK_LEN = 320;          // Terrain chunk length along Z
+    const CHUNK_WIDTH = 1600;       // Terrain width across X
+    const NUM_CHUNKS = 10;          // 3.2 km visible fjord corridor
+
+    // Winding Norwegian fjord centerline X(z)
+    function fjordCenterX(z) {
+      return Math.sin(z * 0.00085) * 260 + Math.sin(z * 0.0021 + 1.3) * 95;
+    }
+    function fjordCenterSlope(z) {
+      return Math.cos(z * 0.00085) * 260 * 0.00085 + Math.cos(z * 0.0021 + 1.3) * 95 * 0.0021;
+    }
+    // Half-width of water channel at z (narrows and widens organically)
+    function fjordHalfWidth(z) {
+      return 125 + Math.sin(z * 0.0014 + 0.7) * 38 + Math.cos(z * 0.0031) * 18;
+    }
+
+    // Smooth 2D value noise + FBM for CPU terrain sampling (matches GLSL formula)
+    function hash2(ix, iz) {
+      const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+    function noise2(x, z) {
+      const ix = Math.floor(x), iz = Math.floor(z);
+      const fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz);
+      const b = hash2(ix + 1, iz);
+      const c = hash2(ix, iz + 1);
+      const d = hash2(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+    function fbm(x, z, octaves = 5) {
+      let val = 0, amp = 0.5, freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * noise2(x * freq, z * freq);
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return val;
+    }
+    function smoothstep(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Glacial U-shaped fjord elevation at world (x, z)
+    function terrainHeight(x, z) {
+      const cx = fjordCenterX(z);
+      const hw = fjordHalfWidth(z);
+      const dist = Math.abs(x - cx);
+      // U-shaped canyon profile: flat submerged channel -> steep glacially carved walls -> alpine plateau
+      const wallT = smoothstep(hw * 0.72, hw * 1.45, dist);
+      const cliffRise = Math.pow(wallT, 1.35) * 290;
+      const outerMountains = smoothstep(hw * 1.2, hw * 4.2, dist) * 260;
+
+      // Ridged FBM for dramatic Norwegian alpine peaks
+      const n1 = fbm(x * 0.0022, z * 0.0022, 5);
+      const ridge = 1.0 - Math.abs(fbm(x * 0.0045 + 11.3, z * 0.0045 - 7.1, 4) * 2.0 - 1.0);
+      const detail = (n1 * 185 + ridge * ridge * 170) * smoothstep(hw * 0.68, hw * 1.65, dist);
+
+      // Underwater seabed depth
+      const seabed = -22 * (1.0 - wallT);
+      return seabed + cliffRise + outerMountains + detail;
+    }
+
+    // Horizon occlusion check: is the sun blocked by fjord walls from position p?
+    function computeSunVisibility(px, py, pz, sunDir) {
+      if (sunDir.y <= 0.01) return 0;
+      const sunTan = sunDir.y / Math.max(0.001, Math.hypot(sunDir.x, sunDir.z));
+      let maxWallTan = -1;
+      for (let d = 140; d <= 900; d += 190) {
+        const sx = px + sunDir.x * d;
+        const sz = pz + sunDir.z * d;
+        const h = terrainHeight(sx, sz);
+        const t = (h - py) / d;
+        if (t > maxWallTan) maxWallTan = t;
+      }
+      return smoothstep(maxWallTan - 0.02, maxWallTan + 0.06, sunTan);
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, RENDERER & ATMOSPHERE UNIFORMS
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.35, 4200);
+
+    // Shared atmospheric uniforms updated every frame from Time-of-Day
+    const atmo = {
+      uTime:       { value: 0 },
+      uOriginZ:    { value: 0 },
+      uSunDir:     { value: new THREE.Vector3(0.55, 0.22, -0.80).normalize() },
+      uSunColor:   { value: new THREE.Color(0xffc88a) },
+      uSkyZenith:  { value: new THREE.Color(0x1b365d) },
+      uSkyHorizon: { value: new THREE.Color(0xc88d74) },
+      uFogColor:   { value: new THREE.Color(0x7c8ea3) },
+      uAmbient:    { value: new THREE.Color(0x4a6380) },
+      uLampGlow:   { value: 0.2 },
+      uFogDensity: { value: 0.00052 }
+    };
+
+    const sunLight = new THREE.DirectionalLight(0xffcf96, 2.4);
+    scene.add(sunLight);
+    const hemiLight = new THREE.HemisphereLight(0x88aad4, 0x22303c, 0.9);
+    scene.add(hemiLight);
+
+    // =========================================================================
+    // 3. PROCEDURAL ATMOSPHERIC SKY DOME (Rayleigh/Mie Golden Hour + Cirrus)
+    // =========================================================================
+    const skyGeo = new THREE.SphereGeometry(3200, 32, 20);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTime: atmo.uTime,
+        uSunDir: atmo.uSunDir,
+        uSunColor: atmo.uSunColor,
+        uSkyZenith: atmo.uSkyZenith,
+        uSkyHorizon: atmo.uSkyHorizon
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */`
+        varying vec3 vDir;
+        uniform float uTime;
+        uniform vec3 uSunDir, uSunColor, uSkyZenith, uSkyHorizon;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float cloudFbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.07; a *= 0.5; }
+          return v;
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, 0.0, 1.0);
+          vec3 col = mix(uSkyHorizon, uSkyZenith, pow(h, 0.52));
+
+          // Mie sun glow & crisp solar disc
+          float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunAmt, 10.0) * 0.42;
+          col += uSunColor * pow(sunAmt, 180.0) * 1.4;
+          col += vec3(1.0, 0.97, 0.90) * smoothstep(0.9992, 0.9997, sunAmt) * 2.2;
+
+          // Subtle high-altitude Nordic cirrus clouds
+          if (d.y > 0.03) {
+            vec2 uv = d.xz / (d.y + 0.14) * 1.4 + vec2(uTime * 0.006, uTime * 0.003);
+            float c = cloudFbm(uv);
+            float mask = smoothstep(0.48, 0.78, c) * smoothstep(0.03, 0.22, d.y) * (1.0 - smoothstep(0.65, 0.98, d.y));
+            vec3 cloudCol = mix(uSkyHorizon * 1.08, uSunColor * 1.15, pow(sunAmt, 3.0) * 0.7 + 0.15);
+            col = mix(col, cloudCol, mask * 0.52);
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyMesh);
+
+    // =========================================================================
+    // 4. PROCEDURAL FJORD TERRAIN CHUNKS (Slope/Altitude Shading + Aerial Fog)
+    // =========================================================================
+    setProgress(0.35, 'Raising the fjord walls');
+
+    const terrainMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir: atmo.uSunDir,
+        uSunColor: atmo.uSunColor,
+        uFogColor: atmo.uFogColor,
+        uAmbient: atmo.uAmbient,
+        uFogDensity: atmo.uFogDensity
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vDist;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 mv = viewMatrix * wp;
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vDist;
+        uniform vec3 uSunDir, uSunColor, uFogColor, uAmbient;
+        uniform float uFogDensity;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          float h = vWorldPos.y;
+          float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+
+          // Procedural micro-strata texture
+          float strata = vnoise(vec2(vWorldPos.x * 0.03 + vWorldPos.z * 0.03, h * 0.14));
+          float grain = vnoise(vWorldPos.xz * 0.08);
+
+          // Palette: dark wet granite -> Nordic moss/pine green -> cold grey cliff -> glacial snow
+          vec3 wetRock   = vec3(0.10, 0.12, 0.15);
+          vec3 cliffRock = mix(vec3(0.18, 0.21, 0.25), vec3(0.29, 0.31, 0.34), strata);
+          vec3 mossGreen = mix(vec3(0.11, 0.21, 0.14), vec3(0.19, 0.28, 0.17), grain);
+          vec3 snowCol   = vec3(0.86, 0.90, 0.95);
+
+          // Blend moss on gentler lower slopes
+          float grassMask = (1.0 - smoothstep(0.24, 0.50, slope)) * (1.0 - smoothstep(135.0, 235.0, h)) * smoothstep(2.5, 14.0, h);
+          vec3 albedo = mix(cliffRock, mossGreen, grassMask);
+
+          // Wet dark shoreline band near water
+          albedo = mix(wetRock, albedo, smoothstep(-1.0, 7.5, h));
+
+          // Snowline above 215m (more on flatter ledges)
+          float snowMask = smoothstep(195.0 + slope * 130.0, 275.0 + slope * 140.0, h + strata * 26.0);
+          albedo = mix(albedo, snowCol, snowMask);
+
+          // Directional sunlight + cool fjord hemisphere ambient
+          vec3 L = normalize(uSunDir);
+          float ndl = max(dot(N, L), 0.0);
+          float hemi = 0.5 + 0.5 * N.y;
+          vec3 lit = albedo * (uAmbient * (0.45 + 0.55 * hemi) + uSunColor * ndl * 1.15);
+
+          // Exponential atmospheric aerial perspective
+          float fogAmt = 1.0 - exp(-pow(vDist * uFogDensity, 1.45));
+          // Slight height mist hugging the water surface
+          float valleyMist = smoothstep(95.0, -5.0, h) * smoothstep(350.0, 1900.0, vDist) * 0.45;
+          vec3 col = mix(lit, uFogColor, clamp(fogAmt + valleyMist, 0.0, 1.0));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    // Pool of recyclable terrain chunks + per-chunk props (trees, waterfalls, steading)
+    const chunks = [];
+    const segX = 88, segZ = 22;
+
+    // Shared Instanced Pine Tree geometry
+    const treeGeo = new THREE.ConeGeometry(4.2, 16, 6);
+    treeGeo.translate(0, 8, 0);
+    const treeMat = new THREE.MeshLambertMaterial({ color: 0x1b3624 });
+
+    // Shared Waterfall shader material (animated cascading water + foam)
+    const fallMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: atmo.uTime,
+        uSunColor: atmo.uSunColor,
+        uFogColor: atmo.uFogColor
+      },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        varying float vDist;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        varying vec2 vUv;
+        varying float vDist;
+        uniform float uTime;
+        uniform vec3 uSunColor, uFogColor;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(41.1, 289.7))) * 43758.5453); }
+        void main() {
+          float edge = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x);
+          float topFade = smoothstep(1.0, 0.85, vUv.y);
+          float streak1 = sin(vUv.x * 26.0 + sin(vUv.y * 12.0 + uTime * 3.8)) * 0.5 + 0.5;
+          float streak2 = fract(vUv.y * 6.0 + uTime * 1.45 + hash(vec2(floor(vUv.x * 16.0), 1.0)));
+          float foam = mix(0.55, 1.0, streak1 * 0.6 + smoothstep(0.4, 0.9, streak2) * 0.4);
+          vec3 col = mix(vec3(0.75, 0.86, 0.94), uSunColor * 0.35 + vec3(0.82), 0.35) * foam;
+          float fog = 1.0 - exp(-vDist * 0.00048);
+          col = mix(col, uFogColor, fog);
+          float alpha = edge * topFade * (0.45 + 0.45 * foam);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    // Shared Steading (Nordic coastal village house) helper
+    const houseBodyMat = new THREE.MeshLambertMaterial({ color: 0x8f2d24 }); // Falu red
+    const houseOchreMat = new THREE.MeshLambertMaterial({ color: 0xc48b3b }); // Nordic ochre
+    const houseRoofMat = new THREE.MeshLambertMaterial({ color: 0x262d36 });
+    const windowMat = new THREE.MeshBasicMaterial({ color: 0xffd584 });
+
+    function buildSteadingHouse(isOchre) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 6), isOchre ? houseOchreMat : houseBodyMat);
+      body.position.y = 2.5;
+      g.add(body);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.4, 3.6, 4), houseRoofMat);
+      roof.rotation.y = Math.PI * 0.25;
+      roof.position.y = 6.7;
+      g.add(roof);
+      // Warm glowing cabin windows (brightness modulated by uLampGlow)
+      for (const sx of [-2.0, 2.0]) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), windowMat);
+        w.position.set(sx, 2.8, 3.05);
+        g.add(w);
+        const w2 = w.clone();
+        w2.position.z = -3.05; w2.rotation.y = Math.PI;
+        g.add(w2);
+      }
+      return g;
+    }
+
+    function createChunk(slotIdx) {
+      const geo = new THREE.PlaneGeometry(CHUNK_WIDTH, CHUNK_LEN, segX, segZ);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, terrainMat);
+      const group = new THREE.Group();
+      group.add(mesh);
+
+      // Instanced pine trees for this chunk (up to 90 trees)
+      const trees = new THREE.InstancedMesh(treeGeo, treeMat, 90);
+      group.add(trees);
+
+      // Up to 2 waterfalls per chunk
+      const falls = [];
+      for (let i = 0; i < 2; i++) {
+        const fm = new THREE.Mesh(new THREE.PlaneGeometry(16, 150, 1, 1), fallMat);
+        fm.visible = false;
+        group.add(fm);
+        falls.push({ mesh: fm, worldPos: new THREE.Vector3(), active: false });
+      }
+
+      // Optional coastal Nordic steading cluster (3 houses)
+      const village = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const h = buildSteadingHouse(i === 1);
+        h.position.set((i - 1) * 13, 0, (i % 2) * 8);
+        h.rotation.y = (i - 1) * 0.35;
+        village.add(h);
+      }
+      village.visible = false;
+      group.add(village);
+
+      scene.add(group);
+      return { slotIdx, chunkId: null, group, geo, trees, falls, village };
+    }
+
+    const dummy = new THREE.Object3D();
+    function populateChunk(chunk, chunkId, originZ) {
+      chunk.chunkId = chunkId;
+      const worldCenterZ = -chunkId * CHUNK_LEN;
+      chunk.group.position.set(0, 0, worldCenterZ - originZ);
+
+      const pos = chunk.geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i);
+        const lz = pos.getZ(i);
+        const wz = worldCenterZ + lz;
+        pos.setY(i, terrainHeight(lx, wz));
+      }
+      pos.needsUpdate = true;
+      chunk.geo.computeVertexNormals();
+
+      // Scatter instanced pine trees on lower gentler fjord ledges
+      let tCount = 0;
+      for (let i = 0; i < 90; i++) {
+        const r1 = hash2(chunkId * 17.3 + i, 3.1);
+        const r2 = hash2(chunkId * 29.7 + i, 9.7);
+        const side = (i & 1) ? 1 : -1;
+        const lz = (r2 - 0.5) * CHUNK_LEN;
+        const wz = worldCenterZ + lz;
+        const cx = fjordCenterX(wz);
+        const hw = fjordHalfWidth(wz);
+        const wx = cx + side * (hw * (0.86 + r1 * 0.72));
+        const wy = terrainHeight(wx, wz);
+        if (wy > 5 && wy < 145) {
+          const s = 0.75 + hash2(i, chunkId) * 0.85;
+          dummy.position.set(wx, wy - 1.5, lz);
+          dummy.scale.set(s, s * (0.9 + r1 * 0.4), s);
+          dummy.rotation.y = r1 * Math.PI * 2;
+          dummy.updateMatrix();
+          chunk.trees.setMatrixAt(tCount++, dummy.matrix);
+        }
+      }
+      chunk.trees.count = tCount;
+      chunk.trees.instanceMatrix.needsUpdate = true;
+
+      // Place dramatic cliff waterfalls on steep fjord walls
+      for (let f = 0; f < 2; f++) {
+        const fall = chunk.falls[f];
+        const seed = hash2(chunkId * 5.3 + f * 13.7, 1.9);
+        if (seed > 0.35) {
+          const side = (f === 0) ? -1 : 1;
+          const lz = (seed - 0.5) * CHUNK_LEN * 0.7;
+          const wz = worldCenterZ + lz;
+          const cx = fjordCenterX(wz);
+          const hw = fjordHalfWidth(wz);
+          const wx = cx + side * (hw * 1.12);
+          const topY = Math.max(95, Math.min(220, terrainHeight(wx + side * 25, wz)));
+          fall.mesh.visible = true;
+          fall.mesh.scale.set(0.8 + seed * 0.9, topY / 150, 1);
+          fall.mesh.position.set(wx, topY * 0.5, lz);
+          fall.mesh.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+          fall.worldPos.set(wx, 0, wz);
+          fall.active = true;
+        } else {
+          fall.mesh.visible = false;
+          fall.active = false;
+        }
+      }
+
+      // Place coastal Nordic steading every 3 chunks on a flat shoreline shelf
+      if (Math.abs(chunkId) % 3 === 1) {
+        const side = (chunkId & 1) ? 1 : -1;
+        const wz = worldCenterZ;
+        const wx = fjordCenterX(wz) + side * (fjordHalfWidth(wz) * 0.88);
+        const wy = Math.max(2.5, terrainHeight(wx, wz));
+        chunk.village.visible = wy < 38;
+        chunk.village.position.set(wx, wy, 0);
+        chunk.village.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+      } else {
+        chunk.village.visible = false;
+      }
+    }
+
+    for (let i = 0; i < NUM_CHUNKS; i++) chunks.push(createChunk(i));
+
+    // =========================================================================
+    // 5. PROCEDURAL FJORD WATER (Multi-Wave FBM + Fresnel + Sun Glitter Path)
+    // =========================================================================
+    const waterGeo = new THREE.PlaneGeometry(2400, 3600, 1, 1);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: atmo.uTime,
+        uOriginZ: atmo.uOriginZ,
+        uSunDir: atmo.uSunDir,
+        uSunColor: atmo.uSunColor,
+        uSkyZenith: atmo.uSkyZenith,
+        uSkyHorizon: atmo.uSkyHorizon,
+        uFogColor: atmo.uFogColor,
+        uFogDensity: atmo.uFogDensity
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vWorldPos;
+        varying float vDist;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vec4 mv = viewMatrix * wp;
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        varying vec3 vWorldPos;
+        varying float vDist;
+        uniform float uTime, uOriginZ, uFogDensity;
+        uniform vec3 uSunDir, uSunColor, uSkyZenith, uSkyHorizon, uFogColor;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float waveHeight(vec2 p, float t) {
+          float w = 0.0;
+          w += vnoise(p * 0.14 + vec2(t * 0.45, t * 0.25)) * 0.55;
+          w += vnoise(p * 0.34 - vec2(t * 0.30, -t * 0.52)) * 0.28;
+          w += vnoise(p * 0.85 + vec2(-t * 0.65, t * 0.40)) * 0.14;
+          return w;
+        }
+
+        void main() {
+          // Use continuous world Z (vWorldPos.z + uOriginZ) so waves never pop on origin rebase!
+          vec2 wp = vec2(vWorldPos.x, vWorldPos.z + uOriginZ);
+          float e = 0.6;
+          float h0 = waveHeight(wp, uTime);
+          float hx = waveHeight(wp + vec2(e, 0.0), uTime);
+          float hz = waveHeight(wp + vec2(0.0, e), uTime);
+          vec3 N = normalize(vec3((h0 - hx) * 0.55, 1.0, (h0 - hz) * 0.55));
+
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+          vec3 R = reflect(-V, N);
+
+          // Schlick Fresnel reflection
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          fresnel = clamp(0.06 + fresnel * 0.90, 0.0, 1.0);
+
+          vec3 deepWater = vec3(0.025, 0.065, 0.095);
+          vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.4, 0.0, 1.0));
+          vec3 col = mix(deepWater, skyRefl, fresnel);
+
+          // Glittering sun specular path across the fjord
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 220.0);
+          float broadSpec = pow(max(dot(N, H), 0.0), 24.0) * 0.22;
+          col += uSunColor * (spec * 2.4 + broadSpec);
+
+          float fog = 1.0 - exp(-pow(vDist * uFogDensity, 1.45));
+          col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = WATER_LEVEL;
+    scene.add(waterMesh);
+
+    // =========================================================================
+    // 6. PROCEDURAL SEAPLANE, FJORD FERRY & WHEELING GULLS
+    // =========================================================================
+    function buildSeaplane() {
+      const root = new THREE.Group();
+      const paintWhite = new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.42, metalness: 0.12 });
+      const paintRed   = new THREE.MeshStandardMaterial({ color: 0xb8362a, roughness: 0.45, metalness: 0.1 });
+      const darkMetal  = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.5, metalness: 0.65 });
+      const glassMat   = new THREE.MeshStandardMaterial({ color: 0x22384c, roughness: 0.12, metalness: 0.85, transparent: true, opacity: 0.72 });
+
+      // Fuselage (streamlined tapered cabin + tailboom)
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.35, 4.2), paintWhite);
+      cabin.position.set(0, 0.2, 0.4);
+      root.add(cabin);
+
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.49, 0.28, 4.22), paintRed);
+      stripe.position.set(0, 0.05, 0.4);
+      root.add(stripe);
+
+      const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.72, 1.8, 10), paintRed);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.set(0, 0.1, -2.55);
+      root.add(nose);
+
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.22, 4.4, 10), paintWhite);
+      tail.rotation.x = Math.PI / 2;
+      tail.position.set(0, 0.28, 4.6);
+      root.add(tail);
+
+      // Windshield & side cockpit windows
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.58, 1.85), glassMat);
+      canopy.position.set(0, 0.62, -0.55);
+      root.add(canopy);
+
+      // High-mounted main wing + red wingtips + struts
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.22, 1.85), paintWhite);
+      wing.position.set(0, 1.02, -0.1);
+      root.add(wing);
+
+      for (const s of [-1, 1]) {
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.23, 1.86), paintRed);
+        tip.position.set(s * 6.0, 1.02, -0.1);
+        root.add(tip);
+
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.1, 6), darkMetal);
+        strut.position.set(s * 2.1, 0.2, -0.1);
+        strut.rotation.z = s * 0.92;
+        root.add(strut);
+
+        // Wingtip navigation lights (port red, starboard green)
+        const nav = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6),
+          new THREE.MeshBasicMaterial({ color: s < 0 ? 0xff3b30 : 0x34c759 }));
+        nav.position.set(s * 6.65, 1.02, -0.4);
+        root.add(nav);
+
+        // Twin amphibious pontoons (floats) + vertical struts
+        const pontoon = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.52, 5.4), paintWhite);
+        pontoon.position.set(s * 1.45, -1.35, -0.3);
+        root.add(pontoon);
+        const pStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 5.42), paintRed);
+        pStripe.position.set(s * 1.45, -1.25, -0.3);
+        root.add(pStripe);
+
+        for (const pz of [-1.2, 0.8]) {
+          const ps = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 6), darkMetal);
+          ps.position.set(s * 1.15, -0.68, pz);
+          ps.rotation.z = s * -0.28;
+          root.add(ps);
+        }
+      }
+
+      // Tail stabilizers
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 1.0), paintWhite);
+      hStab.position.set(0, 0.55, 6.2);
+      root.add(hStab);
+      const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.85, 1.25), paintRed);
+      vStab.position.set(0, 1.25, 6.1);
+      root.add(vStab);
+
+      // Spinning Propeller Hub + Blades + Motion Blur Disc
+      const propGroup = new THREE.Group();
+      propGroup.position.set(0, 0.1, -3.52);
+      const hub = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 10), darkMetal);
+      hub.rotation.x = -Math.PI / 2;
+      propGroup.add(hub);
+      for (let b = 0; b < 3; b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.15, 0.04), darkMetal);
+        blade.rotation.z = (b * Math.PI * 2) / 3;
+        propGroup.add(blade);
+      }
+      const blurDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.12, 20),
+        new THREE.MeshBasicMaterial({ color: 0x1a2028, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      propGroup.add(blurDisc);
+      root.add(propGroup);
+
+      return { root, propGroup };
+    }
+    const plane = buildSeaplane();
+    scene.add(plane.root);
+
+    // Fjord Ferry cruising along the water channel with lit cabin windows
+    function buildFerry() {
+      const g = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 34), new THREE.MeshLambertMaterial({ color: 0x1f2b38 }));
+      hull.position.y = 1.1; g.add(hull);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.4, 22), new THREE.MeshLambertMaterial({ color: 0xe6e2d8 }));
+      deck.position.y = 4.2; g.add(deck);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0xd9d4c8 }));
+      bridge.position.set(0, 6.8, -3); g.add(bridge);
+      const winGeo = new THREE.PlaneGeometry(1.2, 0.9);
+      for (const s of [-1, 1]) {
+        for (let k = -8; k <= 8; k += 2.6) {
+          const w = new THREE.Mesh(winGeo, windowMat);
+          w.position.set(s * 4.85, 4.4, k);
+          w.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+          g.add(w);
+        }
+      }
+      // Subtle white V-wake behind ferry
+      const wake = new THREE.Mesh(
+        new THREE.ConeGeometry(8, 38, 3),
+        new THREE.MeshBasicMaterial({ color: 0xd8e6f0, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      );
+      wake.rotation.x = Math.PI / 2;
+      wake.scale.set(1, 1, 0.02);
+      wake.position.set(0, 0.18, 34);
+      g.add(wake);
+      return g;
+    }
+    const ferry = buildFerry();
+    scene.add(ferry);
+
+    // Wheeling Gulls
+    const gullWingGeo = new THREE.BoxGeometry(2.2, 0.08, 0.45);
+    const gullMat = new THREE.MeshBasicMaterial({ color: 0xf0eee8 });
+    const gulls = [];
+    for (let i = 0; i < 14; i++) {
+      const gg = new THREE.Group();
+      const lw = new THREE.Mesh(gullWingGeo, gullMat); lw.position.x = -1.0;
+      const rw = new THREE.Mesh(gullWingGeo, gullMat); rw.position.x = 1.0;
+      gg.add(lw, rw);
+      scene.add(gg);
+      gulls.push({
+        group: gg, lw, rw,
+        angle: (i / 14) * Math.PI * 2,
+        radius: 35 + (i % 5) * 22,
+        height: 32 + (i % 4) * 16,
+        zOff: -120 - (i * 55) % 480,
+        speed: 0.45 + (i % 3) * 0.14
+      });
+    }
+
+    // =========================================================================
+    // 7. CAMERA-AWARE PROCEDURAL WEB AUDIO ENGINE
+    //    Matches original's per-camera acoustic mix (cockpit 950 Hz muffling!)
+    // =========================================================================
+    const VIEW_AUDIO_MIX = {
+      chase:   { engine: 0.65, cabin: 0.0, wind: 0.85, windCut: 6200, water: 0.70, outside: 16000 },
+      skim:    { engine: 0.90, cabin: 0.0, wind: 0.42, windCut: 5200, water: 0.95, outside: 16000 },
+      wide:    { engine: 0.45, cabin: 0.0, wind: 0.35, windCut: 3600, water: 0.40, outside: 14000 },
+      cockpit: { engine: 0.12, cabin: 1.0, wind: 0.60, windCut: 1600, water: 0.25, outside: 950   },
+      spray:   { engine: 0.55, cabin: 0.0, wind: 0.55, windCut: 7500, water: 1.25, outside: 16000 }
+    };
+
+    const AudioSys = {
+      ctx: null, master: null, muted: false, running: false,
+      outsideFilter: null, engineOsc: null, propOsc: null, engineGain: null,
+      windFilter: null, windGain: null, fallGain: null,
+
+      start() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.muted ? 0 : 0.32;
+
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -12; comp.ratio.value = 4;
+          this.outsideFilter = this.ctx.createBiquadFilter();
+          this.outsideFilter.type = 'lowpass';
+          this.outsideFilter.frequency.value = 16000;
+
+          this.outsideFilter.connect(this.master);
+          this.master.connect(comp);
+          comp.connect(this.ctx.destination);
+
+          // Noise buffer for wind & waterfall roar
+          const sr = this.ctx.sampleRate;
+          const nb = this.ctx.createBuffer(1, sr * 2, sr);
+          const d = nb.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+          // Seaplane radial engine + propeller harmonics
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineOsc.type = 'sawtooth';
+          this.engineOsc.frequency.value = 68;
+          this.propOsc = this.ctx.createOscillator();
+          this.propOsc.type = 'triangle';
+          this.propOsc.frequency.value = 102;
+          const engFilt = this.ctx.createBiquadFilter();
+          engFilt.type = 'lowpass'; engFilt.frequency.value = 260;
+          this.engineGain = this.ctx.createGain();
+          this.engineGain.gain.value = 0.08;
+          this.engineOsc.connect(engFilt); this.propOsc.connect(engFilt);
+          engFilt.connect(this.engineGain); this.engineGain.connect(this.outsideFilter);
+          this.engineOsc.start(); this.propOsc.start();
+
+          // Wind rush
+          const windSrc = this.ctx.createBufferSource();
+          windSrc.buffer = nb; windSrc.loop = true;
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = 'bandpass'; this.windFilter.frequency.value = 720; this.windFilter.Q.value = 0.7;
+          this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.05;
+          windSrc.connect(this.windFilter); this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.outsideFilter); windSrc.start();
+
+          // Spatial waterfall roar
+          const fallSrc = this.ctx.createBufferSource();
+          fallSrc.buffer = nb; fallSrc.loop = true;
+          const fallFilt = this.ctx.createBiquadFilter();
+          fallFilt.type = 'lowpass'; fallFilt.frequency.value = 900;
+          this.fallGain = this.ctx.createGain(); this.fallGain.gain.value = 0.0;
+          fallSrc.connect(fallFilt); fallFilt.connect(this.fallGain);
+          this.fallGain.connect(this.outsideFilter); fallSrc.start();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.running = true;
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.master && this.ctx) {
+          this.master.gain.setTargetAtTime(this.muted ? 0 : 0.32, this.ctx.currentTime, 0.04);
+        }
+      },
+
+      update(viewName, speedNorm, nearestFallDist) {
+        if (!this.running || !this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const mix = VIEW_AUDIO_MIX[viewName] || VIEW_AUDIO_MIX.chase;
+        this.outsideFilter.frequency.setTargetAtTime(mix.outside, t, 0.12);
+        this.engineOsc.frequency.setTargetAtTime(58 + speedNorm * 34, t, 0.08);
+        this.propOsc.frequency.setTargetAtTime(87 + speedNorm * 51, t, 0.08);
+        this.engineGain.gain.setTargetAtTime((mix.engine * 0.11 + mix.cabin * 0.14) * (0.7 + speedNorm * 0.5), t, 0.08);
+        this.windFilter.frequency.setTargetAtTime(Math.min(mix.windCut, 450 + speedNorm * 1600), t, 0.1);
+        this.windGain.gain.setTargetAtTime(mix.wind * (0.04 + speedNorm * 0.09), t, 0.1);
+        const fallProx = Math.max(0, 1 - nearestFallDist / 380);
+        this.fallGain.gain.setTargetAtTime(fallProx * fallProx * mix.water * 0.16, t, 0.12);
+      }
+    };
+
+    // =========================================================================
+    // 8. FLIGHT SIMULATION, FLOATING-ORIGIN REBASE & 5 CAMERAS + DIRECTOR MODE
+    // =========================================================================
+    const VIEWS = ['chase', 'skim', 'wide', 'cockpit', 'spray'];
+    const state = {
+      worldZ: 0,
+      originZ: 0,
+      speed: 52,            // m/s (W/S adjusts 28..92 m/s)
+      lateralOff: 0,        // A/D manual offset from fjord centerline
+      altOff: 0,
+      bank: 0,
+      pitch: 0,
+      yaw: 0,
+      timeOfDay: 0.14,      // 0=golden hour, 0.25=noon, 0.52=dusk, 0.72=twilight, 0.92=dawn
+      daySpeed: 0.008,
+      viewIdx: 0,
+      director: false,
+      directorTimer: 7.5,
+      lookYaw: 0,
+      lookPitch: 0
+    };
+
+    const keys = Object.create(null);
+    window.addEventListener('keydown', (e) => {
+      AudioSys.start();
+      keys[e.code] = true;
+      if (e.code === 'KeyC' && !e.repeat) {
+        state.director = !state.director;
+        document.body.classList.toggle('director', state.director);
+        state.directorTimer = 6.0;
+      }
+      if (e.code === 'KeyM' && !e.repeat) AudioSys.toggleMute();
+      if (e.code === 'KeyT' && !e.repeat) state.timeOfDay = (state.timeOfDay + 0.18) % 1.0;
+      if (e.code >= 'Digit1' && e.code <= 'Digit5') {
+        state.director = false;
+        document.body.classList.remove('director');
+        state.viewIdx = parseInt(e.code.slice(5), 10) - 1;
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // Smooth mouse-look offset
+    window.addEventListener('pointermove', (e) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+      state.lookYaw = -nx * 0.55;
+      state.lookPitch = -ny * 0.28;
+    });
+    window.addEventListener('pointerdown', () => AudioSys.start());
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function syncChunks(force = false) {
+      const curChunk = Math.round(-state.worldZ / CHUNK_LEN);
+      const startId = curChunk - 2;
+      for (let i = 0; i < NUM_CHUNKS; i++) {
+        const targetId = startId + i;
+        const slot = ((targetId % NUM_CHUNKS) + NUM_CHUNKS) % NUM_CHUNKS;
+        const ch = chunks[slot];
+        if (force || ch.chunkId !== targetId) {
+          populateChunk(ch, targetId, state.originZ);
+        }
+      }
+    }
+
+    // Floating-Origin Rebase: prevents floating-point jitter on infinite flight!
+    function maybeRebaseOrigin() {
+      if (Math.abs(state.worldZ - state.originZ) < REBASE_STEP * 0.75) return;
+      const nextOrigin = Math.round(state.worldZ / REBASE_STEP) * REBASE_STEP;
+      const delta = nextOrigin - state.originZ;
+      state.originZ = nextOrigin;
+      atmo.uOriginZ.value = state.originZ;
+      for (const ch of chunks) ch.group.position.z -= delta;
+    }
+
+    function updateTimeOfDay(dt, px, py, pz) {
+      state.timeOfDay = (state.timeOfDay + dt * state.daySpeed) % 1.0;
+      // Solar elevation & azimuth
+      const angle = state.timeOfDay * Math.PI * 2;
+      const elev = Math.sin(angle) * 0.42 + 0.14; // Nordic low golden sun -> twilight
+      const azim = Math.cos(angle) * 0.65 + 0.35;
+      atmo.uSunDir.value.set(Math.sin(azim), Math.max(-0.08, elev), -Math.cos(azim)).normalize();
+      sunLight.position.copy(atmo.uSunDir.value).multiplyScalar(800);
+
+      const dayT = smoothstep(-0.04, 0.34, elev);
+      const goldT = smoothstep(-0.04, 0.12, elev) * (1.0 - smoothstep(0.16, 0.38, elev));
+
+      // Palette interpolation (Twilight blue -> Golden sunset -> Crisp Nordic day)
+      atmo.uSkyZenith.value.setRGB(
+        0.04 + dayT * 0.14 + goldT * 0.06,
+        0.07 + dayT * 0.25 + goldT * 0.04,
+        0.15 + dayT * 0.38
+      );
+      atmo.uSkyHorizon.value.setRGB(
+        0.12 + dayT * 0.42 + goldT * 0.44,
+        0.15 + dayT * 0.46 + goldT * 0.18,
+        0.24 + dayT * 0.44 - goldT * 0.08
+      );
+      atmo.uFogColor.value.copy(atmo.uSkyHorizon).lerp(atmo.uSkyZenith, 0.28);
+      atmo.uSunColor.value.setRGB(
+        0.95 + goldT * 0.05,
+        0.58 + dayT * 0.34 - goldT * 0.10,
+        0.34 + dayT * 0.48 - goldT * 0.16
+      );
+      atmo.uAmbient.value.copy(atmo.uSkyZenith).lerp(atmo.uSkyHorizon, 0.45);
+
+      const sunVis = computeSunVisibility(px, py, pz, atmo.uSunDir.value);
+      sunLight.color.copy(atmo.uSunColor.value);
+      sunLight.intensity = (0.25 + dayT * 2.3) * (0.35 + 0.65 * sunVis);
+      hemiLight.color.copy(atmo.uSkyZenith);
+      hemiLight.groundColor.setRGB(0.08 + dayT * 0.12, 0.11 + dayT * 0.14, 0.15 + dayT * 0.15);
+      hemiLight.intensity = 0.45 + dayT * 0.65;
+
+      // Turn on warm steading & ferry windows when sun drops behind fjord walls!
+      const lamp = 1.0 - smoothstep(0.06, 0.24, elev * (0.4 + 0.6 * sunVis));
+      atmo.uLampGlow.value = lamp;
+      windowMat.color.setRGB(0.25 + lamp * 0.75, 0.22 + lamp * 0.62, 0.18 + lamp * 0.32);
+    }
+
+    // Progressive non-blocking initial world build (yields between chunk batches so UI never freezes)
+    async function buildInitialWorld() {
+      const startId = -2;
+      for (let i = 0; i < NUM_CHUNKS; i++) {
+        const targetId = startId + i;
+        const slot = ((targetId % NUM_CHUNKS) + NUM_CHUNKS) % NUM_CHUNKS;
+        populateChunk(chunks[slot], targetId, state.originZ);
+        setProgress(0.35 + ((i + 1) / NUM_CHUNKS) * 0.60, i < NUM_CHUNKS - 1 ? 'Raising the fjord walls' : 'Waiting for first light');
+        if (i % 2 === 1) await new Promise(r => requestAnimationFrame(r));
+      }
+      setProgress(1.0, 'Ready');
+      loaderEl.classList.add('gone');
+      renderer.domElement.classList.add('shown');
+      hudEl.classList.add('show');
+      statusEl.classList.add('show');
+    }
+    await buildInitialWorld();
+
+    // Main loop
+    const clock = new THREE.Clock();
+    const camTarget = new THREE.Vector3();
+    const camPos = new THREE.Vector3();
+    let elapsed = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      elapsed += dt;
+      atmo.uTime.value = elapsed;
+
+      // Speed & lateral manual nudges
+      if (keys['KeyW'] || keys['ArrowUp'])   state.speed = Math.min(92, state.speed + 26 * dt);
+      if (keys['KeyS'] || keys['ArrowDown']) state.speed = Math.max(26, state.speed - 26 * dt);
+      const steer = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+      state.lateralOff = Math.max(-55, Math.min(55, state.lateralOff + steer * 38 * dt));
+      if (steer === 0) state.lateralOff *= Math.exp(-0.55 * dt);
+
+      // Advance along infinite winding fjord (-Z forward)
+      state.worldZ -= state.speed * dt;
+      maybeRebaseOrigin();
+      syncChunks(false);
+
+      const cx = fjordCenterX(state.worldZ);
+      const slope = fjordCenterSlope(state.worldZ);
+      const px = cx + state.lateralOff;
+      const baseAlt = VIEWS[state.viewIdx] === 'spray' ? 12.5 : (VIEWS[state.viewIdx] === 'skim' ? 18.0 : 44.0);
+      const targetY = baseAlt + Math.sin(elapsed * 0.55) * 3.5;
+      const py = THREE.MathUtils.lerp(plane.root.position.y || 44, targetY, 1 - Math.exp(-2.2 * dt));
+      const localZ = state.worldZ - state.originZ;
+
+      // Smooth yaw & banking into fjord curves
+      const targetYaw = -Math.atan(slope) - steer * 0.14;
+      const yawRate = (targetYaw - state.yaw);
+      state.yaw += yawRate * (1 - Math.exp(-4.5 * dt));
+      const targetBank = Math.max(-0.52, Math.min(0.52, -slope * 1.15 - steer * 0.42));
+      state.bank += (targetBank - state.bank) * (1 - Math.exp(-3.8 * dt));
+      state.pitch = Math.cos(elapsed * 0.55) * 0.04;
+
+      plane.root.position.set(px, py, localZ);
+      plane.root.rotation.order = 'YXZ';
+      plane.root.rotation.set(state.pitch, state.yaw, state.bank);
+      plane.propGroup.rotation.z += dt * (28 + state.speed * 0.45);
+
+      // Keep sky & water centered around plane
+      skyMesh.position.set(px, 0, localZ);
+      waterMesh.position.set(px, WATER_LEVEL, localZ - 400);
+
+      // Move fjord ferry gently along the channel ahead of the plane
+      const ferryWorldZ = state.worldZ - 380 + ((elapsed * 18) % 900) - 200;
+      ferry.position.set(fjordCenterX(ferryWorldZ) + 22, 0, ferryWorldZ - state.originZ);
+      ferry.rotation.y = Math.atan(fjordCenterSlope(ferryWorldZ));
+
+      // Animate wheeling gulls near the plane
+      for (const g of gulls) {
+        g.angle += g.speed * dt;
+        const gz = state.worldZ + g.zOff;
+        const gx = fjordCenterX(gz) + Math.cos(g.angle) * g.radius;
+        const gy = g.height + Math.sin(g.angle * 2) * 3.5;
+        g.group.position.set(gx, gy, gz - state.originZ + Math.sin(g.angle) * g.radius * 0.4);
+        g.group.rotation.y = -g.angle;
+        const flap = Math.sin(elapsed * 8.5 + g.angle * 3) * 0.42;
+        g.lw.rotation.z = flap;
+        g.rw.rotation.z = -flap;
+      }
+
+      // Director Mode automatic cinematic cuts
+      if (state.director) {
+        state.directorTimer -= dt;
+        if (state.directorTimer <= 0) {
+          state.viewIdx = (state.viewIdx + 1) % VIEWS.length;
+          state.directorTimer = 6.5 + Math.random() * 3.5;
+        }
+      }
+
+      // 5 Distinct Cameras (Chase, Skim, Wide, Cockpit, Spray) + Mouse Look
+      const view = VIEWS[state.viewIdx];
+      const lookX = Math.sin(state.lookYaw) * 18;
+      const lookY = state.lookPitch * 14;
+      plane.root.visible = (view !== 'cockpit');
+
+      if (view === 'chase') {
+        camPos.set(px + Math.sin(state.yaw) * 18 + lookX, py + 4.8 - lookY * 0.3, localZ + Math.cos(state.yaw) * 18);
+        camTarget.set(px - Math.sin(state.yaw) * 30 - lookX * 0.5, py + 1.0 + lookY, localZ - Math.cos(state.yaw) * 30);
+      } else if (view === 'skim') {
+        camPos.set(px + 13 + lookX * 0.5, Math.max(4.5, py - 3.0), localZ + 9);
+        camTarget.set(px - 10, py + 1.5 + lookY, localZ - 45);
+      } else if (view === 'wide') {
+        camPos.set(px - 38 + lookX, py + 24, localZ + 32);
+        camTarget.set(px, py - 2 + lookY, localZ - 55);
+      } else if (view === 'cockpit') {
+        camPos.set(px, py + 0.72, localZ - 0.65);
+        camTarget.set(px - Math.sin(state.yaw + state.lookYaw * 0.6) * 50, py + 0.4 + state.lookPitch * 22, localZ - Math.cos(state.yaw + state.lookYaw * 0.6) * 50);
+      } else { // spray
+        camPos.set(px + 4.8, Math.max(2.2, py - 2.6), localZ + 6.5);
+        camTarget.set(px - 2, py - 1.0 + lookY * 0.5, localZ - 35);
+      }
+
+      camera.position.lerp(camPos, view === 'cockpit' ? 1.0 : (1 - Math.exp(-6.5 * dt)));
+      camera.lookAt(camTarget);
+
+      // Update atmosphere & find nearest waterfall for spatial audio
+      updateTimeOfDay(dt, px, py, state.worldZ);
+      let minFall = 9999;
+      for (const ch of chunks) {
+        for (const f of ch.falls) {
+          if (!f.active) continue;
+          const d = Math.hypot(f.worldPos.x - px, f.worldPos.z - state.worldZ);
+          if (d < minFall) minFall = d;
+        }
+      }
+      AudioSys.update(view, (state.speed - 26) / 66, minFall);
+
+      statusEl.textContent = `${view.toUpperCase()}  ·  ${Math.round(state.speed * 1.94)} KTS  ·  ALT ${Math.round(py)} M${state.director ? '  ·  DIRECTOR' : ''}${AudioSys.muted ? '  ·  MUTED' : ''}`;
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>海路 · 东海航簿（复刻版）</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --water: #102935;
+      --water-deep: #0a1b23;
+      --panel: rgba(10, 32, 41, 0.94);
+      --panel-soft: rgba(18, 46, 57, 0.82);
+      --brass: #c2995c;
+      --brass-dim: rgba(194, 153, 92, 0.34);
+      --ivory: #f3dfb2;
+      --ink-light: #d6dfd4;
+      --muted: #93b0ad;
+      --wake: #82c0b1;
+      --crimson: #c85848;
+      --gold: #e9c88e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: var(--water); color: var(--ivory);
+      font: 14px/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 65% 18%, #214b50 0, transparent 60%),
+        repeating-linear-gradient(0deg, rgba(176,222,208,0.05) 0 1px, transparent 1px 3rem),
+        repeating-linear-gradient(90deg, rgba(176,222,208,0.04) 0 1px, transparent 1px 3rem),
+        var(--water);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: "Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif;
+      letter-spacing: 0.06em;
+    }
+
+    /* Header */
+    .game-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 18px;
+      background: rgba(8, 24, 31, 0.92);
+      border-bottom: 1px solid var(--brass-dim);
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; color: var(--ivory); text-decoration: none; }
+    .brand h1 { font-size: 22px; color: var(--gold); }
+    .brand span { font-size: 12px; color: var(--wake); letter-spacing: 0.14em; }
+
+    .status-grid {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    }
+    .stat-pill {
+      display: flex; align-items: baseline; gap: 6px;
+      padding: 4px 10px; background: var(--panel-soft);
+      border: 1px solid var(--brass-dim); font-variant-numeric: tabular-nums;
+    }
+    .stat-pill dt { font-size: 11px; color: var(--muted); }
+    .stat-pill dd { font-size: 14px; font-weight: 600; color: var(--ivory); }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border: 1px solid var(--wake);
+      color: var(--wake); letter-spacing: 0.08em;
+    }
+    button, .btn {
+      appearance: none; cursor: pointer; font: inherit;
+      padding: 6px 12px; color: var(--ivory);
+      background: #1c3a44; border: 1px solid var(--brass);
+      transition: background 0.15s, transform 0.08s;
+    }
+    button:hover:not(:disabled) { background: #274f5c; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.primary { background: #8a6432; border-color: var(--gold); color: #fff8e8; }
+    button.primary:hover:not(:disabled) { background: #a4793e; }
+    button.danger { background: #6b2b25; border-color: var(--crimson); }
+    button.danger:hover:not(:disabled) { background: #883730; }
+
+    /* Main Workspace */
+    .screen-track {
+      display: grid; grid-template-columns: minmax(0, 1fr) 310px;
+      min-height: 0; overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .screen-track { grid-template-columns: 1fr; }
+      .port-ledger { display: none; }
+    }
+
+    .main-pane {
+      padding: 16px 20px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .notice {
+      min-height: 22px; font-size: 13px; color: var(--wake);
+      padding: 6px 12px; background: rgba(130, 192, 177, 0.10);
+      border-left: 3px solid var(--wake);
+    }
+    .notice.warn { color: #f2b498; background: rgba(200, 88, 72, 0.14); border-left-color: var(--crimson); }
+
+    .panel-card {
+      background: var(--panel); border: 1px solid var(--brass-dim);
+      padding: 16px 18px;
+      box-shadow: inset 0 0 0 3px rgba(194, 153, 92, 0.08);
+    }
+    .panel-title {
+      font-size: 18px; color: var(--gold); margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--brass-dim); padding-bottom: 8px;
+    }
+
+    /* Tables & Grids */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left; padding: 8px 6px;
+      border-bottom: 1px solid rgba(194, 153, 92, 0.16);
+      font-variant-numeric: tabular-nums;
+    }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .price-low { color: var(--wake); font-weight: 600; }
+    .price-high { color: var(--gold); font-weight: 600; }
+
+    .ship-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .ship-card {
+      background: var(--panel-soft); border: 1px solid var(--brass-dim);
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .ship-card.active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+    .ship-meta { font-size: 12px; color: var(--muted); }
+
+    /* Interactive Nautical Chart */
+    .chart-wrap {
+      position: relative; width: 100%; height: 390px;
+      border: 1px solid var(--brass); background: #0c222d;
+      overflow: hidden;
+    }
+    #chart-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .chart-overlay {
+      position: absolute; bottom: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(8, 24, 31, 0.88); border: 1px solid var(--brass-dim);
+      padding: 8px 12px; font-size: 12px;
+    }
+
+    /* Right Sidebar */
+    .port-ledger {
+      background: rgba(8, 24, 31, 0.85);
+      border-left: 1px solid var(--brass-dim);
+      padding: 14px 16px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .ledger-box {
+      background: var(--panel-soft); border: 1px solid var(--brass-dim);
+      padding: 10px 12px; font-size: 13px;
+    }
+    .ledger-box h3 { font-size: 14px; color: var(--gold); margin-bottom: 6px; }
+    .log-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--ink-light); }
+    .log-list li { border-bottom: 1px dashed rgba(194,153,92,0.18); padding-bottom: 5px; }
+
+    /* Bottom Command Tabs */
+    .command-board {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 18px;
+      background: rgba(7, 20, 27, 0.96);
+      border-top: 1px solid var(--brass-dim);
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tabs button { padding: 8px 16px; }
+    .tabs button.active {
+      background: var(--brass); color: #0a1b23; font-weight: 700;
+      border-color: var(--ivory);
+    }
+    .command-meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; }
+
+    /* Naval Battle Dialog */
+    dialog#battle-dialog {
+      margin: auto; width: min(860px, 95vw);
+      background: var(--water-deep); color: var(--ivory);
+      border: 1px solid var(--brass);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+      padding: 0;
+    }
+    dialog::backdrop { background: rgba(4, 12, 16, 0.82); }
+    .battle-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #0c222d; border-bottom: 1px solid var(--brass-dim);
+    }
+    #battle-canvas { width: 100%; height: 420px; display: block; background: #0d2a38; }
+    .battle-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 14px; font-size: 12px; color: var(--ink-light);
+      background: #091a22; border-top: 1px solid var(--brass-dim);
+    }
+  </style>
+</head>
+<body>
+  <header class="game-header">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 144 144" fill="none" aria-hidden="true">
+        <circle cx="72" cy="72" r="59" stroke="#c2995c" stroke-width="4" opacity=".7"/>
+        <path d="m72 20 10 42 42 10-42 10-10 42-10-42-42-10 42-10z" fill="#c2995c" fill-opacity=".22" stroke="#c2995c" stroke-width="3"/>
+        <path d="m72 26 8 46-8-8-8 8z" fill="#e9c88e"/>
+        <path d="m72 118-8-38 8-8 8 8z" fill="#82c0b1"/>
+      </svg>
+      <h1>海路</h1>
+      <span>东海航簿</span>
+    </div>
+    <dl class="status-grid" id="status-grid"></dl>
+    <div class="header-actions">
+      <span id="demo-badge" class="badge" hidden>演示档</span>
+      <button type="button" id="btn-demo">载入演示档</button>
+      <button type="button" id="btn-audio">音效: 开</button>
+      <button type="button" id="btn-reset">重开一局</button>
+    </div>
+  </header>
+
+  <div class="screen-track">
+    <main class="main-pane">
+      <div id="notice" class="notice">欢迎来到东海航路：在泉州购入青白瓷，前往福州或琉球赚取第一桶金。</div>
+      <section id="pane"></section>
+    </main>
+
+    <aside class="port-ledger">
+      <div class="ledger-box" id="port-info"></div>
+      <div class="ledger-box">
+        <h3>船长手记</h3>
+        <p id="captain-tip" style="color:var(--ink-light);font-size:12px;"></p>
+      </div>
+      <div class="ledger-box" style="flex:1;">
+        <h3>航海日志</h3>
+        <ol id="log-list" class="log-list"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="command-board">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="command-meta">
+      <span id="completion-text"></span>
+      <span id="save-text">已自动存档</span>
+    </div>
+  </footer>
+
+  <dialog id="battle-dialog">
+    <div class="battle-head">
+      <strong class="serif" style="color:var(--gold);font-size:16px;" id="battle-title">东海遭遇战</strong>
+      <span id="battle-hud" style="font-size:12px;color:var(--wake);">W/S 帆力 · A/D 舵向 · Space 舷侧齐射</span>
+      <button type="button" id="btn-leave-battle">脱离战斗</button>
+    </div>
+    <canvas id="battle-canvas" width="840" height="420"></canvas>
+    <div class="battle-bar">
+      <span id="battle-player-hp">我舰船体: —</span>
+      <span id="battle-wind">风向: 东北风</span>
+      <span id="battle-enemy-hp">敌舰船体: —</span>
+    </div>
+  </dialog>
+
+  <script>
+  'use strict';
+
+  // =========================================================================
+  // 1. 世界观数据：8 座东海-南海历史商港、8 种特产、6 种经典历史帆船
+  // =========================================================================
+  const PORTS = [
+    { id: 'quanzhou', name: '泉州', region: '闽南商港', x: 0.24, y: 0.50, desc: '窑口将新烧的青白瓷送到了码头，做第一趟福州或琉球短线最方便。', specialty: 'porcelain', demand: 'spices' },
+    { id: 'fuzhou',   name: '福州', region: '闽江口',   x: 0.28, y: 0.41, desc: '茶货丰沛，瓷器通常偏紧，涨潮时商船在闽江口等候引水。',         specialty: 'tea',       demand: 'porcelain' },
+    { id: 'guangzhou',name: '广州', region: '珠江商港', x: 0.14, y: 0.64, desc: '香料与生丝集散重镇，潮湿的码头上满是胡椒与檀香气息。',         specialty: 'silk',      demand: 'copper' },
+    { id: 'ryukyu',   name: '琉球', region: '外海中转', x: 0.49, y: 0.46, desc: '珊瑚石岸旁的小舢板带来了黑糖与海货，茶和瓷器常年紧俏。',       specialty: 'sugar',     demand: 'tea' },
+    { id: 'nagasaki', name: '长崎', region: '九州西岸', x: 0.65, y: 0.27, desc: '坡脚仓门刚开，铜锭储量充足，极欢迎江南细瓷与生丝。',           specialty: 'copper',    demand: 'silk' },
+    { id: 'busan',    name: '釜山', region: '朝鲜海峡', x: 0.60, y: 0.14, desc: '隔海接通九州，潮头转向时商旅将高丽参包逐个装船。',             specialty: 'ginseng',   demand: 'sugar' },
+    { id: 'manila',   name: '马尼拉',region: '吕宋海湾', x: 0.39, y: 0.80, desc: '南海与跨太平洋航线的枢纽，蜂蜡与南洋香料在此流转。',           specialty: 'beeswax',   demand: 'ginseng' },
+    { id: 'hoian',    name: '会安', region: '秋盆河口', x: 0.12, y: 0.86, desc: '临河老街家家有卸货木门，是南海香料与奇珍的理想泊点。',         specialty: 'spices',    demand: 'beeswax' }
+  ];
+
+  const GOODS = [
+    { id: 'porcelain', name: '青白瓷',   base: 68  },
+    { id: 'tea',       name: '武夷茶',   base: 54  },
+    { id: 'silk',      name: '湖州生丝', base: 96  },
+    { id: 'sugar',     name: '琉球黑糖', base: 42  },
+    { id: 'copper',    name: '长崎铜锭', base: 88  },
+    { id: 'ginseng',   name: '朝鲜参',   base: 132 },
+    { id: 'beeswax',   name: '吕宋蜂蜡', base: 62  },
+    { id: 'spices',    name: '南洋香料', base: 112 }
+  ];
+
+  const SHIPS = [
+    { id: 'sampan',   name: '单桅沙舢板',   size: '小型', origin: '东亚近海', price: 0,    cargo: 30,  speed: 1.00, hull: 80,  cannons: 2,  rig: '单面硬帆、低艏浅底' },
+    { id: 'caravel',  name: '双桅卡拉维尔', size: '小型', origin: '伊比利亚', price: 1100, cargo: 48,  speed: 1.25, hull: 105, cannons: 4,  rig: '双斜三角帆、逆风快船' },
+    { id: 'zhenhai',  name: '镇海·明式福船',size: '中型', origin: '闽海',     price: 2600, cargo: 80,  speed: 1.18, hull: 165, cannons: 6,  rig: '三桅硬帆、雕饰高尾楼' },
+    { id: 'dhow',     name: '单桅达乌',     size: '中型', origin: '阿拉伯海', price: 2200, cargo: 66,  speed: 1.32, hull: 130, cannons: 4,  rig: '高艏、独桅大斜帆' },
+    { id: 'galleon',  name: '三桅盖伦',     size: '大型', origin: '伊比利亚', price: 5400, cargo: 130, speed: 1.12, hull: 240, cannons: 10, rig: '方帆分层、远洋战商两用' },
+    { id: 'jong',     name: '爪哇大戎克',   size: '超大型',origin: '东南亚',   price: 9200, cargo: 210, speed: 1.08, hull: 310, cannons: 12, rig: '多桅硬帆、季风重载主舰' }
+  ];
+
+  const TABS = [
+    { id: 'port',     label: '港务总览' },
+    { id: 'market',   label: '市集贸易' },
+    { id: 'chart',    label: '海图出航' },
+    { id: 'shipyard', label: '船坞造船' },
+    { id: 'tavern',   label: '酒馆传闻' }
+  ];
+
+  // =========================================================================
+  // 2. 纯程序化 Web Audio（海浪、铜钱交易、木船开帆、火炮齐射）
+  // =========================================================================
+  const Sfx = {
+    ctx: null, enabled: true,
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    coin() {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime;
+      [880, 1320].forEach((f, i) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t + i * 0.055);
+        g.gain.setValueAtTime(0.08, t + i * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.16);
+        o.connect(g); g.connect(c.destination);
+        o.start(t + i * 0.055); o.stop(t + i * 0.055 + 0.18);
+      });
+    },
+    cannon() {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime;
+      const buf = c.createBuffer(1, c.sampleRate * 0.35, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.08));
+      const src = c.createBufferSource(); src.buffer = buf;
+      const flt = c.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 420;
+      const g = c.createGain(); g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      src.connect(flt); flt.connect(g); g.connect(c.destination); src.start(t);
+    },
+    bell() {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(528, t);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.6);
+    }
+  };
+
+  // =========================================================================
+  // 3. 游戏核心状态、经济行情公式与存档系统
+  // =========================================================================
+  const SAVE_KEY = 'hai_route_replica_v1';
+  let state = null;
+
+  function makeInitialState(isDemo = false) {
+    const ship = isDemo ? SHIPS[2] : SHIPS[0]; // 演示档直接配“镇海·明式福船”
+    return {
+      demo: isDemo,
+      tab: 'port',
+      day: isDemo ? 18 : 1,
+      portId: 'quanzhou',
+      silver: isDemo ? 4800 : 650,
+      shipId: ship.id,
+      hull: ship.hull,
+      supplies: isDemo ? 28 : 14,
+      crew: isDemo ? 26 : 12,
+      cargo: isDemo ? { porcelain: 22, tea: 10 } : {},
+      visited: isDemo ? ['quanzhou', 'fuzhou', 'ryukyu', 'nagasaki'] : ['quanzhou'],
+      done: { trade: isDemo, sail: isDemo, battle: false, ship: isDemo },
+      marketSeed: 1,
+      rumor: '酒馆老水手低声说：福州急缺青白瓷，而长崎正高价收购江南生丝。',
+      logs: [
+        isDemo
+          ? '第 18 日：已载入演示档，旗舰「镇海·明式福船」停泊泉州港。'
+          : '第 1 日：单桅沙舢板泊于泉州码头，备银 650 两，准备开启东海航路。'
+      ],
+      voyage: null // { fromId, toId, progress, days, windAngle, encountered }
+    };
+  }
+
+  function getShip() { return SHIPS.find(s => s.id === state.shipId) || SHIPS[0]; }
+  function getPort(id = state.portId) { return PORTS.find(p => p.id === id) || PORTS[0]; }
+  function usedCargo() { return Object.values(state.cargo).reduce((a, b) => a + b, 0); }
+
+  // 动态港口物价公式：产地低价(0.66x)、紧缺高价(1.48x) + 周期波动
+  function getPrice(portId, goodId) {
+    const p = getPort(portId);
+    const g = GOODS.find(x => x.id === goodId);
+    let mult = 1.0;
+    if (p.specialty === goodId) mult = 0.66;
+    else if (p.demand === goodId) mult = 1.52;
+    const wave = Math.sin((state.day * 0.45) + portId.charCodeAt(0) * 0.7 + goodId.charCodeAt(0) * 1.3) * 0.11;
+    return Math.max(12, Math.round(g.base * (mult + wave)));
+  }
+
+  function portDistanceDays(p1, p2) {
+    const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    const ship = getShip();
+    return Math.max(2, Math.round((d * 24) / ship.speed));
+  }
+
+  function addLog(msg) {
+    state.logs.unshift(`第 ${state.day} 日：${msg}`);
+    if (state.logs.length > 24) state.logs.pop();
+  }
+
+  function showNotice(msg, isWarn = false) {
+    const el = document.getElementById('notice');
+    el.textContent = msg;
+    el.className = isWarn ? 'notice warn' : 'notice';
+  }
+
+  function saveGame() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+  function loadGame() {
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('demo') === '1') {
+      state = makeInitialState(true);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { state = JSON.parse(raw); return; }
+    } catch (_) {}
+    state = makeInitialState(false);
+  }
+
+  // =========================================================================
+  // 4. 界面渲染（港务 / 市集 / 海图 / 船坞 / 酒馆）
+  // =========================================================================
+  function renderHeader() {
+    const ship = getShip(), port = getPort();
+    document.getElementById('demo-badge').hidden = !state.demo;
+    document.getElementById('status-grid').innerHTML = `
+      <div class="stat-pill"><dt>泊港</dt><dd>${port.name}</dd></div>
+      <div class="stat-pill"><dt>航日</dt><dd>第 ${state.day} 日</dd></div>
+      <div class="stat-pill"><dt>纹银</dt><dd style="color:var(--gold)">${state.silver} 两</dd></div>
+      <div class="stat-pill"><dt>货舱</dt><dd>${usedCargo()} / ${ship.cargo}</dd></div>
+      <div class="stat-pill"><dt>船体</dt><dd>${state.hull} / ${ship.hull}</dd></div>
+      <div class="stat-pill"><dt>补给</dt><dd>${state.supplies} 日</dd></div>
+      <div class="stat-pill"><dt>水手</dt><dd>${state.crew} 人</dd></div>
+    `;
+
+    // Right sidebar: Port Ledger
+    const spec = GOODS.find(g => g.id === port.specialty);
+    const dem = GOODS.find(g => g.id === port.demand);
+    document.getElementById('port-info').innerHTML = `
+      <h3>${port.name} · ${port.region}</h3>
+      <p style="font-size:12px;color:var(--ink-light);margin-bottom:8px;">${port.desc}</p>
+      <div style="font-size:12px;display:flex;justify-content:space-between;">
+        <span>特产低价：<strong class="price-low">${spec.name}</strong></span>
+        <span>紧缺高价：<strong class="price-high">${dem.name}</strong></span>
+      </div>
+    `;
+
+    // Captain Tip
+    let tip = '前往「市集贸易」低价购入本港特产，再打开「海图出航」驶往紧缺港口。';
+    if (!state.done.trade) tip = `本港特产「${spec.name}」正值低价，建议先在市集买入装舱。`;
+    else if (!state.done.sail) tip = '货舱已有存货！切到「海图出航」点击邻近港口起锚。';
+    else if (!state.done.battle) tip = '航行中可能遭遇倭寇/海盗，也可在港务总览主动出海演练 3D/实时舷侧海战！';
+    else if (!state.done.ship) tip = '积累纹银后到「船坞造船」换装镇海福船或三桅盖伦，开启远洋大宗贸易。';
+    else tip = '你已走通全部核心玩法！继续探索 8 座港口、收集高额利润与舰队吧。';
+    document.getElementById('captain-tip').textContent = tip;
+
+    // Logs
+    document.getElementById('log-list').innerHTML = state.logs.map(l => `<li>${l}</li>`).join('');
+
+    // Bottom Tabs & Completion
+    document.getElementById('tabs').innerHTML = TABS.map(t =>
+      `<button type="button" class="${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+    ).join('');
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.onclick = () => {
+        if (state.voyage) { showNotice('航行途中无法切换港内界面！', true); return; }
+        state.tab = btn.dataset.tab;
+        renderAll();
+      };
+    });
+
+    const doneCount = Object.values(state.done).filter(Boolean).length;
+    document.getElementById('completion-text').textContent =
+      `已探港口 ${state.visited.length}/${PORTS.length} · 玩法进度 ${doneCount}/4`;
+  }
+
+  function renderPane() {
+    const pane = document.getElementById('pane');
+    const ship = getShip(), port = getPort();
+
+    if (state.tab === 'port') {
+      const repairCost = Math.max(0, (ship.hull - state.hull) * 3);
+      pane.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>${port.name}港务 · 旗舰「${ship.name}」</span>
+            <span style="font-size:12px;color:var(--muted)">${ship.rig} · 火炮 ${ship.cannons} 门</span>
+          </div>
+          <p style="margin-bottom:14px;color:var(--ink-light);">${port.desc}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="primary" id="act-supply">购置 10 日淡水与干粮 (80 两)</button>
+            <button type="button" id="act-repair" ${repairCost === 0 ? 'disabled' : ''}>修缮船体 (${repairCost} 两)</button>
+            <button type="button" class="danger" id="act-skirmish">出海清剿东海海盗 (实时海战)</button>
+          </div>
+        </div>
+        <div class="panel-card" style="margin-top:12px;">
+          <div class="panel-title"><span>当前货舱清单 (${usedCargo()} / ${ship.cargo})</span></div>
+          ${usedCargo() === 0
+            ? '<p style="color:var(--muted);font-size:13px;">货舱空空如也，去「市集贸易」采买本港特产吧。</p>'
+            : `<table><thead><tr><th>货物</th><th>数量</th><th>本港现价</th><th>估值</th></tr></thead><tbody>
+                ${Object.entries(state.cargo).filter(([,q])=>q>0).map(([gid,q]) => {
+                  const g = GOODS.find(x => x.id === gid), pr = getPrice(port.id, gid);
+                  return `<tr><td>${g.name}</td><td>${q}</td><td>${pr} 两</td><td>${pr * q} 两</td></tr>`;
+                }).join('')}
+              </tbody></table>`
+          }
+        </div>
+      `;
+      document.getElementById('act-supply').onclick = () => {
+        if (state.silver < 80) return showNotice('纹银不足 80 两！', true);
+        state.silver -= 80; state.supplies += 10; Sfx.coin();
+        addLog(`在${port.name}购置了 10 日补给。`);
+        showNotice('补给已装船（+10 日淡水与干粮）。');
+        saveGame(); renderAll();
+      };
+      document.getElementById('act-repair').onclick = () => {
+        if (state.silver < repairCost) return showNotice('纹银不足，无法完全修缮！', true);
+        state.silver -= repairCost; state.hull = ship.hull; Sfx.coin();
+        addLog(`在${port.name}修缮了旗舰船体。`);
+        showNotice('船体已修缮如新！');
+        saveGame(); renderAll();
+      };
+      document.getElementById('act-skirmish').onclick = () => startNavalBattle(false);
+    }
+
+    else if (state.tab === 'market') {
+      const freeSpace = ship.cargo - usedCargo();
+      pane.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>${port.name}市集行情</span>
+            <span style="font-size:12px;color:var(--wake)">剩余仓位：${freeSpace}</span>
+          </div>
+          <table>
+            <thead><tr><th>货物</th><th>状态</th><th>单价</th><th>持有</th><th>操作</th></tr></thead>
+            <tbody>
+              ${GOODS.map(g => {
+                const pr = getPrice(port.id, g.id);
+                const own = state.cargo[g.id] || 0;
+                const tag = port.specialty === g.id ? '<span class="price-low">本港特产</span>'
+                          : port.demand === g.id ? '<span class="price-high">紧缺高价</span>' : '<span style="color:var(--muted)">平稳</span>';
+                const maxBuy = Math.min(freeSpace, Math.floor(state.silver / pr));
+                return `<tr>
+                  <td><strong>${g.name}</strong></td>
+                  <td>${tag}</td>
+                  <td>${pr} 两</td>
+                  <td>${own}</td>
+                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button data-buy="${g.id}" data-n="5" ${maxBuy < 1 ? 'disabled' : ''}>买${Math.min(5, maxBuy || 5)}</button>
+                    <button data-buy="${g.id}" data-n="${maxBuy}" ${maxBuy < 1 ? 'disabled' : ''}>满仓买</button>
+                    <button class="primary" data-sell="${g.id}" ${own < 1 ? 'disabled' : ''}>全卖</button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      pane.querySelectorAll('[data-buy]').forEach(btn => {
+        btn.onclick = () => {
+          const gid = btn.dataset.buy, pr = getPrice(port.id, gid);
+          const free = ship.cargo - usedCargo();
+          const n = Math.min(parseInt(btn.dataset.n, 10) || 1, free, Math.floor(state.silver / pr));
+          if (n <= 0) return showNotice('纹银或货舱空间不足！', true);
+          state.silver -= n * pr;
+          state.cargo[gid] = (state.cargo[gid] || 0) + n;
+          state.done.trade = true;
+          Sfx.coin();
+          const gn = GOODS.find(x => x.id === gid).name;
+          addLog(`在${port.name}以 ${pr} 两买入 ${n} 担${gn}。`);
+          showNotice(`买入 ${n} 担${gn}，花费 ${n * pr} 两。`);
+          saveGame(); renderAll();
+        };
+      });
+      pane.querySelectorAll('[data-sell]').forEach(btn => {
+        btn.onclick = () => {
+          const gid = btn.dataset.sell, own = state.cargo[gid] || 0;
+          if (own <= 0) return;
+          const pr = getPrice(port.id, gid), total = own * pr;
+          state.silver += total; state.cargo[gid] = 0; state.done.trade = true;
+          Sfx.coin();
+          const gn = GOODS.find(x => x.id === gid).name;
+          addLog(`在${port.name}以 ${pr} 两售出 ${own} 担${gn}，入账 ${total} 两。`);
+          showNotice(`售出 ${own} 担${gn}，净得 ${total} 两！`);
+          saveGame(); renderAll();
+        };
+      });
+    }
+
+    else if (state.tab === 'chart') {
+      pane.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>东海与南海航图（点击目标港口起锚）</span>
+            <span style="font-size:12px;color:var(--wake)">当前季风：东北偏东风</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-canvas" width="760" height="390"></canvas>
+            <div class="chart-overlay">
+              <span id="chart-info">在海图上点击任意其他港口即可规划航线并起锚。</span>
+              <span id="chart-voyage-status" style="color:var(--gold)"></span>
+            </div>
+          </div>
+        </div>
+      `;
+      initChartCanvas();
+    }
+
+    else if (state.tab === 'shipyard') {
+      pane.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-title"><span>东亚与远洋船谱 · 换装旗舰</span><span style="font-size:12px;color:var(--muted)">换船按旧船 60% 折价</span></div>
+          <div class="ship-grid">
+            ${SHIPS.map(s => {
+              const owned = s.id === state.shipId;
+              const tradeIn = Math.round(ship.price * 0.6);
+              const cost = Math.max(0, s.price - tradeIn);
+              return `<div class="ship-card ${owned ? 'active' : ''}">
+                <div style="display:flex;justify-content:space-between;">
+                  <strong class="serif" style="color:var(--gold);font-size:15px;">${s.name}</strong>
+                  <span style="font-size:11px;color:var(--wake);">${s.size} · ${s.origin}</span>
+                </div>
+                <div class="ship-meta">${s.rig}</div>
+                <div class="ship-meta">货舱 ${s.cargo} · 航速 ${s.speed.toFixed(2)}x · 船体 ${s.hull} · 火炮 ${s.cannons}门</div>
+                <div style="margin-top:auto;padding-top:8px;">
+                  ${owned
+                    ? '<button disabled style="width:100%;">当前旗舰</button>'
+                    : `<button class="primary" style="width:100%;" data-ship="${s.id}" ${state.silver < cost ? 'disabled' : ''}>换装 (${cost} 两)</button>`
+                  }
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      pane.querySelectorAll('[data-ship]').forEach(btn => {
+        btn.onclick = () => {
+          const target = SHIPS.find(s => s.id === btn.dataset.ship);
+          const cost = Math.max(0, target.price - Math.round(ship.price * 0.6));
+          if (state.silver < cost) return showNotice('纹银不足！', true);
+          state.silver -= cost; state.shipId = target.id; state.hull = target.hull;
+          state.done.ship = true;
+          Sfx.bell();
+          addLog(`在船坞换装新旗舰「${target.name}」。`);
+          showNotice(`新旗舰「${target.name}」下水！货舱提升至 ${target.cargo}，火炮 ${target.cannons} 门。`);
+          saveGame(); renderAll();
+        };
+      });
+    }
+
+    else if (state.tab === 'tavern') {
+      pane.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-title"><span>${port.name}酒馆 · 水手与海商情报</span></div>
+          <p style="margin-bottom:14px;color:var(--gold);font-style:italic;">「${state.rumor}」</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="primary" id="act-rumor">请水手喝碗黄酒打听行情 (30 两)</button>
+            <button type="button" id="act-hire">招募 5 名熟手水手 (120 两)</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('act-rumor').onclick = () => {
+        if (state.silver < 30) return showNotice('纹银不足 30 两！', true);
+        state.silver -= 30; Sfx.coin();
+        const rp = PORTS[Math.floor(Math.random() * PORTS.length)];
+        const rg = GOODS.find(g => g.id === rp.demand);
+        state.rumor = `刚返航的引水员透露：${rp.name}眼下极度紧缺「${rg.name}」，现价高达 ${getPrice(rp.id, rg.id)} 两一担！`;
+        showNotice('获得最新海商行情！');
+        saveGame(); renderAll();
+      };
+      document.getElementById('act-hire').onclick = () => {
+        if (state.silver < 120) return showNotice('纹银不足 120 两！', true);
+        state.silver -= 120; state.crew += 5; Sfx.coin();
+        addLog(`在${port.name}酒馆招募了 5 名水手。`);
+        showNotice('水手人数 +5（海战装填更快）。');
+        saveGame(); renderAll();
+      };
+    }
+  }
+
+  // =========================================================================
+  // 5. 古典青绿金边海图 Canvas 与实时航行模拟
+  // =========================================================================
+  let chartAnimId = null;
+  function initChartCanvas() {
+    cancelAnimationFrame(chartAnimId);
+    const canvas = document.getElementById('chart-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let hoverPort = null;
+
+    function drawChart() {
+      if (!document.getElementById('chart-canvas')) return;
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#0c232e';
+      ctx.fillRect(0, 0, W, H);
+
+      // 古典经纬网格与罗盘辐射线（Portolan Rhumb Lines）
+      ctx.strokeStyle = 'rgba(194, 153, 92, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 40; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 40; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      const rx = W * 0.48, ry = H * 0.54;
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ang) * 500, ry + Math.sin(ang) * 500); ctx.stroke();
+      }
+
+      // 风格化东亚大陆与岛链海岸轮廓
+      ctx.fillStyle = '#1b3a36';
+      ctx.strokeStyle = '#c2995c';
+      ctx.lineWidth = 1.5;
+      // 中国东海岸
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(W * 0.30, 0); ctx.lineTo(W * 0.32, H * 0.25);
+      ctx.lineTo(W * 0.27, H * 0.44); ctx.lineTo(W * 0.22, H * 0.56);
+      ctx.lineTo(W * 0.12, H * 0.68); ctx.lineTo(W * 0.10, H * 0.92); ctx.lineTo(0, H); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // 朝鲜半岛 & 九州
+      ctx.beginPath();
+      ctx.moveTo(W * 0.54, 0); ctx.lineTo(W * 0.64, 0); ctx.lineTo(W * 0.62, H * 0.18); ctx.lineTo(W * 0.55, H * 0.16); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W * 0.68, H * 0.27, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // 琉球 & 吕宋岛链
+      ctx.beginPath(); ctx.ellipse(W * 0.49, H * 0.46, 16, 8, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(W * 0.41, H * 0.82, 24, 34, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      const cur = getPort();
+      // 悬停预览虚线航路
+      if (hoverPort && hoverPort.id !== cur.id && !state.voyage) {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#e9c88e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cur.x * W, cur.y * H);
+        ctx.lineTo(hoverPort.x * W, hoverPort.y * H);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 绘制 8 座港口节点
+      for (const p of PORTS) {
+        const px = p.x * W, py = p.y * H;
+        const isCur = p.id === cur.id && !state.voyage;
+        const isHov = hoverPort && hoverPort.id === p.id;
+        ctx.beginPath();
+        ctx.arc(px, py, isCur ? 8 : (isHov ? 7 : 5.5), 0, Math.PI * 2);
+        ctx.fillStyle = isCur ? '#e9c88e' : (state.visited.includes(p.id) ? '#82c0b1' : '#58787c');
+        ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#0a1b23'; ctx.stroke();
+
+        ctx.font = 'bold 13px "Songti SC", serif';
+        ctx.fillStyle = isCur || isHov ? '#fff2d0' : '#d6dfd4';
+        ctx.fillText(p.name, px + 10, py + 4);
+      }
+
+      // 航行中的船只动态图标
+      if (state.voyage) {
+        const v = state.voyage;
+        const p1 = getPort(v.fromId), p2 = getPort(v.toId);
+        const sx = (p1.x + (p2.x - p1.x) * v.progress) * W;
+        const sy = (p1.y + (p2.y - p1.y) * v.progress) * H;
+        ctx.strokeStyle = '#82c0b1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(p1.x * W, p1.y * H); ctx.lineTo(sx, sy); ctx.stroke();
+        // 帆船小图标
+        ctx.fillStyle = '#f3dfb2';
+        ctx.beginPath(); ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 8, sy + 5); ctx.lineTo(sx - 6, sy + 5); ctx.closePath(); ctx.fill();
+
+        v.progress += 0.0085 * getShip().speed;
+        document.getElementById('chart-voyage-status').textContent =
+          `航行中：${p1.name} → ${p2.name} (${Math.min(100, Math.round(v.progress * 100))}%)`;
+
+        // 中途 38% 概率触发东海海盗遭遇战
+        if (!v.encountered && v.progress > 0.45 && Math.random() < 0.38) {
+          v.encountered = true;
+          startNavalBattle(true);
+          return;
+        }
+        if (v.progress >= 1) {
+          finishVoyage();
+          return;
+        }
+      }
+      chartAnimId = requestAnimationFrame(drawChart);
+    }
+
+    canvas.onmousemove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) / rect.width;
+      const my = (e.clientY - rect.top) / rect.height;
+      hoverPort = PORTS.find(p => Math.hypot(p.x - mx, p.y - my) < 0.045) || null;
+      const info = document.getElementById('chart-info');
+      if (hoverPort && hoverPort.id !== state.portId) {
+        const days = portDistanceDays(getPort(), hoverPort);
+        const dem = GOODS.find(g => g.id === hoverPort.demand).name;
+        info.textContent = `目标：${hoverPort.name}（预计航程 ${days} 日 · 紧缺「${dem}」）— 点击起锚`;
+      } else {
+        info.textContent = '在海图上点击任意其他港口即可规划航线并起锚。';
+      }
+    };
+
+    canvas.onclick = () => {
+      if (state.voyage || !hoverPort || hoverPort.id === state.portId) return;
+      const days = portDistanceDays(getPort(), hoverPort);
+      if (state.supplies < days) {
+        return showNotice(`补给不足！前往${hoverPort.name}需 ${days} 日，当前仅剩 ${state.supplies} 日，请先在港务总览购置补给。`, true);
+      }
+      Sfx.bell();
+      state.voyage = { fromId: state.portId, toId: hoverPort.id, progress: 0, days, encountered: false };
+      showNotice(`起锚离港！正借季风驶向${hoverPort.name}（预计 ${days} 日）。`);
+    };
+
+    drawChart();
+  }
+
+  function finishVoyage() {
+    const v = state.voyage;
+    if (!v) return;
+    state.voyage = null;
+    state.portId = v.toId;
+    state.day += v.days;
+    state.supplies = Math.max(0, state.supplies - v.days);
+    if (!state.visited.includes(v.toId)) state.visited.push(v.toId);
+    state.done.sail = true;
+    Sfx.bell();
+    const dest = getPort(v.toId);
+    addLog(`历时 ${v.days} 日顺风抵达${dest.name}港。`);
+    showNotice(`已安全泊入${dest.name}港！快去「市集贸易」查看行情吧。`);
+    state.tab = 'market';
+    saveGame();
+    renderAll();
+  }
+
+  // =========================================================================
+  // 6. 实时帆船舷侧海战小游戏（风向影响航速 + 左右舷火炮齐射 + 敌舰 AI）
+  // =========================================================================
+  let battleLoopId = null;
+  let battleResumeVoyage = false;
+
+  function startNavalBattle(fromVoyage) {
+    battleResumeVoyage = fromVoyage;
+    const dlg = document.getElementById('battle-dialog');
+    const canvas = document.getElementById('battle-canvas');
+    const ctx = canvas.getContext('2d');
+    const ship = getShip();
+    dlg.showModal();
+
+    const windAngle = Math.PI * 0.72; // 东北风
+    const bKeys = {};
+    const onDown = (e) => { bKeys[e.code] = true; if (e.code === 'Space') e.preventDefault(); };
+    const onUp = (e) => { bKeys[e.code] = false; };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+
+    const player = { x: 200, y: 210, ang: 0, sail: 0.65, hp: state.hull, maxHp: ship.hull, cd: 0 };
+    const enemy  = { x: 640, y: 210, ang: Math.PI, sail: 0.7, hp: Math.round(ship.hull * 0.85), maxHp: Math.round(ship.hull * 0.85), cd: 45 };
+    const shots = [], particles = [];
+    let ended = false;
+
+    function fireBroadside(who, isPlayer) {
+      Sfx.cannon();
+      const count = isPlayer ? Math.max(2, Math.min(5, Math.ceil(ship.cannons / 2))) : 3;
+      for (const side of [-1, 1]) {
+        const dir = who.ang + side * (Math.PI / 2);
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * 0.08;
+          const ox = Math.cos(who.ang) * (i - (count - 1) / 2) * 7;
+          const oy = Math.sin(who.ang) * (i - (count - 1) / 2) * 7;
+          shots.push({
+            x: who.x + ox, y: who.y + oy,
+            vx: Math.cos(dir + spread) * 5.8, vy: Math.sin(dir + spread) * 5.8,
+            owner: isPlayer ? 'p' : 'e', life: 68, dmg: isPlayer ? 11 : 8
+          });
+          particles.push({ x: who.x + ox, y: who.y + oy, vx: Math.cos(dir) * 1.4, vy: Math.sin(dir) * 1.4, life: 18, col: '#f3dfb2', r: 4 });
+        }
+      }
+    }
+
+    function stepShip(s, steer, sailDelta) {
+      s.sail = Math.max(0.15, Math.min(1.0, s.sail + sailDelta));
+      s.ang += steer * 0.036;
+      // 帆船受风向影响：顺风快、正逆风慢
+      const windFactor = 0.55 + 0.45 * Math.max(0, Math.cos(s.ang - windAngle));
+      const spd = s.sail * (1.35 + ship.speed * 0.55) * windFactor;
+      s.x = Math.max(26, Math.min(814, s.x + Math.cos(s.ang) * spd));
+      s.y = Math.max(26, Math.min(394, s.y + Math.sin(s.ang) * spd));
+      if (s.cd > 0) s.cd--;
+    }
+
+    function drawVessel(s, hullCol, sailCol) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.ang);
+      // 船尾白浪尾迹
+      ctx.strokeStyle = 'rgba(130, 192, 177, 0.32)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-40, -10); ctx.moveTo(-18, 4); ctx.lineTo(-40, 10); ctx.stroke();
+      // 船体
+      ctx.fillStyle = hullCol; ctx.strokeStyle = '#08151c'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(22, 0); ctx.quadraticCurveTo(10, 10, -18, 8); ctx.lineTo(-20, -8); ctx.quadraticCurveTo(10, -10, 22, 0);
+      ctx.fill(); ctx.stroke();
+      // 迎风鼓起的船帆
+      const swell = 5 + s.sail * 7;
+      ctx.fillStyle = sailCol;
+      ctx.beginPath(); ctx.moveTo(4, -12); ctx.quadraticCurveTo(4 + swell, 0, 4, 12); ctx.lineTo(1, 12); ctx.quadraticCurveTo(1 + swell * 0.6, 0, 1, -12); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function cleanup() {
+      cancelAnimationFrame(battleLoopId);
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      if (dlg.open) dlg.close();
+      state.hull = Math.max(15, Math.round(player.hp));
+      state.done.battle = true;
+      saveGame();
+      if (battleResumeVoyage && state.voyage) {
+        renderAll();
+      } else {
+        renderAll();
+      }
+    }
+    document.getElementById('btn-leave-battle').onclick = () => {
+      addLog('在东海遭遇战中主动脱离接触。');
+      showNotice('已脱离海战，继续航程。');
+      cleanup();
+    };
+
+    let t = 0;
+    function tick() {
+      t++;
+      const steer = (bKeys['KeyD'] || bKeys['ArrowRight'] ? 1 : 0) - (bKeys['KeyA'] || bKeys['ArrowLeft'] ? 1 : 0);
+      const sd = (bKeys['KeyW'] || bKeys['ArrowUp'] ? 0.02 : 0) - (bKeys['KeyS'] || bKeys['ArrowDown'] ? 0.02 : 0);
+      stepShip(player, steer, sd);
+      if (bKeys['Space'] && player.cd === 0) {
+        fireBroadside(player, true);
+        player.cd = Math.max(24, 48 - Math.floor(state.crew * 0.5));
+      }
+
+      // 敌舰 AI：绕行切入舷侧射界
+      const dx = player.x - enemy.x, dy = player.y - enemy.y;
+      const dist = Math.hypot(dx, dy);
+      const wantAng = Math.atan2(dy, dx) + (dist < 170 ? Math.PI * 0.48 : 0.15);
+      let diff = ((wantAng - enemy.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      stepShip(enemy, Math.sign(diff) * Math.min(1, Math.abs(diff)), 0);
+      if (dist < 260 && enemy.cd === 0) {
+        fireBroadside(enemy, false);
+        enemy.cd = 65;
+      }
+
+      // 炮弹与碰撞
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const sh = shots[i];
+        sh.x += sh.vx; sh.y += sh.vy; sh.life--;
+        const tgt = sh.owner === 'p' ? enemy : player;
+        if (Math.hypot(sh.x - tgt.x, sh.y - tgt.y) < 18) {
+          tgt.hp = Math.max(0, tgt.hp - sh.dmg);
+          for (let k = 0; k < 7; k++) {
+            particles.push({ x: sh.x, y: sh.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, life: 20, col: '#e98a4a', r: 3 });
+          }
+          shots.splice(i, 1);
+          continue;
+        }
+        if (sh.life <= 0) {
+          particles.push({ x: sh.x, y: sh.y, vx: 0, vy: 0, life: 16, col: '#82c0b1', r: 5 });
+          shots.splice(i, 1);
+        }
+      }
+
+      // 绘制海面波纹
+      ctx.fillStyle = '#0e2d3b'; ctx.fillRect(0, 0, 840, 420);
+      ctx.strokeStyle = 'rgba(130, 192, 177, 0.12)'; ctx.lineWidth = 1;
+      for (let y = 20; y < 420; y += 34) {
+        ctx.beginPath();
+        for (let x = 0; x < 840; x += 28) {
+          const wy = y + Math.sin(x * 0.03 + t * 0.05 + y) * 3;
+          if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+
+      drawVessel(player, '#a87c42', '#f3dfb2');
+      drawVessel(enemy,  '#4a2828', '#c85848');
+
+      ctx.fillStyle = '#fff2c2';
+      for (const sh of shots) { ctx.beginPath(); ctx.arc(sh.x, sh.y, 3, 0, Math.PI * 2); ctx.fill(); }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        ctx.fillStyle = pt.col; ctx.globalAlpha = Math.max(0, pt.life / 20);
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      document.getElementById('battle-player-hp').textContent = `我舰船体: ${player.hp} / ${player.maxHp}`;
+      document.getElementById('battle-enemy-hp').textContent  = `敌舰船体: ${enemy.hp} / ${enemy.maxHp}`;
+
+      if (!ended && (enemy.hp <= 0 || player.hp <= 0)) {
+        ended = true;
+        if (enemy.hp <= 0) {
+          const prize = 360 + Math.round(ship.cannons * 45);
+          state.silver += prize; Sfx.coin();
+          addLog(`击沉东海海盗船，缴获纹银 ${prize} 两！`);
+          showNotice(`海战大捷！缴获战利品 ${prize} 两。`);
+        } else {
+          const loss = Math.min(state.silver, 180);
+          state.silver -= loss;
+          addLog(`海战失利，仓促突围并损失 ${loss} 两。`);
+          showNotice(`船体受创被迫撤离（损失 ${loss} 两），请及时入港修船。`, true);
+        }
+        setTimeout(cleanup, 650);
+        return;
+      }
+      battleLoopId = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  // =========================================================================
+  // 7. 启动与全局按钮绑定
+  // =========================================================================
+  function renderAll() {
+    renderHeader();
+    renderPane();
+  }
+
+  document.getElementById('btn-demo').onclick = () => {
+    state = makeInitialState(true);
+    saveGame();
+    showNotice('已载入演示档：旗舰「镇海·明式福船」、4800 两纹银与满舱货单已就绪！');
+    renderAll();
+  };
+  document.getElementById('btn-reset').onclick = () => {
+    state = makeInitialState(false);
+    saveGame();
+    showNotice('已重开一局：从泉州单桅沙舢板重新启航。');
+    renderAll();
+  };
+  document.getElementById('btn-audio').onclick = (e) => {
+    Sfx.enabled = !Sfx.enabled;
+    e.target.textContent = Sfx.enabled ? '音效: 开' : '音效: 关';
+  };
+
+  loadGame();
+  if (location.hash === '#chart') state.tab = 'chart';
+  renderAll();
+  </script>
+</body>
+</html>

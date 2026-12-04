@@ -7,10 +7,12 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **Play Online (GitHub Pages)**: https://yuzebin.github.io/the-overgrown-city/
 - **Play Locally**: Open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) — no build step or server required.
 
-## Documentation
+## Documentation & More Games in This Repo
 
-- [PROMPT.md](./PROMPT.md) — 原始完整提示词记录
-- [TUTORIAL.md](./TUTORIAL.md) — 从零构建单文件像素画 Metroidvania 实战教程
+- **[THE OVERGROWN CITY](./index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
+- **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
+- **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
+- **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:
 - `?seed=1` — Deterministic PRNG seed for the fixed 60 Hz simulation.
