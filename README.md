@@ -13,6 +13,7 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
 - **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
 - **[UNDERRUN 复刻版](./underrun/index.html)** — js13kGames 2018 经典纯原生 WebGL2 2.5D 动态 24 点光源双摇杆射击 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/underrun/) · [教程](./underrun/TUTORIAL.md))
+- **[ELEVATED 复刻版](./elevated/index.html)** — Demoscene 4KB 传奇单三角形纯 GLSL 光线步进阿尔卑斯雪山日出 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/elevated/) · [教程](./elevated/TUTORIAL.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:
