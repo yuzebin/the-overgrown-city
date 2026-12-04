@@ -15,6 +15,7 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[UNDERRUN 复刻版](./underrun/index.html)** — js13kGames 2018 经典纯原生 WebGL2 2.5D 动态 24 点光源双摇杆射击 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/underrun/) · [教程](./underrun/TUTORIAL.md))
 - **[ELEVATED 复刻版](./elevated/index.html)** — Demoscene 4KB 传奇单三角形纯 GLSL 光线步进阿尔卑斯雪山日出 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/elevated/) · [教程](./elevated/TUTORIAL.md))
 - **[OFF THE LINE 复刻版](./off-the-line/index.html)** — js13kGames 2018 总冠军极简单键几何轨道脱离动作游戏 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/off-the-line/) · [教程](./off-the-line/TUTORIAL.md))
+- **[SWIPE CRYPT（手机竖屏单指）](./swipe-crypt/index.html)** — 移动端优先 9:16 单指滑动战术肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/swipe-crypt/) · [教程](./swipe-crypt/TUTORIAL.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:

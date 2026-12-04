@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>SWIPE CRYPT — 竖屏单指滑动地牢</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --bg: #0c0e16;
+      --card: #151926;
+      --border: #2a334a;
+      --gold: #ffd166;
+      --cyan: #5ce1e6;
+      --red: #ff4d6d;
+      --green: #4ade80;
+      --text: #eef4fa;
+      --muted: #8a9ab5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100dvh;
+      background: var(--bg); color: var(--text);
+      font-family: "PingFang SC", "SF Pro Rounded", system-ui, sans-serif;
+      overflow: hidden; touch-action: none; user-select: none;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .shell {
+      width: 100%; max-width: 460px; height: 100dvh; max-height: 860px;
+      display: grid; grid-template-rows: auto 1fr auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      gap: 10px; position: relative;
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .stats { display: flex; gap: 12px; align-items: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pill { display: flex; align-items: center; gap: 4px; }
+    .btn-icon {
+      background: #1f2638; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    .stage-wrap {
+      position: relative; width: 100%; height: 100%; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas {
+      width: 100%; height: 100%;
+      border-radius: 16px; border: 1px solid var(--border);
+      background: #111521; display: block; touch-action: none;
+    }
+    .footer {
+      text-align: center; font-size: 12px; color: var(--muted);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .overlay {
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(9, 11, 18, 0.86);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 22px; text-align: center; gap: 14px;
+      backdrop-filter: blur(4px);
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 28px; letter-spacing: 0.14em; color: var(--gold); }
+    .overlay p { font-size: 14px; line-height: 1.6; color: #c7d4e6; max-width: 320px; }
+    .btn-big {
+      width: 100%; max-width: 280px; padding: 14px 20px;
+      background: linear-gradient(135deg, #2563eb, #0891b2);
+      color: #fff; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(8, 145, 178, 0.35);
+    }
+    .btn-big:active { transform: scale(0.97); }
+    .upgrade-list { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
+    .upg-btn {
+      width: 100%; text-align: left; padding: 14px 16px;
+      background: var(--card); border: 1px solid var(--cyan); border-radius: 14px;
+      color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .upg-btn:active { transform: scale(0.98); background: #1e273d; }
+    .upg-btn strong { font-size: 15px; color: var(--gold); display: block; margin-bottom: 2px; }
+    .upg-btn span { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="stats">
+        <span class="pill" style="color:var(--red)">♥ <span id="ui-hp">6/6</span></span>
+        <span class="pill" style="color:var(--cyan)">🛡 <span id="ui-sh">1</span></span>
+        <span class="pill" style="color:var(--gold)">⚔ <span id="ui-atk">2</span></span>
+        <span class="pill" style="color:#c084fc">B<span id="ui-fl">1</span></span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-icon" id="btn-mute">🔊</button>
+        <button type="button" class="btn-icon" id="btn-restart">↻</button>
+      </div>
+    </header>
+
+    <div class="stage-wrap">
+      <canvas id="c"></canvas>
+
+      <div id="ov-start" class="overlay">
+        <h1>SWIPE CRYPT</h1>
+        <p>单指<strong>上下左右滑动</strong>移动与撞击敌人。<br>留意敌人的红色攻击预警，清怪或直冲<strong>金色楼梯</strong>深入地下！</p>
+        <button type="button" class="btn-big" id="btn-start">开始探险</button>
+      </div>
+
+      <div id="ov-upgrade" class="overlay hidden">
+        <h1 style="font-size:22px;color:var(--cyan);">深入下一层 · 选择祝福</h1>
+        <div id="upg-list" class="upgrade-list"></div>
+      </div>
+
+      <div id="ov-over" class="overlay hidden">
+        <h1 style="color:var(--red);">探险终止</h1>
+        <p id="over-desc"></p>
+        <button type="button" class="btn-big" id="btn-again">再来一局</button>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span id="ui-tip">上下左右滑动移动 / 撞击敌人</span>
+      <span style="color:var(--gold);font-weight:700;">🪙 <span id="ui-gold">0</span></span>
+    </footer>
+  </div>
+
+  <script>
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & PROCEDURAL WEB AUDIO + HAPTICS
+  // =========================================================================
+  const COLS = 6;
+  const ROWS = 7;
+  const SWIPE_THRESHOLD = 22;
+
+  const Sfx = {
+    ctx: null, muted: false,
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    },
+    beep(f, dur = 0.09, type = 'triangle', vol = 0.12, f2 = null) {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    },
+    step() { this.beep(190, 0.05, 'sine', 0.07, 130); },
+    hit(kill) { this.beep(kill ? 320 : 220, kill ? 0.14 : 0.08, 'square', 0.14, kill ? 85 : 120); haptic(kill ? 22 : 10); },
+    hurt() { this.beep(130, 0.18, 'sawtooth', 0.16, 55); haptic([25, 30, 25]); },
+    coin() { this.beep(660, 0.12, 'sine', 0.12, 990); },
+    stairs() { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.beep(f, 0.16, 'triangle', 0.11), i * 55)); }
+  };
+  function haptic(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+
+  // =========================================================================
+  // 2. GAME STATE & FLOOR GENERATOR
+  // =========================================================================
+  const UPGRADES = [
+    { id: 'atk',    title: '锋利短剑 +1 攻击', desc: '每次撞击伤害 +1',           apply: (p) => { p.atk += 1; } },
+    { id: 'hp',     title: '生命圣杯 +2 上限', desc: '最大生命 +2 并回满血',      apply: (p) => { p.maxHp += 2; p.hp = p.maxHp; } },
+    { id: 'shield', title: '寒铁护盾 +2 护甲', desc: '每层开始自动获得 2 点护盾', apply: (p) => { p.baseShield += 2; p.shield += 2; } },
+    { id: 'vamp',   title: '吸血符文',         desc: '每击杀 2 名敌人回复 1 生命',apply: (p) => { p.vamp = true; } },
+    { id: 'cleave', title: '横扫重击',         desc: '攻击时顺带溅射相邻敌人 1 伤',apply: (p) => { p.cleave = true; } }
+  ];
+
+  const game = {
+    mode: 'title', // 'title' | 'play' | 'upgrade' | 'over'
+    floor: 1,
+    turn: 0,
+    kills: 0,
+    gold: 0,
+    shake: 0,
+    grid: [],      // 0=floor, 1=wall
+    stairs: { x: 4, y: 0 },
+    player: { x: 2, y: 6, vx: 2, vy: 6, hp: 6, maxHp: 6, shield: 1, baseShield: 1, atk: 2, vamp: false, cleave: false, combo: 0, flash: 0 },
+    enemies: [],   // { id, type, x, y, vx, vy, hp, maxHp, atk, cd, intent: {dx,dy,charge}, flash }
+    items: [],     // { x, y, kind: 'gold'|'potion'|'shield' }
+    particles: [],
+    floats: []
+  };
+
+  function inBounds(x, y) { return x >= 0 && x < COLS && y >= 0 && y < ROWS; }
+  function isWall(x, y) { return !inBounds(x, y) || game.grid[y][x] === 1; }
+  function enemyAt(x, y) { return game.enemies.find(e => e.x === x && e.y === y); }
+
+  function generateFloor(floorNum) {
+    game.floor = floorNum;
+    game.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    game.enemies = [];
+    game.items = [];
+    game.player.shield = Math.max(game.player.shield, game.player.baseShield);
+
+    // Place player at bottom-center, stairs at top
+    const px = Math.floor(COLS / 2);
+    game.player.x = px; game.player.y = ROWS - 1;
+    game.player.vx = px; game.player.vy = ROWS - 1;
+    const sx = Math.floor(Math.random() * COLS);
+    game.stairs = { x: sx, y: 0 };
+
+    // Place 4–6 stone pillars without blocking connectivity
+    let pillars = 4 + Math.min(3, Math.floor(floorNum / 2));
+    for (let tries = 0; tries < 40 && pillars > 0; tries++) {
+      const rx = Math.floor(Math.random() * COLS);
+      const ry = 1 + Math.floor(Math.random() * (ROWS - 2));
+      if (game.grid[ry][rx] === 1) continue;
+      // Keep center lane or neighbors open
+      game.grid[ry][rx] = 1;
+      if (isReachable(game.player.x, game.player.y, sx, 0)) pillars--;
+      else game.grid[ry][rx] = 0;
+    }
+
+    // Spawn enemies scaled by floor
+    const count = Math.min(7, 3 + floorNum);
+    const pool = floorNum === 1 ? ['slime', 'skel'] : (floorNum === 2 ? ['slime', 'skel', 'bull'] : ['slime', 'skel', 'bull', 'mage']);
+    for (let i = 0; i < count; i++) {
+      for (let t = 0; t < 30; t++) {
+        const ex = Math.floor(Math.random() * COLS);
+        const ey = Math.floor(Math.random() * (ROWS - 2));
+        if (isWall(ex, ey) || (ex === sx && ey === 0) || enemyAt(ex, ey)) continue;
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const hp = (type === 'bull' ? 4 : (type === 'skel' ? 3 : 2)) + Math.floor((floorNum - 1) / 2);
+        game.enemies.push({
+          id: i, type, x: ex, y: ey, vx: ex, vy: ey,
+          hp, maxHp: hp, atk: type === 'bull' ? 2 : 1,
+          cd: type === 'slime' ? 1 : 0, intent: null, flash: 0
+        });
+        break;
+      }
+    }
+
+    // Spawn 2–3 pickups (gold / potion / shield)
+    for (let i = 0; i < 3; i++) {
+      for (let t = 0; t < 20; t++) {
+        const ix = Math.floor(Math.random() * COLS), iy = 1 + Math.floor(Math.random() * (ROWS - 2));
+        if (isWall(ix, iy) || enemyAt(ix, iy) || game.items.some(it => it.x === ix && it.y === iy)) continue;
+        const kind = i === 0 ? 'gold' : (i === 1 ? 'potion' : 'shield');
+        game.items.push({ x: ix, y: iy, kind });
+        break;
+      }
+    }
+
+    computeEnemyIntents();
+    updateUI();
+  }
+
+  function isReachable(sx, sy, tx, ty) {
+    const q = [[sx, sy]], vis = new Set([`${sx},${sy}`]);
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (x === tx && y === ty) return true;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+        if (!isWall(nx, ny) && !vis.has(k)) { vis.add(k); q.push([nx, ny]); }
+      }
+    }
+    return false;
+  }
+
+  // =========================================================================
+  // 3. TURN-BASED TACTICAL SWIPE LOGIC & TELEGRAPHED ENEMY INTENTS
+  // =========================================================================
+  function spawnFloat(gx, gy, text, col) {
+    game.floats.push({ gx, gy, text, col, life: 36, maxLife: 36 });
+  }
+  function spawnBurst(gx, gy, col, n = 10) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 0.04 + Math.random() * 0.11;
+      game.particles.push({ gx, gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 22, maxLife: 22 });
+    }
+  }
+
+  function computeEnemyIntents() {
+    const p = game.player;
+    for (const e of game.enemies) {
+      e.intent = null;
+      const dx = p.x - e.x, dy = p.y - e.y;
+      const dist = Math.abs(dx) + Math.abs(dy);
+
+      if (e.type === 'bull') {
+        // Telegraphs straight-line charge if aligned on row or column!
+        if (dx === 0 || dy === 0) {
+          e.intent = { dx: Math.sign(dx), dy: Math.sign(dy), charge: true };
+          continue;
+        }
+      }
+      if (e.type === 'mage' && (dx === 0 || dy === 0) && dist <= 4) {
+        e.intent = { dx: Math.sign(dx), dy: Math.sign(dy), ranged: true };
+        continue;
+      }
+      if (e.type === 'slime' && e.cd > 0) {
+        e.intent = { dx: 0, dy: 0, wait: true };
+        continue;
+      }
+      // Step toward player
+      const opts = Math.abs(dx) >= Math.abs(dy)
+        ? [[Math.sign(dx), 0], [0, Math.sign(dy)]]
+        : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+      for (const [mx, my] of opts) {
+        if (mx === 0 && my === 0) continue;
+        if (!isWall(e.x + mx, e.y + my)) {
+          e.intent = { dx: mx, dy: my, attack: (e.x + mx === p.x && e.y + my === p.y) };
+          break;
+        }
+      }
+    }
+  }
+
+  function damagePlayer(amt) {
+    const p = game.player;
+    let rem = amt;
+    if (p.shield > 0) {
+      const absorb = Math.min(p.shield, rem);
+      p.shield -= absorb; rem -= absorb;
+    }
+    if (rem > 0) p.hp = Math.max(0, p.hp - rem);
+    p.flash = 8; p.combo = 0; game.shake = 9;
+    Sfx.hurt();
+    spawnFloat(p.x, p.y, `-${amt}`, '#ff4d6d');
+    spawnBurst(p.x, p.y, '#ff4d6d', 12);
+    if (p.hp <= 0) {
+      game.mode = 'over';
+      document.getElementById('over-desc').textContent =
+        `止步于第 B${game.floor} 层 · 击败 ${game.kills} 名敌人 · 收集 ${game.gold} 金币`;
+      document.getElementById('ov-over').classList.remove('hidden');
+    }
+  }
+
+  function hitEnemy(e, dmg) {
+    e.hp -= dmg; e.flash = 8;
+    spawnFloat(e.x, e.y, `-${dmg}`, '#ffd166');
+    if (e.hp <= 0) {
+      game.kills++; game.gold += 10 + game.floor * 3;
+      game.player.combo++;
+      if (game.player.vamp && game.kills % 2 === 0) {
+        game.player.hp = Math.min(game.player.maxHp, game.player.hp + 1);
+        spawnFloat(game.player.x, game.player.y, '+1♥', '#4ade80');
+      }
+      if (game.player.combo >= 3) {
+        game.player.shield++; game.player.combo = 0;
+        spawnFloat(game.player.x, game.player.y, '连杀+1🛡', '#5ce1e6');
+      }
+      Sfx.hit(true); game.shake = 7;
+      spawnBurst(e.x, e.y, '#ffd166', 14);
+      game.enemies = game.enemies.filter(x => x !== e);
+    } else {
+      Sfx.hit(false); game.shake = 4;
+      spawnBurst(e.x, e.y, '#ffffff', 7);
+    }
+  }
+
+  function doSwipe(dx, dy) {
+    if (game.mode !== 'play') return;
+    const p = game.player;
+    const nx = p.x + dx, ny = p.y + dy;
+    if (isWall(nx, ny)) {
+      game.shake = 3; Sfx.step(); return;
+    }
+
+    const tgt = enemyAt(nx, ny);
+    if (tgt) {
+      // Bump attack!
+      p.vx = p.x + dx * 0.45; p.vy = p.y + dy * 0.45;
+      hitEnemy(tgt, p.atk);
+      if (p.cleave) {
+        for (const [cx, cy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const adj = enemyAt(p.x + cx, p.y + cy);
+          if (adj && adj !== tgt) hitEnemy(adj, 1);
+        }
+      }
+    } else {
+      // Move
+      p.x = nx; p.y = ny; Sfx.step();
+      // Pickup items
+      for (let i = game.items.length - 1; i >= 0; i--) {
+        const it = game.items[i];
+        if (it.x === p.x && it.y === p.y) {
+          Sfx.coin();
+          if (it.kind === 'gold') { game.gold += 25; spawnFloat(p.x, p.y, '+25🪙', '#ffd166'); }
+          else if (it.kind === 'potion') { p.hp = Math.min(p.maxHp, p.hp + 2); spawnFloat(p.x, p.y, '+2♥', '#4ade80'); }
+          else if (it.kind === 'shield') { p.shield += 2; spawnFloat(p.x, p.y, '+2🛡', '#5ce1e6'); }
+          game.items.splice(i, 1);
+        }
+      }
+      // Reached Stairs -> Floor Upgrade Choice!
+      if (p.x === game.stairs.x && p.y === game.stairs.y) {
+        Sfx.stairs();
+        openUpgradePicker();
+        return;
+      }
+    }
+
+    // Enemies execute telegraphed intents
+    game.turn++;
+    for (const e of [...game.enemies]) {
+      if (game.mode !== 'play') break;
+      const it = e.intent;
+      if (e.type === 'slime') {
+        if (e.cd > 0) { e.cd--; continue; }
+        e.cd = 1;
+      }
+      if (!it || it.wait) continue;
+      if (it.ranged) {
+        // Check line of sight to player
+        let cx = e.x + it.dx, cy = e.y + it.dy;
+        while (!isWall(cx, cy)) {
+          if (cx === p.x && cy === p.y) { damagePlayer(e.atk); break; }
+          cx += it.dx; cy += it.dy;
+        }
+      } else if (it.charge) {
+        // Charge up to 3 tiles along line!
+        for (let s = 0; s < 3; s++) {
+          const tx = e.x + it.dx, ty = e.y + it.dy;
+          if (tx === p.x && ty === p.y) { damagePlayer(e.atk); break; }
+          if (isWall(tx, ty) || enemyAt(tx, ty)) break;
+          e.x = tx; e.y = ty;
+        }
+      } else {
+        const tx = e.x + it.dx, ty = e.y + it.dy;
+        if (tx === p.x && ty === p.y) {
+          e.vx = e.x + it.dx * 0.45; e.vy = e.y + it.dy * 0.45;
+          damagePlayer(e.atk);
+        } else if (!isWall(tx, ty) && !enemyAt(tx, ty)) {
+          e.x = tx; e.y = ty;
+        }
+      }
+    }
+
+    computeEnemyIntents();
+    updateUI();
+  }
+
+  function openUpgradePicker() {
+    game.mode = 'upgrade';
+    const list = document.getElementById('upg-list');
+    const choices = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
+    list.innerHTML = choices.map((u, idx) =>
+      `<button type="button" class="upg-btn" data-idx="${idx}">
+        <div><strong>${u.title}</strong><span>${u.desc}</span></div>
+        <span style="font-size:18px;color:var(--cyan);">›</span>
+      </button>`
+    ).join('');
+    list.querySelectorAll('.upg-btn').forEach((btn, idx) => {
+      btn.onclick = () => {
+        choices[idx].apply(game.player);
+        document.getElementById('ov-upgrade').classList.add('hidden');
+        game.mode = 'play';
+        generateFloor(game.floor + 1);
+      };
+    });
+    document.getElementById('ov-upgrade').classList.remove('hidden');
+  }
+
+  function updateUI() {
+    const p = game.player;
+    document.getElementById('ui-hp').textContent = `${p.hp}/${p.maxHp}`;
+    document.getElementById('ui-sh').textContent = p.shield;
+    document.getElementById('ui-atk').textContent = p.atk;
+    document.getElementById('ui-fl').textContent = game.floor;
+    document.getElementById('ui-gold').textContent = game.gold;
+    document.getElementById('ui-tip').textContent =
+      game.enemies.length === 0 ? '本层已肃清！滑向金色楼梯进入下一层' : `剩余敌人 ${game.enemies.length} · 滑动移动/攻击`;
+  }
+
+  // =========================================================================
+  // 4. RESPONSIVE PORTRAIT CANVAS RENDERER (Big Crisp Mobile Tiles)
+  // =========================================================================
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  function drawRoundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function render() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.max(100, Math.floor(rect.width * dpr));
+    const ch = Math.max(100, Math.floor(rect.height * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+
+    ctx.fillStyle = '#0e131f';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const pad = 12 * dpr;
+    const tile = Math.floor(Math.min((cw - pad * 2) / COLS, (ch - pad * 2) / ROWS));
+    const ox = Math.floor((cw - tile * COLS) / 2 + (Math.random() - 0.5) * game.shake * dpr);
+    const oy = Math.floor((ch - tile * ROWS) / 2 + (Math.random() - 0.5) * game.shake * dpr);
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - 0.8);
+
+    // Tiles & Pillars
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const tx = ox + x * tile + 2, ty = oy + y * tile + 2, ts = tile - 4;
+        drawRoundRect(tx, ty, ts, ts, Math.max(4, tile * 0.14));
+        if (game.grid[y][x] === 1) {
+          ctx.fillStyle = '#252e44'; ctx.fill();
+          ctx.strokeStyle = '#3c4a6b'; ctx.lineWidth = 2; ctx.stroke();
+        } else {
+          ctx.fillStyle = ((x + y) & 1) ? '#171d2c' : '#141926';
+          ctx.fill();
+        }
+      }
+    }
+
+    // Golden Stairs
+    {
+      const sx = ox + game.stairs.x * tile, sy = oy + game.stairs.y * tile;
+      drawRoundRect(sx + 5, sy + 5, tile - 10, tile - 10, tile * 0.16);
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.22)'; ctx.fill();
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5; ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(sx + tile * (0.24 + i * 0.12), sy + tile * (0.28 + i * 0.16), tile * (0.52 - i * 0.12), tile * 0.11);
+      }
+    }
+
+    // Telegraphed Enemy Attack Warnings (drawn under units)
+    for (const e of game.enemies) {
+      if (!e.intent) continue;
+      if (e.intent.charge || e.intent.ranged) {
+        ctx.strokeStyle = 'rgba(255, 77, 109, 0.55)';
+        ctx.lineWidth = Math.max(3, tile * 0.08);
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ox + (e.vx + 0.5) * tile, oy + (e.vy + 0.5) * tile);
+        let cx = e.x + e.intent.dx, cy = e.y + e.intent.dy;
+        while (!isWall(cx, cy)) { cx += e.intent.dx; cy += e.intent.dy; }
+        ctx.lineTo(ox + (cx - e.intent.dx + 0.5) * tile, oy + (cy - e.intent.dy + 0.5) * tile);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Pickups
+    for (const it of game.items) {
+      const cx = ox + (it.x + 0.5) * tile, cy = oy + (it.y + 0.5) * tile;
+      ctx.font = `${Math.floor(tile * 0.48)}px system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.kind === 'gold' ? '🪙' : (it.kind === 'potion' ? '🧪' : '🛡'), cx, cy);
+    }
+
+    // Smoothly interpolate visual positions
+    const p = game.player;
+    p.vx += (p.x - p.vx) * 0.32; p.vy += (p.y - p.vy) * 0.32;
+    if (p.flash > 0) p.flash--;
+
+    // Draw Enemies
+    for (const e of game.enemies) {
+      e.vx += (e.x - e.vx) * 0.30; e.vy += (e.y - e.vy) * 0.30;
+      if (e.flash > 0) e.flash--;
+      const cx = ox + (e.vx + 0.5) * tile, cy = oy + (e.vy + 0.5) * tile, r = tile * 0.36;
+      drawRoundRect(cx - r, cy - r, r * 2, r * 2, r * 0.35);
+      ctx.fillStyle = e.flash > 0 ? '#ffffff' : (e.type === 'slime' ? '#22c55e' : e.type === 'skel' ? '#e2e8f0' : e.type === 'bull' ? '#f97316' : '#a855f7');
+      ctx.fill();
+      ctx.font = `700 ${Math.floor(tile * 0.32)}px system-ui`;
+      ctx.fillStyle = '#0c0e16'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(e.type === 'bull' ? '🐂' : e.type === 'mage' ? '🔮' : e.type === 'skel' ? '💀' : '🟢', cx, cy - tile * 0.04);
+      // HP pip badge
+      ctx.fillStyle = '#ff4d6d';
+      ctx.font = `700 ${Math.floor(tile * 0.24)}px monospace`;
+      ctx.fillText(String(e.hp), cx + r * 0.65, cy - r * 0.65);
+    }
+
+    // Draw Player Hero
+    {
+      const cx = ox + (p.vx + 0.5) * tile, cy = oy + (p.vy + 0.5) * tile, r = tile * 0.38;
+      drawRoundRect(cx - r, cy - r, r * 2, r * 2, r * 0.35);
+      ctx.fillStyle = p.flash > 0 ? '#ff4d6d' : '#38bdf8';
+      ctx.fill();
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.font = `${Math.floor(tile * 0.44)}px system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⚔️', cx, cy);
+    }
+
+    // Particles & Floating Combat Text
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const pt = game.particles[i];
+      pt.gx += pt.vx; pt.gy += pt.vy; pt.life--;
+      ctx.fillStyle = pt.col; ctx.globalAlpha = pt.life / pt.maxLife;
+      ctx.fillRect(ox + (pt.gx + 0.5) * tile - 3, oy + (pt.gy + 0.5) * tile - 3, 6, 6);
+      if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    for (let i = game.floats.length - 1; i >= 0; i--) {
+      const fl = game.floats[i];
+      fl.gy -= 0.018; fl.life--;
+      ctx.globalAlpha = fl.life / fl.maxLife;
+      ctx.fillStyle = fl.col;
+      ctx.font = `700 ${Math.floor(tile * 0.30)}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(fl.text, ox + (fl.gx + 0.5) * tile, oy + (fl.gy + 0.35) * tile);
+      if (fl.life <= 0) game.floats.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(render);
+  }
+
+  // =========================================================================
+  // 5. ONE-THUMB TOUCH SWIPE + MOUSE DRAG + KEYBOARD INPUT
+  // =========================================================================
+  let sx = 0, sy = 0, swiping = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    Sfx.ensure();
+    sx = e.clientX; sy = e.clientY; swiping = true;
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!swiping) return;
+    swiping = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.hypot(dx, dy) < SWIPE_THRESHOLD) return;
+    if (Math.abs(dx) > Math.abs(dy)) doSwipe(dx > 0 ? 1 : -1, 0);
+    else doSwipe(0, dy > 0 ? 1 : -1);
+  });
+  window.addEventListener('keydown', (e) => {
+    Sfx.ensure();
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') doSwipe(0, -1);
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') doSwipe(0, 1);
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') doSwipe(-1, 0);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') doSwipe(1, 0);
+  });
+
+  function startNewRun() {
+    Sfx.ensure();
+    game.mode = 'play'; game.kills = 0; game.gold = 0; game.turn = 0;
+    game.player = { x: 3, y: 6, vx: 3, vy: 6, hp: 6, maxHp: 6, shield: 1, baseShield: 1, atk: 2, vamp: false, cleave: false, combo: 0, flash: 0 };
+    document.getElementById('ov-start').classList.add('hidden');
+    document.getElementById('ov-over').classList.add('hidden');
+    document.getElementById('ov-upgrade').classList.add('hidden');
+    generateFloor(1);
+  }
+  document.getElementById('btn-start').onclick = startNewRun;
+  document.getElementById('btn-again').onclick = startNewRun;
+  document.getElementById('btn-restart').onclick = startNewRun;
+  document.getElementById('btn-mute').onclick = (e) => {
+    Sfx.muted = !Sfx.muted;
+    e.target.textContent = Sfx.muted ? '🔇' : '🔊';
+  };
+
+  window.__game = {
+    get state() { return { mode: game.mode, floor: game.floor, player: { ...game.player }, enemies: game.enemies.length }; },
+    start: startNewRun,
+    swipe: doSwipe
+  };
+
+  generateFloor(1);
+  render();
+  </script>
+</body>
+</html>
