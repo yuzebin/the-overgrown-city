@@ -315,27 +315,33 @@
     },
     {
       num: 'CHAPTER VI', title: '乌鸦长廊',
-      hint: '乌鸦人封锁了主路：旋转转轮绕行机关台，升起视错觉高桥越过它',
+      hint: '乌鸦人封锁了正桥：轻点金轮转向后方机关台，升起平行暗桥绕行登顶',
       palette: { bgTop: '#241e33', bgBot: '#6b4e71', top: '#f7eee9', left: '#d49a89', right: '#6c495d', accent: '#ffd166', water: '#2f2440' },
       blocks: [
+        // Start terrace
         { id: 's0', x: -3, y: 0, z: 1, walkable: true },
         { id: 's1', x: -2, y: 0, z: 1, walkable: true },
-        // Rotating central bridge (step 0: along X to Crow bridge; step 1: along Z to Switch alcove!)
+        // Rotating central bridge (step 0: faces Crow bridge; 1 tap -> step 1: connects to Switch at (-1,0,-1)!)
         { id: 'r0', x: -1, y: 0, z: 1, walkable: true, group: 'rot6' },
         { id: 'r1', x: 0,  y: 0, z: 1, walkable: true, group: 'rot6' },
-        // Switch alcove along +Z from (-1,0,1) -> (-1,0,2) -> (-1,0,3)
-        { id: 'sw', x: -1, y: 0, z: 3, walkable: true, isSwitch: true },
-        // Crow-patrolled bridge
+        // Crow-patrolled front bridge (blocked!)
         { id: 'cr0', x: 1, y: 0, z: 1, walkable: true },
         { id: 'cr1', x: 2, y: 0, z: 1, walkable: true },
-        // Hidden Escher upper bypass: rises from y=-2 to y=2 at (2,2,3) -> (+2,+2,+2) from (0,0,1)!
-        { id: 'hi0', x: 2, y: 0, z: 3, walkable: true, switchRise: 2, illusion: true },
-        { id: 'hi1', x: 3, y: 2, z: 3, walkable: true },
-        { id: 'hi2', x: 4, y: 2, z: 3, walkable: true, goal: true },
-        { id: 'p0', x: 4, y: 1, z: 3 }, { id: 'p1', x: 4, y: 0, z: 3 }
+        // Back switch terrace (reached after 1 tap on rot6!)
+        { id: 'sw', x: -1, y: 0, z: -1, walkable: true, isSwitch: true },
+        // Parallel hidden bypass bridge at z=-1 (rises from y=-2 to y=0 when switch pressed!)
+        { id: 'b0', x: 0, y: -2, z: -1, walkable: true, switchRise: 2 },
+        { id: 'b1', x: 1, y: -2, z: -1, walkable: true, switchRise: 2 },
+        { id: 'b2', x: 2, y: -2, z: -1, walkable: true, switchRise: 2 },
+        // Elevated Escher illusion goal tower shifted (+1,+1,+1) from (3,0,-1) => (4,1,0) -> (4,1,-1)!
+        { id: 'g0', x: 4, y: 1, z: 0, walkable: true, illusion: true },
+        { id: 'g1', x: 4, y: 1, z: -1, walkable: true, goal: true },
+        // Architectural columns
+        { id: 'p0', x: -3, y: -1, z: 1 }, { id: 'p1', x: -3, y: -2, z: 1 },
+        { id: 'p2', x: 4, y: 0, z: -1 }, { id: 'p3', x: 4, y: -1, z: -1 }
       ],
       mechanisms: [
-        { id: 'rot6', kind: 'rotate', axis: 'y', px: -1, py: 0, pz: 1, step: 0, targetStep: 0, handle: [-1, -1.25, 1] }
+        { id: 'rot6', kind: 'rotate', axis: 'y', px: -1, py: 0, pz: 1, step: 0, targetStep: 1, handle: [-1, -1.25, 1] }
       ],
       crows: [{ blocks: ['cr0', 'cr1'] }],
       startId: 's0'
