@@ -9,7 +9,7 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 
 ## Documentation & More Games in This Repo
 
-- **[ARCADE ARCHIVE 统一游戏展厅（20 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
+- **[ARCADE ARCHIVE 统一游戏展厅（26 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
 - **[THE OVERGROWN CITY](./overgrown-city/index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
 - **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
 - **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
@@ -22,6 +22,12 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[INSIDE · 暗影逃亡](./inside-chase/index.html)** — 致敬 Playdead《INSIDE》的 2.5D 暗黑电影氛围潜行追逐逃亡（体积光锥 + 2-Bone IK + 屏息窒息声景 + 恶犬/探照灯/闭合闸门 4 幕追逐） ([说明](./inside-chase/README.md))
 - **[HOLLOWCORE 复刻版](./hollowcore/index.html)** — 致敬 Kevin Ngo 的 90s 赛博动漫风 9 层双摇杆弹幕地牢射击（无敌翻滚 + Arc 导电电弧 + Flare 烈焰 + Overdrive 清弹 + 3 大核心守卫 Boss + 层间植入体三选一） ([说明](./hollowcore/README.md))
 - **[唐诗宇宙 RPG · 李白流放段「浔阳狱」](./tang-poem-universe/index.html)** — 历史叙事 RPG 竖切片可玩原型（抄诗交付决策 + 史料脚注 + 木刻生纸朱印视觉小样） ([可玩原型](./tang-poem-universe/prototype/李白_流放段_第一幕_原型.html) · [视觉小样](./tang-poem-universe/prototype/浔阳狱_风格小样.html) · [文档](./tang-poem-universe/README.md))
+- **[EMBERWICK · 余烬之灯](./emberwick/index.html)** — 致敬 Shikhar《Emberwick》的零精灵图纯代码骨骼 + Verlet 披风/藤蔓 + 实时暖光恶魔城（含 `WORLD.md` 与 `tools/roomcheck.mjs` 自动验关） ([说明](./emberwick/README.md))
+- **[河畔村落 · Riverside Hamlet](./riverside-hamlet/index.html)** — Three.js 温馨 3D 乡村模拟（河边钓鱼进图鉴 + 篝火烤鱼给村民加 +20%~50% 伐木提速 + 果园填满 3D 粮仓扩建风车小镇） ([说明](./riverside-hamlet/README.md))
+- **[古堡秘境 · Citadel of Mists](./citadel-of-mists/index.html)** — 战锤奇幻风电影级 Three.js 丛林古堡（三层空气透视 + GLSL 水波反光 + 3A 片头与 4 座烽火台探索） ([说明](./citadel-of-mists/README.md))
+- **[无尽之路 · Endless Road](./endless-road/index.html)** — Q 版 3D 丧尸半沙盒（AI 队友协同 + 3 武器 + 可驾驶升级武装吉普 + 营地交易商店） ([说明](./endless-road/README.md))
+- **[黑海巨兽 · Abyssal Kaiju](./abyssal-kaiju/index.html)** — 纯 Three.js 深夜怪兽袭击海面（橡皮艇第一人称 POV + REC 伪录屏 + 燃烧钻井平台 + 蓝光原子吐息生存） ([说明](./abyssal-kaiju/README.md))
+- **[铁拳机甲 · Kaiju Mecha](./kaiju-mecha/index.html)** — 零素材纯代码 3D 卡通渲染机甲大战怪兽（火箭飞拳击晕 + 三连重拳 + 胸口光束炮 + 可破坏城市） ([说明](./kaiju-mecha/README.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:

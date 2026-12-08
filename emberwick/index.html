@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EMBERWICK · 余烬之灯</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #07080b;
+    font-family: "JetBrains Mono", "SF Mono", "PingFang SC", sans-serif;
+    color: #e6dfd5;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas {
+    display: block; max-width: 100vw; max-height: 100vh;
+    width: auto; height: 100%; aspect-ratio: 960 / 560;
+    background: #090b0f;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.95);
+  }
+  @media (max-aspect-ratio: 960/560) { canvas { width: 100%; height: auto; } }
+  .overlay {
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(36, 22, 16, 0.72), rgba(7, 8, 11, 0.96) 76%);
+  }
+  .overlay.hidden { display: none; }
+  .title {
+    font-size: clamp(36px, 6vw, 68px); font-weight: 800;
+    letter-spacing: 0.28em; text-indent: 0.28em;
+    color: #f3e6d4;
+    text-shadow: 0 0 32px rgba(255, 146, 56, 0.55), 0 4px 16px rgba(0, 0, 0, 0.9);
+    margin-bottom: 10px;
+  }
+  .sub {
+    font-size: 13px; letter-spacing: 0.28em; color: #b68968; margin-bottom: 36px;
+  }
+  .btn {
+    background: rgba(255, 152, 62, 0.14); border: 1.5px solid #ff9c42;
+    color: #fff2e0; padding: 12px 34px; font-family: inherit;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.22em; cursor: pointer;
+    box-shadow: 0 0 24px rgba(255, 138, 48, 0.25); transition: all 0.15s;
+  }
+  .btn:hover { background: rgba(255, 152, 62, 0.3); transform: translateY(-1px); }
+  .keys {
+    margin-top: 32px; display: flex; gap: 18px; flex-wrap: wrap; justify-content: center;
+    font-size: 11px; color: #8c7b6f; letter-spacing: 0.08em; padding: 0 18px;
+  }
+  .keys b { color: #ffae52; }
+  .end-stats { font-size: 13px; color: #b8a696; line-height: 2; text-align: center; margin: 14px 0 26px; }
+  #touchUI { position: absolute; inset: 0; pointer-events: none; z-index: 15; display: none; }
+  @media (pointer: coarse) { #touchUI { display: block; } }
+  .tg { position: absolute; bottom: 20px; display: flex; gap: 10px; pointer-events: auto; }
+  .tl { left: 18px; } .tr { right: 18px; }
+  .tb {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 1px solid rgba(255, 174, 82, 0.4); background: rgba(14, 12, 11, 0.65);
+    color: #f3dfc8; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="560"></canvas>
+
+  <div class="overlay" id="titleOverlay">
+    <div class="title">EMBERWICK</div>
+    <div class="sub">零精灵图 · 纯代码骨骼与实时暖光恶魔城</div>
+    <button class="btn" id="startBtn">点 亮 余 烬</button>
+    <div class="keys">
+      <span><b>A / D</b> 奔跑</span>
+      <span><b>SPACE / W</b> 跳跃</span>
+      <span><b>J / Z / 左键</b> 余烬挥砍 · 点亮路灯</span>
+      <span><b>K / X / 右键</b> 钩爪摆荡</span>
+      <span><b>SHIFT / L</b> 暗影冲刺</span>
+      <span><b>M</b> 静音</span>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="title" id="endTitle">EMBER REKINDLED</div>
+    <div class="end-stats" id="endStats"></div>
+    <button class="btn" id="replayBtn">再 次 踏 上 旅 途</button>
+  </div>
+
+  <div id="touchUI">
+    <div class="tg tl">
+      <div class="tb" data-k="left">◀</div>
+      <div class="tb" data-k="right">▶</div>
+    </div>
+    <div class="tg tr">
+      <div class="tb" data-k="dash">冲</div>
+      <div class="tb" data-k="grapple">爪</div>
+      <div class="tb" data-k="attack">斩</div>
+      <div class="tb" data-k="jump">跳</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. ASCII ROOM BLUEPRINTS (24 x 14 tiles, TILE = 40 -> 960 x 560)
+  //    # = Rust Brick Wall, . = Air, ^ = Thorns, L = Lantern (Warm Light + Save),
+  //    G = Grapple Ring, E = Rust Golem, F = Shadow Moth, B = Cinder Warden Boss
+  // =========================================================================
+  const COLS = 24, ROWS = 14, T = 40, W = COLS * T, H = ROWS * T;
+  const PHYS = {
+    gravity: 1480, runSpeed: 245, jumpVel: -550,
+    coyote: 0.11, jumpBuf: 0.11, dashSpeed: 560, dashDur: 0.16, dashCd: 0.65,
+    grappleRange: 250,
+  };
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const hypot = Math.hypot;
+
+  const ROOM_DEFS = [
+    {
+      id: 0, name: 'I · 余烬入口', exits: { right: 1 }, spawn: [3, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#..............####....#',
+        '#......................#',
+        '#........####..........#',
+        '#......................#',
+        '#......................>',
+        '#...L.............E....>',
+        '########################',
+        '########################',
+      ],
+    },
+    {
+      id: 1, name: 'II · 锈铁廊桥', exits: { left: 0, right: 2 }, spawn: [2, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#......................#',
+        '#........G......G......#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#...........L..........#',
+        '#.........#####........#',
+        '#.....F................#',
+        '<......................>',
+        '<....E............E....>',
+        '######..^^^...^^^..#####',
+        '########################',
+      ],
+    },
+    {
+      id: 2, name: 'III · 荆棘深渊', exits: { left: 1, right: 3 }, spawn: [2, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#.......G......G.......#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#...........L..........#',
+        '#..........###.........#',
+        '<......................>',
+        '<...L..................>',
+        '######^^^^^^^^^^^^######',
+        '########################',
+      ],
+    },
+    {
+      id: 3, name: 'IV · 钟楼圣坛', exits: { left: 2, down: 4 }, spawn: [2, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#......................#',
+        '#.............F........#',
+        '#.........#####........#',
+        '#......................#',
+        '#.....####.............#',
+        '#......................#',
+        '#............L....####.#',
+        '#..........#####.......#',
+        '<......................#',
+        '<......E...............#',
+        '#################...####',
+        '#################vvv####',
+      ],
+    },
+    {
+      id: 4, name: 'V · 沉没地窖', exits: { up: 3, left: 5 }, spawn: [18, 2],
+      ascii: [
+        '#################...####',
+        '#.................#....#',
+        '#.................#....#',
+        '#..............####....#',
+        '#......................#',
+        '#.......G..............#',
+        '#..............L.......#',
+        '#............#####.....#',
+        '#....F.................#',
+        '#......................#',
+        '<......................#',
+        '<....L.......E.........#',
+        '######..^^^..###########',
+        '########################',
+      ],
+    },
+    {
+      id: 5, name: 'VI · 熄灯回廊', exits: { right: 4, left: 6 }, spawn: [21, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#......G.......G.......#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#...........F..........#',
+        '#......................#',
+        '#..........###.........#',
+        '#......................#',
+        '<......................>',
+        '<...L.......E......L...>',
+        '#######..^^^^^^^..######',
+        '########################',
+      ],
+    },
+    {
+      id: 6, name: 'VII · 余烬王座 (BOSS)', exits: { right: 5 }, spawn: [20, 11],
+      ascii: [
+        '########################',
+        '#......................#',
+        '#.......G......G.......#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#......................#',
+        '#....###........###....#',
+        '#......................#',
+        '#......................#',
+        '#......................>',
+        '#...L.....B............>',
+        '########################',
+        '########################',
+      ],
+    },
+  ];
+
+  // =========================================================================
+  // 2. WEB AUDIO SYNTH (Warm Lantern Chimes + Steel Slash + Cavern Ambience)
+  // =========================================================================
+  class Sound {
+    constructor() { this.ctx = null; this.master = null; this.muted = false; this.ready = false; }
+    init() {
+      if (this.ready || typeof window === 'undefined') return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        const ctx = new AC();
+        this.ctx = ctx;
+        this.master = ctx.createGain(); this.master.gain.value = 0.72;
+        const comp = ctx.createDynamicsCompressor();
+        const analyser = ctx.createAnalyser();
+        this.master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+        this.ready = true;
+        window.__audio = { ctx, master: this.master, analyser };
+      } catch (_) {}
+    }
+    resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); }
+    toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 0.72; }
+    tone(f1, f2, dur, type = 'triangle', vol = 0.14) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, now); o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+      g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(this.master); o.start(now); o.stop(now + dur + 0.02);
+    }
+    lanternLight() {
+      // Warm amber harmonic chord!
+      this.tone(220, 222, 0.9, 'sine', 0.14);
+      this.tone(330, 332, 0.85, 'triangle', 0.11);
+      this.tone(440, 444, 0.75, 'sine', 0.09);
+    }
+    slash(combo) {
+      const f = 420 + combo * 90;
+      this.tone(f, 110, 0.11, 'sawtooth', 0.13);
+    }
+    hit() { this.tone(180, 42, 0.15, 'square', 0.18); }
+    grapple() { this.tone(680, 920, 0.09, 'triangle', 0.12); }
+  }
+
+  // =========================================================================
+  // 3. VERLET PHYSICS CHAINS (Cloak + Hanging Vines)
+  // =========================================================================
+  function createChain(x, y, count, segLen) {
+    const pts = [];
+    for (let i = 0; i < count; i++) pts.push({ x, y: y + i * segLen, ox: x, oy: y + i * segLen });
+    return { pts, segLen };
+  }
+  function stepChain(chain, ax, ay, dt, windX = 0, grav = 540) {
+    const pts = chain.pts;
+    pts[0].x = ax; pts[0].y = ay;
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i];
+      const vx = (p.x - p.ox) * 0.92 + windX * dt * dt;
+      const vy = (p.y - p.oy) * 0.92 + grav * dt * dt;
+      p.ox = p.x; p.oy = p.y;
+      p.x += vx; p.y += vy;
+    }
+    for (let iter = 0; iter < 5; iter++) {
+      pts[0].x = ax; pts[0].y = ay;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.max(0.001, hypot(dx, dy));
+        const diff = (d - chain.segLen) / d;
+        if (i === 0) { b.x -= dx * diff; b.y -= dy * diff; }
+        else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 4. GAME STATE & ROOM PARSER
+  // =========================================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  // Offscreen lightmap canvas for real-time warm lantern illumination
+  const lightCanvas = typeof document !== 'undefined' && document.createElement ? document.createElement('canvas') : null;
+  if (lightCanvas) { lightCanvas.width = W; lightCanvas.height = H; }
+  const lctx = lightCanvas ? lightCanvas.getContext('2d') : null;
+  const sound = new Sound();
+
+  const keys = { left: false, right: false, jump: false, attack: false, grapple: false, dash: false };
+  let prevJump = false, prevAtk = false, prevGrap = false, prevDash = false;
+
+  const game = {
+    started: false, victory: false, time: 0, runTime: 0,
+    roomId: 0, rooms: [],
+    saveRoomId: 0, saveX: 140, saveY: 440,
+    litLanterns: 0, totalLanterns: 0, kills: 0,
+    hitstop: 0, shake: 0, bannerT: 0, bannerText: '',
+    particles: [], slashArcs: [], eProjectiles: [],
+    cloak: createChain(140, 410, 7, 5.5),
+    player: {
+      x: 140, y: 440, vx: 0, vy: 0, w: 18, h: 42, facing: 1,
+      hp: 6, maxHp: 6, onGround: true, coyote: 0, jumpBuf: 0,
+      atkCd: 0, atkCombo: 0, atkComboT: 0,
+      dashT: 0, dashCd: 0, iframes: 0,
+      grapple: null, animPhase: 0,
+    },
+  };
+
+  function parseRooms() {
+    let totalL = 0;
+    game.rooms = ROOM_DEFS.map(def => {
+      const grid = def.ascii.map(row => row.split(''));
+      const lanterns = [], rings = [], thorns = [], enemies = [], vines = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = grid[r][c];
+          const cx = c * T + T * 0.5, cy = r * T + T * 0.5;
+          if (ch === 'L') { lanterns.push({ x: cx, y: (r + 1) * T, lit: def.id === 0, glow: def.id === 0 ? 1 : 0 }); totalL++; }
+          if (ch === 'G') rings.push({ x: cx, y: cy });
+          if (ch === '^') thorns.push({ x: c * T, y: r * T + 14, w: T, h: T - 14 });
+          if (ch === 'E') enemies.push({ type: 'golem', x: cx, y: (r + 1) * T, vx: 65, hp: 45, maxHp: 45, flash: 0, alive: true, phase: 0 });
+          if (ch === 'F') enemies.push({ type: 'moth', x: cx, y: cy, baseY: cy, vx: 0, hp: 30, maxHp: 30, flash: 0, alive: true, phase: c });
+          if (ch === 'B') enemies.push({ type: 'boss', name: 'THE CINDER WARDEN · 余烬守卫', x: cx, y: (r + 1) * T, vx: 0, hp: 320, maxHp: 320, flash: 0, alive: true, cd: 1.4, pattern: 0, phase: 0 });
+        }
+        // Decorative Verlet hanging vines on ceiling bricks
+        if (r === 1) {
+          for (let c = 3; c < COLS - 3; c += 5) {
+            if (grid[0][c] === '#' && grid[1][c] === '.') {
+              vines.push(createChain(c * T + 20, T, 6, 11));
+            }
+          }
+        }
+      }
+      return { ...def, grid, lanterns, rings, thorns, enemies, vines };
+    });
+    game.totalLanterns = totalL;
+    game.litLanterns = 1;
+  }
+
+  function isSolid(room, gx, gy) {
+    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return false;
+    return room.grid[gy][gx] === '#';
+  }
+
+  function enterRoom(id, spawnX, spawnY) {
+    game.roomId = id;
+    const rm = game.rooms[id];
+    const pl = game.player;
+    pl.x = spawnX; pl.y = spawnY;
+    pl.grapple = null;
+    game.eProjectiles = [];
+    game.slashArcs = [];
+    game.bannerText = rm.name;
+    game.bannerT = 2.4;
+    // Reset cloak smoothly
+    for (const p of game.cloak.pts) { p.x = pl.x; p.y = pl.y - 28; p.ox = p.x; p.oy = p.y; }
+  }
+
+  function emitEmbers(x, y, n, col = '#ffae42', spd = 140) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = spd * (0.3 + Math.random() * 0.8);
+      game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 45, life: 0.35 + Math.random() * 0.35, maxLife: 0.7, r: 1.8 + Math.random() * 2.2, col });
+    }
+  }
+
+  function hurtPlayer(dmg) {
+    const pl = game.player;
+    if (pl.iframes > 0 || game.victory) return;
+    pl.hp = Math.max(0, pl.hp - dmg);
+    pl.iframes = 0.9;
+    game.hitstop = 0.06;
+    game.shake = 12;
+    sound.hit();
+    emitEmbers(pl.x, pl.y - 22, 14, '#ff4d4d', 180);
+    if (pl.hp <= 0) {
+      // Respawn at last lit lantern (guaranteed safe distance from thorns!)
+      pl.hp = pl.maxHp;
+      pl.vx = 0; pl.vy = 0;
+      enterRoom(game.saveRoomId, game.saveX, game.saveY);
+    }
+  }
+
+  function lightLantern(l, roomId) {
+    if (!l.lit) {
+      l.lit = true;
+      game.litLanterns++;
+      sound.lanternLight();
+      game.shake = 6;
+      emitEmbers(l.x, l.y - 34, 24, '#ffae42', 170);
+    }
+    game.saveRoomId = roomId;
+    game.saveX = l.x;
+    game.saveY = l.y;
+    game.player.hp = game.player.maxHp;
+  }
+
+  // =========================================================================
+  // 5. PHYSICS & COMBAT SIMULATION (60Hz)
+  // =========================================================================
+  function resolveTileCollision(pl, room) {
+    const hw = pl.w * 0.5;
+    // Horizontal
+    let minY = Math.floor((pl.y - pl.h + 4) / T), maxY = Math.floor((pl.y - 4) / T);
+    if (pl.vx > 0) {
+      const gx = Math.floor((pl.x + hw) / T);
+      for (let gy = minY; gy <= maxY; gy++) {
+        if (isSolid(room, gx, gy)) { pl.x = gx * T - hw; pl.vx = 0; break; }
+      }
+    } else if (pl.vx < 0) {
+      const gx = Math.floor((pl.x - hw) / T);
+      for (let gy = minY; gy <= maxY; gy++) {
+        if (isSolid(room, gx, gy)) { pl.x = (gx + 1) * T + hw; pl.vx = 0; break; }
+      }
+    }
+    // Vertical
+    const minX = Math.floor((pl.x - hw + 2) / T), maxX = Math.floor((pl.x + hw - 2) / T);
+    pl.onGround = false;
+    if (pl.vy >= 0) {
+      const gy = Math.floor(pl.y / T);
+      for (let gx = minX; gx <= maxX; gx++) {
+        if (isSolid(room, gx, gy)) { pl.y = gy * T; pl.vy = 0; pl.onGround = true; break; }
+      }
+    } else {
+      const gy = Math.floor((pl.y - pl.h) / T);
+      for (let gx = minX; gx <= maxX; gx++) {
+        if (isSolid(room, gx, gy)) { pl.y = (gy + 1) * T + pl.h; pl.vy = 0; break; }
+      }
+    }
+  }
+
+  function stepSimulation(dt) {
+    game.time += dt;
+    if (!game.started || game.victory) return;
+    if (game.hitstop > 0) { game.hitstop -= dt; return; }
+
+    game.runTime += dt;
+    game.shake = Math.max(0, game.shake - dt * 32);
+    game.bannerT = Math.max(0, game.bannerT - dt);
+
+    const pl = game.player, room = game.rooms[game.roomId];
+    pl.atkCd = Math.max(0, pl.atkCd - dt);
+    pl.atkComboT = Math.max(0, pl.atkComboT - dt);
+    if (pl.atkComboT <= 0) pl.atkCombo = 0;
+    pl.dashCd = Math.max(0, pl.dashCd - dt);
+    pl.iframes = Math.max(0, pl.iframes - dt);
+
+    const jumpEdge = keys.jump && !prevJump;
+    const atkEdge = keys.attack && !prevAtk;
+    const grapEdge = keys.grapple && !prevGrap;
+    const dashEdge = keys.dash && !prevDash;
+    prevJump = keys.jump; prevAtk = keys.attack; prevGrap = keys.grapple; prevDash = keys.dash;
+
+    if (jumpEdge) pl.jumpBuf = PHYS.jumpBuf; else pl.jumpBuf = Math.max(0, pl.jumpBuf - dt);
+    if (pl.onGround) pl.coyote = PHYS.coyote; else pl.coyote = Math.max(0, pl.coyote - dt);
+
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (dir !== 0 && pl.dashT <= 0) pl.facing = dir;
+
+    // Grapple Hook toggle (auto-lock nearest ring in range)
+    if (grapEdge) {
+      if (pl.grapple) {
+        pl.grapple = null;
+        pl.vy = Math.min(pl.vy, -360); // Swing release boost!
+      } else {
+        let best = null, bd = PHYS.grappleRange;
+        for (const rg of room.rings) {
+          const d = hypot(rg.x - pl.x, rg.y - (pl.y - 24));
+          if (d < bd) { bd = d; best = rg; }
+        }
+        if (best) {
+          pl.grapple = { rx: best.x, ry: best.y, len: clamp(bd, 65, 195) };
+          sound.grapple();
+          emitEmbers(best.x, best.y, 6, '#ffd275', 110);
+        }
+      }
+    }
+
+    // Shadow Dash
+    if (dashEdge && pl.dashCd <= 0 && !pl.grapple) {
+      pl.dashT = PHYS.dashDur;
+      pl.dashCd = PHYS.dashCd;
+      pl.iframes = Math.max(pl.iframes, PHYS.dashDur + 0.06);
+      pl.vx = pl.facing * PHYS.dashSpeed;
+      pl.vy = 0;
+      sound.slash(2);
+      emitEmbers(pl.x, pl.y - 22, 8, '#ff7a33', 120);
+    }
+
+    // Movement & Pendulum Grapple Physics
+    if (pl.dashT > 0) {
+      pl.dashT -= dt;
+      pl.x += pl.vx * dt;
+    } else if (pl.grapple) {
+      pl.vx += dir * 680 * dt;
+      pl.vy += PHYS.gravity * dt;
+      pl.x += pl.vx * dt;
+      pl.y += pl.vy * dt;
+      const dx = pl.x - pl.grapple.rx, dy = (pl.y - 24) - pl.grapple.ry;
+      const d = Math.max(1, hypot(dx, dy));
+      if (d > pl.grapple.len) {
+        const nx = dx / d, ny = dy / d;
+        pl.x = pl.grapple.rx + nx * pl.grapple.len;
+        pl.y = pl.grapple.ry + ny * pl.grapple.len + 24;
+        const radVel = pl.vx * nx + pl.vy * ny;
+        if (radVel > 0) { pl.vx -= radVel * nx; pl.vy -= radVel * ny; }
+      }
+      if (jumpEdge) { pl.grapple = null; pl.vy = PHYS.jumpVel * 0.92; pl.vx += pl.facing * 90; }
+    } else {
+      const accel = pl.onGround ? 1900 : 1200;
+      const targetVx = dir * PHYS.runSpeed;
+      if (pl.vx < targetVx) pl.vx = Math.min(targetVx, pl.vx + accel * dt);
+      else if (pl.vx > targetVx) pl.vx = Math.max(targetVx, pl.vx - accel * dt);
+
+      if (pl.jumpBuf > 0 && pl.coyote > 0) {
+        pl.vy = PHYS.jumpVel; pl.onGround = false; pl.coyote = 0; pl.jumpBuf = 0;
+        sound.tone(240, 420, 0.08, 'sine', 0.09);
+      }
+      if (!keys.jump && pl.vy < -220) pl.vy *= 0.85; // Variable jump height
+      pl.vy = Math.min(780, pl.vy + PHYS.gravity * dt);
+      pl.x += pl.vx * dt;
+      pl.y += pl.vy * dt;
+    }
+
+    resolveTileCollision(pl, room);
+    if (pl.onGround && Math.abs(pl.vx) > 20) pl.animPhase += Math.abs(pl.vx) * dt * 0.085;
+
+    // Ember Slash Attack (hits enemies + lights lanterns + disturbs vines)
+    if (atkEdge && pl.atkCd <= 0) {
+      pl.atkCd = 0.24;
+      pl.atkCombo = (pl.atkCombo + 1) % 3;
+      pl.atkComboT = 0.65;
+      sound.slash(pl.atkCombo);
+      const sx = pl.x + pl.facing * 36, sy = pl.y - 24;
+      game.slashArcs.push({ x: sx, y: sy, facing: pl.facing, life: 0.14, combo: pl.atkCombo });
+      for (const l of room.lanterns) {
+        if (hypot(l.x - sx, (l.y - 24) - sy) < 62) lightLantern(l, game.roomId);
+      }
+      for (const e of room.enemies) {
+        if (!e.alive) continue;
+        const ey = e.type === 'moth' ? e.y : e.y - 22;
+        if (hypot(e.x - sx, ey - sy) < (e.type === 'boss' ? 68 : 48)) {
+          e.hp -= 18 + pl.atkCombo * 5;
+          e.flash = 0.1;
+          game.hitstop = 0.04;
+          game.shake = Math.max(game.shake, 6);
+          sound.hit();
+          emitEmbers(e.x, ey, 10, '#ffd275', 180);
+          if (e.hp <= 0) {
+            e.alive = false; game.kills++;
+            emitEmbers(e.x, ey, e.type === 'boss' ? 45 : 18, '#ff7a29', 260);
+            if (e.type === 'boss') {
+              // Relight the ancient core!
+              for (const l of room.lanterns) lightLantern(l, game.roomId);
+              game.victory = true;
+              showEnding();
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    // Proximity lantern auto-light (standing close lights it smoothly)
+    for (const l of room.lanterns) {
+      if (l.lit) l.glow = Math.min(1, l.glow + dt * 2.2);
+      else if (hypot(pl.x - l.x, pl.y - l.y) < 38) lightLantern(l, game.roomId);
+    }
+
+    // Thorn Hazard
+    for (const th of room.thorns) {
+      if (pl.x + 6 > th.x && pl.x - 6 < th.x + th.w && pl.y > th.y + 4 && pl.y - pl.h < th.y + th.h) {
+        hurtPlayer(1);
+        pl.vy = -380;
+        break;
+      }
+    }
+
+    // Room Exit Transitions
+    if (pl.x > W - 16 && room.exits.right !== undefined) { enterRoom(room.exits.right, 34, pl.y); return; }
+    if (pl.x < 16 && room.exits.left !== undefined) { enterRoom(room.exits.left, W - 34, pl.y); return; }
+    if (pl.y > H - 10 && room.exits.down !== undefined) { enterRoom(room.exits.down, pl.x, 46); return; }
+    if (pl.y < 24 && room.exits.up !== undefined) { enterRoom(room.exits.up, pl.x, H - 52); return; }
+
+    // Update Enemies & Boss
+    for (const e of room.enemies) {
+      if (!e.alive) continue;
+      e.flash = Math.max(0, e.flash - dt);
+      e.phase += dt * 4;
+      if (e.type === 'golem') {
+        e.x += e.vx * dt;
+        const aheadX = Math.floor((e.x + Math.sign(e.vx) * 20) / T);
+        const footY = Math.floor(e.y / T);
+        if (isSolid(room, aheadX, footY - 1) || !isSolid(room, aheadX, footY)) e.vx = -e.vx;
+        if (hypot(pl.x - e.x, (pl.y - 20) - (e.y - 20)) < 26) hurtPlayer(1);
+      } else if (e.type === 'moth') {
+        const dx = pl.x - e.x, dy = (pl.y - 24) - e.y, d = Math.max(1, hypot(dx, dy));
+        if (d < 280) { e.x += (dx / d) * 78 * dt; e.y += (dy / d) * 78 * dt; }
+        else e.y = e.baseY + Math.sin(e.phase) * 18;
+        if (hypot(pl.x - e.x, (pl.y - 22) - e.y) < 22) hurtPlayer(1);
+      } else if (e.type === 'boss') {
+        const dx = pl.x - e.x;
+        e.x = clamp(e.x + Math.sign(dx) * 62 * dt, 90, W - 90);
+        e.cd -= dt;
+        if (e.cd <= 0) {
+          e.pattern = (e.pattern + 1) % 2;
+          const ang = Math.atan2((pl.y - 24) - (e.y - 38), pl.x - e.x);
+          if (e.pattern === 0) {
+            for (let k = -2; k <= 2; k++) {
+              game.eProjectiles.push({ x: e.x, y: e.y - 38, vx: Math.cos(ang + k * 0.22) * 260, vy: Math.sin(ang + k * 0.22) * 260, r: 7, life: 3.5 });
+            }
+            e.cd = 1.6;
+          } else {
+            // Ground shockwaves both ways
+            game.eProjectiles.push({ x: e.x, y: e.y - 10, vx: -320, vy: 0, r: 10, life: 2.5 });
+            game.eProjectiles.push({ x: e.x, y: e.y - 10, vx: 320, vy: 0, r: 10, life: 2.5 });
+            game.shake = 8;
+            e.cd = 1.45;
+          }
+          sound.tone(160, 70, 0.22, 'sawtooth', 0.16);
+        }
+        if (hypot(pl.x - e.x, (pl.y - 22) - (e.y - 34)) < 38) hurtPlayer(1);
+      }
+    }
+
+    // Boss projectiles
+    for (let i = game.eProjectiles.length - 1; i >= 0; i--) {
+      const b = game.eProjectiles[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (b.life <= 0 || isSolid(room, Math.floor(b.x / T), Math.floor(b.y / T))) { game.eProjectiles.splice(i, 1); continue; }
+      if (hypot(b.x - pl.x, b.y - (pl.y - 22)) < b.r + 10) { hurtPlayer(1); game.eProjectiles.splice(i, 1); }
+    }
+
+    // Step Verlet Cloak & Ceiling Vines
+    stepChain(game.cloak, pl.x - pl.facing * 4, pl.y - 31, dt, -pl.vx * 2.2 - pl.facing * 90, 480);
+    for (const v of room.vines) {
+      const wind = Math.sin(game.time * 1.8 + v.pts[0].x * 0.02) * 55;
+      stepChain(v, v.pts[0].x, v.pts[0].y, dt, wind, 620);
+    }
+
+    // Particles & Slash Arcs
+    for (let i = game.slashArcs.length - 1; i >= 0; i--) { game.slashArcs[i].life -= dt; if (game.slashArcs[i].life <= 0) game.slashArcs.splice(i, 1); }
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const p = game.particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt;
+      if (p.life <= 0) game.particles.splice(i, 1);
+    }
+  }
+
+  // =========================================================================
+  // 6. LAYERED RENDERER (Rust Base -> IK & Verlet -> Real-Time Warm Lightmap)
+  // =========================================================================
+  function solveIK(hx, hy, fx, fy, l1, l2, bend) {
+    const dx = fx - hx, dy = fy - hy, d = clamp(hypot(dx, dy), 2, l1 + l2 - 0.5);
+    const a = Math.atan2(dy, dx), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+    const ang = a + bend * Math.acos(c);
+    return { kx: hx + Math.cos(ang) * l1, ky: hy + Math.sin(ang) * l1 };
+  }
+
+  function render() {
+    const room = game.rooms[game.roomId], pl = game.player;
+    ctx.save();
+    ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
+
+    // Layer 1: Cold-Rust Dungeon Backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a0c10'); bg.addColorStop(1, '#181414');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Parallax arches in background
+    ctx.fillStyle = '#121012';
+    for (let x = 80; x < W; x += 200) {
+      ctx.fillRect(x, 60, 26, H - 100);
+      ctx.beginPath(); ctx.arc(x + 113, 140, 86, Math.PI, 0); ctx.lineWidth = 14; ctx.strokeStyle = '#141114'; ctx.stroke();
+    }
+
+    // Hanging Verlet Vines
+    ctx.strokeStyle = '#2d3a2c'; ctx.lineWidth = 2.5;
+    for (const v of room.vines) {
+      ctx.beginPath();
+      v.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+    }
+
+    // Rust Bricks & Thorns
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = room.grid[r][c];
+        if (ch === '#') {
+          const x = c * T, y = r * T;
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#2b2220' : '#352925';
+          ctx.fillRect(x, y, T, T);
+          ctx.strokeStyle = '#181312'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+          // Rust top rim
+          if (!isSolid(room, c, r - 1)) { ctx.fillStyle = '#5c4135'; ctx.fillRect(x, y, T, 4); }
+        }
+      }
+    }
+    for (const th of room.thorns) {
+      ctx.fillStyle = '#5c2130';
+      for (let i = 0; i < 4; i++) {
+        const sx = th.x + i * 10;
+        ctx.beginPath(); ctx.moveTo(sx, th.y + th.h); ctx.lineTo(sx + 5, th.y); ctx.lineTo(sx + 10, th.y + th.h); ctx.fill();
+      }
+    }
+
+    // Grapple Rings
+    for (const rg of room.rings) {
+      ctx.strokeStyle = '#a88966'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, 8, 0, Math.PI * 2); ctx.stroke();
+      if (hypot(rg.x - pl.x, rg.y - (pl.y - 24)) < PHYS.grappleRange) {
+        ctx.strokeStyle = 'rgba(255, 200, 102, 0.75)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, 14, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    // Lanterns (Unlit iron posts vs Lit warm ember beacons)
+    for (const l of room.lanterns) {
+      ctx.fillStyle = '#3c312c';
+      ctx.fillRect(l.x - 3, l.y - 44, 6, 44);
+      ctx.fillRect(l.x - 9, l.y - 48, 18, 6);
+      ctx.fillStyle = l.lit ? '#ffcf6b' : '#252122';
+      ctx.fillRect(l.x - 5, l.y - 42, 10, 12);
+    }
+
+    // Grapple Chain
+    if (pl.grapple) {
+      ctx.strokeStyle = '#d9b47a'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(pl.x, pl.y - 24); ctx.lineTo(pl.grapple.rx, pl.grapple.ry); ctx.stroke();
+    }
+
+    // Enemies & Boss (Zero-Sprite Procedural Rigs)
+    for (const e of room.enemies) {
+      if (!e.alive) continue;
+      if (e.type === 'golem') {
+        ctx.fillStyle = e.flash > 0 ? '#fff' : '#4a3731';
+        ctx.fillRect(e.x - 13, e.y - 34, 26, 26);
+        ctx.fillStyle = '#ff6b35'; ctx.fillRect(e.x + Math.sign(e.vx) * 4 - 3, e.y - 26, 6, 4);
+      } else if (e.type === 'moth') {
+        const wing = Math.sin(e.phase * 3) * 10;
+        ctx.fillStyle = e.flash > 0 ? '#fff' : '#3a2b3d';
+        ctx.beginPath(); ctx.ellipse(e.x - 10, e.y - wing * 0.3, 12, 6, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(e.x + 10, e.y - wing * 0.3, 12, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'boss') {
+        ctx.fillStyle = e.flash > 0 ? '#fff' : '#3b2422';
+        ctx.fillRect(e.x - 26, e.y - 72, 52, 62);
+        ctx.strokeStyle = '#ff7a29'; ctx.lineWidth = 3; ctx.strokeRect(e.x - 26, e.y - 72, 52, 62);
+        ctx.fillStyle = '#ffcf6b'; ctx.fillRect(e.x - 12, e.y - 56, 24, 8);
+      }
+    }
+
+    // Player (Verlet Cloak + 2-Bone IK Legs + Lantern Blade)
+    const hipX = pl.x, hipY = pl.y - 20;
+    // Cloak
+    ctx.strokeStyle = '#c8442c'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    game.cloak.pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+
+    // 2-Bone IK legs
+    const sr = clamp(Math.abs(pl.vx) / PHYS.runSpeed, 0, 1);
+    const drawLeg = (phOff, col) => {
+      const ph = pl.animPhase + phOff;
+      const fx = pl.onGround ? pl.x + Math.cos(ph) * 11 * sr * pl.facing : pl.x + (phOff > 0 ? 6 : -6);
+      const fy = pl.onGround ? pl.y - Math.max(0, -Math.sin(ph)) * 6 * sr : pl.y - 4;
+      const { kx, ky } = solveIK(hipX, hipY, fx, fy, 11, 11, pl.facing);
+      ctx.strokeStyle = col; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    };
+    drawLeg(Math.PI, '#151922');
+    ctx.fillStyle = pl.iframes > 0 && Math.floor(game.time * 20) % 2 === 0 ? '#fff' : '#1e2636';
+    ctx.fillRect(pl.x - 7, pl.y - 36, 14, 18);
+    drawLeg(0, '#232a38');
+    // Hooded head + glowing ember eyes
+    ctx.fillStyle = '#1b2230'; ctx.beginPath(); ctx.arc(pl.x, pl.y - 39, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffcf6b'; ctx.fillRect(pl.x + pl.facing * 2, pl.y - 41, 3, 2.5);
+
+    // Slash Arcs, Projectiles & Embers
+    for (const s of game.slashArcs) {
+      ctx.strokeStyle = '#ffd275'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(s.x - s.facing * 12, s.y, 34, s.facing > 0 ? -0.9 : Math.PI - 0.9, s.facing > 0 ? 0.9 : Math.PI + 0.9);
+      ctx.stroke();
+    }
+    for (const b of game.eProjectiles) {
+      ctx.fillStyle = '#ff622e'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const p of game.particles) {
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Layer 2 & 3: REAL-TIME DYNAMIC WARM LIGHTING (Darkness Mask + Amber Glow)
+    if (lctx) {
+      const litCount = room.lanterns.filter(l => l.lit).length;
+      const darkness = litCount > 0 ? 0.42 : 0.78;
+      lctx.globalCompositeOperation = 'source-over';
+      lctx.clearRect(0, 0, W, H);
+      lctx.fillStyle = `rgba(6, 7, 11, ${darkness})`;
+      lctx.fillRect(0, 0, W, H);
+
+      lctx.globalCompositeOperation = 'destination-out';
+      const punch = (x, y, rad) => {
+        const g = lctx.createRadialGradient(x, y, 8, x, y, rad);
+        g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = g; lctx.beginPath(); lctx.arc(x, y, rad, 0, Math.PI * 2); lctx.fill();
+      };
+      punch(pl.x, pl.y - 24, 155);
+      for (const l of room.lanterns) if (l.lit) punch(l.x, l.y - 36, 260 * l.glow);
+      ctx.drawImage(lightCanvas, 0, 0);
+
+      // Additive warm amber glow wash when lanterns are lit!
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of room.lanterns) {
+        if (!l.lit) continue;
+        const rad = (210 + Math.sin(game.time * 5 + l.x) * 8) * l.glow;
+        const g = ctx.createRadialGradient(l.x, l.y - 36, 4, l.x, l.y - 36, rad);
+        g.addColorStop(0, 'rgba(255, 184, 82, 0.34)');
+        g.addColorStop(0.5, 'rgba(255, 112, 38, 0.14)');
+        g.addColorStop(1, 'rgba(255, 90, 20, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y - 36, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    ctx.restore();
+
+    // Minimalist Diegetic HUD
+    for (let i = 0; i < pl.maxHp; i++) {
+      ctx.fillStyle = i < pl.hp ? '#ff9c42' : 'rgba(255,255,255,0.14)';
+      ctx.fillRect(18 + i * 16, 16, 11, 11);
+    }
+    ctx.fillStyle = '#c8b49e'; ctx.font = '700 11px monospace'; ctx.textAlign = 'right';
+    ctx.fillText(`LANTERNS ${game.litLanterns}/${game.totalLanterns} · ${room.name}`, W - 18, 25);
+
+    const boss = room.enemies.find(e => e.type === 'boss' && e.alive);
+    if (boss) {
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(W * 0.5 - 200, H - 34, 400, 14);
+      ctx.fillStyle = '#ff7a29'; ctx.fillRect(W * 0.5 - 198, H - 32, 396 * (boss.hp / boss.maxHp), 10);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(boss.name, W * 0.5, H - 40);
+    }
+
+    if (game.bannerT > 0 && game.started) {
+      ctx.fillStyle = `rgba(243, 224, 198, ${Math.min(1, game.bannerT) * 0.85})`;
+      ctx.font = '700 18px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(game.bannerText, W * 0.5, 68);
+    }
+  }
+
+  // =========================================================================
+  // 7. INPUT, LIFECYCLE & ROOMCHECK HOOKS
+  // =========================================================================
+  function startGame() {
+    sound.init(); sound.resume();
+    game.started = true; game.victory = false; game.runTime = 0; game.kills = 0;
+    parseRooms();
+    game.player.hp = game.player.maxHp;
+    game.saveRoomId = 0; game.saveX = 140; game.saveY = 440;
+    enterRoom(0, 140, 440);
+    document.getElementById('titleOverlay').classList.add('hidden');
+    document.getElementById('endOverlay').classList.add('hidden');
+  }
+
+  function showEnding() {
+    document.getElementById('endStats').innerHTML =
+      `你重新点燃了 Emberwick 古城之火！<br>点亮路灯 ${game.litLanterns}/${game.totalLanterns} · 击败守卫 ${game.kills} · 用时 ${game.runTime.toFixed(1)}s`;
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('replayBtn').addEventListener('click', startGame);
+
+  function mapKey(code, v) {
+    if (code === 'KeyA' || code === 'ArrowLeft') keys.left = v;
+    if (code === 'KeyD' || code === 'ArrowRight') keys.right = v;
+    if (code === 'Space' || code === 'KeyW' || code === 'ArrowUp') keys.jump = v;
+    if (code === 'KeyJ' || code === 'KeyZ') keys.attack = v;
+    if (code === 'KeyK' || code === 'KeyX') keys.grapple = v;
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyL') keys.dash = v;
+    if (v && code === 'KeyM') sound.toggleMute();
+  }
+  window.addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    sound.resume(); mapKey(e.code, true);
+  });
+  window.addEventListener('keyup', e => mapKey(e.code, false));
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) keys.attack = true; if (e.button === 2) keys.grapple = true; });
+  window.addEventListener('mouseup', e => { if (e.button === 0) keys.attack = false; if (e.button === 2) keys.grapple = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  document.querySelectorAll('.tb').forEach(b => {
+    const k = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+    b.addEventListener('pointerup', () => keys[k] = false);
+    b.addEventListener('pointercancel', () => keys[k] = false);
+  });
+
+  parseRooms();
+  let lastTs = performance.now(), acc = 0;
+  const FIXED_DT = 1 / 60;
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts; acc += dt;
+    while (acc >= FIXED_DT) { stepSimulation(FIXED_DT); acc -= FIXED_DT; }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  window.__game = {
+    start: startGame,
+    step(n = 1) { for (let i = 0; i < n; i++) stepSimulation(FIXED_DT); return this.state(); },
+    input(p = {}) { Object.assign(keys, p); },
+    enterRoom,
+    roomDefs: ROOM_DEFS,
+    state() {
+      const pl = game.player;
+      return {
+        roomId: game.roomId, victory: game.victory,
+        litLanterns: game.litLanterns, totalLanterns: game.totalLanterns,
+        hp: pl.hp, x: Number(pl.x.toFixed(1)), y: Number(pl.y.toFixed(1)),
+        grappling: !!pl.grapple, kills: game.kills,
+      };
+    },
+  };
+})();
+</script>
+</body>
+</html>

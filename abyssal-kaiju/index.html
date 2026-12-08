@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>黑海巨兽 · Abyssal Kaiju</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020408;
+      color: #e8eef5;
+      font-family: "SF Mono", "JetBrains Mono", "Menlo", "Consolas", monospace;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* DV Camera Overlay */
+    #dv-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Vignette */
+    #dv-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(0, 0, 0, 0) 48%,
+        rgba(0, 2, 8, 0.45) 78%,
+        rgba(0, 0, 0, 0.88) 100%
+      );
+    }
+
+    /* Scanlines */
+    #dv-overlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        rgba(0, 0, 0, 0.09) 2px,
+        rgba(0, 0, 0, 0.09) 4px
+      );
+      opacity: 0.65;
+    }
+
+    /* Glitch / Signal Tear Layer */
+    #glitch-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 30, 60, 0.18) 0px,
+          rgba(255, 30, 60, 0.18) 3px,
+          rgba(0, 210, 255, 0.18) 3px,
+          rgba(0, 210, 255, 0.18) 6px,
+          transparent 6px,
+          transparent 18px
+        );
+      transition: opacity 0.08s ease-out;
+    }
+
+    body.glitch-active #canvas-container {
+      filter: contrast(1.35) saturate(1.4) hue-rotate(-8deg);
+      transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
+    }
+
+    /* Corner brackets */
+    .bracket {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-color: rgba(232, 240, 255, 0.45);
+      border-style: solid;
+    }
+    .bracket.tl { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+    .bracket.tr { top: 20px; right: 20px; border-width: 2px 2px 0 0; }
+    .bracket.bl { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; }
+    .bracket.br { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+    /* Top Left REC + Timecode */
+    .hud-tl {
+      position: absolute;
+      top: 32px;
+      left: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      letter-spacing: 0.08em;
+    }
+
+    .rec-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f4f7fb;
+    }
+
+    .rec-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ff2233;
+      box-shadow: 0 0 10px #ff2233;
+      animation: recBlink 1s steps(2, start) infinite;
+    }
+
+    @keyframes recBlink {
+      0%, 55% { opacity: 1; }
+      56%, 100% { opacity: 0.15; }
+    }
+
+    .timecode {
+      font-size: 14px;
+      color: rgba(235, 244, 255, 0.88);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cam-meta {
+      font-size: 11px;
+      color: rgba(170, 195, 220, 0.65);
+    }
+
+    /* Top Right Battery + Status */
+    .hud-tr {
+      position: absolute;
+      top: 32px;
+      right: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .battery-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(230, 240, 250, 0.85);
+    }
+
+    .battery {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 3px;
+      border: 1.5px solid rgba(230, 240, 250, 0.78);
+      border-radius: 2px;
+      position: relative;
+    }
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 7px;
+      background: rgba(230, 240, 250, 0.78);
+    }
+    .bat-cell {
+      width: 6px;
+      height: 10px;
+      background: #d8f3dc;
+      transition: opacity 0.3s;
+    }
+    .bat-cell.empty {
+      opacity: 0.15;
+    }
+
+    .eta-box {
+      font-size: 16px;
+      font-weight: 700;
+      color: #a8e6ff;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: rgba(220, 232, 245, 0.85);
+      letter-spacing: 0.06em;
+    }
+
+    .bar-track {
+      width: 116px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #52e5a8;
+      transition: width 0.12s linear, background-color 0.2s;
+    }
+    .bar-fill.low {
+      background: #ff3b4e;
+    }
+
+    .flare-pill {
+      margin-top: 2px;
+      padding: 3px 8px;
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      border: 1px solid rgba(255, 70, 85, 0.65);
+      color: #ff7a85;
+      background: rgba(140, 12, 24, 0.28);
+    }
+    .flare-pill.ready {
+      border-color: #ff3b4e;
+      color: #ffe2e5;
+      background: rgba(220, 24, 42, 0.45);
+      box-shadow: 0 0 12px rgba(255, 42, 66, 0.35);
+    }
+
+    /* Bottom center alert banner */
+    #alert-banner {
+      position: absolute;
+      bottom: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding: 6px 14px;
+      color: #fff;
+      background: rgba(6, 12, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      text-shadow: 0 1px 4px #000;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      white-space: nowrap;
+    }
+    #alert-banner.visible {
+      opacity: 1;
+    }
+    #alert-banner.danger {
+      border-color: rgba(0, 210, 255, 0.8);
+      color: #9ff0ff;
+      background: rgba(0, 32, 56, 0.78);
+    }
+    #alert-banner.flare {
+      border-color: rgba(255, 65, 85, 0.85);
+      color: #ffd4d8;
+      background: rgba(65, 8, 16, 0.78);
+    }
+
+    /* Crosshair center subtle tick */
+    .reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      opacity: 0.22;
+    }
+    .reticle::before, .reticle::after {
+      content: "";
+      position: absolute;
+      background: #e2eeff;
+    }
+    .reticle::before { top: 8px; left: 0; width: 18px; height: 1px; }
+    .reticle::after { left: 8px; top: 0; height: 18px; width: 1px; }
+
+    /* Screens (Title / End) */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(4, 10, 20, 0.58) 0%, rgba(1, 3, 8, 0.9) 100%);
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.45s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tape-tag {
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: #ff4d5a;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 6vw, 62px);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #f0f6ff;
+      text-shadow: 0 0 28px rgba(0, 180, 255, 0.35);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      letter-spacing: 0.22em;
+      color: rgba(180, 210, 238, 0.72);
+      margin-bottom: 34px;
+    }
+
+    .controls-grid {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 36px;
+      font-size: 12px;
+      color: rgba(215, 230, 245, 0.84);
+    }
+
+    .key-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kbd {
+      padding: 3px 8px;
+      border: 1px solid rgba(200, 224, 248, 0.45);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      color: #ffffff;
+    }
+
+    .action-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 13px 34px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #f4f9ff;
+      background: rgba(8, 24, 42, 0.78);
+      border: 1.5px solid rgba(110, 205, 255, 0.75);
+      box-shadow: 0 0 24px rgba(0, 175, 255, 0.22);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .action-btn:hover {
+      background: rgba(16, 48, 78, 0.9);
+      box-shadow: 0 0 32px rgba(0, 200, 255, 0.42);
+      transform: translateY(-1px);
+    }
+    .action-btn:active {
+      transform: translateY(1px);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 28px;
+      margin: 20px 0 32px;
+      font-size: 13px;
+      color: rgba(210, 228, 245, 0.88);
+    }
+    .stat-val {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      color: #9be8ff;
+      margin-top: 4px;
+    }
+
+    /* Mobile touch hint */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+    }
+    @media (pointer: coarse) {
+      #touch-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 20px;
+      }
+      .touch-btn {
+        pointer-events: auto;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(8, 16, 28, 0.45);
+        color: #eef6ff;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .touch-btn.flare-touch {
+        border-color: rgba(255, 70, 85, 0.75);
+        color: #ff9aa3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- DV Camera HUD -->
+  <div id="dv-overlay">
+    <div class="bracket tl"></div>
+    <div class="bracket tr"></div>
+    <div class="bracket bl"></div>
+    <div class="bracket br"></div>
+    <div class="reticle"></div>
+
+    <div class="hud-tl">
+      <div class="rec-row">
+        <span class="rec-dot"></span>
+        <span>REC</span>
+      </div>
+      <div class="timecode" id="hud-timecode">00:00:00:00</div>
+      <div class="cam-meta">DV-99 // NIGHT-SHOT // SECTOR 4B</div>
+    </div>
+
+    <div class="hud-tr">
+      <div class="battery-wrap">
+        <span id="hud-bat-pct">84%</span>
+        <div class="battery" id="hud-battery">
+          <div class="bat-cell"></div>
+          <div class="bat-cell"></div>
+          <div class="bat-cell"></div>
+          <div class="bat-cell"></div>
+        </div>
+      </div>
+      <div class="eta-box" id="hud-eta">RESCUE ETA 60.0s</div>
+      <div class="status-bar-row">
+        <span>HULL</span>
+        <div class="bar-track"><div class="bar-fill" id="hud-hull-bar"></div></div>
+        <span id="hud-hull-txt">100%</span>
+      </div>
+      <div class="flare-pill ready" id="hud-flare">FLARE [SPACE] READY</div>
+    </div>
+
+    <div id="alert-banner"></div>
+  </div>
+
+  <div id="glitch-layer"></div>
+
+  <!-- Touch controls for mobile -->
+  <div id="touch-controls">
+    <div style="display:flex;gap:12px;">
+      <button class="touch-btn" id="btn-left">◀</button>
+      <button class="touch-btn" id="btn-right">▶</button>
+    </div>
+    <button class="touch-btn flare-touch" id="btn-flare">FLARE</button>
+  </div>
+
+  <!-- Title Screen -->
+  <div class="screen" id="title-screen">
+    <div class="tape-tag">RECOVERED FOOTAGE // NORTH SEA RIG-09</div>
+    <h1>ABYSSAL KAIJU</h1>
+    <div class="subtitle">黑 海 巨 兽</div>
+    <div class="controls-grid">
+      <div class="key-item"><span class="kbd">A / D</span> 或 <span class="kbd">← / →</span> 左右急转闪避</div>
+      <div class="key-item"><span class="kbd">SPACE</span> 红色照明弹（晃晕巨兽打断蓄力）</div>
+      <div class="key-item">坚持存活 <span class="kbd">60s</span> 等待救援</div>
+    </div>
+    <button class="action-btn" id="btn-start">PLAY TAPE</button>
+  </div>
+
+  <!-- End Screen -->
+  <div class="screen hidden" id="end-screen">
+    <div class="tape-tag" id="end-tag">TAPE ENDED</div>
+    <h1 id="end-title">SIGNAL LOST</h1>
+    <div class="subtitle" id="end-sub">橡皮艇信号已中断</div>
+    <div class="stats-row">
+      <div>SURVIVED<span class="stat-val" id="stat-time">0.0s</span></div>
+      <div>INTERRUPTED<span class="stat-val" id="stat-int">0</span></div>
+      <div>DODGED<span class="stat-val" id="stat-dodge">0</span></div>
+    </div>
+    <button class="action-btn" id="btn-restart">REPLAY TAPE [R]</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+
+    // =========================================================================
+    // 1. PURE SIMULATION CORE (Deterministic, Headless-Testable)
+    // =========================================================================
+    const BOAT_Z = 18;
+    const BOAT_LIMIT_X = 21;
+    const RIG_POS = { x: -34, y: 0, z: -76 };
+    const KAIJU_POS = { x: 2, y: 0, z: -52 };
+    const TARGET_SURVIVAL = 60.0;
+    const FLARE_COOLDOWN = 10.0;
+
+    const WAVES = [
+      { dx: 0.78, dz: 0.62, amp: 1.12, freq: 0.082, speed: 1.82 },
+      { dx: -0.56, dz: 0.83, amp: 0.70, freq: 0.135, speed: 2.30 },
+      { dx: 0.24, dz: -0.97, amp: 0.42, freq: 0.225, speed: 3.05 },
+      { dx: -0.92, dz: -0.39, amp: 0.22, freq: 0.360, speed: 3.85 },
+    ];
+
+    function getWaveHeight(x, z, t) {
+      let y = 0;
+      for (let i = 0; i < WAVES.length; i++) {
+        const w = WAVES[i];
+        const phase = (x * w.dx + z * w.dz) * w.freq + t * w.speed;
+        y += Math.sin(phase) * w.amp;
+      }
+      return y;
+    }
+
+    function getWaveDerivatives(x, z, t) {
+      let dydx = 0;
+      let dydz = 0;
+      for (let i = 0; i < WAVES.length; i++) {
+        const w = WAVES[i];
+        const phase = (x * w.dx + z * w.dz) * w.freq + t * w.speed;
+        const c = Math.cos(phase) * w.amp * w.freq;
+        dydx += c * w.dx;
+        dydz += c * w.dz;
+      }
+      return { dydx, dydz };
+    }
+
+    function createSimulation(callbacks = {}) {
+      let nextId = 1;
+      let rngState = 133791;
+      function rand() {
+        rngState = (rngState * 1664525 + 1013904223) >>> 0;
+        return rngState / 4294967296;
+      }
+
+      const state = {
+        phase: 'title', // 'title' | 'playing' | 'victory' | 'gameover'
+        time: 0,        // visual wave clock (always advancing)
+        elapsed: 0,     // survival timer
+        targetDuration: TARGET_SURVIVAL,
+        hull: 100,
+        boatX: 0,
+        boatVelX: 0,
+        boatPitch: 0,
+        boatRoll: 0,
+        boatYaw: 0,
+        waveHeightAtBoat: 0,
+        flareCooldown: 0,
+        flares: [],     // active flare projectiles
+        debris: [],     // active falling debris
+        debrisTimer: 2.2,
+        shake: 0,
+        glitch: 0,
+        alertText: '',
+        alertTone: '',
+        alertTimer: 0,
+        interruptedCount: 0,
+        dodgedCount: 0,
+        damageCount: 0,
+        kaiju: {
+          state: 'emerging', // 'emerging' | 'stalking' | 'charging' | 'firing' | 'stunned'
+          stateTimer: 0,
+          emergeProgress: 0,
+          chargeProgress: 0,
+          litFins: 0,
+          stunTimer: 0,
+          beamActive: false,
+          beamX: 0,
+          beamDir: 1,
+          jawOpen: 0,
+          headYaw: 0,
+          headPitch: 0,
+          roarCooldown: 0,
+        },
+      };
+
+      function showAlert(text, tone = '', duration = 2.6) {
+        state.alertText = text;
+        state.alertTone = tone;
+        state.alertTimer = duration;
+      }
+
+      function reset(toPlaying = false) {
+        rngState = 133791 + Math.floor(state.time * 100);
+        state.phase = toPlaying ? 'playing' : 'title';
+        state.elapsed = 0;
+        state.hull = 100;
+        state.boatX = 0;
+        state.boatVelX = 0;
+        state.boatPitch = 0;
+        state.boatRoll = 0;
+        state.boatYaw = 0;
+        state.flareCooldown = 0;
+        state.flares = [];
+        state.debris = [];
+        state.debrisTimer = 2.4;
+        state.shake = 0;
+        state.glitch = 0;
+        state.alertText = '';
+        state.alertTone = '';
+        state.alertTimer = 0;
+        state.interruptedCount = 0;
+        state.dodgedCount = 0;
+        state.damageCount = 0;
+        state.kaiju.state = 'emerging';
+        state.kaiju.stateTimer = 0;
+        state.kaiju.emergeProgress = 0;
+        state.kaiju.chargeProgress = 0;
+        state.kaiju.litFins = 0;
+        state.kaiju.stunTimer = 0;
+        state.kaiju.beamActive = false;
+        state.kaiju.beamX = 0;
+        state.kaiju.beamDir = 1;
+        state.kaiju.jawOpen = 0;
+        state.kaiju.headYaw = 0;
+        state.kaiju.headPitch = 0;
+        if (toPlaying) {
+          showAlert('RIG-09 EXPLODED // HOLD OUT FOR RESCUE', '', 3.2);
+          callbacks.onRoar?.(0.75);
+        }
+      }
+
+      function applyDamage(amount, reason) {
+        if (state.phase !== 'playing') return;
+        state.hull = Math.max(0, state.hull - amount);
+        state.damageCount += 1;
+        state.shake = Math.min(1.5, state.shake + 0.85);
+        state.glitch = Math.min(1.0, state.glitch + 0.95);
+        callbacks.onDamage?.(amount, reason);
+        if (state.hull <= 0) {
+          state.phase = 'gameover';
+          state.kaiju.beamActive = false;
+          showAlert('SIGNAL LOST', 'flare', 4.0);
+          callbacks.onGameOver?.();
+        }
+      }
+
+      function spawnDebris() {
+        const spread = (rand() - 0.5) * 14;
+        const targetX = Math.max(-BOAT_LIMIT_X + 2, Math.min(BOAT_LIMIT_X - 2, state.boatX + spread));
+        const duration = 2.3 + rand() * 0.7;
+        const peakY = 26 + rand() * 11;
+        state.debris.push({
+          id: nextId++,
+          startX: RIG_POS.x + (rand() - 0.5) * 8,
+          startY: 16 + rand() * 8,
+          startZ: RIG_POS.z + (rand() - 0.5) * 6,
+          targetX,
+          targetZ: BOAT_Z + (rand() - 0.5) * 2.5,
+          x: RIG_POS.x,
+          y: 18,
+          z: RIG_POS.z,
+          t: 0,
+          duration,
+          peakY,
+          rotSpeedX: 2.5 + rand() * 4,
+          rotSpeedY: 2.0 + rand() * 3.5,
+          impacted: false,
+        });
+        callbacks.onDebrisLaunch?.();
+      }
+
+      function fireFlare() {
+        if (state.phase !== 'playing') return { fired: false, interrupted: false };
+        if (state.flareCooldown > 0) return { fired: false, interrupted: false };
+
+        state.flareCooldown = FLARE_COOLDOWN;
+        const flare = {
+          id: nextId++,
+          x: state.boatX - 0.8,
+          y: state.waveHeightAtBoat + 1.8,
+          z: BOAT_Z - 1.5,
+          vx: (KAIJU_POS.x - state.boatX) * 0.14,
+          vy: 16.5,
+          vz: -14.0,
+          age: 0,
+          maxAge: 6.5,
+        };
+        state.flares.push(flare);
+        callbacks.onFlareFired?.();
+
+        let interrupted = false;
+        const k = state.kaiju;
+        if (k.state === 'charging' || (k.state === 'firing' && k.stateTimer < 0.45)) {
+          k.state = 'stunned';
+          k.stateTimer = 0;
+          k.stunTimer = 4.6;
+          k.chargeProgress = 0;
+          k.litFins = 0;
+          k.beamActive = false;
+          state.interruptedCount += 1;
+          state.shake = Math.max(state.shake, 0.55);
+          showAlert('TARGET BLINDED // ATOMIC CHARGE INTERRUPTED', 'flare', 3.0);
+          callbacks.onKaijuStunned?.();
+          interrupted = true;
+        } else {
+          showAlert('DISTRESS FLARE DEPLOYED', 'flare', 2.0);
+        }
+
+        return { fired: true, interrupted };
+      }
+
+      function stepSimulation(rawDt, input = {}) {
+        const dt = Math.min(Math.max(rawDt, 0), 0.1);
+        state.time += dt;
+
+        if (state.alertTimer > 0) {
+          state.alertTimer = Math.max(0, state.alertTimer - dt);
+          if (state.alertTimer === 0) state.alertText = '';
+        }
+        state.shake = Math.max(0, state.shake - dt * 1.9);
+        state.glitch = Math.max(0, state.glitch - dt * 2.4);
+
+        // Boat lateral physics
+        const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        if (state.phase === 'playing') {
+          if (input.flare) fireFlare();
+          const accel = 46;
+          const drag = 3.2;
+          state.boatVelX += steer * accel * dt;
+          state.boatVelX -= state.boatVelX * drag * dt;
+          state.boatX += state.boatVelX * dt;
+          if (state.boatX < -BOAT_LIMIT_X) {
+            state.boatX = -BOAT_LIMIT_X;
+            state.boatVelX = Math.max(0, state.boatVelX);
+          } else if (state.boatX > BOAT_LIMIT_X) {
+            state.boatX = BOAT_LIMIT_X;
+            state.boatVelX = Math.min(0, state.boatVelX);
+          }
+        } else {
+          state.boatVelX *= Math.max(0, 1 - dt * 3.5);
+          state.boatX += state.boatVelX * dt;
+        }
+
+        // Boat wave coupling
+        const waveY = getWaveHeight(state.boatX, BOAT_Z, state.time);
+        const deriv = getWaveDerivatives(state.boatX, BOAT_Z, state.time);
+        state.waveHeightAtBoat = waveY;
+
+        const targetPitch = Math.atan(deriv.dydz) * 0.95 + Math.sin(state.time * 2.1) * 0.035;
+        const targetRoll = -Math.atan(deriv.dydx) * 0.95 - state.boatVelX * 0.018;
+        const targetYaw = -state.boatVelX * 0.014;
+        const damp = Math.min(1, dt * 8.5);
+        state.boatPitch += (targetPitch - state.boatPitch) * damp;
+        state.boatRoll += (targetRoll - state.boatRoll) * damp;
+        state.boatYaw += (targetYaw - state.boatYaw) * damp;
+
+        // Update flares
+        for (let i = state.flares.length - 1; i >= 0; i--) {
+          const f = state.flares[i];
+          f.age += dt;
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.z += f.vz * dt;
+          // Parachute flare slows down into gentle descent
+          f.vy = Math.max(-2.6, f.vy - 9.2 * dt);
+          f.vx *= Math.max(0, 1 - dt * 0.65);
+          f.vz *= Math.max(0, 1 - dt * 0.65);
+          if (f.age >= f.maxAge || f.y < getWaveHeight(f.x, f.z, state.time)) {
+            state.flares.splice(i, 1);
+          }
+        }
+
+        if (state.phase !== 'playing') {
+          // Idle emerging silhouette on title screen
+          if (state.phase === 'title') {
+            state.kaiju.emergeProgress = 0.35 + Math.sin(state.time * 0.5) * 0.05;
+          }
+          return state;
+        }
+
+        // Playing state progression
+        state.elapsed += dt;
+        if (state.flareCooldown > 0) {
+          state.flareCooldown = Math.max(0, state.flareCooldown - dt);
+        }
+
+        // Check victory
+        if (state.elapsed >= state.targetDuration) {
+          state.elapsed = state.targetDuration;
+          state.phase = 'victory';
+          state.kaiju.beamActive = false;
+          showAlert('COAST GUARD RESCUE CHOPPER ARRIVED', '', 5.0);
+          callbacks.onVictory?.();
+          return state;
+        }
+
+        // Falling burning debris from rig
+        state.debrisTimer -= dt;
+        if (state.debrisTimer <= 0) {
+          spawnDebris();
+          const intensity = Math.min(1, state.elapsed / 50);
+          state.debrisTimer = Math.max(1.45, 3.2 - intensity * 1.3) + rand() * 0.9;
+        }
+
+        for (let i = state.debris.length - 1; i >= 0; i--) {
+          const d = state.debris[i];
+          d.t += dt;
+          const u = Math.min(1, d.t / d.duration);
+          d.x = d.startX + (d.targetX - d.startX) * u;
+          d.z = d.startZ + (d.targetZ - d.startZ) * u;
+          const baseH = d.startY * (1 - u);
+          d.y = baseH + 4 * d.peakY * u * (1 - u);
+
+          if (u >= 1 && !d.impacted) {
+            d.impacted = true;
+            const dist = Math.abs(d.targetX - state.boatX);
+            callbacks.onDebrisImpact?.(d.targetX, d.targetZ, dist < 3.0);
+            if (dist < 3.0) {
+              applyDamage(22, 'debris');
+              showAlert('HULL IMPACT // BURNING DEBRIS', 'flare', 1.8);
+            } else {
+              state.dodgedCount += 1;
+              if (dist < 7.5) state.shake = Math.max(state.shake, 0.35);
+            }
+            state.debris.splice(i, 1);
+          }
+        }
+
+        // Kaiju state machine
+        const k = state.kaiju;
+        k.stateTimer += dt;
+        const angleToBoat = Math.atan2(state.boatX - KAIJU_POS.x, BOAT_Z - KAIJU_POS.z);
+
+        if (k.state === 'emerging') {
+          k.emergeProgress = Math.min(1, k.stateTimer / 5.0);
+          k.jawOpen = Math.sin(k.emergeProgress * Math.PI) * 0.45;
+          k.headYaw += (angleToBoat * 0.4 - k.headYaw) * Math.min(1, dt * 2.5);
+          if (k.stateTimer >= 5.0) {
+            k.state = 'stalking';
+            k.stateTimer = 0;
+            callbacks.onRoar?.(1.0);
+            state.shake = Math.max(state.shake, 0.45);
+          }
+        } else if (k.state === 'stalking') {
+          k.emergeProgress = 1;
+          k.chargeProgress = 0;
+          k.litFins = 0;
+          k.jawOpen += (0.08 - k.jawOpen) * Math.min(1, dt * 4);
+          k.headYaw += (angleToBoat * 0.55 - k.headYaw) * Math.min(1, dt * 2.0);
+          k.headPitch += (Math.sin(state.time * 1.1) * 0.08 - k.headPitch) * Math.min(1, dt * 3);
+
+          const stalkDuration = state.elapsed > 30 ? 4.4 : 5.6;
+          if (k.stateTimer >= stalkDuration) {
+            k.state = 'charging';
+            k.stateTimer = 0;
+            k.chargeProgress = 0;
+            showAlert('ENERGY SPIKE // PRESS SPACE FOR FLARE', 'danger', 3.6);
+            callbacks.onChargeStart?.();
+          }
+        } else if (k.state === 'charging') {
+          const chargeDuration = 4.2;
+          k.chargeProgress = Math.min(1, k.stateTimer / chargeDuration);
+          k.litFins = Math.min(7, Math.ceil(k.chargeProgress * 7));
+          k.jawOpen = 0.2 + k.chargeProgress * 0.65;
+          k.headYaw += (angleToBoat * 0.5 - k.headYaw) * Math.min(1, dt * 2.4);
+          k.headPitch = -0.18 * k.chargeProgress;
+          state.shake = Math.max(state.shake, 0.12 + k.chargeProgress * 0.25);
+
+          if (k.stateTimer >= chargeDuration) {
+            k.state = 'firing';
+            k.stateTimer = 0;
+            k.beamActive = true;
+            // Sweep across the boat's lane from one flank to the other
+            k.beamDir = state.boatX >= 0 ? -1 : 1;
+            k.beamX = k.beamDir > 0 ? -24 : 24;
+            showAlert('ATOMIC BREATH // EVADE NOW', 'danger', 3.0);
+            callbacks.onBeamStart?.();
+          }
+        } else if (k.state === 'firing') {
+          const fireDuration = 3.4;
+          const u = Math.min(1, k.stateTimer / fireDuration);
+          k.beamActive = true;
+          k.litFins = 7;
+          k.chargeProgress = 1;
+          k.jawOpen = 0.92;
+          // Sweep smoothly from -24 -> +24 or +24 -> -24
+          k.beamX = k.beamDir > 0 ? (-24 + 48 * u) : (24 - 48 * u);
+          const beamYaw = Math.atan2(k.beamX - KAIJU_POS.x, BOAT_Z - KAIJU_POS.z);
+          k.headYaw = beamYaw * 0.72;
+          k.headPitch = 0.14;
+          state.shake = Math.max(state.shake, 0.42);
+
+          // Check beam intersection with boat
+          if (Math.abs(k.beamX - state.boatX) < 3.1) {
+            state.glitch = Math.max(state.glitch, 0.85);
+            // Continuous thermal/radiation damage
+            state.hull = Math.max(0, state.hull - 44 * dt);
+            callbacks.onBeamHitTick?.();
+            if (state.hull <= 0) {
+              state.damageCount += 1;
+              state.phase = 'gameover';
+              k.beamActive = false;
+              showAlert('SIGNAL LOST // THERMAL OVERLOAD', 'flare', 4.0);
+              callbacks.onGameOver?.();
+            }
+          }
+
+          if (k.stateTimer >= fireDuration) {
+            k.state = 'stalking';
+            k.stateTimer = 0;
+            k.beamActive = false;
+            k.chargeProgress = 0;
+            k.litFins = 0;
+            callbacks.onBeamEnd?.();
+          }
+        } else if (k.state === 'stunned') {
+          k.beamActive = false;
+          k.chargeProgress = 0;
+          k.litFins = 0;
+          k.stunTimer = Math.max(0, k.stunTimer - dt);
+          k.headYaw = Math.sin(state.time * 9.0) * 0.42;
+          k.headPitch = -0.32;
+          k.jawOpen = 0.55;
+          k.emergeProgress = 0.86 + Math.sin(state.time * 4.0) * 0.04;
+          if (k.stunTimer <= 0) {
+            k.state = 'stalking';
+            k.stateTimer = 0;
+          }
+        }
+
+        return state;
+      }
+
+      return {
+        state,
+        start: () => reset(true),
+        reset,
+        stepSimulation,
+        fireFlare,
+        getWaveHeight,
+      };
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO ENGINE (Noir Upright Bass + Ocean + Rig + Kaiju)
+    // =========================================================================
+    class AbyssalAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.oceanGain = null;
+        this.oceanFilter = null;
+        this.beamGain = null;
+        this.beamOsc = null;
+        this.beamOsc2 = null;
+        this.chargeOsc = null;
+        this.chargeGain = null;
+        this.bassStep = 0;
+        this.nextBassTime = 0;
+        this.nextAlarmTime = 0;
+        this.started = false;
+      }
+
+      init() {
+        if (this.started) {
+          if (this.ctx?.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.65;
+        this.master.connect(this.ctx.destination);
+
+        // 1) Ocean storm roar (looping brown noise + dynamic lowpass)
+        const bufferSize = this.ctx.sampleRate * 3;
+        const noiseBuf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 3.2;
+        }
+        const oceanSrc = this.ctx.createBufferSource();
+        oceanSrc.buffer = noiseBuf;
+        oceanSrc.loop = true;
+        this.oceanFilter = this.ctx.createBiquadFilter();
+        this.oceanFilter.type = 'lowpass';
+        this.oceanFilter.frequency.value = 260;
+        this.oceanGain = this.ctx.createGain();
+        this.oceanGain.gain.value = 0.28;
+        oceanSrc.connect(this.oceanFilter);
+        this.oceanFilter.connect(this.oceanGain);
+        this.oceanGain.connect(this.master);
+        oceanSrc.start();
+
+        // 2) Continuous atomic beam synth (muted until firing)
+        this.beamOsc = this.ctx.createOscillator();
+        this.beamOsc.type = 'sawtooth';
+        this.beamOsc.frequency.value = 68;
+        this.beamOsc2 = this.ctx.createOscillator();
+        this.beamOsc2.type = 'triangle';
+        this.beamOsc2.frequency.value = 142;
+        const beamFilter = this.ctx.createBiquadFilter();
+        beamFilter.type = 'bandpass';
+        beamFilter.frequency.value = 340;
+        beamFilter.Q.value = 1.6;
+        this.beamGain = this.ctx.createGain();
+        this.beamGain.gain.value = 0.0001;
+        this.beamOsc.connect(beamFilter);
+        this.beamOsc2.connect(beamFilter);
+        beamFilter.connect(this.beamGain);
+        this.beamGain.connect(this.master);
+        this.beamOsc.start();
+        this.beamOsc2.start();
+
+        // 3) Charge hum synth
+        this.chargeOsc = this.ctx.createOscillator();
+        this.chargeOsc.type = 'sine';
+        this.chargeOsc.frequency.value = 95;
+        this.chargeGain = this.ctx.createGain();
+        this.chargeGain.gain.value = 0.0001;
+        this.chargeOsc.connect(this.chargeGain);
+        this.chargeGain.connect(this.master);
+        this.chargeOsc.start();
+
+        this.nextBassTime = this.ctx.currentTime + 0.2;
+        this.nextAlarmTime = this.ctx.currentTime + 1.0;
+        this.started = true;
+      }
+
+      // Dark Noir Jazz Walking Upright Bass
+      playBassNote(freq, time, dur = 0.65) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const sub = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(freq * 0.5, time);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, time);
+        filter.frequency.exponentialRampToValueAtTime(140, time + dur);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.24, time + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        osc.connect(filter);
+        sub.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+
+        osc.start(time);
+        sub.start(time);
+        osc.stop(time + dur + 0.02);
+        sub.stop(time + dur + 0.02);
+      }
+
+      // Distant oil rig klaxon alarm
+      playRigAlarm(time) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(510, time);
+        osc.frequency.linearRampToValueAtTime(465, time + 0.42);
+        filter.type = 'bandpass';
+        filter.frequency.value = 650;
+        filter.Q.value = 3.2;
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(0.045, time + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.46);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+        osc.start(time);
+        osc.stop(time + 0.48);
+      }
+
+      playRoar(intensity = 1.0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(86, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 2.2);
+
+        lfo.frequency.value = 18;
+        lfoGain.gain.value = 12;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(110, now + 2.2);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.36 * intensity, now + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 2.5);
+        lfo.stop(now + 2.5);
+      }
+
+      playFlare() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Launch thump
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.26);
+
+        // Hiss burst
+        const len = Math.floor(this.ctx.sampleRate * 0.7);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1800;
+        const hGain = this.ctx.createGain();
+        hGain.gain.value = 0.22;
+        src.connect(hp);
+        hp.connect(hGain);
+        hGain.connect(this.master);
+        src.start(now);
+      }
+
+      playImpact(heavy = false) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = heavy ? 'square' : 'triangle';
+        osc.frequency.setValueAtTime(heavy ? 115 : 90, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+        gain.gain.setValueAtTime(heavy ? 0.42 : 0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+
+      update(state) {
+        if (!this.started || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Modulate ocean filter by wave height
+        const waveNorm = Math.max(0, Math.min(1, (state.waveHeightAtBoat + 2.2) / 4.4));
+        this.oceanFilter.frequency.setTargetAtTime(180 + waveNorm * 340, now, 0.08);
+        this.oceanGain.gain.setTargetAtTime(0.22 + waveNorm * 0.16, now, 0.1);
+
+        // Noir jazz walking upright bass line (C minor / chromatic tension)
+        if (state.phase === 'playing' && now >= this.nextBassTime) {
+          const line = [65.41, 77.78, 73.42, 69.30, 65.41, 61.74, 58.27, 61.74]; // C2, Eb2, D2, Db2, C2, B1, Bb1, B1
+          const freq = line[this.bassStep % line.length];
+          this.playBassNote(freq, now, 0.72);
+          this.bassStep++;
+          this.nextBassTime = now + (state.kaiju.state === 'charging' ? 0.52 : 0.78);
+        }
+
+        // Distant oil rig alarm
+        if (state.phase === 'playing' && now >= this.nextAlarmTime) {
+          this.playRigAlarm(now);
+          this.nextAlarmTime = now + 2.6;
+        }
+
+        // Kaiju charge hum
+        if (state.kaiju.state === 'charging' && state.phase === 'playing') {
+          const p = state.kaiju.chargeProgress;
+          this.chargeOsc.frequency.setTargetAtTime(85 + p * 340, now, 0.05);
+          this.chargeGain.gain.setTargetAtTime(0.04 + p * 0.16, now, 0.05);
+        } else {
+          this.chargeGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        }
+
+        // Atomic breath roar
+        if (state.kaiju.beamActive && state.phase === 'playing') {
+          this.beamGain.gain.setTargetAtTime(0.32, now, 0.04);
+          this.beamOsc.frequency.setTargetAtTime(62 + Math.sin(now * 24) * 8, now, 0.03);
+        } else {
+          this.beamGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE CONSTRUCTION
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x03070f);
+    scene.fog = new THREE.FogExp2(0x040914, 0.0082);
+
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 360);
+
+    // Lighting: Cold Moon + Deep Ocean Ambient
+    const hemiLight = new THREE.HemisphereLight(0x1b3358, 0x02050a, 0.72);
+    scene.add(hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0xc2dcff, 2.5);
+    moonLight.position.set(28, 62, -95);
+    scene.add(moonLight);
+
+    // Cold Moon Disc + Halo in night sky
+    const moonGroup = new THREE.Group();
+    const moonDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(6.8, 32),
+      new THREE.MeshBasicMaterial({ color: 0xe6f2ff, fog: false })
+    );
+    moonGroup.add(moonDisc);
+    const moonHalo = new THREE.Mesh(
+      new THREE.CircleGeometry(18, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x6ea4e8,
+        transparent: true,
+        opacity: 0.16,
+        fog: false,
+        depthWrite: false,
+      })
+    );
+    moonHalo.position.z = -0.2;
+    moonGroup.add(moonHalo);
+    moonGroup.position.set(36, 74, -185);
+    moonGroup.lookAt(0, 0, BOAT_Z);
+    scene.add(moonGroup);
+
+    // Sparse distant storm stars / misty sky specks
+    const starPositions = new Float32Array(260 * 3);
+    for (let i = 0; i < 260; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 380;
+      starPositions[i * 3 + 1] = 28 + Math.random() * 110;
+      starPositions[i * 3 + 2] = -60 - Math.random() * 160;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0x8fb4dc, size: 0.9, transparent: true, opacity: 0.45, fog: false })
+    );
+    scene.add(stars);
+
+    // -------------------------------------------------------------------------
+    // 3A. REAL-TIME PHYSICAL OCEAN MESH
+    // -------------------------------------------------------------------------
+    const OCEAN_SIZE = 230;
+    const OCEAN_SEG = 84;
+    const OCEAN_CENTER_Z = -34;
+    const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEG, OCEAN_SEG);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanPos = oceanGeo.attributes.position;
+    const oceanBaseXZ = new Float32Array(oceanPos.count * 2);
+    for (let i = 0; i < oceanPos.count; i++) {
+      oceanBaseXZ[i * 2] = oceanPos.getX(i);
+      oceanBaseXZ[i * 2 + 1] = oceanPos.getZ(i) + OCEAN_CENTER_Z;
+      oceanPos.setZ(i, oceanPos.getZ(i) + OCEAN_CENTER_Z);
+    }
+
+    const oceanMat = new THREE.MeshStandardMaterial({
+      color: 0x051120,
+      emissive: 0x01050c,
+      roughness: 0.17,
+      metalness: 0.78,
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    scene.add(oceanMesh);
+
+    function updateOceanMesh(t) {
+      const pos = oceanGeo.attributes.position;
+      const norm = oceanGeo.attributes.normal;
+      for (let i = 0; i < pos.count; i++) {
+        const x = oceanBaseXZ[i * 2];
+        const z = oceanBaseXZ[i * 2 + 1];
+        let y = 0;
+        let dydx = 0;
+        let dydz = 0;
+        for (let wIdx = 0; wIdx < WAVES.length; wIdx++) {
+          const w = WAVES[wIdx];
+          const phase = (x * w.dx + z * w.dz) * w.freq + t * w.speed;
+          y += Math.sin(phase) * w.amp;
+          const c = Math.cos(phase) * w.amp * w.freq;
+          dydx += c * w.dx;
+          dydz += c * w.dz;
+        }
+        pos.setY(i, y);
+        const invLen = 1 / Math.sqrt(dydx * dydx + 1 + dydz * dydz);
+        norm.setXYZ(i, -dydx * invLen, invLen, -dydz * invLen);
+      }
+      pos.needsUpdate = true;
+      norm.needsUpdate = true;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3B. FIRST-PERSON INFLATABLE BOAT (ZODIAC RIB POV)
+    // -------------------------------------------------------------------------
+    const boatGroup = new THREE.Group();
+    scene.add(boatGroup);
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x161b22,
+      roughness: 0.42,
+      metalness: 0.15,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0x2a313a,
+      roughness: 0.65,
+      metalness: 0.25,
+    });
+    const ropeMat = new THREE.MeshStandardMaterial({
+      color: 0x9c4c28,
+      roughness: 0.85,
+    });
+
+    // Left & Right Pontoons
+    const pontoonGeo = new THREE.CylinderGeometry(0.42, 0.44, 3.6, 16);
+    pontoonGeo.rotateX(Math.PI / 2);
+    const leftPontoon = new THREE.Mesh(pontoonGeo, rubberMat);
+    leftPontoon.position.set(-1.12, 0.42, -1.1);
+    boatGroup.add(leftPontoon);
+
+    const rightPontoon = new THREE.Mesh(pontoonGeo, rubberMat);
+    rightPontoon.position.set(1.12, 0.42, -1.1);
+    boatGroup.add(rightPontoon);
+
+    // Curved Bow Pontoon (U-shape front)
+    const bowTorus = new THREE.Mesh(
+      new THREE.TorusGeometry(1.12, 0.42, 14, 24, Math.PI),
+      rubberMat
+    );
+    bowTorus.rotation.x = Math.PI / 2;
+    bowTorus.rotation.z = Math.PI;
+    bowTorus.position.set(0, 0.44, -2.85);
+    boatGroup.add(bowTorus);
+
+    // Deck floor & front console lip
+    const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.16, 3.4), trimMat);
+    deckMesh.position.set(0, 0.12, -1.3);
+    boatGroup.add(deckMesh);
+
+    // Grab ropes along both pontoons
+    const ropeGeo = new THREE.CylinderGeometry(0.025, 0.025, 2.4, 8);
+    ropeGeo.rotateX(Math.PI / 2);
+    const leftRope = new THREE.Mesh(ropeGeo, ropeMat);
+    leftRope.position.set(-0.92, 0.82, -1.45);
+    boatGroup.add(leftRope);
+    const rightRope = new THREE.Mesh(ropeGeo, ropeMat);
+    rightRope.position.set(0.92, 0.82, -1.45);
+    boatGroup.add(rightRope);
+
+    // Front Mounted Searchlight housing + SpotLight
+    const lampHousing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.11, 0.28, 12),
+      trimMat
+    );
+    lampHousing.rotation.x = Math.PI / 2;
+    lampHousing.position.set(0.0, 0.94, -3.55);
+    boatGroup.add(lampHousing);
+
+    const lampLens = new THREE.Mesh(
+      new THREE.CircleGeometry(0.11, 12),
+      new THREE.MeshBasicMaterial({ color: 0xeaf4ff })
+    );
+    lampLens.position.set(0.0, 0.94, -3.7);
+    lampLens.rotation.y = Math.PI;
+    boatGroup.add(lampLens);
+
+    const boatSpot = new THREE.SpotLight(0xdceeff, 58, 120, Math.PI / 4.2, 0.58, 1.35);
+    boatSpot.position.set(0, 0.96, -3.72);
+    const boatSpotTarget = new THREE.Object3D();
+    boatSpotTarget.position.set(0, -1.2, -32);
+    boatGroup.add(boatSpotTarget);
+    boatSpot.target = boatSpotTarget;
+    boatGroup.add(boatSpot);
+
+    // Soft cockpit instrument glow so rubber pontoons stay legible in dark
+    const cockpitLight = new THREE.PointLight(0x3a648c, 2.4, 6.5);
+    cockpitLight.position.set(0, 1.05, -0.9);
+    boatGroup.add(cockpitLight);
+
+    // Attach camera inside boat POV
+    camera.position.set(0, 1.56, 0.15);
+    boatGroup.add(camera);
+
+    // Sea spray particles at bow
+    const SPRAY_COUNT = 75;
+    const sprayPos = new Float32Array(SPRAY_COUNT * 3);
+    const sprayVel = [];
+    for (let i = 0; i < SPRAY_COUNT; i++) {
+      sprayPos[i * 3] = (Math.random() - 0.5) * 2.8;
+      sprayPos[i * 3 + 1] = -5;
+      sprayPos[i * 3 + 2] = -3.2 - Math.random() * 1.4;
+      sprayVel.push({ x: 0, y: 0, z: 0, life: Math.random() });
+    }
+    const sprayGeo = new THREE.BufferGeometry();
+    sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+    const sprayPoints = new THREE.Points(
+      sprayGeo,
+      new THREE.PointsMaterial({ color: 0xbfd8ee, size: 0.16, transparent: true, opacity: 0.55 })
+    );
+    boatGroup.add(sprayPoints);
+
+    function updateSpray(dt, speedAbs) {
+      const arr = sprayGeo.attributes.position.array;
+      for (let i = 0; i < SPRAY_COUNT; i++) {
+        const p = sprayVel[i];
+        p.life -= dt * (1.2 + speedAbs * 0.08);
+        if (p.life <= 0) {
+          const side = Math.random() > 0.5 ? 1 : -1;
+          arr[i * 3] = side * (0.9 + Math.random() * 0.5);
+          arr[i * 3 + 1] = 0.25 + Math.random() * 0.35;
+          arr[i * 3 + 2] = -3.1 - Math.random() * 1.0;
+          p.x = side * (0.6 + Math.random() * 1.4);
+          p.y = 1.6 + Math.random() * 2.2 + speedAbs * 0.08;
+          p.z = 1.2 + Math.random() * 2.0;
+          p.life = 0.45 + Math.random() * 0.55;
+        } else {
+          arr[i * 3] += p.x * dt;
+          arr[i * 3 + 1] += p.y * dt;
+          arr[i * 3 + 2] += p.z * dt;
+          p.y -= 6.5 * dt;
+        }
+      }
+      sprayGeo.attributes.position.needsUpdate = true;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3C. BURNING OFFSHORE OIL RIG
+    // -------------------------------------------------------------------------
+    const rigGroup = new THREE.Group();
+    rigGroup.position.set(RIG_POS.x, 0, RIG_POS.z);
+    scene.add(rigGroup);
+
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x222933, roughness: 0.72, metalness: 0.65 });
+    const rustMat = new THREE.MeshStandardMaterial({ color: 0x3b261d, roughness: 0.8, metalness: 0.45 });
+
+    // 4 heavy legs
+    const legOffsets = [[-8, -7], [8, -7], [-8, 7], [8, 7]];
+    for (const [lx, lz] of legOffsets) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, 22, 10), steelMat);
+      leg.position.set(lx, 7, lz);
+      rigGroup.add(leg);
+    }
+
+    // Two deck platforms
+    const lowerDeck = new THREE.Mesh(new THREE.BoxGeometry(22, 2.2, 18), steelMat);
+    lowerDeck.position.set(0, 14, 0);
+    rigGroup.add(lowerDeck);
+
+    const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(19, 1.8, 15), rustMat);
+    upperDeck.position.set(0, 18.5, 0);
+    rigGroup.add(upperDeck);
+
+    // Control cabin & helipad
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(7, 4.2, 6), steelMat);
+    cabin.position.set(-5, 21.2, 2);
+    rigGroup.add(cabin);
+
+    const helipad = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 0.5, 16), steelMat);
+    helipad.position.set(11.5, 19.2, 3);
+    rigGroup.add(helipad);
+
+    // Tilted burning derrick tower
+    const derrick = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 3.2, 22, 4), rustMat);
+    derrick.position.set(2.5, 28, -1.5);
+    derrick.rotation.z = -0.22;
+    derrick.rotation.x = 0.08;
+    rigGroup.add(derrick);
+
+    // Flashing red warning beacon
+    const beaconBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.75, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff1e22 })
+    );
+    beaconBulb.position.set(-7.5, 26.5, 2);
+    rigGroup.add(beaconBulb);
+
+    const rigAlarmLight = new THREE.PointLight(0xff141c, 95, 90, 1.5);
+    rigAlarmLight.position.set(-7.5, 26.5, 2);
+    rigGroup.add(rigAlarmLight);
+
+    // Orange Fire clusters + flickering fire PointLight
+    const fireMeshes = [];
+    const fireCoords = [
+      [1.5, 20.5, 0, 3.2],
+      [4.0, 22.0, -2.0, 2.4],
+      [-2.0, 19.8, 3.0, 2.2],
+      [2.8, 26.0, -1.2, 1.8],
+    ];
+    for (const [fx, fy, fz, rad] of fireCoords) {
+      const fm = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(rad, 0),
+        new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.85 })
+      );
+      fm.position.set(fx, fy, fz);
+      rigGroup.add(fm);
+      fireMeshes.push({ mesh: fm, baseY: fy, baseScale: 1, phase: Math.random() * 6.28 });
+    }
+
+    const rigFireLight = new THREE.PointLight(0xff6418, 220, 160, 1.4);
+    rigFireLight.position.set(2, 24, 3);
+    rigGroup.add(rigFireLight);
+
+    // Rising embers from rig
+    const EMBER_COUNT = 60;
+    const emberPos = new Float32Array(EMBER_COUNT * 3);
+    const emberData = [];
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      emberPos[i * 3] = (Math.random() - 0.5) * 14;
+      emberPos[i * 3 + 1] = 19 + Math.random() * 22;
+      emberPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+      emberData.push({ speed: 3.5 + Math.random() * 5.5, drift: (Math.random() - 0.5) * 2.5 });
+    }
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    const emberPoints = new THREE.Points(
+      emberGeo,
+      new THREE.PointsMaterial({ color: 0xff8a2b, size: 0.7, transparent: true, opacity: 0.85 })
+    );
+    rigGroup.add(emberPoints);
+
+    // -------------------------------------------------------------------------
+    // 3D. ABYSSAL KAIJU (Deep-Sea Monster + 7 Dorsal Fins + Atomic Breath)
+    // -------------------------------------------------------------------------
+    const kaijuGroup = new THREE.Group();
+    kaijuGroup.position.set(KAIJU_POS.x, -30, KAIJU_POS.z);
+    scene.add(kaijuGroup);
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0x0d141d,
+      roughness: 0.42,
+      metalness: 0.35,
+    });
+    const armorMat = new THREE.MeshStandardMaterial({
+      color: 0x162230,
+      roughness: 0.34,
+      metalness: 0.48,
+    });
+
+    // Massive submerged torso + shoulders
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 13.5, 26, 9), skinMat);
+    torso.position.set(0, 6, -3);
+    torso.rotation.x = 0.16;
+    kaijuGroup.add(torso);
+
+    const chestRidge = new THREE.Mesh(new THREE.DodecahedronGeometry(9.2, 1), armorMat);
+    chestRidge.scale.set(1.15, 0.95, 0.85);
+    chestRidge.position.set(0, 14, 1.5);
+    kaijuGroup.add(chestRidge);
+
+    // Neck segments
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 7.6, 15, 8), skinMat);
+    neck.position.set(0, 22, 0.5);
+    neck.rotation.x = 0.24;
+    kaijuGroup.add(neck);
+
+    // Head Pivot (tracks boat & shakes when stunned)
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 29.5, 3.2);
+    kaijuGroup.add(headPivot);
+
+    // Upper skull & snout
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.4, 8.8), armorMat);
+    skull.position.set(0, 1.4, 2.2);
+    headPivot.add(skull);
+
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(3.4, 6.2, 6), skinMat);
+    snout.rotation.x = Math.PI / 2;
+    snout.position.set(0, 1.2, 7.6);
+    headPivot.add(snout);
+
+    // Glowing abyssal eyes
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x8beeff });
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), eyeMat);
+    leftEye.position.set(-2.6, 2.1, 5.2);
+    headPivot.add(leftEye);
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), eyeMat);
+    rightEye.position.set(2.6, 2.1, 5.2);
+    headPivot.add(rightEye);
+
+    // Articulated Lower Jaw
+    const jawPivot = new THREE.Group();
+    jawPivot.position.set(0, -0.6, 1.8);
+    headPivot.add(jawPivot);
+    const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.8, 7.8), skinMat);
+    lowerJaw.position.set(0, -0.7, 3.4);
+    jawPivot.add(lowerJaw);
+
+    // Throat Energy Core (glows fiercely when charging/firing)
+    const throatCoreMat = new THREE.MeshBasicMaterial({
+      color: 0x4ae6ff,
+      transparent: true,
+      opacity: 0.0,
+    });
+    const throatCore = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 14), throatCoreMat);
+    throatCore.position.set(0, 0.0, 5.6);
+    headPivot.add(throatCore);
+
+    const kaijuMouthLight = new THREE.PointLight(0x00d8ff, 0, 150, 1.3);
+    kaijuMouthLight.position.set(0, 0.2, 7.2);
+    headPivot.add(kaijuMouthLight);
+
+    // 7 Jagged Dorsal Fins (light up sequentially from bottom to top!)
+    const dorsalFins = [];
+    for (let i = 0; i < 7; i++) {
+      const finMat = new THREE.MeshStandardMaterial({
+        color: 0x101c2a,
+        emissive: 0x00b8ff,
+        emissiveIntensity: 0.0,
+        roughness: 0.25,
+        metalness: 0.5,
+      });
+      const sizeScale = 1.0 + Math.sin((i / 6) * Math.PI) * 0.85;
+      const finGeo = new THREE.ConeGeometry(1.5 * sizeScale, 6.2 * sizeScale, 4);
+      const fin = new THREE.Mesh(finGeo, finMat);
+      // Arrange from lower back up to neck crest
+      const tNorm = i / 6;
+      fin.position.set(0, 5.5 + tNorm * 23.5, -8.5 + tNorm * 7.2);
+      fin.rotation.x = -0.68 - tNorm * 0.2;
+      kaijuGroup.add(fin);
+      dorsalFins.push({ mesh: fin, mat: finMat });
+    }
+
+    const dorsalLight = new THREE.PointLight(0x00c2ff, 0, 130, 1.35);
+    dorsalLight.position.set(0, 19, -5);
+    kaijuGroup.add(dorsalLight);
+
+    // Atomic Breath Beam Group (World-space positioned between mouth & ocean hit point)
+    const beamGroup = new THREE.Group();
+    beamGroup.visible = false;
+    scene.add(beamGroup);
+
+    const beamCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.35, 1, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.96 })
+    );
+    beamCore.rotation.x = Math.PI / 2;
+    beamGroup.add(beamCore);
+
+    const beamOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.3, 3.6, 1, 14, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0x00b7ff,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    beamOuter.rotation.x = Math.PI / 2;
+    beamGroup.add(beamOuter);
+
+    const beamHitGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(3.8, 12, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0x6ce8ff,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    scene.add(beamHitGlow);
+    beamHitGlow.visible = false;
+
+    const beamImpactLight = new THREE.PointLight(0x00d5ff, 0, 110, 1.3);
+    scene.add(beamImpactLight);
+
+    // -------------------------------------------------------------------------
+    // 3E. DYNAMIC POOLS: FLARES, DEBRIS & RESCUE SEARCHLIGHT
+    // -------------------------------------------------------------------------
+    const flareVisuals = new Map();
+    const debrisVisuals = new Map();
+
+    function syncFlares(flares, t) {
+      const aliveIds = new Set(flares.map((f) => f.id));
+      for (const [id, obj] of flareVisuals.entries()) {
+        if (!aliveIds.has(id)) {
+          scene.remove(obj.group);
+          flareVisuals.delete(id);
+        }
+      }
+      for (const f of flares) {
+        let obj = flareVisuals.get(f.id);
+        if (!obj) {
+          const group = new THREE.Group();
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 10, 10),
+            new THREE.MeshBasicMaterial({ color: 0xffd0d4 })
+          );
+          const halo = new THREE.Mesh(
+            new THREE.SphereGeometry(1.7, 10, 10),
+            new THREE.MeshBasicMaterial({
+              color: 0xff1e2d,
+              transparent: true,
+              opacity: 0.55,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          const light = new THREE.PointLight(0xff1c2b, 260, 190, 1.25);
+          group.add(core, halo, light);
+          scene.add(group);
+          obj = { group, halo, light };
+          flareVisuals.set(f.id, obj);
+        }
+        obj.group.position.set(f.x, f.y, f.z);
+        const flicker = 0.85 + Math.sin(t * 38 + f.id) * 0.15;
+        obj.light.intensity = 240 * flicker;
+        obj.halo.scale.setScalar(0.9 + flicker * 0.35);
+      }
+    }
+
+    function syncDebris(debrisList, t) {
+      const aliveIds = new Set(debrisList.map((d) => d.id));
+      for (const [id, obj] of debrisVisuals.entries()) {
+        if (!aliveIds.has(id)) {
+          scene.remove(obj.mesh);
+          scene.remove(obj.marker);
+          debrisVisuals.delete(id);
+        }
+      }
+      for (const d of debrisList) {
+        let obj = debrisVisuals.get(d.id);
+        if (!obj) {
+          const mesh = new THREE.Group();
+          const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.05, 0),
+            new THREE.MeshBasicMaterial({ color: 0xff621a })
+          );
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.68, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffe49e })
+          );
+          const light = new THREE.PointLight(0xff5a12, 42, 34, 1.5);
+          mesh.add(rock, core, light);
+          scene.add(mesh);
+
+          // Sea surface warning ring at predicted impact point
+          const marker = new THREE.Mesh(
+            new THREE.RingGeometry(1.4, 2.3, 20),
+            new THREE.MeshBasicMaterial({
+              color: 0xff3b22,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 0.55,
+            })
+          );
+          marker.rotation.x = -Math.PI / 2;
+          scene.add(marker);
+
+          obj = { mesh, marker };
+          debrisVisuals.set(d.id, obj);
+        }
+        obj.mesh.position.set(d.x, d.y, d.z);
+        obj.mesh.rotation.x += 0.06 * d.rotSpeedX;
+        obj.mesh.rotation.y += 0.06 * d.rotSpeedY;
+
+        const wy = getWaveHeight(d.targetX, d.targetZ, t);
+        obj.marker.position.set(d.targetX, wy + 0.15, d.targetZ);
+        const pulse = 0.8 + Math.sin(t * 16) * 0.25;
+        obj.marker.scale.setScalar(pulse);
+      }
+    }
+
+    // Rescue helicopter spotlight (activates on victory)
+    const rescueLight = new THREE.SpotLight(0xffffff, 0, 160, Math.PI / 5, 0.4, 1.1);
+    rescueLight.position.set(16, 48, 28);
+    scene.add(rescueLight);
+
+    // =========================================================================
+    // 4. WIRE UP SIMULATION, AUDIO, INPUT & HUD
+    // =========================================================================
+    const audio = new AbyssalAudio();
+    const sim = createSimulation({
+      onRoar: (intensity) => audio.playRoar(intensity),
+      onFlareFired: () => audio.playFlare(),
+      onKaijuStunned: () => audio.playRoar(0.85),
+      onDebrisImpact: (_x, _z, hitBoat) => audio.playImpact(hitBoat),
+      onDamage: () => audio.playImpact(true),
+      onBeamStart: () => audio.playRoar(1.15),
+      onVictory: () => showEndScreen(true),
+      onGameOver: () => showEndScreen(false),
+    });
+
+    const inputState = { left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.left = true;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') inputState.right = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (sim.state.phase === 'title') {
+          startGame();
+        } else if (sim.state.phase === 'playing') {
+          sim.fireFlare();
+        }
+      }
+      if (e.code === 'Enter' && sim.state.phase === 'title') {
+        startGame();
+      }
+      if (e.code === 'KeyR' && (sim.state.phase === 'gameover' || sim.state.phase === 'victory')) {
+        startGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') inputState.right = false;
+    });
+
+    // Touch buttons
+    const bindHold = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', () => { inputState[key] = true; });
+      el.addEventListener('pointerup', () => { inputState[key] = false; });
+      el.addEventListener('pointerleave', () => { inputState[key] = false; });
+    };
+    bindHold('btn-left', 'left');
+    bindHold('btn-right', 'right');
+    document.getElementById('btn-flare')?.addEventListener('pointerdown', () => sim.fireFlare());
+
+    // HUD elements
+    const hudTimecode = document.getElementById('hud-timecode');
+    const hudEta = document.getElementById('hud-eta');
+    const hudHullBar = document.getElementById('hud-hull-bar');
+    const hudHullTxt = document.getElementById('hud-hull-txt');
+    const hudFlare = document.getElementById('hud-flare');
+    const hudBatPct = document.getElementById('hud-bat-pct');
+    const hudBatCells = document.querySelectorAll('#hud-battery .bat-cell');
+    const alertBanner = document.getElementById('alert-banner');
+    const glitchLayer = document.getElementById('glitch-layer');
+    const titleScreen = document.getElementById('title-screen');
+    const endScreen = document.getElementById('end-screen');
+
+    function startGame() {
+      audio.init();
+      titleScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      rescueLight.intensity = 0;
+      sim.start();
+    }
+
+    function showEndScreen(victory) {
+      document.getElementById('end-tag').textContent = victory ? 'RESCUE CONFIRMED // TAPE SAVED' : 'TAPE CORRUPTED // SIGNAL LOST';
+      document.getElementById('end-title').textContent = victory ? 'RESCUE ARRIVED' : 'SIGNAL LOST';
+      document.getElementById('end-sub').textContent = victory
+        ? '海岸警卫队救援直升机已抵达，成功脱离黑海'
+        : '橡皮艇在深海巨兽的袭击中失去联络';
+      document.getElementById('stat-time').textContent = `${sim.state.elapsed.toFixed(1)}s`;
+      document.getElementById('stat-int').textContent = `${sim.state.interruptedCount}`;
+      document.getElementById('stat-dodge').textContent = `${sim.state.dodgedCount}`;
+      endScreen.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    function formatTimecode(sec) {
+      const totalFrames = Math.floor(sec * 30);
+      const frames = totalFrames % 30;
+      const s = Math.floor(sec) % 60;
+      const m = Math.floor(sec / 60) % 60;
+      const h = Math.floor(sec / 3600);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(h)}:${pad(m)}:${pad(s)}:${pad(frames)}`;
+    }
+
+    function updateHUD(s) {
+      hudTimecode.textContent = formatTimecode(s.phase === 'playing' ? s.elapsed : s.time);
+
+      const remain = Math.max(0, s.targetDuration - s.elapsed);
+      hudEta.textContent = s.phase === 'victory' ? 'RESCUE ON SITE' : `RESCUE ETA ${remain.toFixed(1)}s`;
+
+      const hullPct = Math.round(s.hull);
+      hudHullTxt.textContent = `${hullPct}%`;
+      hudHullBar.style.width = `${hullPct}%`;
+      hudHullBar.classList.toggle('low', hullPct <= 35);
+
+      if (s.flareCooldown <= 0.05) {
+        hudFlare.textContent = 'FLARE [SPACE] READY';
+        hudFlare.classList.add('ready');
+      } else {
+        hudFlare.textContent = `FLARE RELOAD ${s.flareCooldown.toFixed(1)}s`;
+        hudFlare.classList.remove('ready');
+      }
+
+      // Battery ticks slowly down from 84% to 60%
+      const bat = Math.max(12, Math.round(84 - (s.elapsed / 60) * 24));
+      hudBatPct.textContent = `${bat}%`;
+      const litCells = Math.ceil((bat / 100) * 4);
+      hudBatCells.forEach((cell, idx) => cell.classList.toggle('empty', idx >= litCells));
+
+      // Alert banner
+      if (s.alertText) {
+        alertBanner.textContent = s.alertText;
+        alertBanner.className = `visible ${s.alertTone}`;
+      } else {
+        alertBanner.className = '';
+      }
+
+      // Glitch signal tear
+      if (s.glitch > 0.05) {
+        document.body.classList.add('glitch-active');
+        document.body.style.setProperty('--gx', `${((Math.random() - 0.5) * 14 * s.glitch).toFixed(1)}px`);
+        document.body.style.setProperty('--gy', `${((Math.random() - 0.5) * 8 * s.glitch).toFixed(1)}px`);
+        glitchLayer.style.opacity = String(Math.min(0.85, s.glitch * 0.85));
+      } else {
+        document.body.classList.remove('glitch-active');
+        glitchLayer.style.opacity = '0';
+      }
+    }
+
+    // =========================================================================
+    // 5. MAIN ANIMATION LOOP
+    // =========================================================================
+    const mouthWorldPos = new THREE.Vector3();
+    const beamTargetPos = new THREE.Vector3();
+    let lastTime = performance.now();
+
+    function syncVisuals(dt) {
+      const s = sim.state;
+      const t = s.time;
+
+      // 1) Ocean waves
+      updateOceanMesh(t);
+
+      // 2) Boat POV transform + handheld DV shake
+      boatGroup.position.set(s.boatX, s.waveHeightAtBoat + 0.12, BOAT_Z);
+      boatGroup.rotation.set(s.boatPitch, s.boatYaw, s.boatRoll);
+
+      const shakeAmt = s.shake * 0.24;
+      const breathX = Math.sin(t * 2.4) * 0.025;
+      const breathY = Math.cos(t * 3.1) * 0.02;
+      camera.position.set(
+        breathX + (Math.random() - 0.5) * shakeAmt,
+        1.56 + breathY + (Math.random() - 0.5) * shakeAmt,
+        0.15
+      );
+      camera.lookAt(
+        s.boatX * 0.45 + Math.sin(t * 0.7) * 0.6,
+        6.5 + s.boatPitch * 8.0,
+        -48
+      );
+
+      // Searchlight subtle jitter on storm waves
+      boatSpotTarget.position.x = Math.sin(t * 2.7) * 1.4 - s.boatVelX * 0.25;
+      updateSpray(dt, Math.abs(s.boatVelX));
+
+      // 3) Oil Rig flickering fire, alarm beacon & rising embers
+      const alarmOn = Math.sin(t * 6.2) > 0.2;
+      rigAlarmLight.intensity = alarmOn ? 115 : 8;
+      beaconBulb.material.color.setHex(alarmOn ? 0xff2228 : 0x3b090c);
+
+      rigFireLight.intensity = 185 + Math.sin(t * 17.3) * 42 + Math.cos(t * 29.1) * 28;
+      for (const f of fireMeshes) {
+        const sc = 0.85 + Math.sin(t * 11 + f.phase) * 0.25;
+        f.mesh.scale.set(sc, sc * 1.35, sc);
+        f.mesh.position.y = f.baseY + Math.sin(t * 8 + f.phase) * 0.45;
+      }
+      const eArr = emberGeo.attributes.position.array;
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        eArr[i * 3 + 1] += emberData[i].speed * dt;
+        eArr[i * 3] += emberData[i].drift * dt;
+        if (eArr[i * 3 + 1] > 46) {
+          eArr[i * 3] = (Math.random() - 0.5) * 10;
+          eArr[i * 3 + 1] = 19 + Math.random() * 3;
+          eArr[i * 3 + 2] = (Math.random() - 0.5) * 8;
+        }
+      }
+      emberGeo.attributes.position.needsUpdate = true;
+
+      // 4) Abyssal Kaiju pose, dorsal fin charge & atomic breath
+      const k = s.kaiju;
+      const baseY = -28 + k.emergeProgress * 26.5 + Math.sin(t * 1.3) * 0.85;
+      kaijuGroup.position.set(KAIJU_POS.x, baseY, KAIJU_POS.z);
+      headPivot.rotation.y = k.headYaw;
+      headPivot.rotation.x = k.headPitch;
+      jawPivot.rotation.x = k.jawOpen * 0.72;
+
+      // Dorsal fins sequential blue glow
+      let totalGlow = 0;
+      for (let i = 0; i < dorsalFins.length; i++) {
+        const isLit = i < k.litFins;
+        const targetIntensity = isLit
+          ? (k.beamActive ? 5.5 : 2.8 + Math.sin(t * 18 + i) * 0.6)
+          : 0.04;
+        dorsalFins[i].mat.emissiveIntensity += (targetIntensity - dorsalFins[i].mat.emissiveIntensity) * Math.min(1, dt * 10);
+        totalGlow += dorsalFins[i].mat.emissiveIntensity;
+      }
+      dorsalLight.intensity = totalGlow * 14;
+
+      // Throat core & mouth glow
+      const throatIntensity = k.beamActive ? 1.0 : k.chargeProgress;
+      throatCoreMat.opacity = throatIntensity * 0.95;
+      throatCore.scale.setScalar(0.65 + throatIntensity * 0.85);
+      kaijuMouthLight.intensity = throatIntensity * (k.beamActive ? 290 : 140);
+
+      // Atomic breath beam positioning
+      if (k.beamActive) {
+        beamGroup.visible = true;
+        beamHitGlow.visible = true;
+        throatCore.getWorldPosition(mouthWorldPos);
+        const hitY = getWaveHeight(k.beamX, BOAT_Z, t) + 0.5;
+        beamTargetPos.set(k.beamX, hitY, BOAT_Z);
+
+        const dist = mouthWorldPos.distanceTo(beamTargetPos);
+        beamGroup.position.copy(mouthWorldPos).lerp(beamTargetPos, 0.5);
+        beamGroup.lookAt(beamTargetPos);
+        beamCore.scale.set(1 + Math.sin(t * 45) * 0.14, 1, dist);
+        beamOuter.scale.set(1 + Math.cos(t * 36) * 0.22, 1, dist);
+
+        beamHitGlow.position.copy(beamTargetPos);
+        beamHitGlow.scale.setScalar(0.85 + Math.sin(t * 32) * 0.3);
+        beamImpactLight.position.set(k.beamX, hitY + 2.5, BOAT_Z - 1.0);
+        beamImpactLight.intensity = 220 + Math.sin(t * 40) * 55;
+      } else {
+        beamGroup.visible = false;
+        beamHitGlow.visible = false;
+        beamImpactLight.intensity = 0;
+      }
+
+      // 5) Flares & Debris
+      syncFlares(s.flares, t);
+      syncDebris(s.debris, t);
+
+      // 6) Victory Rescue Helicopter Searchlight
+      if (s.phase === 'victory') {
+        rescueLight.intensity = Math.min(260, rescueLight.intensity + dt * 160);
+        rescueLight.target.position.set(s.boatX, 0, BOAT_Z);
+        rescueLight.target.updateMatrixWorld();
+      }
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      sim.stepSimulation(dt, inputState);
+      syncVisuals(dt);
+      audio.update(sim.state);
+      updateHUD(sim.state);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Expose headless-testable game API
+    window.__game = {
+      state: sim.state,
+      start: startGame,
+      reset: (toPlaying) => sim.reset(toPlaying),
+      stepSimulation: (dt, input) => {
+        const res = sim.stepSimulation(dt, input);
+        syncVisuals(dt);
+        updateHUD(sim.state);
+        return res;
+      },
+      fireFlare: () => sim.fireFlare(),
+      getWaveHeight,
+    };
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

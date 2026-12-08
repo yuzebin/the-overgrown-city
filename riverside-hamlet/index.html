@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>河畔村落 · Riverside Hamlet</title>
+<style>
+  :root {
+    --panel: rgba(24, 29, 25, 0.84);
+    --panel-solid: #1a211c;
+    --line: rgba(236, 224, 198, 0.16);
+    --ink: #f4eedf;
+    --muted: #b5b0a2;
+    --amber: #f4a246;
+    --green: #69c97b;
+    --water: #58c4d6;
+    --red: #e0604f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1b2824;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    color: var(--ink);
+  }
+  #canvasWrap { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Top Resource & Buff HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    pointer-events: none; z-index: 10; flex-wrap: wrap;
+  }
+  .pill-bar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: blur(8px); padding: 9px 16px; border-radius: 12px;
+    pointer-events: auto;
+  }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .stat .lbl { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .stat .val { font-variant-numeric: tabular-nums; }
+  .granary-mini {
+    display: flex; align-items: center; gap: 8px;
+    border-left: 1px solid var(--line); padding-left: 12px;
+  }
+  .bar-track { width: 84px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.25s; }
+
+  .buff-stack { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  .buff-chip {
+    background: rgba(244, 162, 70, 0.2); border: 1px solid rgba(244, 162, 70, 0.65);
+    color: #ffe2b3; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(6px);
+  }
+  .buff-chip.growth { background: rgba(105, 201, 123, 0.2); border-color: rgba(105, 201, 123, 0.65); color: #cef7d5; }
+
+  /* Floating Interaction Prompt */
+  #interactHint {
+    position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
+    background: rgba(20, 26, 22, 0.9); border: 1px solid var(--amber);
+    color: #fff2d6; padding: 8px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    display: none; z-index: 12; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+  #interactHint.show { display: block; }
+
+  /* Bottom Action Dock */
+  .dock {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: blur(8px); border-radius: 14px; z-index: 10;
+  }
+  .dock-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid transparent;
+    color: var(--ink); padding: 9px 14px; border-radius: 9px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .dock-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--line); }
+  .dock-btn.active { background: var(--amber); color: #1a1610; }
+  .dock-btn.ready { border-color: var(--green); color: #b9f5c4; }
+
+  /* Toast Feed */
+  #toastFeed {
+    position: fixed; right: 16px; bottom: 86px;
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    pointer-events: none; z-index: 14;
+  }
+  .toast {
+    background: rgba(20, 26, 22, 0.9); border-left: 3px solid var(--amber);
+    padding: 7px 12px; border-radius: 6px; font-size: 12px; color: #f4eedf;
+    animation: fadeToast 3.2s ease forwards;
+  }
+  @keyframes fadeToast {
+    0% { opacity: 0; transform: translateY(8px); }
+    12%, 82% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-6px); }
+  }
+
+  /* Fishing Minigame Bar */
+  #fishOverlay {
+    position: fixed; left: 50%; bottom: 145px; transform: translateX(-50%);
+    width: 300px; padding: 14px 16px; border-radius: 12px;
+    background: rgba(18, 26, 28, 0.94); border: 1px solid var(--water);
+    display: none; z-index: 18; text-align: center;
+  }
+  #fishOverlay.show { display: block; }
+  .fish-title { font-size: 12px; color: #b9ecf5; margin-bottom: 10px; font-weight: 600; }
+  .fish-track {
+    position: relative; height: 16px; border-radius: 99px;
+    background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 10px;
+  }
+  .fish-zone {
+    position: absolute; top: 0; bottom: 0; background: rgba(105, 201, 123, 0.65);
+    border-left: 2px solid #b9f7c6; border-right: 2px solid #b9f7c6;
+  }
+  .fish-cursor {
+    position: absolute; top: -1px; bottom: -1px; width: 6px; background: #fff;
+    border-radius: 3px; box-shadow: 0 0 8px #fff;
+  }
+  .fish-btn {
+    background: var(--water); color: #0c1c20; border: none; border-radius: 8px;
+    padding: 7px 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Drawer Modal (Cook / Fish Codex / Village Upgrade) */
+  #modal {
+    position: fixed; inset: 0; background: rgba(10, 14, 12, 0.65);
+    backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+    z-index: 25; padding: 16px;
+  }
+  #modal.show { display: flex; }
+  .modal-card {
+    width: min(560px, 100%); max-height: 82vh; overflow-y: auto;
+    background: var(--panel-solid); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 22px;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+  }
+  .modal-head h2 { font-size: 16px; letter-spacing: 0.06em; }
+  .close-btn {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    padding: 12px 14px; border-radius: 10px;
+  }
+  .row-item h3 { font-size: 14px; margin-bottom: 3px; }
+  .row-item p { font-size: 12px; color: var(--muted); }
+  .act-btn {
+    background: var(--amber); color: #1a150e; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .codex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .codex-item {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    padding: 11px 12px; border-radius: 10px;
+  }
+  .codex-item.locked { opacity: 0.45; }
+  .codex-tag { font-size: 10px; color: var(--water); letter-spacing: 0.08em; }
+  .help-mini {
+    position: fixed; left: 16px; bottom: 82px; font-size: 11px; color: rgba(244, 238, 223, 0.58);
+    pointer-events: none; z-index: 9;
+  }
+  @media (max-width: 640px) {
+    .help-mini { display: none; }
+    .codex-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvasWrap"></div>
+
+<div class="hud-top">
+  <div class="pill-bar">
+    <div class="stat"><span class="lbl">村落</span><span class="val" id="vLevel">Lv.1</span></div>
+    <div class="stat"><span class="lbl">村民</span><span class="val" id="vVillagers">2</span></div>
+    <div class="stat"><span class="lbl">木材</span><span class="val" id="vWood">0</span></div>
+    <div class="stat"><span class="lbl">鲜鱼</span><span class="val" id="vFish">0</span></div>
+    <div class="stat"><span class="lbl">果蔬</span><span class="val" id="vCrops">0</span></div>
+    <div class="stat"><span class="lbl">图鉴</span><span class="val" id="vCodex">0/6</span></div>
+    <div class="granary-mini">
+      <span class="lbl" style="font-size:11px;color:var(--muted)">粮仓</span>
+      <div class="bar-track"><div class="bar-fill" id="granaryBar"></div></div>
+      <span class="val" style="font-size:12px" id="vGranary">0/12</span>
+    </div>
+  </div>
+  <div class="buff-stack" id="buffStack"></div>
+</div>
+
+<div class="help-mini">WASD 移动 · 点击地面漫步 · E 互动 · Q/R 旋转镜头 · 滚轮缩放</div>
+<button id="interactHint">[E] 互动</button>
+
+<div id="fishOverlay">
+  <div class="fish-title" id="fishPrompt">浮漂抖动中！在绿区按下 SPACE 或点击拉竿</div>
+  <div class="fish-track">
+    <div class="fish-zone" id="fishZone"></div>
+    <div class="fish-cursor" id="fishCursor"></div>
+  </div>
+  <button class="fish-btn" id="reelBtn">收竿 [SPACE]</button>
+</div>
+
+<div id="toastFeed"></div>
+
+<div class="dock">
+  <button class="dock-btn" id="btnFish">河边甩竿</button>
+  <button class="dock-btn" id="btnFarm">一键耕作</button>
+  <button class="dock-btn" id="btnCook">篝火烹饪</button>
+  <button class="dock-btn" id="btnCodex">鱼类图鉴</button>
+  <button class="dock-btn" id="btnBuild">村落扩建</button>
+  <button class="dock-btn" id="btnMute">音效: 开</button>
+</div>
+
+<div id="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">面板</h2>
+      <button class="close-btn" id="closeModal">×</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// =========================================================================
+// 1. PURE SIMULATION CORE (Zero-Island Connected Village Economy)
+// =========================================================================
+const FISH_SPECIES = [
+  { id: 'carp',    name: '溪流银鲫', rarity: '常见', weight: 32, desc: '河畔最常见的鲜鱼，炭烤后香气四溢。', color: '#c8d8e0' },
+  { id: 'trout',   name: '蓝尾鳟鱼', rarity: '常见', weight: 26, desc: '肉质紧实，村民伐木后的最爱。', color: '#6ec4db' },
+  { id: 'koi',     name: '金鳞锦鲤', rarity: '稀有', weight: 18, desc: '鳞片闪着夕阳金光，带来好运。', color: '#f48c36' },
+  { id: 'catfish', name: '河底鲶鱼', rarity: '稀有', weight: 12, desc: '藏在木栈桥下的大块头，油脂丰腴。', color: '#7a7568' },
+  { id: 'bass',    name: '月光鲈鱼', rarity: '珍稀', weight: 8,  desc: '河水清澈时才肯上钩的银蓝鲈鱼。', color: '#9ab4f2' },
+  { id: 'sturgeon',name: '黄金鲟鱼', rarity: '传说', weight: 4,  desc: '河畔传说之鱼，可烹制全村狂欢黄金宴！', color: '#ffd166' },
+];
+
+const RECIPES = [
+  { id: 'grilled_fish', name: '篝火炭烤河鱼', cost: { fish: 1, crops: 0 }, buff: { type: 'wood', bonus: 0.20, dur: 60, label: '烤鱼饱腹 · 伐木 +20%' },
+    desc: '消耗 1 条鲜鱼。村民闻香振奋，全村伐木效率 +20%（60秒）。' },
+  { id: 'orchard_roast', name: '果香炙烤鱼排', cost: { fish: 1, crops: 2 }, buff: { type: 'wood', bonus: 0.35, dur: 75, label: '果香烤肉 · 伐木 +35%' },
+    desc: '消耗 1 鲜鱼 + 2 果蔬。香甜多汁，全村伐木效率 +35%（75秒）。' },
+  { id: 'harvest_stew', name: '丰收田园浓汤', cost: { fish: 0, crops: 3 }, buff: { type: 'growth', bonus: 0.45, dur: 75, label: '丰收祝福 · 生长 +45%' },
+    desc: '消耗 3 果蔬。暖胃浓汤，果园所有作物生长速度 +45%（75秒）。' },
+  { id: 'golden_feast', name: '河畔黄金庆典宴', cost: { fish: 2, crops: 3 }, buff: { type: 'all', bonus: 0.50, dur: 90, label: '村落狂欢 · 全效率 +50%' },
+    desc: '消耗 2 鲜鱼 + 3 果蔬。全村欢庆，伐木与作物生长同时 +50%（90秒）！' },
+];
+
+const UPGRADES = [
+  { level: 2, name: '扩建大粮仓 & 旋转风车', wood: 14, granary: 10, desc: '招募第 3 位村民自主伐木，3D 场景建造大型风车与双层粮仓。' },
+  { level: 3, name: '繁荣河畔灯火小镇', wood: 32, granary: 22, desc: '招募第 4 位村民，建造河畔木屋与暖灯拱桥，达成繁荣村落！' },
+];
+
+const state = {
+  time: 0,
+  level: 1,
+  wood: 4,
+  fish: 0,
+  crops: 0,
+  granary: 0,
+  granaryCap: 12,
+  codex: {}, // speciesId -> count
+  buffs: [], // { type, bonus, rem, label }
+  player: { x: 0, z: 3.5, tx: 0, tz: 3.5, angle: 0, speed: 7.2 },
+  fishing: { active: false, cursor: 0, dir: 1, zoneStart: 0.36, zoneW: 0.26, speed: 1.15 },
+  plots: [], // 9 orchard/farm plots
+  villagers: [], // autonomous 3D villagers
+  activeModal: null,
+  muted: false,
+};
+
+for (let r = 0; r < 3; r++) {
+  for (let c = 0; c < 3; c++) {
+    state.plots.push({
+      id: r * 3 + c,
+      x: -9.5 + c * 2.4,
+      z: -2.4 + r * 2.4,
+      stage: (r + c) % 2 === 0 ? 1 : 0, // 0=empty, 1=planted, 2=growing, 3=ripe
+      progress: (r + c) % 2 === 0 ? 0.35 : 0,
+      cropType: ['苹果', '小麦', '浆果'][(r * 3 + c) % 3],
+    });
+  }
+}
+
+function addVillager(idx) {
+  const treeSpot = { x: -11.5 - (idx % 2) * 2.5, z: 7.5 + Math.floor(idx / 2) * 2.2 };
+  state.villagers.push({
+    id: idx, x: -3 + idx * 1.8, z: -4.5,
+    mode: 'toTree', // toTree -> chop -> toGranary
+    chopT: 0, carryWood: 0,
+    treeSpot,
+    granarySpot: { x: -1.5 + idx * 0.9, z: -7.2 },
+    color: ['#e07a5f', '#3d85c6', '#81b29a', '#f2cc8f'][idx % 4],
+    hop: 0,
+  });
+}
+addVillager(0);
+addVillager(1);
+
+// =========================================================================
+// 2. PROCEDURAL COZY WEB AUDIO
+// =========================================================================
+const audio = {
+  ctx: null, master: null, ready: false,
+  init() {
+    if (this.ready || typeof window === 'undefined') return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
+      this.master.connect(this.ctx.destination);
+      this.ready = true;
+    } catch (_) {}
+  },
+  note(f, dur = 0.18, type = 'sine', vol = 0.16, delay = 0) {
+    if (!this.ready || state.muted) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  },
+  splash() { this.note(340, 0.14, 'triangle', 0.14); this.note(520, 0.18, 'sine', 0.12, 0.06); },
+  catchFish() { [523, 659, 784, 1046].forEach((f, i) => this.note(f, 0.22, 'triangle', 0.14, i * 0.07)); },
+  cookBuff() { [392, 494, 587, 784].forEach((f, i) => this.note(f, 0.28, 'sine', 0.16, i * 0.08)); },
+  chop() { this.note(135, 0.08, 'square', 0.07); },
+  harvest() { this.note(587, 0.12, 'sine', 0.12); this.note(880, 0.16, 'sine', 0.12, 0.06); },
+};
+
+// =========================================================================
+// 3. CONNECTED GAMEPLAY ACTIONS
+// =========================================================================
+function toast(msg) {
+  const feed = document.getElementById('toastFeed');
+  if (!feed) return;
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  feed.appendChild(el);
+  setTimeout(() => el.remove(), 3300);
+}
+
+function getWoodMult() {
+  let m = 1 + Object.keys(state.codex).length * 0.04; // Codex milestone passive!
+  for (const b of state.buffs) if (b.type === 'wood' || b.type === 'all') m += b.bonus;
+  return m;
+}
+function getGrowthMult() {
+  let m = 1;
+  for (const b of state.buffs) if (b.type === 'growth' || b.type === 'all') m += b.bonus;
+  return m;
+}
+
+function rollFish() {
+  const total = FISH_SPECIES.reduce((s, f) => s + f.weight, 0);
+  let r = Math.random() * total;
+  for (const f of FISH_SPECIES) { r -= f.weight; if (r <= 0) return f; }
+  return FISH_SPECIES[0];
+}
+
+function startFishing() {
+  audio.init();
+  state.player.tx = 7.6; state.player.tz = 1.5;
+  state.fishing.active = true;
+  state.fishing.cursor = 0.05;
+  state.fishing.dir = 1;
+  state.fishing.zoneStart = 0.28 + Math.random() * 0.36;
+  audio.splash();
+  document.getElementById('fishOverlay').classList.add('show');
+}
+
+function reelFish(forceSuccess = false) {
+  if (!state.fishing.active) return false;
+  const f = state.fishing;
+  const hit = forceSuccess || (f.cursor >= f.zoneStart && f.cursor <= f.zoneStart + f.zoneW);
+  f.active = false;
+  document.getElementById('fishOverlay').classList.remove('show');
+  if (!hit) {
+    toast('差一点！鱼儿挣脱跑掉了，再甩一竿试试。');
+    return false;
+  }
+  const sp = rollFish();
+  const isNew = !state.codex[sp.id];
+  state.codex[sp.id] = (state.codex[sp.id] || 0) + 1;
+  state.fish += 1;
+  audio.catchFish();
+  toast(isNew ? `新图鉴解锁！【${sp.name}】已收录（全村永久 +4% 伐木）` : `钓起【${sp.name}】！可去篝火烹饪给村民提速`);
+  return true;
+}
+
+function interactPlot(plot) {
+  audio.init();
+  if (plot.stage === 0) {
+    plot.stage = 1; plot.progress = 0.05;
+    audio.harvest();
+    toast(`播下 ${plot.cropType} 种子并浇水！`);
+  } else if (plot.stage === 3) {
+    plot.stage = 0; plot.progress = 0;
+    state.crops += 2;
+    state.granary = Math.min(state.granaryCap, state.granary + 2);
+    audio.harvest();
+    toast(`收获 2 份${plot.cropType}！已同步填入村落粮仓 (${state.granary}/${state.granaryCap})`);
+  } else {
+    plot.progress = Math.min(1, plot.progress + 0.35);
+    audio.splash();
+    toast(`给 ${plot.cropType} 浇水施肥，长势加快！`);
+  }
+}
+
+function batchFarm() {
+  audio.init();
+  let harvested = 0, planted = 0;
+  for (const p of state.plots) {
+    if (p.stage === 3) { p.stage = 0; p.progress = 0; state.crops += 2; state.granary = Math.min(state.granaryCap, state.granary + 2); harvested++; }
+    else if (p.stage === 0) { p.stage = 1; p.progress = 0.05; planted++; }
+    else { p.progress = Math.min(1, p.progress + 0.25); }
+  }
+  if (harvested > 0) { audio.harvest(); toast(`果园大丰收！收获 ${harvested * 2} 份果蔬填入粮仓！`); }
+  else if (planted > 0) { audio.splash(); toast(`已在 ${planted} 块果园播种并浇水！`); }
+  else { audio.splash(); toast('已为全部生长中的果园浇水催熟！'); }
+}
+
+function cookRecipe(recipeId) {
+  audio.init();
+  const rec = RECIPES.find(r => r.id === recipeId);
+  if (!rec) return false;
+  if (state.fish < rec.cost.fish || state.crops < rec.cost.crops) return false;
+  state.fish -= rec.cost.fish;
+  state.crops -= rec.cost.crops;
+  // Refresh or add buff
+  const existing = state.buffs.find(b => b.type === rec.buff.type && b.bonus === rec.buff.bonus);
+  if (existing) existing.rem = rec.buff.dur;
+  else state.buffs.push({ ...rec.buff, rem: rec.buff.dur });
+  audio.cookBuff();
+  toast(`篝火开餐【${rec.name}】！${rec.buff.label}`);
+  if (state.activeModal === 'cook') renderModal('cook');
+  return true;
+}
+
+function upgradeVillage() {
+  audio.init();
+  const up = UPGRADES.find(u => u.level === state.level + 1);
+  if (!up || state.wood < up.wood || state.granary < up.granary) return false;
+  state.wood -= up.wood;
+  state.granary -= up.granary;
+  state.level = up.level;
+  state.granaryCap = state.level === 2 ? 22 : 36;
+  addVillager(state.villagers.length);
+  if (typeof window.__syncVillageVisuals === 'function') window.__syncVillageVisuals();
+  audio.cookBuff();
+  toast(`村落升级至 Lv.${state.level}【${up.name}】！新村民已加入伐木！`);
+  if (state.activeModal === 'build') renderModal('build');
+  return true;
+}
+
+function stepSimulation(dt) {
+  state.time += dt;
+
+  // Player smooth movement
+  const pl = state.player;
+  const dx = pl.tx - pl.x, dz = pl.tz - pl.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 0.12) {
+    const step = Math.min(dist, pl.speed * dt);
+    pl.x += (dx / dist) * step;
+    pl.z += (dz / dist) * step;
+    pl.angle = Math.atan2(dx, dz);
+  }
+
+  // Buff countdown
+  for (let i = state.buffs.length - 1; i >= 0; i--) {
+    state.buffs[i].rem -= dt;
+    if (state.buffs[i].rem <= 0) state.buffs.splice(i, 1);
+  }
+
+  // Fishing cursor oscillation
+  if (state.fishing.active) {
+    state.fishing.cursor += state.fishing.dir * state.fishing.speed * dt;
+    if (state.fishing.cursor >= 0.98) { state.fishing.cursor = 0.98; state.fishing.dir = -1; }
+    if (state.fishing.cursor <= 0.02) { state.fishing.cursor = 0.02; state.fishing.dir = 1; }
+  }
+
+  // Orchard crop growth (accelerated by harvest stew / feast!)
+  const gMult = getGrowthMult();
+  for (const p of state.plots) {
+    if (p.stage === 1 || p.stage === 2) {
+      p.progress += dt * 0.095 * gMult;
+      if (p.progress >= 1) { p.progress = 1; p.stage = 3; }
+      else if (p.progress >= 0.5) p.stage = 2;
+    }
+  }
+
+  // Autonomous Villagers: walk to forest -> chop wood -> carry to granary!
+  const wMult = getWoodMult();
+  for (const v of state.villagers) {
+    v.hop += dt * (4 + wMult * 3);
+    if (v.mode === 'toTree') {
+      const tx = v.treeSpot.x - v.x, tz = v.treeSpot.z - v.z, d = Math.hypot(tx, tz);
+      if (d < 0.35) { v.mode = 'chop'; v.chopT = 0; }
+      else { const s = 3.2 * wMult * dt; v.x += (tx / d) * s; v.z += (tz / d) * s; }
+    } else if (v.mode === 'chop') {
+      v.chopT += dt * wMult;
+      if (v.chopT >= 2.2) {
+        v.mode = 'toGranary'; v.carryWood = 2;
+        audio.chop();
+      }
+    } else if (v.mode === 'toGranary') {
+      const gx = v.granarySpot.x - v.x, gz = v.granarySpot.z - v.z, d = Math.hypot(gx, gz);
+      if (d < 0.4) {
+        state.wood += v.carryWood;
+        v.carryWood = 0;
+        v.mode = 'toTree';
+      } else { const s = 3.2 * wMult * dt; v.x += (gx / d) * s; v.z += (gz / d) * s; }
+    }
+  }
+}
+
+// =========================================================================
+// 4. THREE.JS 3D COZY VILLAGE SCENE
+// =========================================================================
+const wrap = document.getElementById('canvasWrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#8ecae6');
+scene.fog = new THREE.Fog('#8ecae6', 36, 76);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
+let camYaw = 0.45, camDist = 24;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+wrap.appendChild(renderer.domElement);
+
+// Warm Ghibli Sunlight + Hemisphere Fill
+scene.add(new THREE.HemisphereLight('#fff5e4', '#4d6b47', 0.85));
+const sun = new THREE.DirectionalLight('#fff0cf', 1.35);
+sun.position.set(18, 28, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
+sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
+scene.add(sun);
+
+const mat = (col, rough = 0.85) => new THREE.MeshStandardMaterial({ color: col, roughness: rough });
+
+// Ground Grass Island & River
+const ground = new THREE.Mesh(new THREE.BoxGeometry(36, 1.2, 30), mat('#6fa650'));
+ground.position.set(-2, -0.6, 0); ground.receiveShadow = true;
+scene.add(ground);
+
+const river = new THREE.Mesh(new THREE.BoxGeometry(11, 0.6, 36), new THREE.MeshStandardMaterial({ color: '#3ba3b8', roughness: 0.22, metalness: 0.1 }));
+river.position.set(13.5, -0.42, 0); river.receiveShadow = true;
+scene.add(river);
+
+// Wooden Fishing Dock
+const dock = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.28, 2.2), mat('#9e6b43'));
+dock.position.set(8.6, 0.12, 1.5); dock.castShadow = true; dock.receiveShadow = true;
+scene.add(dock);
+
+// Campfire Kitchen (Center 0, 0) + Warm Dynamic PointLight
+const fireGroup = new THREE.Group();
+const fireBase = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.28, 8), mat('#5e5a54'));
+fireBase.position.y = 0.14; fireBase.receiveShadow = true; fireGroup.add(fireBase);
+const flame = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.15, 6), new THREE.MeshStandardMaterial({ color: '#ff8c2e', emissive: '#ff5e14', emissiveIntensity: 1.4 }));
+flame.position.y = 0.72; fireGroup.add(flame);
+const fireLight = new THREE.PointLight('#ff9e3d', 2.4, 14);
+fireLight.position.y = 1.6; fireGroup.add(fireLight);
+scene.add(fireGroup);
+
+// Granary (North 0, -8.5) with Dynamic Rising Grain Stack!
+const granaryGroup = new THREE.Group();
+granaryGroup.position.set(0, 0, -8.5);
+const gBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.8, 3.2), mat('#b8895a'));
+gBase.position.y = 1.4; gBase.castShadow = true; gBase.receiveShadow = true; granaryGroup.add(gBase);
+const gRoof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.8, 4), mat('#b84b39'));
+gRoof.position.y = 3.6; gRoof.rotation.y = Math.PI / 4; gRoof.castShadow = true; granaryGroup.add(gRoof);
+const grainStack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 1.6), mat('#f2c85b'));
+grainStack.position.set(0, 0.2, 2.2); grainStack.castShadow = true; granaryGroup.add(grainStack);
+scene.add(granaryGroup);
+
+// Lv.2 Windmill & Lv.3 Cozy Cottage (appear upon village upgrade!)
+const windmillGroup = new THREE.Group();
+windmillGroup.position.set(5.2, 0, -8.5);
+const wmTower = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.4, 5.2, 8), mat('#e3dac9'));
+wmTower.position.y = 2.6; wmTower.castShadow = true; windmillGroup.add(wmTower);
+const wmBlades = new THREE.Group();
+wmBlades.position.set(0, 4.4, 1.05);
+for (let i = 0; i < 4; i++) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.6, 0.08), mat('#8a5a36'));
+  b.position.y = 1.3;
+  const pivot = new THREE.Group(); pivot.rotation.z = (i * Math.PI) / 2; pivot.add(b);
+  wmBlades.add(pivot);
+}
+windmillGroup.add(wmBlades);
+windmillGroup.visible = false;
+scene.add(windmillGroup);
+
+const cottageGroup = new THREE.Group();
+cottageGroup.position.set(-5.8, 0, -8.5);
+const cotBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 2.8), mat('#ece2cf'));
+cotBody.position.y = 1.2; cotBody.castShadow = true; cottageGroup.add(cotBody);
+const cotRoof = new THREE.Mesh(new THREE.ConeGeometry(2.7, 1.6, 4), mat('#487a68'));
+cotRoof.position.y = 3.1; cotRoof.rotation.y = Math.PI / 4; cotRoof.castShadow = true; cottageGroup.add(cotRoof);
+cottageGroup.visible = false;
+scene.add(cottageGroup);
+
+// Pine Forest (Southwest)
+function makeTree(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * s, 0.3 * s, 1.4 * s, 6), mat('#7a4e2d'));
+  trunk.position.y = 0.7 * s; trunk.castShadow = true; g.add(trunk);
+  const top1 = new THREE.Mesh(new THREE.ConeGeometry(1.15 * s, 2.2 * s, 7), mat('#3a6b42'));
+  top1.position.y = 2.1 * s; top1.castShadow = true; g.add(top1);
+  const top2 = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 1.8 * s, 7), mat('#4b8252'));
+  top2.position.y = 3.2 * s; top2.castShadow = true; g.add(top2);
+  scene.add(g);
+}
+[[-13, 7], [-11, 9.5], [-14.5, 10], [-9.5, 11], [-12.5, 12], [-15, 6], [-14, -7], [-11, -10]].forEach(([x, z], i) => makeTree(x, z, 0.9 + (i % 3) * 0.16));
+
+// 9 Interactive Orchard/Farm Plot Meshes
+const plotMeshes = state.plots.map(p => {
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 1.9), mat('#785235'));
+  soil.position.y = 0.08; soil.receiveShadow = true; g.add(soil);
+  const sprout = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 6), mat('#55a84c'));
+  sprout.position.y = 0.55; sprout.castShadow = true; g.add(sprout);
+  const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), mat(p.cropType === '苹果' ? '#e05246' : (p.cropType === '小麦' ? '#f2c85b' : '#9c52b8')));
+  fruit.position.y = 1.15; fruit.castShadow = true; g.add(fruit);
+  scene.add(g);
+  return { g, soil, sprout, fruit, plot: p };
+});
+
+// Player Character Mesh (Straw-hat Mayor)
+const playerMesh = new THREE.Group();
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 1.1, 8), mat('#3a6ea5'));
+pBody.position.y = 0.65; pBody.castShadow = true; playerMesh.add(pBody);
+const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), mat('#f2d0b6'));
+pHead.position.y = 1.45; pHead.castShadow = true; playerMesh.add(pHead);
+const pHat = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.68, 0.22, 10), mat('#e8c266'));
+pHat.position.y = 1.76; pHat.castShadow = true; playerMesh.add(pHat);
+scene.add(playerMesh);
+
+// Autonomous Villager Meshes
+const villagerMeshes = [];
+function syncVillageVisuals() {
+  windmillGroup.visible = state.level >= 2;
+  cottageGroup.visible = state.level >= 3;
+  while (villagerMeshes.length < state.villagers.length) {
+    const v = state.villagers[villagerMeshes.length];
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.95, 8), mat(v.color));
+    b.position.y = 0.55; b.castShadow = true; g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), mat('#f2d0b6'));
+    h.position.y = 1.24; h.castShadow = true; g.add(h);
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.9, 6), mat('#855432'));
+    log.rotation.z = Math.PI / 2; log.position.set(0, 1.65, 0); log.visible = false; g.add(log);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 6, 16), new THREE.MeshBasicMaterial({ color: '#ffae42' }));
+    halo.rotation.x = Math.PI / 2; halo.position.y = 0.15; halo.visible = false; g.add(halo);
+    scene.add(g);
+    villagerMeshes.push({ g, log, halo, v });
+  }
+}
+window.__syncVillageVisuals = syncVillageVisuals;
+syncVillageVisuals();
+
+// =========================================================================
+// 5. UI MODALS, INPUT & MAIN LOOP
+// =========================================================================
+function renderModal(kind) {
+  state.activeModal = kind;
+  const m = document.getElementById('modal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  m.classList.add('show');
+
+  if (kind === 'cook') {
+    title.textContent = '篝火烹饪（做完直接给全村村民提速！）';
+    body.innerHTML = `<div class="list">${RECIPES.map(r => {
+      const ok = state.fish >= r.cost.fish && state.crops >= r.cost.crops;
+      return `<div class="row-item">
+        <div><h3>${r.name}</h3><p>${r.desc}</p></div>
+        <button class="act-btn" data-cook="${r.id}" ${ok ? '' : 'disabled'}>烹饪</button>
+      </div>`;
+    }).join('')}</div>`;
+    body.querySelectorAll('[data-cook]').forEach(b => b.addEventListener('click', () => cookRecipe(b.dataset.cook)));
+  } else if (kind === 'codex') {
+    const count = Object.keys(state.codex).length;
+    title.textContent = `河畔鱼类图鉴 (${count}/${FISH_SPECIES.length} · 永久伐木 +${count * 4}%)`;
+    body.innerHTML = `<div class="codex-grid">${FISH_SPECIES.map(sp => {
+      const c = state.codex[sp.id] || 0;
+      return `<div class="codex-item ${c ? '' : 'locked'}">
+        <div class="codex-tag">${sp.rarity} · 已钓 ${c} 条</div>
+        <h3 style="margin:4px 0">${c ? sp.name : '???'}</h3>
+        <p style="font-size:12px;color:var(--muted)">${c ? sp.desc : '在东侧木栈桥甩竿以解锁图鉴'}</p>
+      </div>`;
+    }).join('')}</div>`;
+  } else if (kind === 'build') {
+    title.textContent = `村落建设与粮仓 (当前 Lv.${state.level})`;
+    const next = UPGRADES.find(u => u.level === state.level + 1);
+    if (!next) {
+      body.innerHTML = `<div class="row-item"><div><h3>繁荣河畔小镇已全部建成！</h3><p>全村 ${state.villagers.length} 位村民正为你持续生产，你可以继续集齐鱼类图鉴或开庆典宴。</p></div></div>`;
+    } else {
+      const ok = state.wood >= next.wood && state.granary >= next.granary;
+      body.innerHTML = `<div class="list"><div class="row-item">
+        <div><h3>Lv.${next.level} · ${next.name}</h3><p>${next.desc}<br>需要：木材 ${state.wood}/${next.wood} · 粮仓 ${state.granary}/${next.granary}</p></div>
+        <button class="act-btn" id="doUpgrade" ${ok ? '' : 'disabled'}>扩建升级</button>
+      </div></div>`;
+      const btn = document.getElementById('doUpgrade');
+      if (btn) btn.addEventListener('click', upgradeVillage);
+    }
+  }
+}
+
+function closeModal() { state.activeModal = null; document.getElementById('modal').classList.remove('show'); }
+document.getElementById('closeModal').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+document.getElementById('btnFish').addEventListener('click', startFishing);
+document.getElementById('btnFarm').addEventListener('click', batchFarm);
+document.getElementById('btnCook').addEventListener('click', () => renderModal('cook'));
+document.getElementById('btnCodex').addEventListener('click', () => renderModal('codex'));
+document.getElementById('btnBuild').addEventListener('click', () => renderModal('build'));
+document.getElementById('btnMute').addEventListener('click', e => { state.muted = !state.muted; e.target.textContent = `音效: ${state.muted ? '关' : '开'}`; });
+document.getElementById('reelBtn').addEventListener('click', () => reelFish(false));
+
+const moveKeys = { w: false, s: false, a: false, d: false, q: false, r: false };
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k in moveKeys) moveKeys[k] = true;
+  if (e.code === 'Space' && state.fishing.active) { e.preventDefault(); reelFish(false); }
+  if (k === 'e') triggerNearestInteract();
+  if (k === 'escape') closeModal();
+});
+window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k in moveKeys) moveKeys[k] = false; });
+
+// Click-to-move via Raycaster
+const raycaster = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  audio.init();
+  ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ptr, camera);
+  const hits = raycaster.intersectObject(ground);
+  if (hits.length) {
+    state.player.tx = clamp(hits[0].point.x, -15, 9.2);
+    state.player.tz = clamp(hits[0].point.z, -12, 12);
+  }
+});
+window.addEventListener('wheel', e => { camDist = clamp(camDist + e.deltaY * 0.015, 14, 34); });
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function getNearestTarget() {
+  const pl = state.player;
+  if (Math.hypot(pl.x - 8.2, pl.z - 1.5) < 3.2) return { label: '[E] 河边甩竿钓鱼', fn: startFishing };
+  if (Math.hypot(pl.x - 0, pl.z - 0) < 2.8) return { label: '[E] 打开篝火烹饪', fn: () => renderModal('cook') };
+  if (Math.hypot(pl.x - 0, pl.z + 7.5) < 3.4) return { label: '[E] 查看粮仓与村落扩建', fn: () => renderModal('build') };
+  let nearPlot = null, nd = 2.0;
+  for (const p of state.plots) {
+    const d = Math.hypot(pl.x - p.x, pl.z - p.z);
+    if (d < nd) { nd = d; nearPlot = p; }
+  }
+  if (nearPlot) {
+    const act = nearPlot.stage === 0 ? '播种' : (nearPlot.stage === 3 ? '收获入仓' : '浇水');
+    return { label: `[E] ${act} ${nearPlot.cropType}`, fn: () => interactPlot(nearPlot) };
+  }
+  return null;
+}
+
+function triggerNearestInteract() {
+  const t = getNearestTarget();
+  if (t) t.fn();
+}
+document.getElementById('interactHint').addEventListener('click', triggerNearestInteract);
+
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+function updateHUD() {
+  document.getElementById('vLevel').textContent = `Lv.${state.level}`;
+  document.getElementById('vVillagers').textContent = String(state.villagers.length);
+  document.getElementById('vWood').textContent = String(state.wood);
+  document.getElementById('vFish').textContent = String(state.fish);
+  document.getElementById('vCrops').textContent = String(state.crops);
+  document.getElementById('vCodex').textContent = `${Object.keys(state.codex).length}/${FISH_SPECIES.length}`;
+  document.getElementById('vGranary').textContent = `${state.granary}/${state.granaryCap}`;
+  document.getElementById('granaryBar').style.width = `${Math.min(100, (state.granary / state.granaryCap) * 100)}%`;
+
+  const bs = document.getElementById('buffStack');
+  bs.innerHTML = state.buffs.map(b =>
+    `<div class="buff-chip ${b.type === 'growth' ? 'growth' : ''}">${b.label} (${Math.ceil(b.rem)}s)</div>`
+  ).join('');
+
+  const nextUp = UPGRADES.find(u => u.level === state.level + 1);
+  document.getElementById('btnBuild').classList.toggle('ready', !!(nextUp && state.wood >= nextUp.wood && state.granary >= nextUp.granary));
+
+  if (state.fishing.active) {
+    document.getElementById('fishZone').style.left = `${state.fishing.zoneStart * 100}%`;
+    document.getElementById('fishZone').style.width = `${state.fishing.zoneW * 100}%`;
+    document.getElementById('fishCursor').style.left = `${state.fishing.cursor * 100}%`;
+  }
+
+  const hint = document.getElementById('interactHint');
+  const near = getNearestTarget();
+  if (near && !state.fishing.active && !state.activeModal) {
+    hint.textContent = near.label; hint.classList.add('show');
+  } else {
+    hint.classList.remove('show');
+  }
+}
+
+let lastT = performance.now();
+function animate(ts) {
+  const dt = Math.min(0.05, (ts - lastT) / 1000);
+  lastT = ts;
+
+  // WASD manual movement overrides click target
+  const fwd = (moveKeys.w ? -1 : 0) + (moveKeys.s ? 1 : 0);
+  const side = (moveKeys.d ? 1 : 0) + (moveKeys.a ? -1 : 0);
+  if (fwd !== 0 || side !== 0) {
+    const sx = Math.sin(camYaw), cz = Math.cos(camYaw);
+    const vx = side * cz + fwd * sx;
+    const vz = -side * sx + fwd * cz;
+    const l = Math.hypot(vx, vz) || 1;
+    state.player.tx = clamp(state.player.x + (vx / l) * 2.5, -15, 9.2);
+    state.player.tz = clamp(state.player.z + (vz / l) * 2.5, -12, 12);
+  }
+  if (moveKeys.q) camYaw -= 1.3 * dt;
+  if (moveKeys.r) camYaw += 1.3 * dt;
+
+  stepSimulation(dt);
+
+  // Sync 3D Scene
+  playerMesh.position.set(state.player.x, 0, state.player.z);
+  playerMesh.rotation.y = state.player.angle;
+
+  flame.scale.set(1 + Math.sin(state.time * 12) * 0.1, 1 + Math.cos(state.time * 16) * 0.16, 1);
+  fireLight.intensity = 2.2 + Math.sin(state.time * 11) * 0.35;
+  wmBlades.rotation.z -= dt * (0.9 * getWoodMult());
+  grainStack.scale.y = Math.max(0.08, (state.granary / state.granaryCap) * 2.2);
+  grainStack.position.y = grainStack.scale.y * 0.5;
+
+  for (const pm of plotMeshes) {
+    pm.sprout.visible = pm.plot.stage >= 1;
+    const s = pm.plot.stage === 1 ? 0.35 : (pm.plot.stage === 2 ? 0.72 : 1.05);
+    pm.sprout.scale.set(s, s, s);
+    pm.fruit.visible = pm.plot.stage === 3;
+    pm.fruit.position.y = 1.15 + Math.sin(state.time * 4 + pm.plot.id) * 0.08;
+  }
+
+  const hasWoodBuff = state.buffs.some(b => b.type === 'wood' || b.type === 'all');
+  for (const vm of villagerMeshes) {
+    vm.g.position.set(vm.v.x, Math.abs(Math.sin(vm.v.hop)) * 0.14, vm.v.z);
+    vm.log.visible = vm.v.carryWood > 0;
+    vm.halo.visible = hasWoodBuff;
+  }
+
+  camera.position.set(
+    state.player.x + Math.sin(camYaw) * camDist * 0.72,
+    camDist * 0.72,
+    state.player.z + Math.cos(camYaw) * camDist * 0.72
+  );
+  camera.lookAt(state.player.x, 0.8, state.player.z);
+
+  updateHUD();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Headless verification API
+window.__game = {
+  state, startFishing, reelFish, batchFarm, cookRecipe, upgradeVillage, stepSimulation,
+  getWoodMult, getGrowthMult,
+};
+</script>
+</body>
+</html>
