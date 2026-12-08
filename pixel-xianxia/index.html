@@ -37,6 +37,8 @@
       opacity: 0; transition: opacity 0.5s ease;
     }
     #hud.visible { opacity: 1; }
+    #hud.hud-hidden { opacity: 0 !important; pointer-events: none !important; }
+    #hud.hud-hidden * { pointer-events: none !important; }
 
     .hud-top {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
@@ -246,8 +248,8 @@
           <div class="bar-track"><div id="mp-fill" class="bar-fill mp" style="width:100%"></div></div>
         </div>
         <div class="location-row">
-          <span>所在</span>
-          <span id="location-name" class="location-name">仙门大殿</span>
+          <span>所在 <span id="location-name" class="location-name">仙门大殿</span></span>
+          <span id="time-name" style="color:var(--gold);font-size:11px;letter-spacing:1px;">暮蓝灵雾</span>
         </div>
       </div>
 
@@ -265,6 +267,8 @@
           <span>魔雾怨灵 <strong id="enemy-count">0/12</strong></span>
         </div>
         <div class="hud-actions">
+          <button id="btn-time" class="mini-btn">时辰 (T)</button>
+          <button id="btn-hud" class="mini-btn">摄影 (H)</button>
           <button id="btn-pixel" class="mini-btn">像素 3x (P)</button>
           <button id="btn-mute" class="mini-btn">仙乐开 (M)</button>
         </div>
@@ -283,6 +287,8 @@
         <span><kbd>Shift</kbd>降落</span>
         <span><kbd>J/左键</kbd>青莲剑气</span>
         <span><kbd>E</kbd>启阵碑</span>
+        <span><kbd>T</kbd>换时辰</span>
+        <span><kbd>H</kbd>摄影</span>
       </div>
     </div>
   </div>
@@ -327,6 +333,7 @@
     import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
     import { RenderPixelatedPass } from 'three/addons/postprocessing/RenderPixelatedPass.js';
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
     import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
     // =========================================================================
@@ -575,6 +582,36 @@
           setTimeout(() => this.pluckGuzheng(f, 0.2, 2.8), idx * 95);
         });
       }
+
+      sfxDragonSummon() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const sub = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        sub.type = 'triangle';
+        osc.frequency.setValueAtTime(146.83, now);
+        osc.frequency.exponentialRampToValueAtTime(293.66, now + 0.55);
+        osc.frequency.exponentialRampToValueAtTime(110.0, now + 1.85);
+        sub.frequency.setValueAtTime(73.42, now);
+        sub.frequency.exponentialRampToValueAtTime(110.0, now + 0.6);
+        sub.frequency.exponentialRampToValueAtTime(55.0, now + 1.85);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(980, now);
+        filter.frequency.exponentialRampToValueAtTime(320, now + 1.85);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+        osc.connect(filter); sub.connect(filter);
+        filter.connect(gain); gain.connect(this.master);
+        osc.start(now); sub.start(now);
+        osc.stop(now + 1.95); sub.stop(now + 1.95);
+        [587.33, 739.99, 880, 1174.66].forEach((f, i) => {
+          setTimeout(() => this.pluckGuzheng(f, 0.18, 2.6), 140 + i * 110);
+        });
+      }
     }
 
     const audio = new XianxiaAudio();
@@ -598,16 +635,74 @@
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
+    const sharedUniforms = { uTime: { value: 0 } };
+
+    // 电影级像素胶片后期 Shader (暗角 + 胶片微粒 + 青绿/鎏金 Split-Toning)
+    const XianxiaFilmShader = {
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: sharedUniforms.uTime,
+        uVignette: { value: 0.34 },
+        uGrain: { value: 0.026 }
+      },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform float uVignette;
+        uniform float uGrain;
+        varying vec2 vUv;
+
+        float rand(vec2 co) {
+          return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);
+        }
+
+        void main() {
+          vec4 tex = texture2D(tDiffuse, vUv);
+          vec3 col = tex.rgb;
+
+          // 冷暖青绿(暗部) / 鎏金(亮部) Split-Toning
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          vec3 shadowTint = vec3(0.03, 0.11, 0.14);
+          vec3 highlightTint = vec3(0.11, 0.08, 0.02);
+          col += shadowTint * (1.0 - smoothstep(0.08, 0.55, lum)) * 0.45;
+          col += highlightTint * smoothstep(0.45, 0.96, lum) * 0.42;
+
+          // 克制微对比度
+          col = mix(col, col * col * (3.0 - 2.0 * col), 0.12);
+
+          // 胶片微粒
+          float grain = (rand(vUv * 420.0 + fract(uTime * 17.3)) - 0.5) * uGrain;
+          col += grain;
+
+          // 电影感柔和暗角
+          vec2 d = vUv - 0.5;
+          float vig = 1.0 - dot(d, d) * uVignette * 2.1;
+          col *= clamp(vig, 0.52, 1.0);
+
+          gl_FragColor = vec4(max(col, 0.0), tex.a);
+        }
+      `
+    };
+
     let pixelSize = 3;
     let composer = null;
     let pixelPass = null;
     let bloomPass = null;
+    let filmPass = null;
     let useComposer = false;
 
     function buildPostProcessing(size) {
       pixelSize = size;
       if (size <= 0) {
         useComposer = false;
+        filmPass = null;
         return;
       }
       try {
@@ -622,10 +717,14 @@
           0.46, 0.42, 0.72
         );
         composer.addPass(bloomPass);
+        filmPass = new ShaderPass(XianxiaFilmShader);
+        filmPass.uniforms.uTime = sharedUniforms.uTime;
+        composer.addPass(filmPass);
         composer.addPass(new OutputPass());
         useComposer = true;
       } catch (err) {
         console.warn('Post-processing fallback to direct render:', err);
+        filmPass = null;
         useComposer = false;
       }
     }
@@ -654,18 +753,22 @@
     scene.add(rimLight);
 
     // =========================================================================
-    // 4. 自定义 GLSL 着色器：天空穹顶、翻涌云海、银河飞瀑、聚灵阵法与冲天灵柱
+    // 4. 自定义 GLSL 着色器：动态时辰天空穹顶、翻涌云海、银河飞瀑、聚灵阵法与冲天灵柱
     // =========================================================================
-    const sharedUniforms = { uTime: { value: 0 } };
 
-    // 4.1 青绿山水晨曦天空穹顶
+    // 4.1 动态时辰天空穹顶 (暮蓝灵雾 → 绯红朝霞 → 破晓金光 → 圣境天明)
     const skyGeo = new THREE.SphereGeometry(320, 32, 20);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
         uTime: sharedUniforms.uTime,
-        uSunDir: { value: new THREE.Vector3(-0.55, 0.36, -0.75).normalize() }
+        uSunDir:   { value: new THREE.Vector3(-0.62, 0.18, -0.76).normalize() },
+        uHorizon:  { value: new THREE.Color(0.32, 0.50, 0.64) },
+        uMid:      { value: new THREE.Color(0.18, 0.34, 0.50) },
+        uZenith:   { value: new THREE.Color(0.07, 0.13, 0.25) },
+        uCloudCol: { value: new THREE.Color(0.62, 0.76, 0.86) },
+        uSunGlow:  { value: new THREE.Color(0.58, 0.80, 0.96) }
       },
       vertexShader: /* glsl */`
         varying vec3 vWorldPos;
@@ -678,6 +781,11 @@
       fragmentShader: /* glsl */`
         uniform float uTime;
         uniform vec3 uSunDir;
+        uniform vec3 uHorizon;
+        uniform vec3 uMid;
+        uniform vec3 uZenith;
+        uniform vec3 uCloudCol;
+        uniform vec3 uSunGlow;
         varying vec3 vWorldPos;
 
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -692,24 +800,20 @@
           vec3 dir = normalize(vWorldPos);
           float h = clamp(dir.y, -0.2, 1.0);
 
-          vec3 colHorizon = vec3(0.95, 0.84, 0.69);
-          vec3 colMid     = vec3(0.49, 0.72, 0.78);
-          vec3 colZenith  = vec3(0.16, 0.31, 0.45);
+          vec3 col = mix(uHorizon, uMid, smoothstep(-0.04, 0.24, h));
+          col = mix(col, uZenith, smoothstep(0.22, 0.78, h));
 
-          vec3 col = mix(colHorizon, colMid, smoothstep(-0.04, 0.24, h));
-          col = mix(col, colZenith, smoothstep(0.22, 0.78, h));
-
-          // 朝阳红日与晕光
+          // 日月辉光与晕环
           float sunAmt = max(dot(dir, uSunDir), 0.0);
-          col += vec3(1.0, 0.78, 0.48) * pow(sunAmt, 14.0) * 0.55;
-          col += vec3(1.0, 0.94, 0.80) * smoothstep(0.996, 0.9992, sunAmt) * 1.1;
+          col += uSunGlow * pow(sunAmt, 14.0) * 0.62;
+          col += mix(uSunGlow, vec3(1.0, 0.97, 0.88), 0.55) * smoothstep(0.995, 0.9992, sunAmt) * 1.2;
 
           // 远山薄云带
           if (h > 0.02) {
             vec2 uv = dir.xz / (h + 0.28) * 1.6 + vec2(uTime * 0.012, 0.0);
             float c = noise(uv * 2.2) * 0.6 + noise(uv * 5.0) * 0.4;
             float cloudMask = smoothstep(0.55, 0.82, c) * smoothstep(0.02, 0.18, h) * (1.0 - smoothstep(0.45, 0.85, h));
-            col = mix(col, vec3(0.98, 0.94, 0.88), cloudMask * 0.42);
+            col = mix(col, uCloudCol, cloudMask * 0.45);
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -718,13 +822,16 @@
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    // 4.2 翻涌云海平面 (自定义 GLSL FBM 波浪)
+    // 4.2 翻涌云海平面 (自定义 GLSL FBM 波浪 + 动态时辰配色)
     const cloudGeo = new THREE.PlaneGeometry(520, 520, 96, 96);
     cloudGeo.rotateX(-Math.PI / 2);
     const cloudMat = new THREE.ShaderMaterial({
       transparent: true,
       uniforms: {
-        uTime: sharedUniforms.uTime
+        uTime: sharedUniforms.uTime,
+        uValley: { value: new THREE.Color(0.24, 0.36, 0.48) },
+        uBody:   { value: new THREE.Color(0.49, 0.63, 0.72) },
+        uCrest:  { value: new THREE.Color(0.75, 0.85, 0.90) }
       },
       vertexShader: /* glsl */`
         uniform float uTime;
@@ -755,6 +862,9 @@
       `,
       fragmentShader: /* glsl */`
         uniform float uTime;
+        uniform vec3 uValley;
+        uniform vec3 uBody;
+        uniform vec3 uCrest;
         varying vec2 vUv;
         varying vec3 vWorldPos;
         varying float vWave;
@@ -781,12 +891,8 @@
           float f = fbm(p) + fbm(p * 1.9 - vec2(uTime * 0.04, 0.0)) * 0.45;
           float crest = clamp((vWave / 5.6) * 0.55 + f * 0.6, 0.0, 1.0);
 
-          vec3 colValley = vec3(0.55, 0.69, 0.76);
-          vec3 colBody   = vec3(0.86, 0.91, 0.92);
-          vec3 colCrest  = vec3(1.00, 0.95, 0.87);
-
-          vec3 col = mix(colValley, colBody, smoothstep(0.25, 0.65, crest));
-          col = mix(col, colCrest, smoothstep(0.62, 0.94, crest));
+          vec3 col = mix(uValley, uBody, smoothstep(0.25, 0.65, crest));
+          col = mix(col, uCrest, smoothstep(0.62, 0.94, crest));
 
           // 远处云海自然融入霞雾
           float dist = length(vWorldPos.xz);
@@ -810,12 +916,157 @@
     const matRedWood  = new THREE.MeshStandardMaterial({ color: 0xb63a30, roughness: 0.72, flatShading: true });
     const matDarkTile = new THREE.MeshStandardMaterial({ color: 0x243742, roughness: 0.65, flatShading: true });
     const matGold     = new THREE.MeshStandardMaterial({ color: 0xe6b856, roughness: 0.35, metalness: 0.55, flatShading: true });
-    const matLantern  = new THREE.MeshStandardMaterial({ color: 0xffc86b, emissive: 0xff7b29, emissiveIntensity: 1.65, roughness: 0.4 });
+    const matLantern  = new THREE.MeshStandardMaterial({ color: 0xffc86b, emissive: 0xff7b29, emissiveIntensity: 2.35, roughness: 0.4 });
     const matWood     = new THREE.MeshStandardMaterial({ color: 0x6b472f, roughness: 0.9, flatShading: true });
     const matPine     = new THREE.MeshStandardMaterial({ color: 0x2e6b54, roughness: 0.85, flatShading: true });
     const matPineTop  = new THREE.MeshStandardMaterial({ color: 0x438a6b, roughness: 0.85, flatShading: true });
     const matPeach1   = new THREE.MeshStandardMaterial({ color: 0xf6a6bf, roughness: 0.82, flatShading: true });
     const matPeach2   = new THREE.MeshStandardMaterial({ color: 0xffd2e0, roughness: 0.82, flatShading: true });
+
+    // =========================================================================
+    // 4.3 动态时辰光影系统 (暮蓝灵雾 → 绯红朝霞 → 破晓金光 → 圣境天明)
+    // =========================================================================
+    const TIME_PRESETS = [
+      {
+        name: '暮蓝灵雾',
+        horizon: new THREE.Color(0.32, 0.50, 0.64),
+        mid:     new THREE.Color(0.18, 0.34, 0.50),
+        zenith:  new THREE.Color(0.07, 0.13, 0.25),
+        cloud:   new THREE.Color(0.62, 0.76, 0.86),
+        sunGlow: new THREE.Color(0.58, 0.80, 0.96),
+        sunDir:  new THREE.Vector3(-0.62, 0.18, -0.76).normalize(),
+        sunCol:  new THREE.Color(0x93c5e8),
+        sunInt:  1.45,
+        hemiSky: new THREE.Color(0x6fa5bf),
+        hemiGnd: new THREE.Color(0x1d303b),
+        hemiInt: 0.82,
+        rimCol:  new THREE.Color(0x58d8e8),
+        rimInt:  0.72,
+        fogCol:  new THREE.Color(0x5f7f94),
+        fogDens: 0.0044,
+        cValley: new THREE.Color(0.24, 0.36, 0.48),
+        cBody:   new THREE.Color(0.49, 0.63, 0.72),
+        cCrest:  new THREE.Color(0.75, 0.85, 0.90),
+        lantern: 2.35,
+        exposure: 1.04
+      },
+      {
+        name: '绯红朝霞',
+        horizon: new THREE.Color(0.95, 0.52, 0.46),
+        mid:     new THREE.Color(0.56, 0.36, 0.54),
+        zenith:  new THREE.Color(0.16, 0.16, 0.34),
+        cloud:   new THREE.Color(0.99, 0.74, 0.66),
+        sunGlow: new THREE.Color(1.00, 0.58, 0.38),
+        sunDir:  new THREE.Vector3(-0.58, 0.26, -0.77).normalize(),
+        sunCol:  new THREE.Color(0xffb082),
+        sunInt:  1.88,
+        hemiSky: new THREE.Color(0xe69fa8),
+        hemiGnd: new THREE.Color(0x382d3f),
+        hemiInt: 0.90,
+        rimCol:  new THREE.Color(0xff9e78),
+        rimInt:  0.62,
+        fogCol:  new THREE.Color(0xc98c88),
+        fogDens: 0.0040,
+        cValley: new THREE.Color(0.45, 0.38, 0.50),
+        cBody:   new THREE.Color(0.84, 0.66, 0.68),
+        cCrest:  new THREE.Color(1.00, 0.84, 0.74),
+        lantern: 1.85,
+        exposure: 1.07
+      },
+      {
+        name: '破晓金光',
+        horizon: new THREE.Color(0.98, 0.82, 0.58),
+        mid:     new THREE.Color(0.48, 0.70, 0.78),
+        zenith:  new THREE.Color(0.15, 0.30, 0.46),
+        cloud:   new THREE.Color(1.00, 0.94, 0.84),
+        sunGlow: new THREE.Color(1.00, 0.82, 0.48),
+        sunDir:  new THREE.Vector3(-0.52, 0.38, -0.76).normalize(),
+        sunCol:  new THREE.Color(0xffdf9e),
+        sunInt:  2.25,
+        hemiSky: new THREE.Color(0xbbe4eb),
+        hemiGnd: new THREE.Color(0x3b585c),
+        hemiInt: 0.98,
+        rimCol:  new THREE.Color(0x7be0e8),
+        rimInt:  0.58,
+        fogCol:  new THREE.Color(0xc8dad2),
+        fogDens: 0.0036,
+        cValley: new THREE.Color(0.54, 0.68, 0.76),
+        cBody:   new THREE.Color(0.88, 0.91, 0.90),
+        cCrest:  new THREE.Color(1.00, 0.95, 0.84),
+        lantern: 1.35,
+        exposure: 1.10
+      },
+      {
+        name: '圣境天明',
+        horizon: new THREE.Color(0.99, 0.95, 0.82),
+        mid:     new THREE.Color(0.56, 0.86, 0.92),
+        zenith:  new THREE.Color(0.20, 0.46, 0.66),
+        cloud:   new THREE.Color(1.00, 0.99, 0.94),
+        sunGlow: new THREE.Color(1.00, 0.94, 0.72),
+        sunDir:  new THREE.Vector3(-0.42, 0.56, -0.71).normalize(),
+        sunCol:  new THREE.Color(0xfff4d2),
+        sunInt:  2.55,
+        hemiSky: new THREE.Color(0xd8f6ff),
+        hemiGnd: new THREE.Color(0x4e7a78),
+        hemiInt: 1.12,
+        rimCol:  new THREE.Color(0x8ef7ec),
+        rimInt:  0.78,
+        fogCol:  new THREE.Color(0xd6ebe8),
+        fogDens: 0.0030,
+        cValley: new THREE.Color(0.62, 0.80, 0.86),
+        cBody:   new THREE.Color(0.93, 0.97, 0.96),
+        cCrest:  new THREE.Color(1.00, 0.99, 0.92),
+        lantern: 0.95,
+        exposure: 1.14
+      }
+    ];
+
+    const SHRINE_PHASE_MAP = [0.0, 0.9, 1.5, 2.0, 2.5, 3.0];
+    const atmosphere = {
+      currentPhase: 0.0,
+      targetPhase: 0.0,
+      manualIndex: null
+    };
+    const _tmpDir = new THREE.Vector3();
+
+    function applyAtmospherePhase(phase) {
+      const clamped = Math.max(0, Math.min(TIME_PRESETS.length - 1, phase));
+      const i0 = Math.floor(clamped);
+      const i1 = Math.min(TIME_PRESETS.length - 1, i0 + 1);
+      const f = clamped - i0;
+      const a = TIME_PRESETS[i0];
+      const b = TIME_PRESETS[i1];
+
+      skyMat.uniforms.uHorizon.value.copy(a.horizon).lerp(b.horizon, f);
+      skyMat.uniforms.uMid.value.copy(a.mid).lerp(b.mid, f);
+      skyMat.uniforms.uZenith.value.copy(a.zenith).lerp(b.zenith, f);
+      skyMat.uniforms.uCloudCol.value.copy(a.cloud).lerp(b.cloud, f);
+      skyMat.uniforms.uSunGlow.value.copy(a.sunGlow).lerp(b.sunGlow, f);
+      _tmpDir.copy(a.sunDir).lerp(b.sunDir, f).normalize();
+      skyMat.uniforms.uSunDir.value.copy(_tmpDir);
+
+      sunLight.position.copy(_tmpDir).multiplyScalar(135);
+      sunLight.color.copy(a.sunCol).lerp(b.sunCol, f);
+      sunLight.intensity = THREE.MathUtils.lerp(a.sunInt, b.sunInt, f);
+
+      hemiLight.color.copy(a.hemiSky).lerp(b.hemiSky, f);
+      hemiLight.groundColor.copy(a.hemiGnd).lerp(b.hemiGnd, f);
+      hemiLight.intensity = THREE.MathUtils.lerp(a.hemiInt, b.hemiInt, f);
+
+      rimLight.color.copy(a.rimCol).lerp(b.rimCol, f);
+      rimLight.intensity = THREE.MathUtils.lerp(a.rimInt, b.rimInt, f);
+
+      scene.fog.color.copy(a.fogCol).lerp(b.fogCol, f);
+      scene.fog.density = THREE.MathUtils.lerp(a.fogDens, b.fogDens, f);
+
+      cloudMat.uniforms.uValley.value.copy(a.cValley).lerp(b.cValley, f);
+      cloudMat.uniforms.uBody.value.copy(a.cBody).lerp(b.cBody, f);
+      cloudMat.uniforms.uCrest.value.copy(a.cCrest).lerp(b.cCrest, f);
+
+      matLantern.emissiveIntensity = THREE.MathUtils.lerp(a.lantern, b.lantern, f);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(a.exposure, b.exposure, f);
+    }
+    applyAtmospherePhase(0.0);
 
     const lanterns = [];
 
@@ -1471,6 +1722,283 @@
 
     scene.add(playerGroup);
 
+    // 9.1 御剑青金剑气丝带 (动态顶点网格 Ribbon Trail)
+    const TRAIL_LEN = 26;
+    const trailPositions = new Float32Array(TRAIL_LEN * 2 * 3);
+    const trailUvs = new Float32Array(TRAIL_LEN * 2 * 2);
+    const trailIndices = [];
+    for (let i = 0; i < TRAIL_LEN; i++) {
+      const u = i / (TRAIL_LEN - 1);
+      trailUvs[i * 4 + 0] = u; trailUvs[i * 4 + 1] = 0;
+      trailUvs[i * 4 + 2] = u; trailUvs[i * 4 + 3] = 1;
+      if (i < TRAIL_LEN - 1) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        trailIndices.push(a, b, c, b, d, c);
+      }
+    }
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    trailGeo.setAttribute('uv', new THREE.BufferAttribute(trailUvs, 2));
+    trailGeo.setIndex(trailIndices);
+
+    const trailMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uOpacity: { value: 0.0 }
+      },
+      vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float edge = sin(vUv.y * 3.14159265);
+          float core = pow(edge, 1.6);
+          float rim = smoothstep(0.12, 0.35, edge) * (1.0 - smoothstep(0.45, 0.85, edge));
+          float shimmer = 0.78 + 0.22 * sin(vUv.x * 26.0 - uTime * 14.0);
+          float fade = pow(1.0 - vUv.x, 1.45) * smoothstep(0.0, 0.08, vUv.x);
+          vec3 colCyan = vec3(0.40, 0.99, 0.94);
+          vec3 colGold = vec3(1.00, 0.86, 0.44);
+          vec3 col = mix(colCyan, colGold, clamp(rim * 1.35 + vUv.x * 0.45, 0.0, 1.0));
+          float alpha = (core * 0.85 + rim * 0.55) * fade * shimmer * uOpacity;
+          gl_FragColor = vec4(col * 1.45, alpha);
+        }
+      `
+    });
+    const trailMesh = new THREE.Mesh(trailGeo, trailMat);
+    trailMesh.frustumCulled = false;
+    scene.add(trailMesh);
+
+    const swordTrail = {
+      mesh: trailMesh,
+      points: [],
+      sides: [],
+      sampleAccum: 0,
+      opacity: 0
+    };
+
+    function clearSwordTrail() {
+      swordTrail.points.length = 0;
+      swordTrail.sides.length = 0;
+      swordTrail.opacity = 0;
+      trailMat.uniforms.uOpacity.value = 0;
+      trailMesh.visible = false;
+    }
+    clearSwordTrail();
+
+    function updateSwordTrail(dt) {
+      if (state.isFlying) {
+        trailMesh.visible = true;
+        swordTrail.opacity = Math.min(1.0, swordTrail.opacity + dt * 5.0);
+        // 飞剑尾端世界坐标
+        const sinY = Math.sin(state.playerYaw);
+        const cosY = Math.cos(state.playerYaw);
+        const tailPos = new THREE.Vector3(
+          playerGroup.position.x - sinY * 1.55,
+          playerGroup.position.y - 0.04,
+          playerGroup.position.z - cosY * 1.55
+        );
+        const sideVec = new THREE.Vector3(cosY, 0, -sinY);
+
+        swordTrail.sampleAccum += dt;
+        if (swordTrail.points.length === 0) {
+          for (let i = 0; i < TRAIL_LEN; i++) {
+            swordTrail.points.push(tailPos.clone());
+            swordTrail.sides.push(sideVec.clone());
+          }
+        } else {
+          // 头部紧随飞剑，尾部逐帧平滑传递
+          swordTrail.points[0].copy(tailPos);
+          swordTrail.sides[0].copy(sideVec);
+          if (swordTrail.sampleAccum >= 0.014) {
+            swordTrail.sampleAccum = 0;
+            swordTrail.points.unshift(tailPos.clone());
+            swordTrail.sides.unshift(sideVec.clone());
+            if (swordTrail.points.length > TRAIL_LEN) {
+              swordTrail.points.pop();
+              swordTrail.sides.pop();
+            }
+          }
+        }
+      } else if (swordTrail.opacity > 0.01) {
+        swordTrail.opacity = Math.max(0, swordTrail.opacity - dt * 3.8);
+        if (swordTrail.opacity <= 0.01) clearSwordTrail();
+      }
+
+      trailMat.uniforms.uOpacity.value = swordTrail.opacity;
+      if (!trailMesh.visible || swordTrail.points.length < 2) return;
+
+      const posAttr = trailGeo.attributes.position;
+      for (let i = 0; i < TRAIL_LEN; i++) {
+        const idx = Math.min(i, swordTrail.points.length - 1);
+        const p = swordTrail.points[idx];
+        const s = swordTrail.sides[idx];
+        const tNorm = i / (TRAIL_LEN - 1);
+        const halfW = THREE.MathUtils.lerp(0.56, 0.03, Math.pow(tNorm, 0.85));
+        posAttr.setXYZ(i * 2,     p.x - s.x * halfW, p.y, p.z - s.z * halfW);
+        posAttr.setXYZ(i * 2 + 1, p.x + s.x * halfW, p.y, p.z + s.z * halfW);
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // 9.2 3D 东方护山金龙 (22 节发光龙身 + 龙角 + 金须，5碑全亮时于登仙天门上空召唤)
+    const DRAGON_SEGMENTS = 22;
+    const matDragonGold = new THREE.MeshStandardMaterial({
+      color: 0xffd978, emissive: 0xd88c1a, emissiveIntensity: 1.15, roughness: 0.28, metalness: 0.65, flatShading: true
+    });
+    const matDragonJade = new THREE.MeshStandardMaterial({
+      color: 0x7efcf0, emissive: 0x35e8da, emissiveIntensity: 1.85, roughness: 0.25, flatShading: true
+    });
+    const matDragonWhisker = new THREE.MeshBasicMaterial({ color: 0xffe896 });
+
+    const dragonGroup = new THREE.Group();
+    dragonGroup.visible = false;
+    const dragonSegments = [];
+    const dragonWhiskers = [];
+
+    for (let i = 0; i < DRAGON_SEGMENTS; i++) {
+      const seg = new THREE.Group();
+      const frac = i / (DRAGON_SEGMENTS - 1);
+      if (i === 0) {
+        // 威严龙头
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.15, 2.3), matDragonGold);
+        seg.add(snout);
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.45, 1.05), matDragonGold);
+        brow.position.set(0, 0.45, -0.35);
+        seg.add(brow);
+        // 发光青玉龙眼
+        const eyeGeo = new THREE.BoxGeometry(0.28, 0.24, 0.35);
+        const eyeL = new THREE.Mesh(eyeGeo, matDragonJade);
+        eyeL.position.set(-0.78, 0.28, 0.45);
+        seg.add(eyeL);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.78;
+        seg.add(eyeR);
+        // 一对分叉金色龙角
+        for (const side of [-1, 1]) {
+          const horn = new THREE.Group();
+          const hMain = new THREE.Mesh(new THREE.ConeGeometry(0.18, 2.2, 5), matDragonGold);
+          hMain.position.set(0, 1.0, 0);
+          horn.add(hMain);
+          const hBranch = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.0, 5), matDragonGold);
+          hBranch.position.set(side * 0.28, 1.25, 0.15);
+          hBranch.rotation.z = -side * 0.6;
+          horn.add(hBranch);
+          horn.position.set(side * 0.62, 0.55, -0.55);
+          horn.rotation.set(-0.62, 0, -side * 0.28);
+          seg.add(horn);
+
+          // 飘逸金须
+          const wPivot = new THREE.Group();
+          wPivot.position.set(side * 0.76, -0.1, 0.95);
+          const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.4), matDragonWhisker);
+          w1.position.set(side * 0.55, -0.18, -0.9);
+          w1.rotation.y = side * 0.42;
+          wPivot.add(w1);
+          seg.add(wPivot);
+          dragonWhiskers.push({ pivot: wPivot, side });
+        }
+        // 龙鬃
+        const mane = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.6, 6), matDragonJade);
+        mane.rotation.x = -Math.PI / 2;
+        mane.position.set(0, 0.2, -1.45);
+        seg.add(mane);
+      } else {
+        // 渐细鎏金发光龙躯 + 青玉背棘
+        const radius = THREE.MathUtils.lerp(0.92, 0.22, Math.pow(frac, 0.85));
+        const bodyMesh = new THREE.Mesh(new THREE.OctahedronGeometry(radius, 0), matDragonGold);
+        bodyMesh.scale.set(1.0, 0.92, 1.48);
+        seg.add(bodyMesh);
+
+        const spine = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.34, radius * 1.15, 4), matDragonJade);
+        spine.position.set(0, radius * 0.88, 0);
+        spine.rotation.x = -0.35;
+        seg.add(spine);
+
+        // 四只金色龙爪 (第 5 节与第 13 节)
+        if (i === 5 || i === 13) {
+          for (const side of [-1, 1]) {
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.35, 4), matDragonGold);
+            claw.position.set(side * (radius + 0.45), -0.55, 0.1);
+            claw.rotation.z = side * 0.7;
+            seg.add(claw);
+          }
+        }
+        // 尾鳍
+        if (i === DRAGON_SEGMENTS - 1) {
+          const tailFin = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.2, 4), matDragonJade);
+          tailFin.rotation.x = -Math.PI / 2;
+          tailFin.position.z = -1.1;
+          seg.add(tailFin);
+        }
+      }
+      dragonGroup.add(seg);
+      dragonSegments.push(seg);
+    }
+    scene.add(dragonGroup);
+
+    const guardianDragon = {
+      group: dragonGroup,
+      segments: dragonSegments,
+      active: false,
+      age: 0
+    };
+
+    function sampleDragonPath(tVal, outVec) {
+      const orbitR = 20.5 + Math.sin(tVal * 0.65) * 4.5;
+      const x = GATE_POS.x + Math.cos(tVal) * orbitR;
+      const z = GATE_POS.z - 5.5 + Math.sin(tVal) * orbitR * 0.82;
+      const y = GATE_POS.y + 15.5 + Math.sin(tVal * 2.0) * 5.2;
+      return outVec.set(x, y, z);
+    }
+
+    const _dPos = new THREE.Vector3();
+    const _dNext = new THREE.Vector3();
+
+    function summonGuardianDragon() {
+      if (guardianDragon.active) return;
+      guardianDragon.active = true;
+      guardianDragon.age = 0;
+      guardianDragon.group.visible = true;
+      state.dragonSummoned = true;
+      updateGuardianDragon(0.016, sharedUniforms.uTime.value);
+      spawnShockwave(GATE_POS.clone().add(new THREE.Vector3(0, 10, 0)), 0xffd978, 22, 1.2);
+      spawnBurst(GATE_POS.clone().add(new THREE.Vector3(0, 11, 0)), 0xffd978, 32, 14);
+      audio.sfxDragonSummon();
+    }
+
+    function updateGuardianDragon(dt, t) {
+      if (!guardianDragon.active) return;
+      guardianDragon.age += dt;
+      const appear = Math.min(1, guardianDragon.age / 1.1);
+      const speed = 0.72;
+      const segDelay = 0.115;
+
+      for (let i = 0; i < DRAGON_SEGMENTS; i++) {
+        const segT = t * speed - i * segDelay;
+        sampleDragonPath(segT, _dPos);
+        sampleDragonPath(segT + 0.05, _dNext);
+        const seg = dragonSegments[i];
+        seg.position.copy(_dPos);
+        seg.lookAt(_dNext);
+        seg.scale.setScalar(appear);
+      }
+      for (const w of dragonWhiskers) {
+        w.pivot.rotation.y = Math.sin(t * 7.5 + w.side) * 0.24;
+        w.pivot.rotation.x = Math.cos(t * 6.0) * 0.14;
+      }
+    }
+
     // =========================================================================
     // 10. 魔雾怨灵 + 青莲剑气 + 粒子系统
     // =========================================================================
@@ -1517,8 +2045,27 @@
 
     const swordQis = [];
     const particles = [];
+    const shockwaves = [];
     const qiMat = new THREE.MeshBasicMaterial({ color: 0x7efcf0, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
     const particleGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+    const shockwaveGeo = new THREE.RingGeometry(0.68, 1.0, 20);
+
+    function spawnShockwave(pos, colorHex = 0x7efcf0, maxScale = 4.2, dur = 0.36, tiltX = Math.PI / 2, tiltZ = 0) {
+      const m = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(shockwaveGeo, m);
+      mesh.position.copy(pos);
+      mesh.rotation.set(tiltX, 0, tiltZ);
+      mesh.scale.setScalar(0.35);
+      scene.add(mesh);
+      shockwaves.push({ mesh, mat: m, age: 0, dur, maxScale });
+    }
 
     function spawnBurst(pos, colorHex, count = 12, speed = 7) {
       const m = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
@@ -1561,7 +2108,13 @@
       invuln: 0,
       currentIsland: '仙门大殿',
       pixelSize: 3,
-      muted: false
+      muted: false,
+      timeOfDayIndex: 0,
+      timeOfDayName: TIME_PRESETS[0].name,
+      hitstopFrames: 0,
+      camShake: 0,
+      dragonSummoned: false,
+      hudHidden: false
     };
 
     const keys = {};
@@ -1698,6 +2251,14 @@
       state.hp = Math.min(state.maxHp, state.hp + 25);
       state.mp = state.maxMp;
       spawnBurst(target.pos.clone().add(new THREE.Vector3(0, 3, 0)), 0x6ef7e8, 24, 10);
+      spawnShockwave(target.pos.clone().add(new THREE.Vector3(0, 0.35, 0)), 0x6ef7e8, 9.5, 0.72);
+
+      // 阵碑点亮驱动动态时辰平滑演进
+      atmosphere.manualIndex = null;
+      atmosphere.targetPhase = SHRINE_PHASE_MAP[Math.min(state.shrinesActivated, SHRINE_PHASE_MAP.length - 1)];
+      const phasePresetIdx = Math.min(TIME_PRESETS.length - 1, Math.round(atmosphere.targetPhase));
+      state.timeOfDayIndex = phasePresetIdx;
+      state.timeOfDayName = TIME_PRESETS[phasePresetIdx].name;
 
       const allDone = state.shrinesActivated >= state.totalShrines;
       audio.sfxShrineActivate(allDone);
@@ -1705,12 +2266,40 @@
       if (allDone) {
         state.gateOpen = true;
         portalMat.uniforms.uOpen.value = 1.0;
-        showToast('五座阵碑共鸣！登仙天门已于登仙坛开启！', 4.5);
+        summonGuardianDragon();
+        state.camShake = 0.65;
+        showToast('五碑共鸣！护山金龙现身，登仙天门已于登仙坛开启！', 4.8);
       } else {
-        showToast(`已激活 · ${target.name}（${state.shrinesActivated}/${state.totalShrines}）`, 2.6);
+        showToast(`已激活 · ${target.name}（${state.shrinesActivated}/${state.totalShrines}）· 天色渐转${state.timeOfDayName}`, 2.8);
       }
       syncHUD();
       return true;
+    }
+
+    function cycleTimeOfDay(explicitIndex) {
+      const nextIdx = typeof explicitIndex === 'number'
+        ? ((explicitIndex % TIME_PRESETS.length) + TIME_PRESETS.length) % TIME_PRESETS.length
+        : (state.timeOfDayIndex + 1) % TIME_PRESETS.length;
+      atmosphere.manualIndex = nextIdx;
+      atmosphere.targetPhase = nextIdx;
+      state.timeOfDayIndex = nextIdx;
+      state.timeOfDayName = TIME_PRESETS[nextIdx].name;
+      showToast(`时辰切换 · ${state.timeOfDayName}`, 2.0);
+      syncHUD();
+      return state.timeOfDayName;
+    }
+
+    function toggleHUD(forceHidden) {
+      const next = typeof forceHidden === 'boolean' ? forceHidden : !state.hudHidden;
+      state.hudHidden = next;
+      const hudEl = document.getElementById('hud');
+      hudEl.classList.toggle('hud-hidden', next);
+      if (next) {
+        showToast('纯享仙侠摄影模式 · 按 [H] 恢复界面', 1.6);
+      } else {
+        showToast('已恢复剑境界面', 1.2);
+      }
+      return state.hudHidden;
     }
 
     function triggerVictory() {
@@ -1741,6 +2330,18 @@
       state.mp = state.maxMp;
       state.time = 0;
       state.gateOpen = false;
+      state.hitstopFrames = 0;
+      state.camShake = 0;
+      state.dragonSummoned = false;
+      guardianDragon.active = false;
+      guardianDragon.group.visible = false;
+      atmosphere.manualIndex = null;
+      atmosphere.targetPhase = 0.0;
+      atmosphere.currentPhase = 0.0;
+      state.timeOfDayIndex = 0;
+      state.timeOfDayName = TIME_PRESETS[0].name;
+      applyAtmospherePhase(0.0);
+      clearSwordTrail();
       state.playerPos.set(0, 0.2, 8);
       state.playerVel.set(0, 0, 0);
       state.playerYaw = Math.PI;
@@ -1777,6 +2378,7 @@
     const mpFill = document.getElementById('mp-fill');
     const modeBadge = document.getElementById('mode-badge');
     const locEl = document.getElementById('location-name');
+    const timeNameEl = document.getElementById('time-name');
     const shrineCountEl = document.getElementById('shrine-count');
     const enemyCountEl = document.getElementById('enemy-count');
     const shrineDots = Array.from(document.querySelectorAll('.shrine-dot'));
@@ -1790,6 +2392,7 @@
       modeBadge.textContent = state.isFlying ? '御剑凌空' : '踏地漫步';
       modeBadge.classList.toggle('walk', !state.isFlying);
       locEl.textContent = state.currentIsland;
+      if (timeNameEl) timeNameEl.textContent = state.timeOfDayName;
       shrineCountEl.textContent = `${state.shrinesActivated}/${state.totalShrines}`;
       enemyCountEl.textContent = `${state.enemiesDefeated}/${state.totalEnemies}`;
       shrines.forEach((sh, i) => shrineDots[i].classList.toggle('active', sh.activated));
@@ -1848,6 +2451,31 @@
         if (toastTimer <= 0) toastEl.classList.remove('show');
       }
 
+      // 动态时辰光影平滑演进
+      if (Math.abs(atmosphere.currentPhase - atmosphere.targetPhase) > 0.0005) {
+        atmosphere.currentPhase = THREE.MathUtils.lerp(
+          atmosphere.currentPhase,
+          atmosphere.targetPhase,
+          Math.min(1, clampedDt * 1.45)
+        );
+        applyAtmospherePhase(atmosphere.currentPhase);
+      }
+
+      // 灵力爆散环扩散淡出 (顿帧中保持缩放动效)
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.age += clampedDt;
+        const p = Math.min(1, sw.age / sw.dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        sw.mesh.scale.setScalar(0.35 + eased * sw.maxScale);
+        sw.mat.opacity = (1 - p) * 0.92;
+        if (sw.age >= sw.dur) {
+          scene.remove(sw.mesh);
+          sw.mat.dispose();
+          shockwaves.splice(i, 1);
+        }
+      }
+
       // 场景生态动画 (灯笼轻摆、花瓣飘落、仙鹤盘旋、阵碑浮珠)
       const t = sharedUniforms.uTime.value;
       for (const l of lanterns) {
@@ -1884,11 +2512,28 @@
         sh.orb.rotation.y += clampedDt * (sh.activated ? 2.4 : 0.8);
       }
 
+      // 3D 护山金龙盘旋腾跃
+      updateGuardianDragon(clampedDt, t);
+
       if (!state.started) {
         // 标题界面环绕仙山慢速巡航运镜
         const camA = t * 0.14;
         camera.position.set(Math.sin(camA) * 58, 24 + Math.sin(t * 0.3) * 3, Math.cos(camA) * 58);
         camera.lookAt(0, 6, 0);
+        return;
+      }
+
+      // 3 帧受击顿帧 (Hitstop): 冻结战斗物理，保留镜头冲击与爆散环张力
+      if (state.hitstopFrames > 0) {
+        state.hitstopFrames -= 1;
+        if (state.camShake > 0.001) {
+          const sx = (Math.random() - 0.5) * state.camShake * 1.1;
+          const sy = (Math.random() - 0.5) * state.camShake * 0.85;
+          camera.position.x += sx;
+          camera.position.y += sy;
+          camera.lookAt(state.playerPos.x, state.playerPos.y + 1.8, state.playerPos.z);
+          state.camShake = Math.max(0, state.camShake - clampedDt * 2.8);
+        }
         return;
       }
 
@@ -1941,9 +2586,10 @@
         state.playerPos.addScaledVector(state.playerVel, clampedDt);
         state.playerPos.y = Math.max(-12, Math.min(62, state.playerPos.y));
 
-        // 飞剑青色流光尾迹
-        if (Math.random() < 0.55) {
-          spawnBurst(state.playerPos.clone().add(new THREE.Vector3(0, 0.15, 0)), 0x6ef7e8, 1, 1.8);
+        // 飞剑青金灵气星尘
+        if (Math.random() < 0.62) {
+          const starCol = Math.random() < 0.65 ? 0x6ef7e8 : 0xffdf7e;
+          spawnBurst(state.playerPos.clone().add(new THREE.Vector3(0, 0.12, 0)), starCol, 1, 2.2);
         }
       } else {
         const walkSpeed = 12.5;
@@ -1993,6 +2639,7 @@
         flyingSword.scale.set(0.85, 0.85, 0.85);
       }
       audio.updateWind(state.isFlying, moveAmt);
+      updateSwordTrail(clampedDt);
 
       // 更新青莲剑气与命中检测
       for (let i = swordQis.length - 1; i >= 0; i--) {
@@ -2011,16 +2658,23 @@
             e.hitFlash = 0.18;
             e.vel.addScaledVector(q.vel.clone().normalize(), 8);
             hit = true;
+            // 3 帧受击顿帧 + 镜头微幅冲击 + 灵力爆散环
+            state.hitstopFrames = 3;
             if (e.hp <= 0) {
               e.alive = false;
               e.group.visible = false;
               state.enemiesDefeated = enemies.filter(en => !en.alive).length;
               state.hp = Math.min(state.maxHp, state.hp + 8);
+              state.camShake = Math.max(state.camShake, 0.58);
               spawnBurst(eCenter, 0xd9387a, 18, 9);
+              spawnShockwave(eCenter, 0x7efcf0, 5.4, 0.42, Math.PI / 2, 0);
+              spawnShockwave(eCenter, 0xff5a8a, 4.6, 0.36, 0.35, 0.6);
               audio.sfxEnemyHit(true);
               syncHUD();
             } else {
+              state.camShake = Math.max(state.camShake, 0.32);
               spawnBurst(eCenter, 0x7efcf0, 8, 6);
+              spawnShockwave(eCenter, 0x7efcf0, 3.6, 0.30, Math.PI / 2, 0);
               audio.sfxEnemyHit(false);
             }
             break;
@@ -2129,6 +2783,11 @@
         state.playerPos.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * camDist
       );
       camera.position.lerp(desiredCam, Math.min(1, clampedDt * 9));
+      if (state.camShake > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * state.camShake;
+        camera.position.y += (Math.random() - 0.5) * state.camShake * 0.75;
+        state.camShake = Math.max(0, state.camShake - clampedDt * 2.8);
+      }
       camera.lookAt(state.playerPos.x, state.playerPos.y + 1.8, state.playerPos.z);
 
       hpFill.style.width = `${(state.hp / state.maxHp) * 100}%`;
@@ -2155,6 +2814,10 @@
         toggleMute();
       } else if (e.code === 'KeyP') {
         cyclePixelSize();
+      } else if (e.code === 'KeyT') {
+        cycleTimeOfDay();
+      } else if (e.code === 'KeyH') {
+        toggleHUD();
       }
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2198,6 +2861,8 @@
     document.getElementById('btn-start').addEventListener('click', startGame);
     document.getElementById('btn-mute').addEventListener('click', toggleMute);
     document.getElementById('btn-pixel').addEventListener('click', cyclePixelSize);
+    document.getElementById('btn-time').addEventListener('click', () => cycleTimeOfDay());
+    document.getElementById('btn-hud').addEventListener('click', () => toggleHUD());
     document.getElementById('btn-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.add('hidden');
     });
@@ -2219,12 +2884,17 @@
       shrines,
       enemies,
       gatePos: GATE_POS,
+      atmosphere,
+      guardianDragon,
+      swordTrail,
       startGame,
       resetGame,
       stepSimulation,
       toggleFlight,
       castSwordQi,
       activateShrine,
+      cycleTimeOfDay,
+      toggleHUD,
       movePlayerTo(x, y, z) {
         state.playerPos.set(x, y, z);
         playerGroup.position.copy(state.playerPos);

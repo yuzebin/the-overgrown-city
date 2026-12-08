@@ -998,6 +998,8 @@
         this.beamOsc2 = null;
         this.chargeOsc = null;
         this.chargeGain = null;
+        this.chopperGain = null;
+        this.chopperLfo = null;
         this.bassStep = 0;
         this.nextBassTime = 0;
         this.nextAlarmTime = 0;
@@ -1069,6 +1071,31 @@
         this.chargeOsc.connect(this.chargeGain);
         this.chargeGain.connect(this.master);
         this.chargeOsc.start();
+
+        // 4) Rescue helicopter rotor thump synth (muted until final 8s approach)
+        const chopOsc = this.ctx.createOscillator();
+        chopOsc.type = 'sawtooth';
+        chopOsc.frequency.value = 46;
+        const chopFilter = this.ctx.createBiquadFilter();
+        chopFilter.type = 'lowpass';
+        chopFilter.frequency.value = 140;
+        const chopAmp = this.ctx.createGain();
+        chopAmp.gain.value = 0.5;
+        this.chopperLfo = this.ctx.createOscillator();
+        this.chopperLfo.type = 'sine';
+        this.chopperLfo.frequency.value = 11.5;
+        const chopLfoGain = this.ctx.createGain();
+        chopLfoGain.gain.value = 0.45;
+        this.chopperLfo.connect(chopLfoGain);
+        chopLfoGain.connect(chopAmp.gain);
+        this.chopperGain = this.ctx.createGain();
+        this.chopperGain.gain.value = 0.0001;
+        chopOsc.connect(chopFilter);
+        chopFilter.connect(chopAmp);
+        chopAmp.connect(this.chopperGain);
+        this.chopperGain.connect(this.master);
+        chopOsc.start();
+        this.chopperLfo.start();
 
         this.nextBassTime = this.ctx.currentTime + 0.2;
         this.nextAlarmTime = this.ctx.currentTime + 1.0;
@@ -1215,6 +1242,58 @@
         osc.stop(now + 0.5);
       }
 
+      // Deep rolling ocean thunder (triggered 1.1s after lightning flash)
+      playThunder(intensity = 1.0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = 3.5;
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const tNorm = i / len;
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.035 * white) / 1.035;
+          // Multi-peak rolling thunder rumble envelope
+          const env =
+            Math.pow(1 - tNorm, 1.35) *
+            (0.62 + 0.38 * Math.sin(tNorm * Math.PI * 5.5) * Math.sin(tNorm * Math.PI * 2.1));
+          data[i] = last * 5.2 * Math.max(0, env);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(210, now);
+        lp.frequency.exponentialRampToValueAtTime(52, now + dur);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.48 * intensity, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(lp);
+        lp.connect(gain);
+        gain.connect(this.master);
+        src.start(now);
+
+        // Sub-bass pressure wave
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(42, now);
+        sub.frequency.exponentialRampToValueAtTime(22, now + 2.2);
+        subGain.gain.setValueAtTime(0.001, now);
+        subGain.gain.linearRampToValueAtTime(0.26 * intensity, now + 0.18);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+        sub.connect(subGain);
+        subGain.connect(this.master);
+        sub.start(now);
+        sub.stop(now + 2.5);
+      }
+
       update(state) {
         if (!this.started || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -1255,6 +1334,20 @@
         } else {
           this.beamGain.gain.setTargetAtTime(0.0001, now, 0.08);
         }
+
+        // Rescue helicopter rotor thump (final 8s approach & victory hover)
+        if (this.chopperGain) {
+          const chopperActive = (state.phase === 'playing' && state.elapsed >= 52) || state.phase === 'victory';
+          if (chopperActive) {
+            const approach = state.phase === 'victory' ? 1.0 : Math.min(1, (state.elapsed - 52) / 6.5);
+            this.chopperGain.gain.setTargetAtTime(0.04 + approach * 0.22, now, 0.15);
+            if (this.chopperLfo) {
+              this.chopperLfo.frequency.setTargetAtTime(10.5 + approach * 3.2, now, 0.2);
+            }
+          } else {
+            this.chopperGain.gain.setTargetAtTime(0.0001, now, 0.15);
+          }
+        }
       }
     }
 
@@ -1278,16 +1371,141 @@
 
     const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 380);
 
-    // Cinematic Post-Processing: EffectComposer + RenderPass + UnrealBloomPass
+    // Cinematic Post-Processing: EffectComposer + RenderPass + UnrealBloomPass + Custom Cinematic ShaderPass
+    const CinematicAbyssShader = {
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+        uResolution: { value: new THREE.Vector2(window.innerWidth || 1280, window.innerHeight || 720) },
+        uAberration: { value: 0.0014 },
+        uSignalJitter: { value: 0.0 },
+        uRainIntensity: { value: 0.85 },
+        uLightning: { value: 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform vec2 uResolution;
+        uniform float uAberration;
+        uniform float uSignalJitter;
+        uniform float uRainIntensity;
+        uniform float uLightning;
+        varying vec2 vUv;
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        // Procedural sliding lens raindrop layer (returns xy refraction offset + z droplet specular mask)
+        vec3 rainLayer(vec2 uv, float t, vec2 gridScale) {
+          vec2 aspect = vec2(gridScale.x * (uResolution.x / max(uResolution.y, 1.0)), gridScale.y);
+          vec2 st = uv * aspect;
+          vec2 id = floor(st);
+          vec2 gv = fract(st) - 0.5;
+
+          float n = hash12(id);
+          float speed = 0.38 + n * 0.42;
+          float fallT = t * speed + n * 6.2831;
+          // Sticky gravity slide: pause then slip down
+          float slide = fract(fallT * 0.16);
+          float yDrop = 0.42 - slide * 0.84 - sin(fallT * 1.4) * 0.04;
+          float xDrop = (n - 0.5) * 0.52 + sin(st.y * 2.1 + n * 12.0) * 0.08;
+
+          vec2 diff = gv - vec2(xDrop, yDrop);
+          diff.y *= 0.62; // elongated droplet
+          float d = length(diff);
+          float dropMask = smoothstep(0.14, 0.02, d);
+
+          // Tiny trailing micro-beads left behind above the sliding droplet
+          float trailBand = smoothstep(0.055, 0.0, abs(gv.x - xDrop)) *
+                            smoothstep(yDrop, yDrop + 0.34, gv.y) *
+                            smoothstep(0.46, yDrop + 0.12, gv.y);
+          float beadPhase = fract(gv.y * 7.5 + n * 10.0) - 0.5;
+          float trailBeads = trailBand * smoothstep(0.32, 0.08, abs(beadPhase)) * 0.45;
+
+          vec2 refractOffset = -diff * dropMask * 0.16 + vec2(0.0, -0.004) * trailBeads;
+          float rimSpec = smoothstep(0.12, 0.04, d) * smoothstep(0.01, 0.09, d) + trailBeads * 0.25;
+          return vec3(refractOffset, rimSpec);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+
+          // 1) Signal tear & horizontal scan jitter on hit / atomic breath sweep
+          if (uSignalJitter > 0.005) {
+            float band = floor(uv.y * 72.0);
+            float nLine = hash12(vec2(band, floor(uTime * 28.0)));
+            float tear = step(0.84 - uSignalJitter * 0.28, nLine) * (nLine - 0.5) * 0.032 * uSignalJitter;
+            uv.x += tear + sin(uv.y * 120.0 + uTime * 55.0) * 0.0022 * uSignalJitter;
+          }
+
+          // 2) Dual-layer procedural lens raindrops sliding & refracting
+          vec3 rainA = rainLayer(uv, uTime, vec2(4.5, 3.2));
+          vec3 rainB = rainLayer(uv + vec2(0.37, 0.19), uTime * 0.78 + 3.1, vec2(8.5, 6.0));
+          vec2 rainOff = (rainA.xy * 0.042 + rainB.xy * 0.024) * uRainIntensity;
+          float rainSpec = (rainA.z * 0.14 + rainB.z * 0.08) * uRainIntensity;
+          vec2 sampleUv = clamp(uv + rainOff, vec2(0.001), vec2(0.999));
+
+          // 3) Dynamic radial Chromatic Aberration
+          vec2 fromCenter = sampleUv - 0.5;
+          float radial = length(fromCenter);
+          vec2 abVec = fromCenter * (uAberration * (0.65 + radial * 1.45));
+          float r = texture2D(tDiffuse, clamp(sampleUv + abVec, 0.001, 0.999)).r;
+          float g = texture2D(tDiffuse, sampleUv).g;
+          float b = texture2D(tDiffuse, clamp(sampleUv - abVec, 0.001, 0.999)).b;
+          vec3 col = vec3(r, g, b);
+
+          // Subtle cold moon reflection glints on lens raindrop rims
+          col += vec3(0.55, 0.76, 0.95) * rainSpec * (0.28 + uLightning * 0.6);
+
+          // 4) Cold-Moon / Crimson-Flame Split-Toning Color Grading
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float shadowMask = pow(1.0 - clamp(luma * 1.35, 0.0, 1.0), 1.75);
+          float highMask = smoothstep(0.42, 1.0, luma);
+          // Deep abyssal teal-blue shadow push
+          col = mix(col, col * vec3(0.84, 1.02, 1.16) + vec3(0.006, 0.022, 0.042), shadowMask * 0.62);
+          // Highlights split: warm flame pixels lean golden-crimson, cool highlights lean silver-moon
+          float warmth = smoothstep(-0.08, 0.22, col.r - col.b);
+          vec3 coolHigh = col * vec3(0.95, 1.01, 1.09);
+          vec3 warmHigh = col * vec3(1.10, 0.97, 0.87);
+          col = mix(col, mix(coolHigh, warmHigh, warmth), highMask * 0.55);
+
+          // Gentle cinematic S-curve contrast + lightning overexposure lift
+          col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.14);
+          col += vec3(0.75, 0.88, 1.0) * uLightning * 0.14;
+
+          // 5) Film Vignette + Subtle Film Grain
+          float vig = smoothstep(0.95, 0.26, radial);
+          col *= mix(0.62, 1.0, vig);
+
+          float grain = (hash12(vUv * uResolution + fract(uTime * 17.3) * 100.0) - 0.5) * (0.026 + uSignalJitter * 0.045);
+          col += grain;
+
+          gl_FragColor = vec4(max(col, 0.0), 1.0);
+        }
+      `,
+    };
+
     let composer = null;
     let bloomPass = null;
+    let cinematicPass = null;
     async function initPostProcessing() {
       if (typeof window === 'undefined' || !renderer || typeof renderer.getContext !== 'function') return;
       try {
-        const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }] = await Promise.all([
+        const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }] = await Promise.all([
           import('three/addons/postprocessing/EffectComposer.js'),
           import('three/addons/postprocessing/RenderPass.js'),
           import('three/addons/postprocessing/UnrealBloomPass.js'),
+          import('three/addons/postprocessing/ShaderPass.js'),
         ]);
         const ec = new EffectComposer(renderer);
         ec.addPass(new RenderPass(scene, camera));
@@ -1298,11 +1516,15 @@
           0.22
         );
         ec.addPass(bp);
+        const cp = new ShaderPass(CinematicAbyssShader);
+        ec.addPass(cp);
         composer = ec;
         bloomPass = bp;
+        cinematicPass = cp;
       } catch (_err) {
         composer = null;
         bloomPass = null;
+        cinematicPass = null;
       }
     }
     initPostProcessing();
@@ -1657,6 +1879,197 @@
       new THREE.PointsMaterial({ color: 0x9ec4eb, size: 0.95, transparent: true, opacity: 0.5, fog: false })
     );
     scene.add(stars);
+
+    // -------------------------------------------------------------------------
+    // 3.1 THUNDERSTORM 3D JAGGED LIGHTNING & 1.1s DELAYED ROLLING THUNDER
+    // -------------------------------------------------------------------------
+    const lightningLight = new THREE.DirectionalLight(0xdceeff, 0);
+    lightningLight.position.set(-18, 92, -110);
+    scene.add(lightningLight);
+
+    const lightningGroup = new THREE.Group();
+    lightningGroup.visible = false;
+    scene.add(lightningGroup);
+
+    const LIGHTNING_MAIN_SEGS = 14;
+    const LIGHTNING_BRANCH_SEGS = 6;
+    const lightningCorePositions = new Float32Array((LIGHTNING_MAIN_SEGS + LIGHTNING_BRANCH_SEGS * 2) * 2 * 3);
+    const lightningCoreGeo = new THREE.BufferGeometry();
+    lightningCoreGeo.setAttribute('position', new THREE.BufferAttribute(lightningCorePositions, 3));
+    const lightningCoreMat = new THREE.LineBasicMaterial({
+      color: 0xf0f8ff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      toneMapped: false,
+    });
+    const lightningCoreLines = new THREE.LineSegments(lightningCoreGeo, lightningCoreMat);
+    lightningGroup.add(lightningCoreLines);
+
+    const lightningGlowPositions = new Float32Array(lightningCorePositions.length);
+    const lightningGlowGeo = new THREE.BufferGeometry();
+    lightningGlowGeo.setAttribute('position', new THREE.BufferAttribute(lightningGlowPositions, 3));
+    const lightningGlowMat = new THREE.LineBasicMaterial({
+      color: 0x7ac8ff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      toneMapped: false,
+    });
+    const lightningGlowLines = new THREE.LineSegments(lightningGlowGeo, lightningGlowMat);
+    lightningGroup.add(lightningGlowLines);
+
+    const lightningCloudHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xbfe2ff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    });
+    const lightningCloudHalo = new THREE.Mesh(new THREE.CircleGeometry(28, 24), lightningCloudHaloMat);
+    lightningGroup.add(lightningCloudHalo);
+
+    const stormState = {
+      cooldown: 4.5, // first bolt arrives early to set the storm mood, then 9-14s intervals
+      flashAge: 99,
+      flashDuration: 0.14,
+      flashStrength: 0,
+      thunderQueue: [],
+    };
+
+    const BASE_BG_COLOR = new THREE.Color(0x02060e);
+    const FLASH_BG_COLOR = new THREE.Color(0x1e3554);
+
+    function triggerLightningBolt() {
+      const startX = (Math.random() - 0.5) * 140;
+      const startY = 88 + Math.random() * 18;
+      const startZ = -108 - Math.random() * 44;
+
+      const coreArr = lightningCoreGeo.attributes.position.array;
+      const glowArr = lightningGlowGeo.attributes.position.array;
+      let cursor = 0;
+
+      function pushSeg(x1, y1, z1, x2, y2, z2) {
+        coreArr[cursor] = x1;
+        coreArr[cursor + 1] = y1;
+        coreArr[cursor + 2] = z1;
+        coreArr[cursor + 3] = x2;
+        coreArr[cursor + 4] = y2;
+        coreArr[cursor + 5] = z2;
+        // Slight offset for parallel bloom glow double-stroke
+        glowArr[cursor] = x1 + 0.55;
+        glowArr[cursor + 1] = y1;
+        glowArr[cursor + 2] = z1 + 0.35;
+        glowArr[cursor + 3] = x2 + 0.55;
+        glowArr[cursor + 4] = y2;
+        glowArr[cursor + 5] = z2 + 0.35;
+        cursor += 6;
+      }
+
+      const mainPts = [{ x: startX, y: startY, z: startZ }];
+      let cx = startX;
+      let cy = startY;
+      let cz = startZ;
+      for (let i = 1; i <= LIGHTNING_MAIN_SEGS; i++) {
+        const frac = i / LIGHTNING_MAIN_SEGS;
+        cx += (Math.random() - 0.5) * 14.0;
+        cy = startY * (1 - frac) + (Math.random() - 0.5) * 2.5;
+        cz += (Math.random() - 0.5) * 6.5;
+        mainPts.push({ x: cx, y: Math.max(0, cy), z: cz });
+        pushSeg(
+          mainPts[i - 1].x, mainPts[i - 1].y, mainPts[i - 1].z,
+          mainPts[i].x, mainPts[i].y, mainPts[i].z
+        );
+      }
+
+      // Two forked branches splitting off the upper/mid trunk
+      const branchIndices = [3, 7];
+      for (let b = 0; b < branchIndices.length; b++) {
+        const anchor = mainPts[branchIndices[b]];
+        let bx = anchor.x;
+        let by = anchor.y;
+        let bz = anchor.z;
+        const dirSign = b === 0 ? -1 : 1;
+        for (let s = 0; s < LIGHTNING_BRANCH_SEGS; s++) {
+          const nx = bx + dirSign * (3.2 + Math.random() * 5.2);
+          const ny = by - (5.0 + Math.random() * 4.5);
+          const nz = bz + (Math.random() - 0.5) * 4.0;
+          pushSeg(bx, by, bz, nx, ny, nz);
+          bx = nx;
+          by = ny;
+          bz = nz;
+        }
+      }
+
+      lightningCoreGeo.attributes.position.needsUpdate = true;
+      lightningGlowGeo.attributes.position.needsUpdate = true;
+      lightningCloudHalo.position.set(startX, startY - 4, startZ - 2);
+      lightningCloudHalo.lookAt(0, 0, BOAT_Z);
+      lightningLight.position.set(startX * 0.6, 86, startZ + 18);
+
+      stormState.flashAge = 0;
+      stormState.flashDuration = 0.14;
+      stormState.cooldown = 9.0 + Math.random() * 5.0; // strictly 9–14s between strikes
+      // Schedule delayed rolling thunder 1.1s after flash
+      stormState.thunderQueue.push({ delay: 1.1, intensity: 0.85 + Math.random() * 0.25 });
+    }
+
+    function updateStormLightning(dt, s) {
+      stormState.cooldown -= dt;
+      if (stormState.cooldown <= 0) {
+        triggerLightningBolt();
+      }
+
+      // Process 1.1s delayed thunder queue
+      for (let i = stormState.thunderQueue.length - 1; i >= 0; i--) {
+        const item = stormState.thunderQueue[i];
+        item.delay -= dt;
+        if (item.delay <= 0) {
+          audio.playThunder(item.intensity);
+          if (s.phase === 'playing') {
+            s.shake = Math.max(s.shake, 0.16);
+          }
+          stormState.thunderQueue.splice(i, 1);
+        }
+      }
+
+      // Flash envelope: intense 0.14s main pulse + brief 0.08s after-flicker
+      stormState.flashAge += dt;
+      let flash = 0;
+      if (stormState.flashAge < stormState.flashDuration) {
+        const u = stormState.flashAge / stormState.flashDuration;
+        flash = Math.pow(1 - u, 0.55);
+      } else if (stormState.flashAge > 0.18 && stormState.flashAge < 0.26) {
+        const u2 = (stormState.flashAge - 0.18) / 0.08;
+        flash = 0.45 * (1 - u2);
+      }
+      stormState.flashStrength = flash;
+
+      if (flash > 0.01) {
+        lightningGroup.visible = true;
+        lightningCoreMat.opacity = Math.min(1, flash * 1.15);
+        lightningGlowMat.opacity = Math.min(0.85, flash * 0.8);
+        lightningCloudHaloMat.opacity = flash * 0.42;
+        hemiLight.intensity = 0.78 + flash * 3.6;
+        moonLight.intensity = 3.1 + flash * 4.2;
+        lightningLight.intensity = flash * 5.8;
+        if (scene.background && typeof scene.background.lerpColors === 'function') {
+          scene.background.lerpColors(BASE_BG_COLOR, FLASH_BG_COLOR, flash * 0.78);
+        }
+      } else {
+        lightningGroup.visible = false;
+        hemiLight.intensity = 0.78;
+        moonLight.intensity = 3.1;
+        lightningLight.intensity = 0;
+        if (scene.background && typeof scene.background.copy === 'function') {
+          scene.background.copy(BASE_BG_COLOR);
+        }
+      }
+    }
 
     // -------------------------------------------------------------------------
     // 3A. REAL-TIME PHYSICAL OCEAN MESH (CREST FOAM + MOONLIGHT SPECULAR GLINT)
@@ -2819,6 +3232,114 @@
     const beamImpactLight = new THREE.PointLight(0x00d5ff, 0, 125, 1.25);
     scene.add(beamImpactLight);
 
+    // Surface-skimming scorch PointLight & boiling blue-white steam plume where atomic breath hits ocean
+    const beamScorchLight = new THREE.PointLight(0x36ecff, 0, 95, 1.15);
+    scene.add(beamScorchLight);
+
+    const beamBoilRingMat = new THREE.MeshBasicMaterial({
+      color: 0x9ef6ff,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const beamBoilRing = new THREE.Mesh(new THREE.RingGeometry(1.8, 5.4, 24), beamBoilRingMat);
+    beamBoilRing.rotation.x = -Math.PI / 2;
+    beamBoilRing.visible = false;
+    scene.add(beamBoilRing);
+
+    const STEAM_COUNT = 130;
+    const steamPositions = new Float32Array(STEAM_COUNT * 3);
+    const steamMeta = [];
+    for (let i = 0; i < STEAM_COUNT; i++) {
+      steamPositions[i * 3] = 0;
+      steamPositions[i * 3 + 1] = -60;
+      steamPositions[i * 3 + 2] = 0;
+      steamMeta.push({ vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 });
+    }
+    const steamGeo = new THREE.BufferGeometry();
+    steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPositions, 3));
+    const steamMatOpts = {
+      color: 0xc2f6ff,
+      size: 3.6,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    };
+    assignTex(steamMatOpts, 'map', sprayParticleTex);
+    const steamPoints = new THREE.Points(steamGeo, new THREE.PointsMaterial(steamMatOpts));
+    scene.add(steamPoints);
+
+    let steamSpawnCursor = 0;
+    function resetBeamSteam() {
+      const arr = steamGeo.attributes.position.array;
+      for (let i = 0; i < STEAM_COUNT; i++) {
+        steamMeta[i].life = 0;
+        arr[i * 3 + 1] = -60;
+      }
+      steamGeo.attributes.position.needsUpdate = true;
+      beamScorchLight.intensity = 0;
+      beamBoilRing.visible = false;
+    }
+
+    function updateBeamSteam(dt, active, hitX, hitY, hitZ, t) {
+      const arr = steamGeo.attributes.position.array;
+      if (active) {
+        const spawnCount = Math.max(4, Math.min(18, Math.round(dt * 190)));
+        for (let k = 0; k < spawnCount; k++) {
+          const idx = steamSpawnCursor;
+          steamSpawnCursor = (steamSpawnCursor + 1) % STEAM_COUNT;
+          const m = steamMeta[idx];
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.random() * 2.6;
+          arr[idx * 3] = hitX + Math.cos(ang) * rad;
+          arr[idx * 3 + 1] = hitY + Math.random() * 0.9;
+          arr[idx * 3 + 2] = hitZ + Math.sin(ang) * rad;
+          m.vx = Math.cos(ang) * (2.5 + Math.random() * 5.8) - 2.2;
+          m.vy = 9.5 + Math.random() * 14.5;
+          m.vz = Math.sin(ang) * (2.5 + Math.random() * 5.2) + 1.4;
+          m.maxLife = 0.55 + Math.random() * 0.75;
+          m.life = m.maxLife;
+        }
+        beamScorchLight.position.set(hitX, hitY + 1.2, hitZ);
+        beamScorchLight.intensity = 290 + Math.sin(t * 52) * 75;
+        beamBoilRing.visible = true;
+        beamBoilRing.position.set(hitX, hitY + 0.15, hitZ);
+        const boilPulse = 0.85 + Math.sin(t * 28) * 0.35;
+        beamBoilRing.scale.setScalar(boilPulse);
+        beamBoilRingMat.opacity = 0.65 + Math.sin(t * 36) * 0.2;
+      } else {
+        beamScorchLight.intensity = Math.max(0, beamScorchLight.intensity - dt * 650);
+        beamBoilRing.visible = false;
+      }
+
+      let anyAlive = false;
+      for (let i = 0; i < STEAM_COUNT; i++) {
+        const m = steamMeta[i];
+        if (m.life > 0) {
+          anyAlive = true;
+          m.life -= dt;
+          if (m.life <= 0) {
+            arr[i * 3 + 1] = -60;
+          } else {
+            arr[i * 3] += m.vx * dt;
+            arr[i * 3 + 1] += m.vy * dt;
+            arr[i * 3 + 2] += m.vz * dt;
+            m.vx *= Math.max(0, 1 - dt * 1.4);
+            m.vz *= Math.max(0, 1 - dt * 1.4);
+            m.vy *= Math.max(0, 1 - dt * 0.55);
+          }
+        }
+      }
+      if (anyAlive || active) {
+        steamGeo.attributes.position.needsUpdate = true;
+      }
+    }
+
     // -------------------------------------------------------------------------
     // 3E. DYNAMIC POOLS: FLARES, DEBRIS & RESCUE SEARCHLIGHT
     // -------------------------------------------------------------------------
@@ -2917,10 +3438,260 @@
       }
     }
 
-    // Rescue helicopter spotlight (activates on victory)
-    const rescueLight = new THREE.SpotLight(0xffffff, 0, 160, Math.PI / 5, 0.4, 1.1);
+    // -------------------------------------------------------------------------
+    // 3F. 3D COAST GUARD RESCUE HELICOPTER (CINEMATIC CLIMAX AT ELAPSED >= 52s)
+    // -------------------------------------------------------------------------
+    const chopperGroup = new THREE.Group();
+    chopperGroup.visible = false;
+    scene.add(chopperGroup);
+
+    const chopperBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x1b2938,
+      roughness: 0.38,
+      metalness: 0.62,
+    });
+    const chopperRescueStripeMat = new THREE.MeshStandardMaterial({
+      color: 0xff4c1e,
+      emissive: 0x421004,
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+      metalness: 0.3,
+    });
+    const chopperGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x8cc8e8,
+      emissive: 0x2a5470,
+      emissiveIntensity: 0.85,
+      roughness: 0.12,
+      metalness: 0.8,
+    });
+
+    // Fuselage + Nose + Rescue Stripe
+    const fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.1, 6.2), chopperBodyMat);
+    chopperGroup.add(fuselage);
+
+    const rescueStripe = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.55, 4.6), chopperRescueStripeMat);
+    rescueStripe.position.set(0, -0.22, 0.2);
+    chopperGroup.add(rescueStripe);
+
+    const cockpitNose = new THREE.Mesh(new THREE.SphereGeometry(1.32, 14, 12), chopperGlassMat);
+    cockpitNose.scale.set(0.95, 0.78, 1.35);
+    cockpitNose.position.set(0, -0.05, 3.15);
+    chopperGroup.add(cockpitNose);
+
+    // Engine housing on top
+    const engineCowling = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 3.4), chopperBodyMat);
+    engineCowling.position.set(0, 1.35, -0.3);
+    chopperGroup.add(engineCowling);
+
+    // Tail boom + Vertical stabilizer fin
+    const tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 6.8, 10), chopperBodyMat);
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.position.set(0, 0.25, -6.2);
+    chopperGroup.add(tailBoom);
+
+    const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 1.4), chopperRescueStripeMat);
+    tailFin.position.set(0, 1.1, -9.2);
+    tailFin.rotation.x = -0.25;
+    chopperGroup.add(tailFin);
+
+    // Landing skids
+    for (const side of [-1, 1]) {
+      const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.8, 8), brushedSteelMat);
+      skid.rotation.x = Math.PI / 2;
+      skid.position.set(side * 1.45, -1.55, 0.4);
+      chopperGroup.add(skid);
+      for (const sz of [-0.9, 1.4]) {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), brushedSteelMat);
+        strut.position.set(side * 1.25, -1.15, sz);
+        strut.rotation.z = side * 0.35;
+        chopperGroup.add(strut);
+      }
+    }
+
+    // Rotating 4-blade Main Rotor + Motion-Blur Disc
+    const mainRotorPivot = new THREE.Group();
+    mainRotorPivot.position.set(0, 2.08, -0.1);
+    chopperGroup.add(mainRotorPivot);
+
+    const rotorHub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.5, 10), brushedSteelMat);
+    mainRotorPivot.add(rotorHub);
+
+    const bladeGeo = new THREE.BoxGeometry(11.6, 0.07, 0.36);
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.45, metalness: 0.5 });
+    const bladeA = new THREE.Mesh(bladeGeo, bladeMat);
+    const bladeB = new THREE.Mesh(bladeGeo, bladeMat);
+    bladeB.rotation.y = Math.PI / 2;
+    mainRotorPivot.add(bladeA, bladeB);
+
+    const rotorBlurDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(5.85, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x8fb4d4,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    rotorBlurDisc.rotation.x = -Math.PI / 2;
+    rotorBlurDisc.position.y = 0.02;
+    mainRotorPivot.add(rotorBlurDisc);
+
+    // Rotating Tail Rotor
+    const tailRotorPivot = new THREE.Group();
+    tailRotorPivot.position.set(0.32, 1.25, -9.35);
+    chopperGroup.add(tailRotorPivot);
+    const tailBladeA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.2), bladeMat);
+    const tailBladeB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 2.1), bladeMat);
+    tailRotorPivot.add(tailBladeA, tailBladeB);
+
+    // Port (Red) & Starboard (Green) Navigation Lights + White Anti-Collision Strobe
+    const navRedBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff1e2d, toneMapped: false })
+    );
+    navRedBulb.position.set(-1.55, 0.1, 0.8);
+    chopperGroup.add(navRedBulb);
+    const navRedLight = new THREE.PointLight(0xff1e2d, 18, 28, 1.6);
+    navRedLight.position.copy(navRedBulb.position);
+    chopperGroup.add(navRedLight);
+
+    const navGreenBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x26ff6e, toneMapped: false })
+    );
+    navGreenBulb.position.set(1.55, 0.1, 0.8);
+    chopperGroup.add(navGreenBulb);
+    const navGreenLight = new THREE.PointLight(0x26ff6e, 18, 28, 1.6);
+    navGreenLight.position.copy(navGreenBulb.position);
+    chopperGroup.add(navGreenLight);
+
+    const tailStrobeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const tailStrobe = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), tailStrobeMat);
+    tailStrobe.position.set(0, 2.25, -9.25);
+    chopperGroup.add(tailStrobe);
+
+    // Downward White Rescue Searchlight Volumetric Cone (Dual Nested Cones)
+    const chopperLightPivot = new THREE.Group();
+    chopperLightPivot.position.set(0, -1.15, 2.35);
+    chopperGroup.add(chopperLightPivot);
+
+    const chopperLampCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+    );
+    chopperLightPivot.add(chopperLampCore);
+
+    const chopperConeOuterOpts = {
+      color: 0xedf6ff,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    };
+    assignTex(chopperConeOuterOpts, 'map', coneGradTex);
+    const chopperConeOuterGeo = new THREE.ConeGeometry(9.2, 34, 24, 1, true);
+    chopperConeOuterGeo.translate(0, -17, 0);
+    const chopperConeOuter = new THREE.Mesh(chopperConeOuterGeo, new THREE.MeshBasicMaterial(chopperConeOuterOpts));
+    chopperLightPivot.add(chopperConeOuter);
+
+    const chopperConeInnerOpts = {
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    };
+    assignTex(chopperConeInnerOpts, 'map', coneGradTex);
+    const chopperConeInnerGeo = new THREE.ConeGeometry(4.5, 30, 20, 1, true);
+    chopperConeInnerGeo.translate(0, -15, 0);
+    const chopperConeInner = new THREE.Mesh(chopperConeInnerGeo, new THREE.MeshBasicMaterial(chopperConeInnerOpts));
+    chopperLightPivot.add(chopperConeInner);
+
+    // Rescue helicopter spotlight (activates on final 8s approach & locks on victory)
+    const rescueLight = new THREE.SpotLight(0xf6fbff, 0, 180, Math.PI / 4.8, 0.42, 1.08);
     rescueLight.position.set(16, 48, 28);
     scene.add(rescueLight);
+
+    let chopperAnnounced = false;
+    const chopperLampWorld = new THREE.Vector3();
+    const chopperAimDir = new THREE.Vector3();
+    const downAxis = new THREE.Vector3(0, -1, 0);
+
+    function updateRescueChopper(dt, s) {
+      const t = s.time;
+      const shouldShow = (s.phase === 'playing' && s.elapsed >= 52) || s.phase === 'victory';
+      if (!shouldShow) {
+        chopperGroup.visible = false;
+        rescueLight.intensity = 0;
+        return;
+      }
+
+      if (!chopperAnnounced && s.phase === 'playing') {
+        chopperAnnounced = true;
+        if (!s.alertText) {
+          s.alertText = 'RESCUE CHOPPER INBOUND // HOLD 8 SECONDS';
+          s.alertTone = '';
+          s.alertTimer = 3.2;
+        }
+      }
+
+      chopperGroup.visible = true;
+      // Smooth dive from night storm clouds (48, 58, -44) to hover ahead of the bow
+      const rawApproach = s.phase === 'victory' ? 1.0 : Math.min(1, Math.max(0, (s.elapsed - 52) / 6.5));
+      const u = rawApproach * rawApproach * (3 - 2 * rawApproach); // smoothstep
+
+      const hoverX = s.boatX + Math.sin(t * 0.9) * 3.2;
+      const hoverY = 16.8 + Math.sin(t * 1.7) * 0.85;
+      const hoverZ = BOAT_Z - 14.5 + Math.cos(t * 0.7) * 1.4;
+
+      const startX = 46;
+      const startY = 58;
+      const startZ = -44;
+
+      chopperGroup.position.set(
+        startX + (hoverX - startX) * u,
+        startY + (hoverY - startY) * u,
+        startZ + (hoverZ - startZ) * u
+      );
+
+      // Bank during dive, level out facing the boat while hovering
+      const diveFactor = 1 - u;
+      chopperGroup.rotation.y = Math.atan2(s.boatX - chopperGroup.position.x, BOAT_Z - chopperGroup.position.z);
+      chopperGroup.rotation.x = 0.24 * diveFactor + Math.sin(t * 1.4) * 0.04;
+      chopperGroup.rotation.z = -0.32 * diveFactor + Math.cos(t * 1.1) * 0.05;
+
+      // Spin main & tail rotors rapidly
+      mainRotorPivot.rotation.y += dt * 34.0;
+      tailRotorPivot.rotation.x += dt * 46.0;
+
+      // Anti-collision strobe blink
+      const strobeOn = (t * 2.2) % 1 < 0.12;
+      tailStrobe.visible = strobeOn;
+
+      // Aim downward volumetric cone & real SpotLight directly onto the boat
+      chopperGroup.updateMatrixWorld(true);
+      chopperLightPivot.getWorldPosition(chopperLampWorld);
+      rescueLight.position.copy(chopperLampWorld);
+      rescueLight.target.position.set(s.boatX, s.waveHeightAtBoat, BOAT_Z);
+      rescueLight.target.updateMatrixWorld();
+
+      const targetIntensity = s.phase === 'victory' ? 320 : (80 + u * 210);
+      rescueLight.intensity += (targetIntensity - rescueLight.intensity) * Math.min(1, dt * 4.5);
+
+      // Gently angle the volumetric cone toward the boat
+      chopperAimDir
+        .set(s.boatX - chopperLampWorld.x, s.waveHeightAtBoat - chopperLampWorld.y, BOAT_Z - chopperLampWorld.z)
+        .normalize();
+      if (typeof chopperLightPivot.quaternion.setFromUnitVectors === 'function') {
+        const localDir = chopperAimDir.clone().applyQuaternion(chopperGroup.quaternion.clone().invert());
+        chopperLightPivot.quaternion.setFromUnitVectors(downAxis, localDir);
+      }
+    }
 
     // =========================================================================
     // 4. WIRE UP SIMULATION, AUDIO, INPUT & HUD
@@ -2993,6 +3764,9 @@
       titleScreen.classList.add('hidden');
       endScreen.classList.add('hidden');
       rescueLight.intensity = 0;
+      chopperGroup.visible = false;
+      chopperAnnounced = false;
+      resetBeamSteam();
       sim.start();
     }
 
@@ -3077,9 +3851,10 @@
       const s = sim.state;
       const t = s.time;
 
-      // 1) Ocean waves (with crest foam & Kaiju churn) + 3D Slanted Rain Curtain
+      // 1) Ocean waves (with crest foam & Kaiju churn) + 3D Slanted Rain Curtain + Storm Lightning
       updateOceanMesh(t, s.kaiju.emergeProgress);
       updateRain(dt, s.boatX);
+      updateStormLightning(dt, s);
 
       // 2) Boat POV transform + handheld DV shake
       boatGroup.position.set(s.boatX, s.waveHeightAtBoat + 0.12, BOAT_Z);
@@ -3230,21 +4005,34 @@
         beamHitGlow.scale.setScalar(0.85 + Math.sin(t * 32) * 0.3);
         beamImpactLight.position.set(k.beamX, hitY + 2.5, BOAT_Z - 1.0);
         beamImpactLight.intensity = 240 + Math.sin(t * 40) * 55;
+        updateBeamSteam(dt, true, k.beamX, hitY, BOAT_Z, t);
       } else {
         beamGroup.visible = false;
         beamHitGlow.visible = false;
         beamImpactLight.intensity = 0;
+        updateBeamSteam(dt, false, 0, 0, BOAT_Z, t);
       }
 
       // 5) Flares & Debris
       syncFlares(s.flares, t);
       syncDebris(s.debris, t);
 
-      // 6) Victory Rescue Helicopter Searchlight
-      if (s.phase === 'victory') {
-        rescueLight.intensity = Math.min(260, rescueLight.intensity + dt * 160);
-        rescueLight.target.position.set(s.boatX, 0, BOAT_Z);
-        rescueLight.target.updateMatrixWorld();
+      // 6) Final 8s Cinematic Rescue Helicopter Approach & Victory Hover
+      updateRescueChopper(dt, s);
+
+      // 7) Cinematic ShaderPass Uniforms (Lens Raindrops, Dynamic Aberration, Split-Toning)
+      if (cinematicPass && cinematicPass.uniforms) {
+        const beamSweepFactor = k.beamActive
+          ? Math.max(0.28, 1.0 - Math.min(1, Math.abs(k.beamX - s.boatX) / 16))
+          : 0;
+        cinematicPass.uniforms.uTime.value = t;
+        cinematicPass.uniforms.uAberration.value =
+          0.0014 + s.glitch * 0.011 + beamSweepFactor * 0.0065 + s.shake * 0.002;
+        cinematicPass.uniforms.uSignalJitter.value = Math.min(
+          1.0,
+          s.glitch * 0.95 + beamSweepFactor * 0.45
+        );
+        cinematicPass.uniforms.uLightning.value = stormState.flashStrength;
       }
     }
 
@@ -3273,6 +4061,9 @@
       }
       if (bloomPass && bloomPass.resolution) {
         bloomPass.resolution.set(window.innerWidth, window.innerHeight);
+      }
+      if (cinematicPass && cinematicPass.uniforms && cinematicPass.uniforms.uResolution) {
+        cinematicPass.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
       }
     });
 

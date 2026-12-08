@@ -534,6 +534,104 @@
       o.connect(flt); flt.connect(g); g.connect(this.master);
       o.start(now); o.stop(now + 0.98);
     }
+
+    playThunder(intensity = 0.85) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const dur = 2.9;
+      const sr = this.ctx.sampleRate;
+      const buf = this.ctx.createBuffer(1, Math.floor(sr * dur), sr);
+      const d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0;
+      for (let i = 0; i < d.length; i++) {
+        const t = i / sr;
+        const w = Math.random() * 2 - 1;
+        b0 = 0.992 * b0 + w * 0.08;
+        b1 = 0.965 * b1 + b0 * 0.14;
+        // Rolling multi-swell thunder envelope (initial crack + two deep distant rolls)
+        const swell1 = Math.exp(-Math.pow((t - 0.18) / 0.24, 2));
+        const swell2 = 0.78 * Math.exp(-Math.pow((t - 0.82) / 0.42, 2));
+        const swell3 = 0.46 * Math.exp(-Math.pow((t - 1.65) / 0.65, 2));
+        const tail = Math.max(0, 1 - t / dur);
+        d[i] = (b1 * 2.2 + b0 * 0.45) * (swell1 + swell2 + swell3) * tail;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(280, now);
+      flt.frequency.exponentialRampToValueAtTime(58, now + dur);
+      flt.Q.value = 1.1;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.55 * intensity, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.master);
+      src.start(now);
+
+      // Sub-bass chest-thumping boom
+      const sub = this.ctx.createOscillator();
+      const subG = this.ctx.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(48, now);
+      sub.frequency.exponentialRampToValueAtTime(24, now + 1.45);
+      subG.gain.setValueAtTime(0.001, now);
+      subG.gain.linearRampToValueAtTime(0.28 * intensity, now + 0.09);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+      sub.connect(subG); subG.connect(this.master);
+      sub.start(now); sub.stop(now + 1.6);
+    }
+
+    playTruckIntroRumble() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const dur = 1.75;
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o1.type = 'sawtooth';
+      o2.type = 'triangle';
+      o1.frequency.setValueAtTime(34, now);
+      o1.frequency.linearRampToValueAtTime(49, now + 1.1);
+      o1.frequency.linearRampToValueAtTime(38, now + dur);
+      o2.frequency.setValueAtTime(69, now);
+      o2.frequency.linearRampToValueAtTime(92, now + 1.1);
+      o2.frequency.linearRampToValueAtTime(74, now + dur);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(110, now);
+      flt.frequency.linearRampToValueAtTime(215, now + 0.9);
+      flt.frequency.linearRampToValueAtTime(125, now + dur);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.22, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o1.connect(flt); o2.connect(flt);
+      flt.connect(g); g.connect(this.master);
+      o1.start(now); o2.start(now);
+      o1.stop(now + dur + 0.04); o2.stop(now + dur + 0.04);
+    }
+
+    playSkid(surfaceType) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const dur = 0.16;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * (1 - t * 0.45);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = surfaceType === 'water' ? 1600 : (surfaceType === 'concrete' ? 980 : 620);
+      flt.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.22;
+      src.connect(flt); flt.connect(g); g.connect(this.suffocationFilter);
+      src.start(now);
+    }
   }
 
   // =========================================================================
@@ -673,9 +771,20 @@
     WET_PUDDLES.push({ x, w: 68 + rand() * 96 });
   }
 
+  // Screen-space Bokeh Lens Drops (5 out-of-focus raindrops clinging to camera lens)
+  const LENS_DROPS = [
+    { x: 112, y: 118, r: 12.5, vy: 5.4, alpha: 0.19, phase: 0.4, freq: 0.72, trail: 34 },
+    { x: 224, y: 312, r: 8.5,  vy: 3.8, alpha: 0.15, phase: 2.1, freq: 0.58, trail: 24 },
+    { x: 748, y: 164, r: 14.0, vy: 6.2, alpha: 0.21, phase: 3.7, freq: 0.65, trail: 40 },
+    { x: 856, y: 374, r: 9.8,  vy: 4.5, alpha: 0.17, phase: 5.0, freq: 0.80, trail: 28 },
+    { x: 642, y: 84,  r: 7.4,  vy: 3.2, alpha: 0.14, phase: 1.3, freq: 0.52, trail: 20 },
+  ];
+
   // Subtle tileable film grain offscreen canvas (graceful fallback in headless env)
   let grainPattern = null;
   let grainCanvas = null;
+  let chromaCanvas = null;
+  let chromaCtx = null;
   try {
     if (typeof document !== 'undefined') {
       grainCanvas = document.createElement('canvas');
@@ -693,6 +802,10 @@
         }
         gctx.putImageData(img, 0, 0);
       }
+      chromaCanvas = document.createElement('canvas');
+      chromaCanvas.width = P.canvasW;
+      chromaCanvas.height = P.canvasH;
+      chromaCtx = chromaCanvas.getContext && chromaCanvas.getContext('2d');
     }
   } catch (_) {}
 
@@ -720,7 +833,15 @@
     deathFlash: 0,
     deathCause: '',
     respawnTimer: 0,
+    introTimer: 0,
+    introDuration: 1.4,
     lightning: 0,
+    lightningFlash: 0,
+    lightningBolt: null,
+    nextLightningCd: 5.2,
+    thunderQueue: [],
+    minHoundDist: 9999,
+    chromaIntensity: 0,
     danger: 0,
     suffocation: 0,
     alarmTimer: 0,
@@ -746,6 +867,8 @@
       facing: 1, onGround: true,
       coyote: 0, jumpBuf: 0,
       crouching: false, sliding: false, slideTimer: 0,
+      skidTimer: 0, skidDir: 1,
+      landCrouchTimer: 0, landImpact: 0,
       inCover: false, breath: P.maxBreath,
       gasping: 0,
       animPhase: 0, stepDist: 0, lookBack: 0,
@@ -771,6 +894,8 @@
     pl.onGround = true;
     pl.coyote = 0; pl.jumpBuf = 0;
     pl.crouching = false; pl.sliding = false; pl.slideTimer = 0;
+    pl.skidTimer = 0; pl.skidDir = 1;
+    pl.landCrouchTimer = 0; pl.landImpact = 0;
     pl.inCover = false; pl.breath = P.maxBreath; pl.gasping = 0;
     pl.alive = true;
     pl.pushingCrate = null;
@@ -785,6 +910,8 @@
     game.hitstop = 0;
     game.danger = 0;
     game.suffocation = 0;
+    game.minHoundDist = 9999;
+    game.chromaIntensity = 0;
 
     // Reset act-specific pursuers
     game.guards = [];
@@ -821,8 +948,8 @@
 
   function spawnHounds(startX) {
     game.hounds = [
-      { id: 'hound_1', x: startX, y: terrainY(startX), vx: 0, speed: 212, phase: 0, barkCd: 0.2, lunging: false, lungeTimer: 0 },
-      { id: 'hound_2', x: startX - 82, y: terrainY(startX - 82), vx: 0, speed: 204, phase: 2.1, barkCd: 0.9, lunging: false, lungeTimer: 0 },
+      { id: 'hound_1', x: startX, y: terrainY(startX), vx: 0, speed: 212, phase: 0, prevStepIdx: 0, breathCd: 0.05, barkCd: 0.2, lunging: false, lungeTimer: 0 },
+      { id: 'hound_2', x: startX - 82, y: terrainY(startX - 82), vx: 0, speed: 204, phase: 2.1, prevStepIdx: 0, breathCd: 0.11, barkCd: 0.9, lunging: false, lungeTimer: 0 },
     ];
     sound.playBark(0.95);
     game.shake = Math.max(game.shake, 7);
@@ -868,6 +995,113 @@
       color: 'rgba(205, 222, 236, 0.34)',
       isMist: true,
     });
+  }
+
+  function emitHoundBreath(x, y) {
+    for (let i = 0; i < 2; i++) {
+      game.particles.push({
+        x: x + (Math.random() - 0.5) * 4,
+        y: y + (Math.random() - 0.5) * 3,
+        vx: 36 + Math.random() * 44,
+        vy: -10 - Math.random() * 16,
+        life: 0.28 + Math.random() * 0.18,
+        maxLife: 0.46,
+        r: 2.6 + Math.random() * 2.2,
+        color: 'rgba(222, 236, 246, 0.42)',
+        isMist: true,
+      });
+    }
+  }
+
+  function emitSkidDust(x, y, dir, inWater) {
+    const count = inWater ? 6 : 4;
+    for (let i = 0; i < count; i++) {
+      game.particles.push({
+        x: x + dir * (4 + Math.random() * 6),
+        y: y - 2,
+        vx: dir * (45 + Math.random() * 75),
+        vy: -(38 + Math.random() * 68),
+        life: 0.26 + Math.random() * 0.22,
+        maxLife: 0.48,
+        r: inWater ? (1.6 + Math.random() * 2.0) : (2.2 + Math.random() * 2.4),
+        color: inWater ? '#a6cde2' : 'rgba(84, 78, 70, 0.62)',
+        isMist: !inWater && i % 2 === 0,
+      });
+    }
+    if (inWater) emitRipple(x + dir * 6, y, 26, 0.64);
+  }
+
+  function emitHoundPawSplash(x, y, isWater) {
+    if (isWater) {
+      // Multi-layered water splash: heavy teal spray + fine white foam droplets + concentric ripples
+      for (let i = 0; i < 5; i++) {
+        game.particles.push({
+          x: x + (Math.random() - 0.5) * 8,
+          y: y - 2,
+          vx: -48 - Math.random() * 75,
+          vy: -(68 + Math.random() * 92),
+          life: 0.28 + Math.random() * 0.22,
+          maxLife: 0.50,
+          r: 1.8 + Math.random() * 2.1,
+          color: '#6fa0bc',
+        });
+      }
+      for (let i = 0; i < 4; i++) {
+        game.particles.push({
+          x: x + (Math.random() - 0.5) * 6,
+          y: y - 3,
+          vx: -28 - Math.random() * 64,
+          vy: -(95 + Math.random() * 88),
+          life: 0.22 + Math.random() * 0.18,
+          maxLife: 0.40,
+          r: 1.1 + Math.random() * 1.3,
+          color: '#cde4f0',
+        });
+      }
+      emitRipple(x, y, 22 + Math.random() * 14, 0.68);
+    } else {
+      // Mud / wet grime kick-up
+      for (let i = 0; i < 2; i++) {
+        game.particles.push({
+          x, y: y - 1,
+          vx: -35 - Math.random() * 55,
+          vy: -(40 + Math.random() * 55),
+          life: 0.22 + Math.random() * 0.16,
+          maxLife: 0.38,
+          r: 1.4 + Math.random() * 1.4,
+          color: '#2c2620',
+        });
+      }
+    }
+  }
+
+  function spawnLightningStrike() {
+    const startX = 140 + Math.random() * (P.canvasW - 280);
+    const pts = [{ x: startX, y: 0 }];
+    let cx = startX, cy = 0;
+    const targetY = 250 + Math.random() * 45;
+    const segs = 9;
+    const branches = [];
+    for (let i = 1; i <= segs; i++) {
+      cy = (i / segs) * targetY;
+      cx += (Math.random() - 0.5) * 46;
+      pts.push({ x: cx, y: cy });
+      if ((i === 3 || i === 5) && Math.random() < 0.78) {
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        const bPts = [{ x: cx, y: cy }];
+        let bx = cx, by = cy;
+        for (let b = 1; b <= 3; b++) {
+          bx += dir * (14 + Math.random() * 20);
+          by += 22 + Math.random() * 20;
+          bPts.push({ x: bx, y: by });
+        }
+        branches.push(bPts);
+      }
+    }
+    game.lightningBolt = { x: startX, points: pts, branches, life: 0.22, maxLife: 0.22 };
+    game.lightningFlash = 1.0; // Sharp 0.12s peak stark white illumination
+    game.lightning = 1.0;
+    game.thunderQueue.push({ delay: 1.0, intensity: 0.78 + Math.random() * 0.22 });
   }
 
   function emitRipple(x, y, maxR = 26, alpha = 0.55) {
@@ -930,6 +1164,17 @@
 
   function stepSimulation(dt) {
     game.time += dt;
+
+    // Update screen-space bokeh lens drops (slow stick-slip gravity slide even on title screen)
+    for (let i = 0; i < LENS_DROPS.length; i++) {
+      const ld = LENS_DROPS[i];
+      const slip = 0.35 + 0.65 * Math.pow(Math.sin(game.time * ld.freq + ld.phase), 4);
+      ld.y += ld.vy * slip * dt;
+      if (ld.y > P.canvasH + ld.r * 2 + 12) {
+        ld.y = -ld.r * 2 - 12;
+      }
+    }
+
     if (!game.started || game.escaped) return;
 
     if (game.hitstop > 0) {
@@ -937,13 +1182,38 @@
       return;
     }
 
+    // Non-blocking 1.4s cinematic opening long-take timer
+    if (game.introTimer > 0) game.introTimer = Math.max(0, game.introTimer - dt);
+
     if (game.deathFlash > 0) game.deathFlash = Math.max(0, game.deathFlash - dt * 2.2);
     if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 28);
     if (game.actBannerTimer > 0) game.actBannerTimer = Math.max(0, game.actBannerTimer - dt);
 
-    // Subtle distant lightning
-    if (game.lightning > 0) game.lightning = Math.max(0, game.lightning - dt * 3.5);
-    else if (Math.random() < dt * 0.08) game.lightning = 0.55;
+    // Storm lightning: cloud-to-horizon jagged bolt + 0.12s stark cold-white flash + 1.0s delayed rolling thunder
+    if (game.lightningFlash > 0) {
+      game.lightningFlash = Math.max(0, game.lightningFlash - dt / 0.12);
+    }
+    if (game.lightning > 0) {
+      game.lightning = Math.max(0, game.lightning - dt * 4.2);
+    }
+    if (game.lightningBolt) {
+      game.lightningBolt.life -= dt;
+      if (game.lightningBolt.life <= 0) game.lightningBolt = null;
+    }
+    game.nextLightningCd -= dt;
+    if (game.nextLightningCd <= 0) {
+      spawnLightningStrike();
+      game.nextLightningCd = 7.5 + Math.random() * 8.5;
+    }
+    for (let i = game.thunderQueue.length - 1; i >= 0; i--) {
+      const tq = game.thunderQueue[i];
+      tq.delay -= dt;
+      if (tq.delay <= 0) {
+        sound.playThunder(tq.intensity);
+        game.shake = Math.max(game.shake, 2.2 * tq.intensity);
+        game.thunderQueue.splice(i, 1);
+      }
+    }
 
     const pl = game.player;
 
@@ -974,6 +1244,7 @@
     if (downPressed && pl.onGround && !pl.sliding && Math.abs(pl.vx) > 155) {
       pl.sliding = true;
       pl.slideTimer = P.slideDuration;
+      pl.skidTimer = 0;
       pl.vx = Math.sign(pl.vx) * P.slideSpeed;
       sound.playFootstep(surf.type, 0.28);
       emitSplash(pl.x, pl.y, inWater ? 11 : 7, inWater ? '#9cc4da' : '#3a342c', inWater ? 135 : 95);
@@ -1007,8 +1278,27 @@
       }
     }
 
-    // Horizontal movement
+    // Horizontal movement + high-speed reversal skid stumble
     const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (pl.onGround && !pl.sliding && !pl.crouching && moveDir !== 0 && Math.abs(pl.vx) > 155 && moveDir === -Math.sign(pl.vx)) {
+      if (pl.skidTimer <= 0.04) {
+        sound.playSkid(surf.type);
+        emitSkidDust(pl.x, pl.y, Math.sign(pl.vx), inWater);
+      }
+      pl.skidDir = Math.sign(pl.vx);
+      pl.skidTimer = 0.24;
+    }
+    if (pl.skidTimer > 0) {
+      pl.skidTimer = Math.max(0, pl.skidTimer - dt);
+      if (pl.onGround && Math.abs(pl.vx) > 45 && Math.random() < dt * 24) {
+        emitSkidDust(pl.x, pl.y, pl.skidDir, inWater);
+      }
+      if (!pl.onGround || pl.sliding) pl.skidTimer = 0;
+    }
+    if (pl.landCrouchTimer > 0) {
+      pl.landCrouchTimer = Math.max(0, pl.landCrouchTimer - dt);
+    }
+
     if (moveDir !== 0 && !pl.sliding) pl.facing = moveDir;
 
     if (!pl.sliding) {
@@ -1031,6 +1321,8 @@
       pl.coyote = 0;
       pl.jumpBuf = 0;
       pl.sliding = false;
+      pl.skidTimer = 0;
+      pl.landCrouchTimer = 0;
       pl.crouching = false;
       pl.h = P.playerStandH;
       sound.playFootstep(surf.type, 0.22);
@@ -1074,7 +1366,9 @@
       }
     }
 
-    // Vertical integrate + landing on terrain or obstacles/crates
+    // Vertical integrate + landing on terrain or obstacles/crates (with heavy-fall knee absorption)
+    const wasOnGround = pl.onGround;
+    const preLandVy = pl.vy;
     const oldY = pl.y;
     pl.y += pl.vy * dt;
     pl.onGround = false;
@@ -1097,14 +1391,30 @@
 
     const groundY = terrainY(pl.x);
     if (pl.y >= groundY) {
-      if (!pl.onGround && pl.vy > 260) {
-        sound.playFootstep(surf.type, 0.25);
-        emitSplash(pl.x, groundY, inWater ? 14 : 5, inWater ? '#9ec6dc' : '#3a332b', inWater ? 135 : 100);
-        if (inWater) emitRipple(pl.x, groundY, 42, 0.78);
-      }
       pl.y = groundY;
       pl.vy = 0;
       pl.onGround = true;
+    }
+
+    // Trigger landing knee-bend absorption & heavy mud/water splash on high drops (crate/wall/jump)
+    if (!wasOnGround && pl.onGround && preLandVy > 220) {
+      const impact = clamp((preLandVy - 220) / 360, 0.25, 1.0);
+      pl.landImpact = impact;
+      pl.landCrouchTimer = lerp(0.11, 0.22, impact);
+      const landInWater = surf.type === 'water' && Math.abs(pl.y - groundY) < 4;
+      sound.playFootstep(surf.type, 0.24 + impact * 0.14);
+      if (impact > 0.55) {
+        sound.playImpact(false);
+        game.shake = Math.max(game.shake, impact * 4.2);
+      }
+      const splashCount = landInWater ? Math.round(12 + impact * 10) : Math.round(6 + impact * 10);
+      emitSplash(pl.x, pl.y, splashCount, landInWater ? '#9ec6dc' : '#3a332b', landInWater ? (125 + impact * 55) : (95 + impact * 50));
+      if (landInWater) {
+        emitSplash(pl.x, pl.y, Math.round(4 + impact * 5), '#d0e8f5', 145 + impact * 40);
+        emitRipple(pl.x, pl.y, 38 + impact * 20, 0.82);
+      } else if (impact > 0.45) {
+        emitSplash(pl.x, pl.y, Math.round(3 + impact * 4), '#1f1b17', 70 + impact * 35);
+      }
     }
 
     // Running animation & footsteps
@@ -1256,10 +1566,15 @@
       }
     }
 
-    // Update Hounds (relentless pursuit + lunge telegraph)
+    // Update Hounds (relentless pursuit + lunge telegraph + snout mist + 4-paw water spray)
+    let minHoundDist = 9999;
     for (const h of game.hounds) {
       const dist = pl.x - h.x;
-      if (dist > -20) minThreatDist = Math.min(minThreatDist, Math.max(0, dist));
+      if (dist > -20) {
+        const clampedDist = Math.max(0, dist);
+        minThreatDist = Math.min(minThreatDist, clampedDist);
+        minHoundDist = Math.min(minHoundDist, clampedDist);
+      }
 
       h.barkCd -= dt;
       if (h.barkCd <= 0 && dist < 440) {
@@ -1285,18 +1600,41 @@
         ? BLUEPRINT.events.act2GateX - 18
         : (game.floodgate.sealed ? BLUEPRINT.events.floodgateX - 24 : P.worldWidth);
 
+      const prevHx = h.x;
       h.x = Math.min(barrierX, h.x + spd * dt);
       h.y = terrainY(h.x);
+      const moving = h.x > prevHx + 0.1;
       h.phase += spd * dt * 0.11;
-      if (surfaceAt(h.x).type === 'water' && Math.random() < dt * 9) {
-        emitSplash(h.x, h.y, 3, '#8fb8ce', 95);
-        emitRipple(h.x, h.y, 24, 0.55);
+
+      // Rapid cold white mist bursting from running hound snout
+      h.breathCd = (h.breathCd ?? 0.08) - dt;
+      if (h.breathCd <= 0) {
+        h.breathCd = h.lunging ? (0.055 + Math.random() * 0.045) : (0.09 + Math.random() * 0.07);
+        const lungeLift = h.lunging ? -5 : 0;
+        emitHoundBreath(h.x + 24, h.y - 18 + lungeLift);
+      }
+
+      // 4-paw multi-layered water splashes & ripples (and mud flecks on mud)
+      if (moving) {
+        const hSurf = surfaceAt(h.x);
+        const isWater = hSurf.type === 'water';
+        const stepIdx = Math.floor(h.phase / (Math.PI * 0.5));
+        if (stepIdx !== (h.prevStepIdx ?? 0)) {
+          h.prevStepIdx = stepIdx;
+          const pawOffX = (stepIdx % 2 === 0) ? 12 : -11;
+          if (isWater) {
+            emitHoundPawSplash(h.x + pawOffX, h.y, true);
+          } else if (hSurf.type === 'mud') {
+            emitHoundPawSplash(h.x + pawOffX, h.y, false);
+          }
+        }
       }
 
       if (Math.abs(pl.x - h.x) < 18 && Math.abs(pl.y - h.y) < 22) {
         killPlayer('hound');
       }
     }
+    game.minHoundDist = minHoundDist;
 
     // Update Overhead Searchlights (Act 3 & Act 4)
     for (const sl of BLUEPRINT.searchlights) {
@@ -1346,6 +1684,14 @@
       ? clamp(game.floodgate.progress * 0.9, 0, 0.95) : 0;
     const targetDanger = Math.max(proxDanger, lightDanger, gateDanger);
     game.danger = lerp(game.danger, targetDanger, dt * 6);
+
+    // Restrained cinematic chromatic aberration trigger: spotlight lock OR hound < 120px
+    const houndChroma = minHoundDist < 120 ? clamp(1 - (minHoundDist - 24) / 96, 0, 1) : 0;
+    const lockChroma = game.spotlightLock.active
+      ? clamp(0.42 + (game.spotlightLock.timer / P.spotlightLockTime) * 0.58, 0, 1)
+      : 0;
+    const targetChroma = Math.max(houndChroma, lockChroma);
+    game.chromaIntensity = lerp(game.chromaIntensity, targetChroma, 1 - Math.exp(-9 * dt));
 
     const breathSuff = clamp(1 - pl.breath / P.maxBreath, 0, 1);
     game.suffocation = lerp(game.suffocation, Math.max(breathSuff, game.danger * 0.52), dt * 5);
@@ -1474,6 +1820,16 @@
       }
     }
 
+    // 5. Stark storm lightning flash rim light
+    if (game.lightningFlash > 0.05) {
+      const lContrib = game.lightningFlash * 0.88;
+      if (lContrib > intensity) {
+        intensity = lContrib;
+        r = 228; g = 244; b = 255;
+        dirX = -1;
+      }
+    }
+
     return { intensity: clamp(intensity, 0.2, 1), r, g, b, dirX };
   }
 
@@ -1537,11 +1893,24 @@
     }
 
     const idleBreath = speedRatio < 0.08 ? Math.sin(game.time * (2.4 + game.danger * 4.2)) * 0.85 : 0;
-    const hipOffY = pl.sliding ? -8 : (pl.crouching ? -14 : -24.5 + Math.abs(Math.sin(pl.animPhase)) * (speedRatio * 2.2) + idleBreath * 0.35);
+    const isSkidding = pl.skidTimer > 0 && pl.onGround && !pl.sliding && !pl.crouching;
+    const skidAmt = isSkidding ? clamp(pl.skidTimer / 0.24, 0, 1) : 0;
+    const landSquash = (pl.landCrouchTimer > 0 && pl.onGround && !pl.sliding)
+      ? Math.sin(clamp(pl.landCrouchTimer / 0.22, 0, 1) * Math.PI) * pl.landImpact
+      : 0;
+    const hipOffY = pl.sliding
+      ? -8
+      : (pl.crouching
+        ? -14
+        : -24.5 + Math.abs(Math.sin(pl.animPhase)) * (speedRatio * 2.2) + idleBreath * 0.35 + landSquash * 7.8 + skidAmt * 3.2);
     const hipX = x;
     const hipY = y + hipOffY;
 
-    const lean = pl.sliding ? -0.95 * f : (pl.crouching ? 0.52 * f : (0.06 + speedRatio * 0.28) * f);
+    const lean = pl.sliding
+      ? -0.95 * f
+      : (isSkidding
+        ? -0.42 * pl.skidDir * skidAmt + 0.08 * f * (1 - skidAmt)
+        : (pl.crouching ? 0.52 * f : (0.06 + speedRatio * 0.28 + landSquash * 0.28) * f));
     const torsoLen = pl.sliding ? 17 : 18 + idleBreath * 0.4;
     const shX = hipX + Math.sin(lean) * torsoLen;
     const shY = hipY - Math.cos(lean) * torsoLen;
@@ -1552,17 +1921,22 @@
       if (pl.sliding) {
         fx = x + f * (phaseOff > 0 ? 15 : 6);
         fy = y - 2;
+      } else if (isSkidding) {
+        // Planted braking front foot + trailing bent rear foot
+        fx = x + pl.skidDir * (phaseOff === 0 ? 10.5 : -6.5);
+        fy = y - (phaseOff === 0 ? 0.5 : 1.5);
       } else if (!pl.onGround) {
         fx = hipX + f * (phaseOff > 0 ? 8 : -7);
         fy = hipY + (phaseOff > 0 ? 19 : 23);
       } else {
         const ph = pl.animPhase + phaseOff;
         const stride = (pl.crouching ? 6 : 12.5) * speedRatio;
-        const lift = Math.max(0, -Math.sin(ph)) * (pl.crouching ? 2.5 : 7) * speedRatio;
-        fx = x + Math.cos(ph) * stride * f;
+        const lift = Math.max(0, -Math.sin(ph)) * (pl.crouching ? 2.5 : 7) * speedRatio * (1 - landSquash * 0.7);
+        fx = x + Math.cos(ph) * stride * f + (landSquash > 0.15 ? (phaseOff === 0 ? 3.5 : -3.5) * f * landSquash : 0);
         fy = y - lift;
       }
-      const { kx, ky } = solveTwoBoneIK(hipX, hipY, fx, fy, 13.5, 13.5, f);
+      const bendDir = isSkidding ? pl.skidDir : f;
+      const { kx, ky } = solveTwoBoneIK(hipX, hipY, fx, fy, 13.5, 13.5, bendDir);
       ctx.strokeStyle = shade;
       ctx.lineWidth = 4.3;
       ctx.lineCap = 'round';
@@ -1573,21 +1947,27 @@
       // Small shoe silhouette
       ctx.fillStyle = shade;
       ctx.beginPath();
-      ctx.ellipse(fx + f * 1.4, fy - 0.5, 2.8, 1.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(fx + bendDir * 1.4, fy - 0.5, 2.8, 1.6, 0, 0, Math.PI * 2);
       ctx.fill();
     };
 
     // Back leg
     drawLeg(Math.PI, '#101419');
 
-    // Back arm
+    // Back arm (flings out for balance during skid stumble or landing absorption)
     const armSwing = Math.sin(pl.animPhase) * 9 * speedRatio;
     ctx.strokeStyle = '#67191e';
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(shX, shY + 2);
-    ctx.lineTo(shX - armSwing * f, shY + 12);
+    if (isSkidding) {
+      ctx.lineTo(shX - pl.skidDir * 10, shY + 7);
+    } else if (landSquash > 0.18) {
+      ctx.lineTo(shX - f * (5 + landSquash * 5), shY + 11);
+    } else {
+      ctx.lineTo(shX - armSwing * f, shY + 12);
+    }
     ctx.stroke();
 
     // Red hoodie torso (iconic INSIDE focal point with layered creases)
@@ -1675,7 +2055,7 @@
       ctx.stroke();
     }
 
-    // Front arm (reaches forward if pushing crate)
+    // Front arm (reaches forward if pushing crate, braces during skid/landing)
     ctx.strokeStyle = '#ad2e34';
     ctx.lineWidth = 3.9;
     ctx.lineCap = 'round';
@@ -1685,6 +2065,10 @@
       ctx.lineTo(shX + f * 12, shY + 4);
     } else if (pl.sliding) {
       ctx.lineTo(shX - f * 8, shY + 9);
+    } else if (isSkidding) {
+      ctx.lineTo(shX + pl.skidDir * 9, shY + 5);
+    } else if (landSquash > 0.18) {
+      ctx.lineTo(shX + f * (6 + landSquash * 5), shY + 10);
     } else {
       ctx.lineTo(shX + armSwing * f, shY + 12);
     }
@@ -2545,35 +2929,180 @@
     }
   }
 
+  function drawLightningBolt(W) {
+    const bolt = game.lightningBolt;
+    if (!bolt || bolt.life <= 0) return;
+    const alpha = clamp(bolt.life / bolt.maxLife, 0, 1);
+    const flicker = 0.72 + 0.28 * Math.sin(game.time * 95);
+    const a = alpha * flicker;
+
+    ctx.save();
+    // Cloud deck bloom at the bolt's upper origin
+    const cloudGlow = ctx.createRadialGradient(bolt.x, 12, 8, bolt.x, 12, 240);
+    cloudGlow.addColorStop(0, `rgba(225, 242, 255, ${(a * 0.62).toFixed(3)})`);
+    cloudGlow.addColorStop(0.5, `rgba(165, 202, 232, ${(a * 0.22).toFixed(3)})`);
+    cloudGlow.addColorStop(1, 'rgba(120, 160, 195, 0)');
+    ctx.fillStyle = cloudGlow;
+    ctx.fillRect(0, 0, W, 280);
+
+    const strokePath = (pts, width, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+        else ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+    };
+
+    // Outer soft blue-white atmospheric halo + razor-sharp white core
+    strokePath(bolt.points, 9.5, `rgba(182, 218, 252, ${(a * 0.22).toFixed(3)})`);
+    strokePath(bolt.points, 4.2, `rgba(218, 238, 255, ${(a * 0.48).toFixed(3)})`);
+    strokePath(bolt.points, 1.7, `rgba(246, 252, 255, ${(a * 0.96).toFixed(3)})`);
+
+    for (const br of bolt.branches) {
+      strokePath(br, 4.0, `rgba(182, 218, 252, ${(a * 0.16).toFixed(3)})`);
+      strokePath(br, 1.1, `rgba(238, 248, 255, ${(a * 0.78).toFixed(3)})`);
+    }
+    ctx.restore();
+  }
+
+  function drawLensDrops(W, H) {
+    const flashBoost = game.lightningFlash * 0.26;
+    ctx.save();
+    for (let i = 0; i < LENS_DROPS.length; i++) {
+      const d = LENS_DROPS[i];
+      if (d.y < -d.r * 2 || d.y > H + d.r * 2) continue;
+
+      // Faint vertical wet streak trailing above the sliding lens droplet
+      const trailGrad = ctx.createLinearGradient(d.x, d.y - d.trail, d.x, d.y);
+      trailGrad.addColorStop(0, 'rgba(186, 212, 230, 0)');
+      trailGrad.addColorStop(1, `rgba(186, 212, 230, ${(d.alpha * 0.28).toFixed(3)})`);
+      ctx.strokeStyle = trailGrad;
+      ctx.lineWidth = d.r * 0.36;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - d.trail);
+      ctx.lineTo(d.x, d.y - d.r * 0.35);
+      ctx.stroke();
+
+      // Out-of-focus bokeh droplet body (subtle inverted refraction crescent at bottom)
+      const bodyGrad = ctx.createRadialGradient(
+        d.x, d.y + d.r * 0.28, d.r * 0.08,
+        d.x, d.y, d.r
+      );
+      bodyGrad.addColorStop(0, `rgba(198, 224, 240, ${(d.alpha * 0.72 + flashBoost * 0.5).toFixed(3)})`);
+      bodyGrad.addColorStop(0.68, `rgba(120, 152, 174, ${(d.alpha * 0.32 + flashBoost * 0.22).toFixed(3)})`);
+      bodyGrad.addColorStop(0.92, `rgba(12, 18, 24, ${(d.alpha * 0.55).toFixed(3)})`);
+      bodyGrad.addColorStop(1, 'rgba(12, 18, 24, 0)');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.r * 0.94, d.r * 1.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle cold glass rim arc along lower crescent
+      ctx.strokeStyle = `rgba(218, 238, 250, ${(d.alpha * 0.65 + flashBoost).toFixed(3)})`;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y + d.r * 0.06, d.r * 0.78, Math.PI * 0.18, Math.PI * 0.82);
+      ctx.stroke();
+
+      // Tiny soft out-of-focus specular highlight dot
+      ctx.fillStyle = `rgba(235, 248, 255, ${(d.alpha * 0.85 + flashBoost).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x - d.r * 0.28, d.y - d.r * 0.28, Math.max(1.2, d.r * 0.16), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawChromaticEdge(W, H) {
+    const c = game.chromaIntensity;
+    if (c <= 0.015) return;
+    const shift = 1.8 + c * 3.2; // restrained 1.8px–5.0px horizontal separation at outer edges
+    const edgeW = Math.round(W * 0.20);
+
+    ctx.save();
+    // 1. Real canvas horizontal edge split (when browser offscreen buffer is available)
+    if (chromaCtx && chromaCanvas && ctx.drawImage) {
+      try {
+        chromaCtx.clearRect(0, 0, W, H);
+        chromaCtx.drawImage(canvas, 0, 0);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = clamp(c * 0.16, 0, 0.18);
+        // Left & right outer edge micro-offset passes
+        ctx.drawImage(chromaCanvas, 0, 0, edgeW, H, -shift, 0, edgeW, H);
+        ctx.drawImage(chromaCanvas, W - edgeW, 0, edgeW, H, W - edgeW + shift, 0, edgeW, H);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+      } catch (_) {}
+    }
+
+    // 2. Restrained red/cyan anamorphic edge fringe gradients (left & right outer edges)
+    const lRed = ctx.createLinearGradient(0, 0, edgeW * 0.72, 0);
+    lRed.addColorStop(0, `rgba(218, 42, 56, ${(c * 0.19).toFixed(3)})`);
+    lRed.addColorStop(0.45, `rgba(218, 42, 56, ${(c * 0.05).toFixed(3)})`);
+    lRed.addColorStop(1, 'rgba(218, 42, 56, 0)');
+    ctx.fillStyle = lRed;
+    ctx.fillRect(0, 0, edgeW * 0.72, H);
+
+    const rCyan = ctx.createLinearGradient(W, 0, W - edgeW * 0.72, 0);
+    rCyan.addColorStop(0, `rgba(54, 198, 224, ${(c * 0.17).toFixed(3)})`);
+    rCyan.addColorStop(0.45, `rgba(54, 198, 224, ${(c * 0.045).toFixed(3)})`);
+    rCyan.addColorStop(1, 'rgba(54, 198, 224, 0)');
+    ctx.fillStyle = rCyan;
+    ctx.fillRect(W - edgeW * 0.72, 0, edgeW * 0.72, H);
+
+    // Subtle crisp chromatic inner edge hairline offsets
+    ctx.fillStyle = `rgba(230, 52, 64, ${(c * 0.24).toFixed(3)})`;
+    ctx.fillRect(shift, 30, 1.5, H - 60);
+    ctx.fillStyle = `rgba(68, 212, 236, ${(c * 0.22).toFixed(3)})`;
+    ctx.fillRect(W - shift - 1.5, 30, 1.5, H - 60);
+    ctx.restore();
+  }
+
   function render() {
     const W = P.canvasW, H = P.canvasH;
     ctx.save();
 
-    // Sky gradient (oppressive INSIDE cold fog)
+    // Sky gradient (oppressive INSIDE cold fog + 0.12s stark cold-white storm flash)
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    const lgt = game.lightning * 28;
-    sky.addColorStop(0, `rgb(${8 + lgt | 0}, ${13 + lgt | 0}, ${18 + lgt | 0})`);
-    sky.addColorStop(0.58, `rgb(${23 + lgt | 0}, ${34 + lgt | 0}, ${43 + lgt | 0})`);
-    sky.addColorStop(1, `rgb(${11 + lgt | 0}, ${16 + lgt | 0}, ${21 + lgt | 0})`);
+    const fl = game.lightningFlash;
+    const lgt = game.lightning * 26 + fl * 165;
+    sky.addColorStop(0, `rgb(${clamp(8 + lgt * 0.92, 0, 222) | 0}, ${clamp(13 + lgt * 0.98, 0, 236) | 0}, ${clamp(18 + lgt * 1.06, 0, 248) | 0})`);
+    sky.addColorStop(0.58, `rgb(${clamp(23 + lgt * 0.95, 0, 234) | 0}, ${clamp(34 + lgt, 0, 244) | 0}, ${clamp(43 + lgt * 1.04, 0, 252) | 0})`);
+    sky.addColorStop(1, `rgb(${clamp(11 + lgt * 0.75, 0, 196) | 0}, ${clamp(16 + lgt * 0.82, 0, 212) | 0}, ${clamp(21 + lgt * 0.88, 0, 226) | 0})`);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
     // Subtle cold moonlit atmospheric haze behind the ridge
     const moonHaze = ctx.createRadialGradient(W * 0.72, H * 0.26, 12, W * 0.72, H * 0.26, 280);
-    moonHaze.addColorStop(0, `rgba(130, 162, 184, ${(0.09 + game.lightning * 0.12).toFixed(3)})`);
+    moonHaze.addColorStop(0, `rgba(130, 162, 184, ${(0.09 + game.lightning * 0.14 + fl * 0.28).toFixed(3)})`);
     moonHaze.addColorStop(1, 'rgba(20, 30, 38, 0)');
     ctx.fillStyle = moonHaze;
     ctx.fillRect(0, 0, W, H);
 
-    // Camera zoom + natural handheld breathing + shake transform
+    // Cloud-to-horizon jagged lightning bolt silhouette (behind ridges, pylons & pine forest!)
+    drawLightningBolt(W);
+
+    // Camera zoom + 1.4s cinematic opening long-take + natural handheld breathing + shake transform
+    const introT = game.introDuration > 0 ? clamp(game.introTimer / game.introDuration, 0, 1) : 0;
+    const introEase = introT * introT * (3 - 2 * introT); // smoothstep ease from treetops to boy
+    const introPanY = 148 * introEase; // positive translateY tilts viewport UP into rainy pine treetops
+    const introPanX = 52 * introEase;  // starts slightly toward approaching truck headlights
+    const introZoom = 1 + 0.15 * introEase;
+
     const breathFreq = 1.35 + game.danger * 1.6 + game.suffocation * 1.4;
     const breathAmpY = 1.1 + game.danger * 1.4 + game.suffocation * 1.2;
     const breathY = Math.sin(game.time * breathFreq) * breathAmpY;
     const breathZoom = 1 + Math.sin(game.time * breathFreq * 0.7) * (0.0022 + game.suffocation * 0.003);
     const sx = (Math.random() - 0.5) * game.shake;
     const sy = (Math.random() - 0.5) * game.shake * 0.7 + breathY;
-    ctx.translate(W * 0.5 + sx, H * 0.5 + sy);
-    ctx.scale(game.camZoom * breathZoom, game.camZoom * breathZoom);
+    ctx.translate(W * 0.5 + sx + introPanX, H * 0.5 + sy + introPanY);
+    ctx.scale(game.camZoom * breathZoom * introZoom, game.camZoom * breathZoom * introZoom);
     ctx.translate(-W * 0.5, -H * 0.5);
 
     // Layer 1: Distant parallax ridges (0.18x)
@@ -2906,13 +3435,26 @@
 
     ctx.restore(); // end camera zoom/shake
 
-    // === POST-PROCESS: SUFFOCATION TUNNEL VIGNETTE + HEARTBEAT PULSE ===
+    // Screen-space Bokeh Lens Drops clinging to camera glass
+    drawLensDrops(W, H);
+
+    // Subtle full-scene cold-white flash wash during lightning peak
+    if (game.lightningFlash > 0.02) {
+      ctx.fillStyle = `rgba(218, 238, 255, ${(game.lightningFlash * 0.16).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Restrained horizontal chromatic aberration at screen edges (spotlight lock or hound < 120px)
+    drawChromaticEdge(W, H);
+
+    // === POST-PROCESS: SUFFOCATION TUNNEL VIGNETTE + OPPRESSIVE CHROMA DARKENING + HEARTBEAT PULSE ===
     const pulse = 0.5 + 0.5 * Math.sin(game.time * lerp(4, 14, game.danger));
-    const vigInner = lerp(W * 0.34, W * 0.14, clamp(game.suffocation * 0.85 + game.danger * 0.35, 0, 1));
+    const oppress = clamp(game.suffocation * 0.85 + game.danger * 0.35 + game.chromaIntensity * 0.32, 0, 1);
+    const vigInner = lerp(W * 0.34, W * 0.12, oppress);
     const vig = ctx.createRadialGradient(W * 0.5, H * 0.52, vigInner, W * 0.5, H * 0.52, W * 0.62);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(0.75, `rgba(${Math.floor(game.danger * 42 * pulse)}, 4, 7, ${0.42 + game.suffocation * 0.38})`);
-    vig.addColorStop(1, `rgba(${Math.floor(game.danger * 64 * pulse)}, 2, 4, ${0.84 + game.suffocation * 0.14})`);
+    vig.addColorStop(0.75, `rgba(${Math.floor(game.danger * 42 * pulse)}, 4, 7, ${(0.42 + game.suffocation * 0.36 + game.chromaIntensity * 0.16).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(${Math.floor(game.danger * 64 * pulse)}, 2, 4, ${clamp(0.84 + game.suffocation * 0.14 + game.chromaIntensity * 0.10, 0, 0.98).toFixed(3)})`);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
 
@@ -2973,6 +3515,8 @@
     sound.init();
     sound.resume();
     loadCheckpoint(1, true);
+    game.introTimer = game.introDuration;
+    sound.playTruckIntroRumble();
   }
 
   function showEnding() {
@@ -2989,6 +3533,8 @@
     game.runTime = 0;
     game.deaths = 0;
     loadCheckpoint(1, true);
+    game.introTimer = game.introDuration;
+    sound.playTruckIntroRumble();
   });
 
   function mapKey(code, down) {
