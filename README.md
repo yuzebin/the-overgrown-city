@@ -9,7 +9,7 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 
 ## Documentation & More Games in This Repo
 
-- **[ARCADE ARCHIVE 统一游戏展厅（26 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
+- **[ARCADE ARCHIVE 统一游戏展厅（28 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
 - **[THE OVERGROWN CITY](./overgrown-city/index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
 - **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
 - **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
@@ -28,6 +28,8 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[无尽之路 · Endless Road](./endless-road/index.html)** — Q 版 3D 丧尸半沙盒（AI 队友协同 + 3 武器 + 可驾驶升级武装吉普 + 营地交易商店） ([说明](./endless-road/README.md))
 - **[黑海巨兽 · Abyssal Kaiju](./abyssal-kaiju/index.html)** — 纯 Three.js 深夜怪兽袭击海面（橡皮艇第一人称 POV + REC 伪录屏 + 燃烧钻井平台 + 蓝光原子吐息生存） ([说明](./abyssal-kaiju/README.md))
 - **[铁拳机甲 · Kaiju Mecha](./kaiju-mecha/index.html)** — 零素材纯代码 3D 卡通渲染机甲大战怪兽（火箭飞拳击晕 + 三连重拳 + 胸口光束炮 + 可破坏城市） ([说明](./kaiju-mecha/README.md))
+- **[浮云剑境 · Pixel Xianxia 3D](./pixel-xianxia/index.html)** — Three.js `RenderPixelatedPass` + GLSL 翻涌云海与银河飞瀑像素风 3D 仙侠御剑探索（5 座浮岛 + 青莲剑气 + 聚灵阵碑飞升） ([说明](./pixel-xianxia/README.md))
+- **[创世微光 · AndThereWasLight](./and-there-was-light/index.html)** — 底层全 3D 模型渲染的像素风肉鸽造景上帝模拟（虚空拼 4 大生态 + 拉近拉远自动切投影视角 + 3D 像素村民昼夜作息） ([说明](./and-there-was-light/README.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:
