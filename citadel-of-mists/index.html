@@ -4,6 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>古堡秘境 · Citadel of Mists</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
 <style>
   :root {
     --gold: #e6be78;
@@ -425,7 +433,7 @@
   </div>
 
 <script type="module">
-import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import * as THREE from 'three';
 
 /* ============================================================================
  * 1. DETERMINISTIC PRNG & WORLD CONSTANTS
@@ -571,10 +579,17 @@ function createStoneTextures() {
   bumpCanvas.width = bumpCanvas.height = size;
   const bctx = bumpCanvas.getContext('2d');
 
-  ctx.fillStyle = '#262b2c';
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d');
+
+  // Deep recessed mortar bed
+  ctx.fillStyle = '#1b2122';
   ctx.fillRect(0, 0, size, size);
-  bctx.fillStyle = '#202020';
+  bctx.fillStyle = '#101010';
   bctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = '#f2f2f2';
+  rctx.fillRect(0, 0, size, size);
 
   const rows = 12;
   const rowH = size / rows;
@@ -587,34 +602,93 @@ function createStoneTextures() {
     for (let c = -1; c <= cols; c++) {
       const bx = c * colW + offset;
       const by = r * rowH;
-      const w = colW - 3;
-      const h = rowH - 3;
+      const w = colW - 4;
+      const h = rowH - 4;
 
-      const tone = 72 + Math.floor(texRand() * 36);
-      const warm = Math.floor(texRand() * 14) - 4;
-      const moss = texRand() < 0.24 ? 14 : 0;
-      ctx.fillStyle = `rgb(${tone + warm}, ${tone + 3 + moss}, ${tone - 2})`;
-      ctx.fillRect(bx + 1.5, by + 1.5, w, h);
+      const tone = 68 + Math.floor(texRand() * 40);
+      const warm = Math.floor(texRand() * 16) - 5;
+      const mossHint = texRand() < 0.3 ? 16 : 0;
+      ctx.fillStyle = `rgb(${tone + warm}, ${tone + 4 + mossHint}, ${tone - 3})`;
+      ctx.fillRect(bx + 2, by + 2, w, h);
 
-      // Subtle bevel highlight
-      ctx.fillStyle = `rgba(215, 222, 210, ${0.06 + texRand() * 0.06})`;
-      ctx.fillRect(bx + 2, by + 2, w - 1, 3);
+      // Chiseled top/left highlight & bottom/right shadow bevel
+      ctx.fillStyle = `rgba(225, 230, 218, ${0.08 + texRand() * 0.08})`;
+      ctx.fillRect(bx + 2.5, by + 2.5, w - 1, 3.5);
+      ctx.fillRect(bx + 2.5, by + 2.5, 3, h - 1);
+      ctx.fillStyle = `rgba(10, 14, 16, ${0.22 + texRand() * 0.14})`;
+      ctx.fillRect(bx + 2.5, by + h - 1.5, w - 1, 3);
 
-      // Bump height per stone
-      const bVal = 150 + Math.floor(texRand() * 75);
+      // Deep bump elevation per stone block with soft bevel border
+      const bVal = 158 + Math.floor(texRand() * 78);
+      bctx.fillStyle = `rgb(${bVal - 35},${bVal - 35},${bVal - 35})`;
+      bctx.fillRect(bx + 1.5, by + 1.5, w + 1, h + 1);
       bctx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
-      bctx.fillRect(bx + 2, by + 2, w - 1, h - 1);
+      bctx.fillRect(bx + 3.5, by + 3.5, w - 3, h - 3);
+
+      // Roughness per block (damp/worn stones slightly lower roughness)
+      const rVal = 175 + Math.floor(texRand() * 58);
+      rctx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      rctx.fillRect(bx + 2, by + 2, w, h);
+
+      // Weathering fractures / jagged hairline cracks on ~38% of blocks
+      if (texRand() < 0.38) {
+        let cx = bx + 6 + texRand() * (w - 12);
+        let cy = by + 4 + texRand() * (h - 8);
+        ctx.strokeStyle = 'rgba(14, 18, 20, 0.55)';
+        ctx.lineWidth = 1.1;
+        bctx.strokeStyle = 'rgb(28, 28, 28)';
+        bctx.lineWidth = 1.5;
+        ctx.beginPath();
+        bctx.beginPath();
+        ctx.moveTo(cx, cy);
+        bctx.moveTo(cx, cy);
+        const segs = 3 + Math.floor(texRand() * 4);
+        for (let s = 0; s < segs; s++) {
+          cx += (texRand() - 0.5) * 18;
+          cy += (texRand() - 0.35) * 14;
+          ctx.lineTo(cx, cy);
+          bctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        bctx.stroke();
+      }
     }
   }
 
-  // Weathering grain & moss streaks
-  for (let i = 0; i < 2400; i++) {
+  // Mottled damp moss patches & vertical rainwater streaks
+  for (let i = 0; i < 65; i++) {
+    const mx = texRand() * size;
+    const my = texRand() * size;
+    const mr = 8 + texRand() * 24;
+    const mg = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+    mg.addColorStop(0, `rgba(38, 66, 36, ${0.28 + texRand() * 0.24})`);
+    mg.addColorStop(0.6, `rgba(46, 74, 40, ${0.14 + texRand() * 0.12})`);
+    mg.addColorStop(1, 'rgba(38, 66, 36, 0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+
+    // Moss is slightly velvety/rough
+    rctx.fillStyle = 'rgba(232, 232, 232, 0.28)';
+    rctx.fillRect(mx - mr * 0.6, my - mr * 0.6, mr * 1.2, mr * 1.2);
+  }
+
+  // Fine mineral pitting & lichen speckles
+  for (let i = 0; i < 3600; i++) {
     const x = texRand() * size;
     const y = texRand() * size;
-    const s = 1 + texRand() * 3.5;
-    const isMoss = texRand() < 0.16;
-    ctx.fillStyle = isMoss ? 'rgba(42, 68, 42, 0.22)' : 'rgba(18, 22, 24, 0.15)';
+    const s = 1 + texRand() * 3.2;
+    const roll = texRand();
+    if (roll < 0.18) {
+      ctx.fillStyle = 'rgba(54, 84, 46, 0.28)';
+    } else if (roll < 0.32) {
+      ctx.fillStyle = 'rgba(180, 188, 174, 0.11)';
+    } else {
+      ctx.fillStyle = 'rgba(14, 18, 20, 0.18)';
+    }
     ctx.fillRect(x, y, s, s);
+    const bv = roll < 0.5 ? 90 : 215;
+    bctx.fillStyle = `rgba(${bv},${bv},${bv},0.18)`;
+    bctx.fillRect(x, y, s, s);
   }
 
   const map = new THREE.CanvasTexture(colorCanvas);
@@ -624,7 +698,190 @@ function createStoneTextures() {
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
 
-  return { map, bumpMap };
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function createBarkTextures() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+
+  const bc = document.createElement('canvas');
+  bc.width = bc.height = size;
+  const bctx = bc.getContext('2d');
+
+  const rc = document.createElement('canvas');
+  rc.width = rc.height = size;
+  const rctx = rc.getContext('2d');
+
+  ctx.fillStyle = '#1c1d16';
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#383838';
+  bctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = '#dcdcdc';
+  rctx.fillRect(0, 0, size, size);
+
+  const br = mulberry32(314159);
+  // Deep vertical bark ridges & gnarled furrows
+  for (let i = 0; i < 95; i++) {
+    const x = br() * size;
+    const w = 2 + br() * 7;
+    const tone = 24 + Math.floor(br() * 28);
+    const moss = br() < 0.24 ? 14 : 0;
+    ctx.fillStyle = `rgb(${tone + 6}, ${tone + 6 + moss}, ${tone - 2})`;
+    bctx.fillStyle = `rgb(${115 + Math.floor(br() * 115)},${115 + Math.floor(br() * 115)},${115 + Math.floor(br() * 115)})`;
+    let curX = x;
+    for (let y = 0; y < size; y += 12) {
+      curX += (br() - 0.5) * 3.5;
+      ctx.fillRect(curX, y, w, 14);
+      bctx.fillRect(curX, y, w * 0.85, 14);
+    }
+    // Dark crevice alongside ridge
+    ctx.fillStyle = 'rgba(8, 10, 8, 0.52)';
+    bctx.fillStyle = 'rgb(20, 20, 20)';
+    ctx.fillRect(x - 1.5, 0, 2, size);
+    bctx.fillRect(x - 1.5, 0, 2, size);
+  }
+
+  // Mossy bark patches
+  for (let m = 0; m < 26; m++) {
+    const mx = br() * size;
+    const my = br() * size;
+    const mr = 8 + br() * 18;
+    const g = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+    g.addColorStop(0, 'rgba(42, 74, 38, 0.42)');
+    g.addColorStop(1, 'rgba(42, 74, 38, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    rctx.fillStyle = 'rgba(245,245,245,0.35)';
+    rctx.fillRect(mx - mr * 0.5, my - mr * 0.5, mr, mr);
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2, 3);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bc);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2, 3);
+
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2, 3);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function createBridgePavingTextures() {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+
+  const bc = document.createElement('canvas');
+  bc.width = bc.height = size;
+  const bctx = bc.getContext('2d');
+
+  const rc = document.createElement('canvas');
+  rc.width = rc.height = size;
+  const rctx = rc.getContext('2d');
+
+  ctx.fillStyle = '#1d2420';
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#181818';
+  bctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = '#eaeaea';
+  rctx.fillRect(0, 0, size, size);
+
+  const pr = mulberry32(88241);
+  const rows = 10;
+  const cols = 8;
+  const rw = size / cols;
+  const rh = size / rows;
+
+  for (let r = 0; r < rows; r++) {
+    const shift = (r % 2) * (rw * 0.45);
+    for (let col = -1; col <= cols; col++) {
+      const x = col * rw + shift;
+      const y = r * rh;
+      const w = rw - 5;
+      const h = rh - 5;
+      // Central walkway stones slightly worn & brighter/smoother
+      const centerDist = Math.abs((x + w * 0.5) / size - 0.5) * 2.0;
+      const wear = Math.max(0, 1.0 - centerDist * 1.45);
+      const tone = 74 + Math.floor(pr() * 34 + wear * 20);
+      const moss = centerDist > 0.55 && pr() < 0.55 ? 20 : 0;
+
+      ctx.fillStyle = `rgb(${tone + 4}, ${tone + 5 + moss}, ${tone})`;
+      ctx.fillRect(x + 2.5, y + 2.5, w, h);
+
+      // Subtle worn stone sheen
+      ctx.fillStyle = `rgba(218, 214, 198, ${0.06 + wear * 0.1})`;
+      ctx.fillRect(x + 4, y + 4, w - 4, 4);
+
+      const bv = 165 + Math.floor(pr() * 68);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.fillRect(x + 3, y + 3, w - 1, h - 1);
+
+      const rv = Math.floor(215 - wear * 65 + pr() * 25);
+      rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rctx.fillRect(x + 2.5, y + 2.5, w, h);
+    }
+  }
+
+  // Mossy seams along bridge gutters
+  for (let i = 0; i < 40; i++) {
+    const side = i % 2 === 0 ? pr() * 90 : size - pr() * 90;
+    const my = pr() * size;
+    const mr = 10 + pr() * 20;
+    const g = ctx.createRadialGradient(side, my, 1, side, my, mr);
+    g.addColorStop(0, 'rgba(42, 76, 38, 0.45)');
+    g.addColorStop(1, 'rgba(42, 76, 38, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(side - mr, my - mr, mr * 2, mr * 2);
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bc);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function createCapeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#6e1418');
+  grad.addColorStop(0.65, '#8c1d22');
+  grad.addColorStop(1, '#4b0d11');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 256);
+
+  // Gold embroidered hem & subtle heraldic stripe
+  ctx.fillStyle = '#dfb566';
+  ctx.fillRect(6, 232, 116, 10);
+  ctx.fillRect(6, 0, 5, 242);
+  ctx.fillRect(117, 0, 5, 242);
+  ctx.fillStyle = 'rgba(232, 196, 122, 0.35)';
+  ctx.fillRect(60, 28, 8, 178);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createRoofTexture() {
@@ -898,7 +1155,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
+renderer.toneMappingExposure = 1.16;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -906,10 +1163,69 @@ host.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const FOG_COLOR = new THREE.Color(0x233842);
-const FOG_DENSITY = 0.0108;
+const FOG_DENSITY = 0.0104;
 scene.fog = new THREE.FogExp2(FOG_COLOR.getHex(), FOG_DENSITY);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 340);
+
+// Async safe IBL (RoomEnvironment + PMREMGenerator) & Post-Processing (EffectComposer + UnrealBloomPass)
+let composer = null;
+let bloomPass = null;
+
+async function initPostProcessingAndIBL() {
+  try {
+    if (typeof window !== 'undefined' && window.__HEADLESS__) return;
+    if (typeof renderer.getContext === 'function' && !renderer.getContext()) return;
+
+    // 1. Soft IBL environment reflections via PMREMGenerator + RoomEnvironment
+    try {
+      if (typeof THREE.PMREMGenerator === 'function') {
+        const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+        scene.environment = envRT.texture;
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.44;
+        pmrem.dispose();
+      }
+    } catch (_iblErr) {
+      // Safe fallback when addons or WebGL PMREM unavailable
+    }
+
+    // 2. Selective HDR Bloom pipeline for beacons, torches, portal, god-rays & water glints
+    try {
+      const [
+        { EffectComposer },
+        { RenderPass },
+        { UnrealBloomPass },
+        { OutputPass }
+      ] = await Promise.all([
+        import('three/addons/postprocessing/EffectComposer.js'),
+        import('three/addons/postprocessing/RenderPass.js'),
+        import('three/addons/postprocessing/UnrealBloomPass.js'),
+        import('three/addons/postprocessing/OutputPass.js')
+      ]);
+
+      const comp = new EffectComposer(renderer);
+      comp.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.54, // strength
+        0.64, // radius
+        0.78  // threshold
+      );
+      comp.addPass(bloomPass);
+      comp.addPass(new OutputPass());
+      comp.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      comp.setSize(window.innerWidth, window.innerHeight);
+      composer = comp;
+    } catch (_ppErr) {
+      composer = null;
+    }
+  } catch (_err) {
+    composer = null;
+  }
+}
+initPostProcessingAndIBL();
 
 // Atmospheric Dawn-Mist Sky Dome
 const sunDirection = new THREE.Vector3(0.46, 0.34, -0.82).normalize();
@@ -975,53 +1291,77 @@ scene.add(rimLight);
 /* ============================================================================
  * 6. SHARED MATERIALS
  * ========================================================================== */
-const { map: stoneMap, bumpMap: stoneBump } = createStoneTextures();
+const { map: stoneMap, bumpMap: stoneBump, roughnessMap: stoneRough } = createStoneTextures();
 stoneMap.repeat.set(2, 2);
 stoneBump.repeat.set(2, 2);
+stoneRough.repeat.set(2, 2);
 
 const stoneMat = new THREE.MeshStandardMaterial({
   map: stoneMap,
   bumpMap: stoneBump,
-  bumpScale: 0.14,
-  roughness: 0.88,
-  metalness: 0.05
+  bumpScale: 0.24,
+  roughnessMap: stoneRough,
+  roughness: 0.9,
+  metalness: 0.06
 });
 
 const darkStoneMat = new THREE.MeshStandardMaterial({
   map: stoneMap,
   bumpMap: stoneBump,
-  bumpScale: 0.16,
-  color: 0x7b8384,
+  bumpScale: 0.28,
+  roughnessMap: stoneRough,
+  color: 0x767f82,
   roughness: 0.92,
+  metalness: 0.08
+});
+
+const { map: bridgeMap, bumpMap: bridgeBump, roughnessMap: bridgeRough } = createBridgePavingTextures();
+bridgeMap.repeat.set(1.5, 1.0);
+bridgeBump.repeat.set(1.5, 1.0);
+bridgeRough.repeat.set(1.5, 1.0);
+
+const bridgeDeckMat = new THREE.MeshStandardMaterial({
+  map: bridgeMap,
+  bumpMap: bridgeBump,
+  bumpScale: 0.22,
+  roughnessMap: bridgeRough,
+  roughness: 0.88,
   metalness: 0.06
 });
 
 const roofMat = new THREE.MeshStandardMaterial({
   map: createRoofTexture(),
-  roughness: 0.72,
-  metalness: 0.18
+  roughness: 0.68,
+  metalness: 0.22
 });
 
 const ironMat = new THREE.MeshStandardMaterial({
-  color: 0x22272c,
-  roughness: 0.45,
-  metalness: 0.82
+  color: 0x262c32,
+  roughness: 0.38,
+  metalness: 0.88
+});
+
+const goldAccentMat = new THREE.MeshStandardMaterial({
+  color: 0xdcb360,
+  roughness: 0.28,
+  metalness: 0.9
 });
 
 const oakMat = new THREE.MeshStandardMaterial({
   color: 0x3f2a1d,
-  roughness: 0.85,
+  roughness: 0.84,
   metalness: 0.06
 });
 
 const warmWindowMat = new THREE.MeshStandardMaterial({
-  color: 0xffc670,
-  emissive: 0xff9a38,
-  emissiveIntensity: 1.5,
-  roughness: 0.3
+  color: 0xffd182,
+  emissive: 0xff9a34,
+  emissiveIntensity: 2.35,
+  roughness: 0.25
 });
 
 const bannerTex = createBannerTexture();
+const capeTex = createCapeTexture();
 const softTex = createSoftParticleTexture();
 
 /* ============================================================================
@@ -1089,13 +1429,13 @@ function buildTerrain() {
   scene.add(wallRight);
 
   // Upper sanctum stone terrace & grand steps
-  const sanctumDeck = new THREE.Mesh(new THREE.BoxGeometry(21.6, 1.3, 12.2), stoneMat);
+  const sanctumDeck = new THREE.Mesh(new THREE.BoxGeometry(21.6, 1.3, 12.2), bridgeDeckMat);
   sanctumDeck.position.set(0, 1.75, -12.6);
   sanctumDeck.receiveShadow = sanctumDeck.castShadow = true;
   scene.add(sanctumDeck);
 
   for (let s = 0; s < 6; s++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.22, 0.72), stoneMat);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.22, 0.72), bridgeDeckMat);
     step.position.set(0, COURTYARD_Y + 0.11 + s * 0.2, -3.0 - s * 0.62);
     step.receiveShadow = step.castShadow = true;
     scene.add(step);
@@ -1204,9 +1544,9 @@ function buildRiver() {
         vec3 col = mix(deepCol, skyRefl, clamp(fresnel * 0.95 + 0.12, 0.0, 1.0));
 
         vec3 halfVec = normalize(uSunDir + viewDir);
-        float spec = pow(max(dot(n, halfVec), 0.0), 72.0);
-        float shimmer = pow(max(dot(n, normalize(vec3(0.2, 0.45, -0.85) + viewDir)), 0.0), 18.0);
-        col += warmRefl * (spec * 1.45 + shimmer * 0.34);
+        float spec = pow(max(dot(n, halfVec), 0.0), 64.0);
+        float shimmer = pow(max(dot(n, normalize(vec3(0.2, 0.45, -0.85) + viewDir)), 0.0), 16.0);
+        col += warmRefl * (spec * 2.15 + shimmer * 0.46);
 
         // Subtle shoreline foam
         float edgeFoam = smoothstep(0.36, 0.49, abs(vUv.y - 0.5));
@@ -1231,7 +1571,148 @@ function buildRiver() {
  * 8. MODULAR 3D STONE-BRICK CITADEL (ARCHES, KEEP, TOWERS, BANNERS, GATE)
  * ========================================================================== */
 const animatedBanners = [];
+const animatedTorches = [];
 let mainGateParts = null;
+
+const torchOuterFlameMat = new THREE.MeshBasicMaterial({
+  color: 0xff741c,
+  transparent: true,
+  opacity: 0.9,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  toneMapped: false
+});
+const torchInnerFlameMat = new THREE.MeshBasicMaterial({
+  color: 0xffe99a,
+  transparent: true,
+  opacity: 0.96,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  toneMapped: false
+});
+
+function createWallTorch(x, y, z, rotY = 0, addLight = false) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.26), ironMat);
+  bracket.position.set(0, -0.1, 0.12);
+  g.add(bracket);
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.035, 0.72, 6), oakMat);
+  shaft.position.set(0, 0.12, 0.32);
+  shaft.rotation.x = 0.38;
+  g.add(shaft);
+
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.14, 6), ironMat);
+  cup.position.set(0, 0.44, 0.46);
+  g.add(cup);
+
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 6), torchOuterFlameMat);
+  flame.position.set(0, 0.68, 0.46);
+  g.add(flame);
+
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 5), torchInnerFlameMat);
+  core.position.set(0, 0.62, 0.46);
+  g.add(core);
+
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: softTex,
+    color: 0xffa644,
+    transparent: true,
+    opacity: 0.68,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  }));
+  glow.scale.set(1.55, 1.55, 1);
+  glow.position.set(0, 0.66, 0.46);
+  g.add(glow);
+
+  let light = null;
+  if (addLight) {
+    light = new THREE.PointLight(0xff8a30, 3.2, 14, 1.6);
+    light.position.set(0, 0.78, 0.65);
+    g.add(light);
+  }
+
+  animatedTorches.push({
+    flame,
+    core,
+    glow,
+    light,
+    baseIntensity: 3.2,
+    phase: rand() * Math.PI * 2
+  });
+  return g;
+}
+
+function createWallBrazier(x, y, z, addLight = false) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.45, 7), ironMat);
+  stand.position.y = 0.22;
+  stand.castShadow = true;
+  g.add(stand);
+
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.28, 0.36, 8), ironMat);
+  bowl.position.y = 0.56;
+  bowl.castShadow = true;
+  g.add(bowl);
+
+  const coals = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.36, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0x3b1509,
+      emissive: 0xff5a14,
+      emissiveIntensity: 2.1,
+      roughness: 0.85
+    })
+  );
+  coals.scale.set(1.15, 0.42, 1.15);
+  coals.position.y = 0.72;
+  g.add(coals);
+
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.05, 7), torchOuterFlameMat);
+  flame.position.y = 1.2;
+  g.add(flame);
+
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.68, 6), torchInnerFlameMat);
+  core.position.y = 1.08;
+  g.add(core);
+
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: softTex,
+    color: 0xff9b38,
+    transparent: true,
+    opacity: 0.74,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  }));
+  glow.scale.set(2.6, 2.6, 1);
+  glow.position.y = 1.18;
+  g.add(glow);
+
+  let light = null;
+  if (addLight) {
+    light = new THREE.PointLight(0xff842b, 4.4, 18, 1.5);
+    light.position.y = 1.55;
+    g.add(light);
+  }
+
+  animatedTorches.push({
+    flame,
+    core,
+    glow,
+    light,
+    baseIntensity: 4.4,
+    phase: rand() * Math.PI * 2
+  });
+  return g;
+}
 
 function createGothicArch(outerW, outerH, archW, archH, depth, material) {
   const shape = new THREE.Shape();
@@ -1348,12 +1829,18 @@ function createWatchtower(x, baseY, z, radius, height, hasBanner = true) {
   const pennant = createWarBanner(2.0, 0.9, 1.05, height + 1.3 + spireH + 2.35, 0, 0);
   g.add(pennant);
 
-  // Warm narrow gothic arrow-slit windows
+  // Warm narrow gothic arrow-slit windows with carved stone frames & flanking torches
   for (let w = 0; w < 2; w++) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.8, 0.25), warmWindowMat);
-    win.position.set(0, height * (0.45 + w * 0.28), radius * 0.96);
+    const wy = height * (0.45 + w * 0.28);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.15, 0.22), darkStoneMat);
+    frame.position.set(0, wy, radius * 0.94);
+    g.add(frame);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.82, 0.28), warmWindowMat);
+    win.position.set(0, wy, radius * 0.98);
     g.add(win);
   }
+  g.add(createWallTorch(-0.85, height * 0.45, radius * 0.96, -0.25, false));
+  g.add(createWallTorch(0.85, height * 0.45, radius * 0.96, 0.25, false));
 
   if (hasBanner) {
     const banner = createWarBanner(1.55, 4.4, 0, height * 0.84, radius * 1.12, 0);
@@ -1379,7 +1866,7 @@ function buildBridge() {
     const ym = (y0 + y1) / 2;
     const slope = Math.atan2(y1 - y0, z0 - z1);
 
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE_HALF_W * 2 + 0.6, 0.65, segLen + 0.14), stoneMat);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE_HALF_W * 2 + 0.6, 0.65, segLen + 0.14), bridgeDeckMat);
     deck.position.set(0, ym - 0.32, zm);
     deck.rotation.x = slope;
     deck.castShadow = deck.receiveShadow = true;
@@ -1403,18 +1890,19 @@ function buildBridge() {
     g.add(pier);
   });
 
-  // Bridgehead stone pillars
-  [19.4, 9.6].forEach((pz) => {
+  // Bridgehead stone pillars topped with glowing fire braziers
+  [19.4, 9.6].forEach((pz, pIdx) => {
     const py = getGroundHeight(0, pz);
     [-1, 1].forEach((side) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.2, 0.95), stoneMat);
-      post.position.set(side * (BRIDGE_HALF_W + 0.25), py + 1.0, pz);
+      const px = side * (BRIDGE_HALF_W + 0.25);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.2, 0.98), stoneMat);
+      post.position.set(px, py + 1.0, pz);
       post.castShadow = post.receiveShadow = true;
       g.add(post);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.65, 4), darkStoneMat);
-      cap.position.set(side * (BRIDGE_HALF_W + 0.25), py + 2.4, pz);
-      cap.rotation.y = Math.PI / 4;
-      g.add(cap);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.24, 1.16), darkStoneMat);
+      plinth.position.set(px, py + 2.15, pz);
+      g.add(plinth);
+      g.add(createWallBrazier(px, py + 2.27, pz, pIdx === 0 && side === 1));
     });
   });
 
@@ -1429,8 +1917,13 @@ function buildCitadel() {
   barbicanArch.position.set(0, COURTYARD_Y, 8.6);
   citadel.add(barbicanArch);
   addCrenellations(citadel, 8.6, COURTYARD_Y + 7.2, 8.6, true);
+  // Barbican flanking wall torches & top braziers
+  citadel.add(createWallTorch(-3.6, COURTYARD_Y + 3.4, 9.55, 0, true));
+  citadel.add(createWallTorch(3.6, COURTYARD_Y + 3.4, 9.55, 0, false));
+  citadel.add(createWallBrazier(-3.8, COURTYARD_Y + 7.2, 8.6, false));
+  citadel.add(createWallBrazier(3.8, COURTYARD_Y + 7.2, 8.6, false));
 
-  // Flanking front curtain walls
+  // Flanking front curtain walls + battlement braziers
   [-11.0, 11.0].forEach((wx) => {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(13.0, 5.4, 1.5), stoneMat);
     wall.position.set(wx, COURTYARD_Y + 2.7, 8.6);
@@ -1440,6 +1933,7 @@ function buildCitadel() {
     sub.position.set(wx, 0, 0);
     addCrenellations(sub, 12.2, COURTYARD_Y + 5.4, 8.6, true);
     citadel.add(sub);
+    citadel.add(createWallBrazier(wx, COURTYARD_Y + 5.4, 8.6, false));
   });
 
   // East & West curtain walls
@@ -1466,14 +1960,56 @@ function buildCitadel() {
 
   const mainArch = createGothicArch(12.4, 10.6, 5.4, 6.8, 2.6, stoneMat);
   gateGroup.add(mainArch);
+  // Stepped decorative gothic archivolt surround
+  const outerArchTrim = createGothicArch(10.6, 9.4, 6.0, 7.25, 0.42, darkStoneMat);
+  outerArchTrim.position.set(0, 0, 1.38);
+  gateGroup.add(outerArchTrim);
   addCrenellations(gateGroup, 11.8, 10.6, 0.8, true);
 
-  // Twin gatehouse buttresses
-  [-5.2, 5.2].forEach((bx) => {
+  // Carved machicolation corbels along gatehouse cornice
+  for (let cx = -4.2; cx <= 4.21; cx += 1.4) {
+    const corbel = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.85, 0.65), darkStoneMat);
+    corbel.position.set(cx, 10.1, 1.48);
+    corbel.castShadow = true;
+    gateGroup.add(corbel);
+  }
+
+  // Ornate gilded heraldic crest shield above main arch
+  const crestBack = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.55, 0.34, 6), darkStoneMat);
+  crestBack.rotation.x = Math.PI / 2;
+  crestBack.position.set(0, 8.45, 1.56);
+  gateGroup.add(crestBack);
+  const crestTrim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.09, 8, 6), goldAccentMat);
+  crestTrim.position.set(0, 8.45, 1.74);
+  gateGroup.add(crestTrim);
+  const crestCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25, 0.14), goldAccentMat);
+  crestCrossV.position.set(0, 8.45, 1.76);
+  gateGroup.add(crestCrossV);
+  const crestCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.14), goldAccentMat);
+  crestCrossH.position.set(0, 8.52, 1.76);
+  gateGroup.add(crestCrossH);
+
+  // Twin gatehouse buttresses + gothic pinnacle finials + flanking braziers
+  [-5.2, 5.2].forEach((bx, idx) => {
     const butt = new THREE.Mesh(new THREE.BoxGeometry(2.1, 12.2, 3.4), darkStoneMat);
     butt.position.set(bx, 6.1, 0.1);
     butt.castShadow = butt.receiveShadow = true;
     gateGroup.add(butt);
+
+    const pinnacleBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 1.5), stoneMat);
+    pinnacleBase.position.set(bx, 13.0, 0.4);
+    pinnacleBase.castShadow = true;
+    gateGroup.add(pinnacleBase);
+
+    const pinnacleSpire = new THREE.Mesh(new THREE.ConeGeometry(1.05, 3.2, 4), roofMat);
+    pinnacleSpire.position.set(bx, 15.35, 0.4);
+    pinnacleSpire.rotation.y = Math.PI / 4;
+    pinnacleSpire.castShadow = true;
+    gateGroup.add(pinnacleSpire);
+
+    // Gatehouse flanking fire braziers & wall torches
+    gateGroup.add(createWallBrazier(bx * 0.72, 0.0, 2.35, idx === 0));
+    gateGroup.add(createWallTorch(bx * 0.78, 5.0, 1.85, 0, false));
   });
 
   // Flanking crimson banners on Gatehouse
@@ -1501,12 +2037,15 @@ function buildCitadel() {
   leftDoor.position.set(1.29, 3.1, 0);
   leftDoor.castShadow = leftDoor.receiveShadow = true;
   leftDoorPivot.add(leftDoor);
-  // Iron straps
+  // Iron straps & bronze ring knocker
   [1.4, 3.2, 4.9].forEach((sy) => {
     const strap = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 0.4), ironMat);
     strap.position.set(1.29, sy, 0);
     leftDoorPivot.add(strap);
   });
+  const knockerL = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 12), goldAccentMat);
+  knockerL.position.set(2.05, 2.55, 0.22);
+  leftDoorPivot.add(knockerL);
   gateGroup.add(leftDoorPivot);
 
   const rightDoorPivot = new THREE.Group();
@@ -1520,14 +2059,18 @@ function buildCitadel() {
     strap.position.set(-1.29, sy, 0);
     rightDoorPivot.add(strap);
   });
+  const knockerR = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 12), goldAccentMat);
+  knockerR.position.set(-2.05, 2.55, 0.22);
+  rightDoorPivot.add(knockerR);
   gateGroup.add(rightDoorPivot);
 
-  // Sanctum Golden Portal Light (activates when gate opens)
+  // Sanctum Golden Portal Light (activates when gate opens, HDR bloom-ready)
   const portalMat = new THREE.MeshBasicMaterial({
-    color: 0xffd27d,
+    color: 0xffe096,
     transparent: true,
     opacity: 0.0,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    toneMapped: false
   });
   const portalPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 6.8), portalMat);
   portalPlane.position.set(0, 3.4, -1.5);
@@ -1575,26 +2118,80 @@ function buildCitadel() {
 
   keep.add(createWarBanner(2.6, 1.1, 1.4, 46.2, 0, 0));
 
-  // Keep buttresses & warm gothic lancet windows
+  // Keep front buttresses & Gothic Flying Buttresses (east & west flanks + pinnacles)
   [-7.5, -2.5, 2.5, 7.5].forEach((bx) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 15.5, 1.4), darkStoneMat);
-    b.position.set(bx, 7.75, 6.7);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 15.8, 1.5), darkStoneMat);
+    b.position.set(bx, 7.9, 6.75);
     b.castShadow = true;
     keep.add(b);
-  });
-  [-4.8, 0, 4.8].forEach((wx) => {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.4, 0.3), warmWindowMat);
-    win.position.set(wx, 20.8, 4.8);
-    keep.add(win);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.4, 4), roofMat);
+    cap.position.set(bx, 17.0, 6.75);
+    cap.rotation.y = Math.PI / 4;
+    keep.add(cap);
   });
 
-  // Warm gothic rose window
-  const roseRing = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.26, 8, 16), darkStoneMat);
-  roseRing.position.set(0, 12.8, 6.6);
+  // East & West Gothic Flying Buttresses bracing the upper hall
+  [-1, 1].forEach((side) => {
+    [-3.4, 2.2].forEach((bz) => {
+      // Stepped outer buttress pier
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.75, 17.2, 1.85), darkStoneMat);
+      pier.position.set(side * 12.4, 8.6, bz);
+      pier.castShadow = pier.receiveShadow = true;
+      keep.add(pier);
+
+      // Pinnacle spire crowning each flying buttress pier
+      const pin = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.6, 4), roofMat);
+      pin.position.set(side * 12.4, 19.0, bz);
+      pin.rotation.y = Math.PI / 4;
+      pin.castShadow = true;
+      keep.add(pin);
+
+      // Lower & upper sweeping inclined flyer arches connecting pier to upper keep wall
+      const lowerFlyer = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.15, 1.1), stoneMat);
+      lowerFlyer.position.set(side * 9.5, 14.8, bz);
+      lowerFlyer.rotation.z = -side * 0.44;
+      lowerFlyer.castShadow = true;
+      keep.add(lowerFlyer);
+
+      const upperFlyer = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.0, 0.95), stoneMat);
+      upperFlyer.position.set(side * 9.3, 19.4, bz);
+      upperFlyer.rotation.z = -side * 0.52;
+      upperFlyer.castShadow = true;
+      keep.add(upperFlyer);
+    });
+  });
+
+  // Framed gothic lancet windows with stone mullions & facade torches
+  [-4.8, 0, 4.8].forEach((wx) => {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 3.9, 0.28), darkStoneMat);
+    frame.position.set(wx, 20.8, 4.74);
+    keep.add(frame);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.4, 0.34), warmWindowMat);
+    win.position.set(wx, 20.8, 4.82);
+    keep.add(win);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.4, 0.42), darkStoneMat);
+    mullion.position.set(wx, 20.8, 4.86);
+    keep.add(mullion);
+  });
+  keep.add(createWallTorch(-5.0, 9.4, 6.55, 0, false));
+  keep.add(createWallTorch(5.0, 9.4, 6.55, 0, false));
+
+  // Warm gothic rose window with radial stone tracery spokes
+  const roseRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.28, 8, 18), darkStoneMat);
+  roseRing.position.set(0, 12.8, 6.62);
   keep.add(roseRing);
-  const roseGlass = new THREE.Mesh(new THREE.CircleGeometry(1.85, 16), warmWindowMat);
+  const roseGlass = new THREE.Mesh(new THREE.CircleGeometry(1.88, 18), warmWindowMat);
   roseGlass.position.set(0, 12.8, 6.55);
   keep.add(roseGlass);
+  for (let sp = 0; sp < 4; sp++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 0.16), darkStoneMat);
+    spoke.position.set(0, 12.8, 6.66);
+    spoke.rotation.z = (sp * Math.PI) / 4;
+    keep.add(spoke);
+  }
+  const roseHub = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 6, 12), goldAccentMat);
+  roseHub.position.set(0, 12.8, 6.68);
+  keep.add(roseHub);
 
   citadel.add(keep);
   scene.add(citadel);
@@ -1606,7 +2203,16 @@ function buildCitadel() {
 const swayingVines = [];
 
 function buildJungleFraming() {
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x1b1d17, roughness: 0.96, metalness: 0.02 });
+  const { map: barkMap, bumpMap: barkBump, roughnessMap: barkRough } = createBarkTextures();
+  const barkMat = new THREE.MeshStandardMaterial({
+    map: barkMap,
+    bumpMap: barkBump,
+    bumpScale: 0.28,
+    roughnessMap: barkRough,
+    color: 0x8f8a7c,
+    roughness: 0.94,
+    metalness: 0.02
+  });
   const darkFoliageMat = new THREE.MeshStandardMaterial({ color: 0x13261a, roughness: 0.92, metalness: 0.02 });
   const midFoliageMat = new THREE.MeshStandardMaterial({ color: 0x1c3824, roughness: 0.9, metalness: 0.02 });
   const vineMat = new THREE.MeshStandardMaterial({ color: 0x1e3820, roughness: 0.9 });
@@ -1728,14 +2334,15 @@ function buildJungleFraming() {
     scene.add(rock);
   }
 
-  // Subtle volumetric sunbeam god-ray shafts
+  // Subtle volumetric sunbeam god-ray shafts (bloom-ready warm dawn shafts)
   const rayMat = new THREE.MeshBasicMaterial({
-    color: 0xffd79a,
+    color: 0xffe0a8,
     transparent: true,
-    opacity: 0.048,
+    opacity: 0.056,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    toneMapped: false
   });
   [
     [8.0, 14.0, 8.0, 2.2, 11.0, 38],
@@ -1751,31 +2358,175 @@ function buildJungleFraming() {
 }
 
 /* ============================================================================
+ * 9B. INSTANCED MESH FOLIAGE (320 SWAYING FERNS & COURTYARD SHRUBS)
+ * ========================================================================== */
+let instancedFerns = null;
+const fernInstances = [];
+const _fernDummy = new THREE.Object3D();
+
+function createFernClusterGeometry() {
+  // Multi-frond arched fern tuft (6 radiating arched fronds = 18 triangles)
+  const positions = [];
+  const frondCount = 6;
+  for (let f = 0; f < frondCount; f++) {
+    const angle = (f / frondCount) * Math.PI * 2 + (f % 2) * 0.18;
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const px = -sa;
+    const pz = ca;
+    const len = 0.72 + (f % 3) * 0.14;
+    const hMid = 0.42 + (f % 2) * 0.12;
+    const hTip = 0.24 + (f % 3) * 0.08;
+    const wBase = 0.13;
+    const wMid = 0.19;
+
+    // Base left/right
+    const bLx = px * wBase, bLz = pz * wBase;
+    const bRx = -px * wBase, bRz = -pz * wBase;
+    // Mid left/right
+    const mCx = ca * len * 0.52, mCz = sa * len * 0.52;
+    const mLx = mCx + px * wMid, mLz = mCz + pz * wMid;
+    const mRx = mCx - px * wMid, mRz = mCz - pz * wMid;
+    // Tip
+    const tX = ca * len, tZ = sa * len;
+
+    // Quad (2 tris) from base to mid + 1 tri from mid to tip
+    positions.push(
+      bLx, 0.0, bLz,  bRx, 0.0, bRz,  mRx, hMid, mRz,
+      bLx, 0.0, bLz,  mRx, hMid, mRz, mLx, hMid, mLz,
+      mLx, hMid, mLz, mRx, hMid, mRz, tX, hTip, tZ
+    );
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  if (typeof geo.computeVertexNormals === 'function') geo.computeVertexNormals();
+  return geo;
+}
+
+function buildInstancedFoliage() {
+  const fRand = mulberry32(60421);
+  const targetCount = 320;
+  const fernGeo = createFernClusterGeometry();
+  const fernMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.86,
+    metalness: 0.02,
+    side: THREE.DoubleSide
+  });
+
+  if (typeof THREE.InstancedMesh !== 'function') return;
+  instancedFerns = new THREE.InstancedMesh(fernGeo, fernMat, targetCount);
+  instancedFerns.castShadow = false;
+  instancedFerns.receiveShadow = true;
+
+  const palette = [
+    new THREE.Color(0x1f4526),
+    new THREE.Color(0x28542c),
+    new THREE.Color(0x193822),
+    new THREE.Color(0x325e30),
+    new THREE.Color(0x254832)
+  ];
+
+  let placed = 0;
+  let attempts = 0;
+  while (placed < targetCount && attempts < targetCount * 6) {
+    attempts++;
+    let x = 0;
+    let z = 0;
+    const zone = placed < 190 ? 0 : (placed < 265 ? 1 : 2);
+
+    if (zone === 0) {
+      // Southern jungle riverbank & forest floor (z: 19.3 .. 29.5)
+      x = (fRand() - 0.5) * 44;
+      z = 19.3 + fRand() * 10.2;
+      // Keep central bridge approach path clear
+      if (Math.abs(x) < 2.9 && z < 25.5) continue;
+    } else if (zone === 1) {
+      // Citadel lower courtyard edges, curtain wall bases & watchtower flanks
+      const side = fRand() < 0.5 ? -1 : 1;
+      if (fRand() < 0.55) {
+        x = side * (11.5 + fRand() * 4.8);
+        z = -14.0 + fRand() * 22.0;
+      } else {
+        x = side * (3.6 + fRand() * 12.2);
+        z = 6.2 + fRand() * 2.1;
+      }
+    } else {
+      // Sanctum staircase flanks, terrace stone crevices & river north bank
+      const side = fRand() < 0.5 ? -1 : 1;
+      x = side * (4.6 + fRand() * 5.8);
+      z = -15.2 + fRand() * 12.2;
+    }
+
+    // Keep clear of the 4 beacons
+    let nearBeacon = false;
+    for (let b = 0; b < BEACON_DEFS.length; b++) {
+      if (Math.hypot(x - BEACON_DEFS[b].x, z - BEACON_DEFS[b].z) < 2.2) {
+        nearBeacon = true;
+        break;
+      }
+    }
+    if (nearBeacon) continue;
+
+    const y = getGroundHeight(x, z) - 0.04;
+    const sBase = zone === 0 ? (0.75 + fRand() * 0.95) : (0.55 + fRand() * 0.68);
+    const sx = sBase * (0.9 + fRand() * 0.25);
+    const sy = sBase * (0.85 + fRand() * 0.45);
+    const sz = sBase * (0.9 + fRand() * 0.25);
+    const rotY = fRand() * Math.PI * 2;
+    const phase = fRand() * Math.PI * 2;
+
+    _fernDummy.position.set(x, y, z);
+    _fernDummy.rotation.set(0, rotY, 0);
+    _fernDummy.scale.set(sx, sy, sz);
+    _fernDummy.updateMatrix();
+    instancedFerns.setMatrixAt(placed, _fernDummy.matrix);
+    if (typeof instancedFerns.setColorAt === 'function') {
+      instancedFerns.setColorAt(placed, palette[Math.floor(fRand() * palette.length)]);
+    }
+
+    fernInstances.push({ x, y, z, rotY, sx, sy, sz, phase });
+    placed++;
+  }
+
+  instancedFerns.count = placed;
+  if (instancedFerns.instanceMatrix) instancedFerns.instanceMatrix.needsUpdate = true;
+  if (instancedFerns.instanceColor) instancedFerns.instanceColor.needsUpdate = true;
+  scene.add(instancedFerns);
+}
+
+/* ============================================================================
  * 10. DRIFTING MORNING MIST & FLOATING GOLDEN LIGHT DUST
  * ========================================================================== */
 const mistSprites = [];
 let dustPoints = null;
 let dustPositions = null;
+let sporePoints = null;
+let sporePositions = null;
+let sporeSeeds = null;
 
 function buildAtmosphereParticles() {
-  // Low drifting mist ribbons over river & courtyard
-  for (let i = 0; i < 18; i++) {
+  // Low drifting mist ribbons over river, forest floor & citadel courtyard
+  for (let i = 0; i < 28; i++) {
+    const isForestMist = i >= 18;
     const mat = new THREE.SpriteMaterial({
       map: softTex,
-      color: i % 3 === 0 ? 0xd9c7a6 : 0x9cb8c2,
+      color: isForestMist ? (i % 2 === 0 ? 0x89aab4 : 0xcbb996) : (i % 3 === 0 ? 0xd9c7a6 : 0x9cb8c2),
       transparent: true,
-      opacity: 0.14 + rand() * 0.1,
+      opacity: isForestMist ? (0.11 + rand() * 0.09) : (0.14 + rand() * 0.1),
       depthWrite: false
     });
     const sp = new THREE.Sprite(mat);
-    const sx = (rand() - 0.5) * 62;
-    const sz = -8 + rand() * 34;
-    const sy = (sz > 9 && sz < 20) ? 1.6 + rand() * 2.2 : 3.2 + rand() * 4.5;
+    const sx = (rand() - 0.5) * 66;
+    const sz = isForestMist ? (16 + rand() * 14) : (-16 + rand() * 38);
+    const sy = isForestMist
+      ? (1.2 + rand() * 2.4)
+      : ((sz > 9 && sz < 20) ? 1.6 + rand() * 2.2 : 3.2 + rand() * 4.5);
     sp.position.set(sx, sy, sz);
-    const scale = 11 + rand() * 14;
-    sp.scale.set(scale * 1.8, scale * 0.65, 1);
+    const scale = (isForestMist ? 13 : 11) + rand() * 15;
+    sp.scale.set(scale * 2.0, scale * 0.58, 1);
     scene.add(sp);
-    mistSprites.push({ sprite: sp, speed: 0.35 + rand() * 0.45, baseY: sy, phase: rand() * 6.28 });
+    mistSprites.push({ sprite: sp, speed: (isForestMist ? 0.24 : 0.35) + rand() * 0.42, baseY: sy, phase: rand() * 6.28 });
   }
 
   // Floating golden morning dust motes
@@ -1799,6 +2550,38 @@ function buildAtmosphereParticles() {
   });
   dustPoints = new THREE.Points(dustGeo, dustMat);
   scene.add(dustPoints);
+
+  // Soft swirling golden spores around the citadel courtyard, river & forest canopy (bloom-ready)
+  const sporeCount = 220;
+  sporePositions = new Float32Array(sporeCount * 3);
+  sporeSeeds = new Float32Array(sporeCount * 3);
+  for (let i = 0; i < sporeCount; i++) {
+    const angle = rand() * Math.PI * 2;
+    const radius = 3.5 + rand() * 22.0;
+    const cx = Math.cos(angle) * radius;
+    const cz = -4.0 + Math.sin(angle) * radius * 1.15;
+    const cy = Math.max(0.8, getGroundHeight(cx, cz) + 0.7 + rand() * 11.5);
+    sporePositions[i * 3] = cx;
+    sporePositions[i * 3 + 1] = cy;
+    sporePositions[i * 3 + 2] = cz;
+    sporeSeeds[i * 3] = rand() * Math.PI * 2;     // phase
+    sporeSeeds[i * 3 + 1] = 0.45 + rand() * 0.75; // drift speed
+    sporeSeeds[i * 3 + 2] = cy;                   // base Y
+  }
+  const sporeGeo = new THREE.BufferGeometry();
+  sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePositions, 3));
+  const sporeMat = new THREE.PointsMaterial({
+    map: softTex,
+    color: 0xffd27a,
+    size: 0.46,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false
+  });
+  sporePoints = new THREE.Points(sporeGeo, sporeMat);
+  scene.add(sporePoints);
 }
 
 /* ============================================================================
@@ -1810,16 +2593,18 @@ function buildBeacons() {
   const flameOuterMat = new THREE.MeshBasicMaterial({
     color: 0xff6e1a,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.9,
     blending: THREE.AdditiveBlending,
-    depthWrite: false
+    depthWrite: false,
+    toneMapped: false
   });
   const flameInnerMat = new THREE.MeshBasicMaterial({
-    color: 0xffe48f,
+    color: 0xffea99,
     transparent: true,
-    opacity: 0.95,
+    opacity: 0.98,
     blending: THREE.AdditiveBlending,
-    depthWrite: false
+    depthWrite: false,
+    toneMapped: false
   });
 
   BEACON_DEFS.forEach((def, idx) => {
@@ -1873,9 +2658,10 @@ function buildBeacons() {
       map: softTex,
       color: 0xff9b3d,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0.82,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      toneMapped: false
     }));
     glowSprite.scale.set(4.8, 4.8, 1);
     glowSprite.position.y = 1.25;
@@ -1905,12 +2691,13 @@ function buildBeacons() {
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
     const sparkMat = new THREE.PointsMaterial({
       map: softTex,
-      color: 0xffb347,
-      size: 0.42,
+      color: 0xffbd55,
+      size: 0.45,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.96,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      toneMapped: false
     });
     const sparks = new THREE.Points(sparkGeo, sparkMat);
     sparks.visible = false;
@@ -1946,10 +2733,28 @@ function buildBeacons() {
  * ========================================================================== */
 function buildKnight() {
   const root = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x6f7b85, roughness: 0.34, metalness: 0.82 });
-  const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x2f363d, roughness: 0.48, metalness: 0.72 });
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd9af5f, roughness: 0.32, metalness: 0.86 });
-  const capeMat = new THREE.MeshStandardMaterial({ color: 0x7e191d, roughness: 0.82, side: THREE.DoubleSide });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x7b8894, roughness: 0.24, metalness: 0.9 });
+  const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x303840, roughness: 0.42, metalness: 0.78 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xe2b866,
+    emissive: 0x3b2608,
+    emissiveIntensity: 0.35,
+    roughness: 0.24,
+    metalness: 0.92
+  });
+  const capeMat = new THREE.MeshStandardMaterial({
+    map: capeTex,
+    roughness: 0.78,
+    metalness: 0.06,
+    side: THREE.DoubleSide
+  });
+  const swordGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f0ff,
+    emissive: 0x8ccfff,
+    emissiveIntensity: 1.65,
+    roughness: 0.18,
+    metalness: 0.9
+  });
 
   const body = new THREE.Group();
   root.add(body);
@@ -1971,24 +2776,45 @@ function buildKnight() {
   rightLeg.add(legMeshR);
   body.add(rightLeg);
 
-  // Cuirass torso
+  // Cuirass torso + gilded gorget & chest crest
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.86, 0.42), steelMat);
   torso.position.y = 1.35;
   torso.castShadow = true;
   body.add(torso);
+
+  const gorget = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8), goldTrimMat);
+  gorget.position.y = 1.76;
+  body.add(gorget);
 
   // Gold belt & chest trim
   const belt = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.14, 0.46), goldTrimMat);
   belt.position.y = 0.98;
   body.add(belt);
 
-  // Heavy Warhammer pauldrons
-  [-0.46, 0.46].forEach((px) => {
-    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), steelMat);
-    pauldron.scale.set(1.05, 0.85, 1.0);
-    pauldron.position.set(px, 1.66, 0);
+  // Heavy Warhammer layered pauldrons with gilded rim glow
+  [-0.48, 0.48].forEach((px) => {
+    const side = Math.sign(px);
+    const pauldronGroup = new THREE.Group();
+    pauldronGroup.position.set(px, 1.66, 0);
+
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), steelMat);
+    pauldron.scale.set(1.08, 0.88, 1.04);
     pauldron.castShadow = true;
-    body.add(pauldron);
+    pauldronGroup.add(pauldron);
+
+    // Gilded pauldron rim arch
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.036, 6, 12), goldTrimMat);
+    rim.rotation.y = Math.PI / 2;
+    rim.rotation.x = side * 0.28;
+    rim.position.set(side * 0.06, -0.06, 0);
+    pauldronGroup.add(rim);
+
+    // Subtle glowing shoulder ridge crest
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.44), goldTrimMat);
+    ridge.position.set(side * 0.04, 0.2, 0);
+    pauldronGroup.add(ridge);
+
+    body.add(pauldronGroup);
   });
 
   // Articulated arms
@@ -2023,34 +2849,42 @@ function buildKnight() {
   plume.rotation.x = 0.65;
   body.add(plume);
 
-  // Flowing crimson cape
+  // Flowing subdivided crimson cape with gold-embroidered hem (deforms in wind & stride)
   const capePivot = new THREE.Group();
-  capePivot.position.set(0, 1.72, 0.22);
-  const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.38), capeMat);
-  cape.position.y = -0.69;
-  cape.rotation.x = 0.14;
-  cape.castShadow = true;
-  capePivot.add(cape);
+  capePivot.position.set(0, 1.72, 0.23);
+  const capeGeo = new THREE.PlaneGeometry(0.84, 1.48, 6, 12);
+  capeGeo.translate(0, -0.74, 0);
+  const capeBasePos = new Float32Array(capeGeo.attributes.position.array);
+  const capeMesh = new THREE.Mesh(capeGeo, capeMat);
+  capeMesh.rotation.x = 0.12;
+  capeMesh.castShadow = true;
+  capePivot.add(capeMesh);
   body.add(capePivot);
 
-  // Greatsword slung diagonally across back
+  // Runic Greatsword slung diagonally across back with luminous blade edge glint
   const sword = new THREE.Group();
-  sword.position.set(0.05, 1.42, 0.28);
+  sword.position.set(0.06, 1.42, 0.29);
   sword.rotation.z = -0.52;
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.55, 0.04), steelMat);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.58, 0.045), steelMat);
   sword.add(blade);
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.08), goldTrimMat);
-  guard.position.y = 0.56;
+  const bladeGlowEdge = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.34, 0.055), swordGlowMat);
+  bladeGlowEdge.position.y = -0.04;
+  sword.add(bladeGlowEdge);
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.09), goldTrimMat);
+  guard.position.y = 0.58;
   sword.add(guard);
+  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldTrimMat);
+  pommel.position.y = 0.94;
+  sword.add(pommel);
   body.add(sword);
 
   // Warm hip lantern so knight stands out in dark forest shade
-  const lanternLight = new THREE.PointLight(0xffb45c, 1.25, 8.5, 1.6);
+  const lanternLight = new THREE.PointLight(0xffb45c, 1.35, 9.0, 1.6);
   lanternLight.position.set(0.38, 1.15, -0.15);
   body.add(lanternLight);
 
   scene.add(root);
-  return { root, body, leftLeg, rightLeg, leftArm, rightArm, capePivot };
+  return { root, body, leftLeg, rightLeg, leftArm, rightArm, capePivot, capeMesh, capeBasePos, swordGlowMat };
 }
 
 /* ============================================================================
@@ -2062,6 +2896,7 @@ buildRiver();
 buildBridge();
 buildCitadel();
 buildJungleFraming();
+buildInstancedFoliage();
 buildAtmosphereParticles();
 buildBeacons();
 const knight = buildKnight();
@@ -2304,6 +3139,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  if (bloomPass && bloomPass.setSize) bloomPass.setSize(window.innerWidth, window.innerHeight);
 });
 
 /* ============================================================================
@@ -2347,14 +3184,38 @@ function stepSimulation(rawDt) {
     pos.needsUpdate = true;
   }
 
-  // 2. Animate foreground hanging vines
+  // 2. Animate foreground hanging vines & instanced swaying ferns
   for (let i = 0; i < swayingVines.length; i++) {
     const v = swayingVines[i];
     v.pivot.rotation.z = Math.sin(state.time * v.speed + v.phase) * 0.065;
     v.pivot.rotation.x = Math.cos(state.time * v.speed * 0.8 + v.phase) * 0.04;
   }
 
-  // 3. Animate drifting morning mist & golden light dust
+  if (instancedFerns && fernInstances.length > 0) {
+    for (let i = 0; i < fernInstances.length; i++) {
+      const f = fernInstances[i];
+      const sway = Math.sin(state.time * 1.65 + f.phase) * 0.08;
+      const swayZ = Math.cos(state.time * 1.25 + f.phase * 1.3) * 0.055;
+      _fernDummy.position.set(f.x, f.y, f.z);
+      _fernDummy.rotation.set(sway, f.rotY, swayZ);
+      _fernDummy.scale.set(f.sx, f.sy, f.sz);
+      _fernDummy.updateMatrix();
+      instancedFerns.setMatrixAt(i, _fernDummy.matrix);
+    }
+    if (instancedFerns.instanceMatrix) instancedFerns.instanceMatrix.needsUpdate = true;
+  }
+
+  // 2B. Animate castle wall torches & battlement braziers
+  for (let i = 0; i < animatedTorches.length; i++) {
+    const t = animatedTorches[i];
+    const fl = 0.86 + Math.sin(state.time * 12.5 + t.phase) * 0.1 + Math.cos(state.time * 19.2 + t.phase * 1.7) * 0.06;
+    t.flame.scale.set(0.92 + (fl - 0.86) * 0.7, fl * 1.08, 0.92 + (fl - 0.86) * 0.7);
+    t.core.scale.set(1, fl, 1);
+    t.glow.material.opacity = 0.62 * fl;
+    if (t.light) t.light.intensity = t.baseIntensity * fl;
+  }
+
+  // 3. Animate drifting morning mist, golden light dust & swirling spores
   for (let i = 0; i < mistSprites.length; i++) {
     const m = mistSprites[i];
     m.sprite.position.x += m.speed * dt;
@@ -2371,6 +3232,19 @@ function stepSimulation(rawDt) {
       dustPositions[i * 3 + 1] = y;
     }
     pos.needsUpdate = true;
+  }
+  if (sporePoints && sporePositions && sporeSeeds) {
+    const pos = sporePoints.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const ph = sporeSeeds[i * 3];
+      const sp = sporeSeeds[i * 3 + 1];
+      const baseY = sporeSeeds[i * 3 + 2];
+      sporePositions[i * 3] += Math.sin(state.time * sp + ph) * 0.34 * dt;
+      sporePositions[i * 3 + 1] = baseY + Math.sin(state.time * sp * 0.85 + ph * 1.4) * 0.75;
+      sporePositions[i * 3 + 2] += Math.cos(state.time * sp * 0.75 + ph) * 0.34 * dt;
+    }
+    pos.needsUpdate = true;
+    sporePoints.material.opacity = 0.72 + Math.sin(state.time * 1.8) * 0.16;
   }
 
   // 4. Animate Beacons (flickering warm PointLight + skyward sparks)
@@ -2496,7 +3370,7 @@ function stepSimulation(rawDt) {
     knight.leftArm.rotation.x = -swing * 0.65;
     knight.rightArm.rotation.x = swing * 0.65;
     knight.body.position.y = Math.abs(Math.cos(state.player.walkPhase)) * 0.08;
-    knight.capePivot.rotation.x = 0.34 + Math.sin(state.player.walkPhase * 1.4) * 0.09;
+    knight.capePivot.rotation.x = 0.36 + Math.sin(state.player.walkPhase * 1.4) * 0.09;
   } else {
     knight.leftLeg.rotation.x *= 0.84;
     knight.rightLeg.rotation.x *= 0.84;
@@ -2504,6 +3378,27 @@ function stepSimulation(rawDt) {
     knight.rightArm.rotation.x *= 0.84;
     knight.body.position.y = Math.sin(state.time * 2.1) * 0.025;
     knight.capePivot.rotation.x = 0.14 + Math.sin(state.time * 2.4) * 0.05;
+  }
+
+  // Real-time billowing cloth deformation for knight's cape + runic sword glint pulse
+  if (knight.capeMesh && knight.capeBasePos) {
+    const cPos = knight.capeMesh.geometry.attributes.position;
+    const base = knight.capeBasePos;
+    const amp = moving ? 0.22 : 0.095;
+    const freq = moving ? 7.2 : 3.2;
+    for (let v = 0; v < cPos.count; v++) {
+      const bx = base[v * 3];
+      const by = base[v * 3 + 1];
+      const bz = base[v * 3 + 2];
+      const factor = Math.min(1, Math.abs(by) / 1.48);
+      const wave = Math.sin(state.time * freq + by * 3.1 + bx * 2.4) * amp * factor * factor;
+      const lift = (moving ? 0.14 : 0.03) * factor * factor;
+      cPos.setXYZ(v, bx, by, bz + wave + lift);
+    }
+    cPos.needsUpdate = true;
+  }
+  if (knight.swordGlowMat) {
+    knight.swordGlowMat.emissiveIntensity = 1.45 + Math.sin(state.time * 2.8) * 0.35;
   }
 
   audio.updateSpatial(state.player.z, moving, dt);
@@ -2572,7 +3467,11 @@ function animate(now) {
   const dt = (now - lastTs) / 1000;
   lastTs = now;
   stepSimulation(dt);
-  renderer.render(scene, camera);
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 requestAnimationFrame(animate);
 </script>
