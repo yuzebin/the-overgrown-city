@@ -540,33 +540,161 @@
   // 3. PROCEDURAL ENVIRONMENT DECORATIONS (Deterministic Seed)
   // =========================================================================
   const rand = mulberry32(20160629); // Playdead INSIDE release date seed
+  const BG_PYLONS = [];
   const BG_TREES_FAR = [];
   const BG_TREES_MID = [];
   const FG_SILHOUETTES = [];
+  const FOG_BANDS = [];
   const RAIN = [];
   const MIST_DUST = [];
+  const BEAM_DUST = [];
+  const WET_PUDDLES = [];
 
-  for (let x = -200; x < P.worldWidth + 400; x += 48 + rand() * 55) {
-    BG_TREES_FAR.push({ x, h: 160 + rand() * 140, w: 8 + rand() * 10, lean: (rand() - 0.5) * 0.08 });
-  }
-  for (let x = -150; x < P.worldWidth + 300; x += 68 + rand() * 82) {
-    const isIndustrial = x > 2650;
-    BG_TREES_MID.push({
-      x, h: isIndustrial ? 180 + rand() * 130 : 210 + rand() * 150,
-      w: isIndustrial ? 14 + rand() * 18 : 14 + rand() * 16,
-      industrial: isIndustrial,
-      lean: isIndustrial ? 0 : (rand() - 0.5) * 0.06,
+  // Distant high-voltage transmission towers & sagging power lines (0.24x parallax)
+  for (let x = -80; x < P.worldWidth * 0.4 + 420; x += 265 + rand() * 75) {
+    BG_PYLONS.push({
+      x,
+      h: 195 + rand() * 55,
+      baseW: 36 + rand() * 10,
+      topW: 10 + rand() * 3,
+      beaconPhase: rand() * 6.28,
     });
   }
-  for (let x = 180; x < P.worldWidth + 400; x += 340 + rand() * 260) {
-    FG_SILHOUETTES.push({ x, w: 28 + rand() * 34, lean: (rand() - 0.5) * 0.05 });
+
+  // Far pine forest silhouettes with layered boughs (0.38x parallax)
+  for (let x = -200; x < P.worldWidth + 400; x += 44 + rand() * 52) {
+    const tiers = 4 + Math.floor(rand() * 3);
+    const boughs = [];
+    for (let j = 0; j < tiers; j++) {
+      boughs.push({
+        t: 0.22 + (j / tiers) * 0.72,
+        spanL: 16 + (1 - j / tiers) * 24 + rand() * 10,
+        spanR: 16 + (1 - j / tiers) * 24 + rand() * 10,
+        droop: 8 + rand() * 9,
+      });
+    }
+    BG_TREES_FAR.push({
+      x,
+      h: 175 + rand() * 145,
+      w: 7 + rand() * 9,
+      lean: (rand() - 0.5) * 0.07,
+      industrial: x > 2800 && rand() > 0.35,
+      boughs,
+    });
   }
-  for (let i = 0; i < 160; i++) {
-    RAIN.push({ x: rand() * P.canvasW, y: rand() * P.canvasH, len: 10 + rand() * 14, spd: 460 + rand() * 240 });
+
+  // Midground pine forest with boughs & industrial structures (0.68x parallax)
+  for (let x = -150; x < P.worldWidth + 300; x += 68 + rand() * 82) {
+    const isIndustrial = x > 2650;
+    const tiers = isIndustrial ? 0 : (5 + Math.floor(rand() * 3));
+    const boughs = [];
+    for (let j = 0; j < tiers; j++) {
+      boughs.push({
+        t: 0.18 + (j / tiers) * 0.76,
+        spanL: 24 + (1 - j / tiers) * 34 + rand() * 14,
+        spanR: 24 + (1 - j / tiers) * 34 + rand() * 14,
+        droop: 11 + rand() * 12,
+        seed: rand(),
+      });
+    }
+    BG_TREES_MID.push({
+      x,
+      h: isIndustrial ? 190 + rand() * 145 : 225 + rand() * 155,
+      w: isIndustrial ? 16 + rand() * 20 : 12 + rand() * 14,
+      industrial: isIndustrial,
+      indType: Math.floor(rand() * 3), // 0: gantry, 1: smokestack, 2: silo/tower
+      lean: isIndustrial ? 0 : (rand() - 0.5) * 0.055,
+      boughs,
+    });
+  }
+
+  // Foreground dark silhouettes (1.28x parallax)
+  for (let x = 180; x < P.worldWidth + 400; x += 340 + rand() * 260) {
+    FG_SILHOUETTES.push({
+      x,
+      w: 26 + rand() * 32,
+      lean: (rand() - 0.5) * 0.05,
+      branchY: 110 + rand() * 180,
+      branchDir: rand() > 0.5 ? 1 : -1,
+    });
+  }
+
+  // Procedural layered low-altitude fog bands
+  for (let layer = 0; layer < 3; layer++) {
+    const puffs = [];
+    for (let i = 0; i < 11; i++) {
+      puffs.push({
+        x: i * 115 + rand() * 60,
+        yOff: (rand() - 0.5) * 26,
+        rx: 120 + rand() * 110,
+        ry: 24 + rand() * 26 + layer * 8,
+        alpha: 0.045 + rand() * 0.045,
+        phase: rand() * 6.28,
+      });
+    }
+    FOG_BANDS.push({
+      layer,
+      baseY: layer === 0 ? 335 : (layer === 1 ? 395 : 432),
+      parallax: layer === 0 ? 0.25 : (layer === 1 ? 0.55 : 0.88),
+      speed: layer === 0 ? -7 : (layer === 1 ? -14 : -22),
+      puffs,
+    });
+  }
+
+  // Rain streaks & drifting mist dust
+  for (let i = 0; i < 185; i++) {
+    RAIN.push({
+      x: rand() * P.canvasW,
+      y: rand() * P.canvasH,
+      len: 10 + rand() * 16,
+      spd: 460 + rand() * 250,
+      alpha: 0.09 + rand() * 0.14,
+    });
   }
   for (let i = 0; i < 55; i++) {
     MIST_DUST.push({ x: rand() * P.canvasW, y: 120 + rand() * 320, r: 1 + rand() * 2.2, vx: -12 - rand() * 18, phase: rand() * 6.28 });
   }
+
+  // Tyndall dust motes floating inside volumetric light beams
+  for (let i = 0; i < 42; i++) {
+    BEAM_DUST.push({
+      u: rand(),          // radial depth along beam [0..1]
+      v: rand() * 2 - 1,  // angular spread [-1..1]
+      r: 0.8 + rand() * 1.6,
+      drift: 0.4 + rand() * 0.9,
+      phase: rand() * 6.28,
+      bright: 0.35 + rand() * 0.65,
+    });
+  }
+
+  // Rain-slicked ground puddles for wet specular reflections outside the main marsh ditch
+  for (let x = 80; x < P.worldWidth - 100; x += 155 + rand() * 140) {
+    if (x > 1580 && x < 2000) continue; // marsh already has full shallow water
+    WET_PUDDLES.push({ x, w: 68 + rand() * 96 });
+  }
+
+  // Subtle tileable film grain offscreen canvas (graceful fallback in headless env)
+  let grainPattern = null;
+  let grainCanvas = null;
+  try {
+    if (typeof document !== 'undefined') {
+      grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 128;
+      grainCanvas.height = 128;
+      const gctx = grainCanvas.getContext && grainCanvas.getContext('2d');
+      if (gctx && gctx.createImageData) {
+        const img = gctx.createImageData(128, 128);
+        const d = img.data;
+        const gr = mulberry32(99173);
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (gr() * 255) | 0;
+          d[i] = v; d[i + 1] = v; d[i + 2] = v;
+          d[i + 3] = 22;
+        }
+        gctx.putImageData(img, 0, 0);
+      }
+    }
+  } catch (_) {}
 
   // =========================================================================
   // 4. GAME STATE & SIMULATION ENGINE
@@ -603,6 +731,8 @@
     camY: 0,
     camZoom: 1,
     particles: [],
+    ripples: [],
+    exhaustTimer: 0,
     crates: [],
     hounds: [],
     guards: [],
@@ -647,6 +777,8 @@
 
     if (resetCrates) game.crates = cloneCrates();
     game.particles = [];
+    game.ripples = [];
+    game.exhaustTimer = 0;
     game.spotlightLock = { active: false, timer: 0, sourceX: 0, sourceY: 0 };
     game.respawnTimer = 0;
     game.deathCause = '';
@@ -734,6 +866,24 @@
       maxLife: 0.55,
       r: 3.5,
       color: 'rgba(205, 222, 236, 0.34)',
+      isMist: true,
+    });
+  }
+
+  function emitRipple(x, y, maxR = 26, alpha = 0.55) {
+    if (game.ripples.length > 48) game.ripples.shift();
+    game.ripples.push({ x, y, r: 2.5, maxR, life: 0.72, maxLife: 0.72, alpha });
+  }
+
+  function emitExhaustSmoke(x, y) {
+    game.particles.push({
+      x, y,
+      vx: -34 - Math.random() * 24,
+      vy: -14 - Math.random() * 18,
+      life: 0.95 + Math.random() * 0.45,
+      maxLife: 1.4,
+      r: 4.5 + Math.random() * 3,
+      color: 'rgba(62, 76, 88, 0.28)',
       isMist: true,
     });
   }
@@ -826,7 +976,8 @@
       pl.slideTimer = P.slideDuration;
       pl.vx = Math.sign(pl.vx) * P.slideSpeed;
       sound.playFootstep(surf.type, 0.28);
-      emitSplash(pl.x, pl.y, 7, inWater ? '#7ca2b8' : '#3a342c', 95);
+      emitSplash(pl.x, pl.y, inWater ? 11 : 7, inWater ? '#9cc4da' : '#3a342c', inWater ? 135 : 95);
+      if (inWater) emitRipple(pl.x, pl.y, 38, 0.72);
     }
 
     // Slide / Crouch / Stand height transitions
@@ -948,7 +1099,8 @@
     if (pl.y >= groundY) {
       if (!pl.onGround && pl.vy > 260) {
         sound.playFootstep(surf.type, 0.25);
-        emitSplash(pl.x, groundY, inWater ? 10 : 5, inWater ? '#8ab3c9' : '#3a332b', 100);
+        emitSplash(pl.x, groundY, inWater ? 14 : 5, inWater ? '#9ec6dc' : '#3a332b', inWater ? 135 : 100);
+        if (inWater) emitRipple(pl.x, groundY, 42, 0.78);
       }
       pl.y = groundY;
       pl.vy = 0;
@@ -964,7 +1116,12 @@
       if (pl.stepDist >= stride) {
         pl.stepDist = 0;
         sound.playFootstep(surf.type, pl.crouching ? 0.08 : 0.2);
-        if (inWater) emitSplash(pl.x, pl.y, 5, '#7aa0b5', 80);
+        if (inWater) {
+          emitSplash(pl.x, pl.y, 8, '#95bdd4', 105);
+          emitRipple(pl.x, pl.y, 28, 0.65);
+        } else if (surf.type === 'mud' && Math.abs(pl.vx) > 120) {
+          emitSplash(pl.x - pl.facing * 4, pl.y, 3, '#2d2924', 65);
+        }
       }
     }
 
@@ -1035,6 +1192,12 @@
       if (game.truck.x < BLUEPRINT.events.act1TruckStopX) {
         game.truck.x += 125 * dt;
         game.shake = Math.max(game.shake, 1.4);
+      }
+      game.exhaustTimer -= dt;
+      if (game.exhaustTimer <= 0) {
+        game.exhaustTimer = 0.14;
+        const ty = terrainY(Math.max(0, game.truck.x + 90));
+        emitExhaustSmoke(game.truck.x - 94, ty - 22);
       }
     }
 
@@ -1125,6 +1288,10 @@
       h.x = Math.min(barrierX, h.x + spd * dt);
       h.y = terrainY(h.x);
       h.phase += spd * dt * 0.11;
+      if (surfaceAt(h.x).type === 'water' && Math.random() < dt * 9) {
+        emitSplash(h.x, h.y, 3, '#8fb8ce', 95);
+        emitRipple(h.x, h.y, 24, 0.55);
+      }
 
       if (Math.abs(pl.x - h.x) < 18 && Math.abs(pl.y - h.y) < 22) {
         killPlayer('hound');
@@ -1201,6 +1368,18 @@
       else pt.r += dt * 4;
     }
 
+    // Update water surface ripples & ambient raindrop ripples in Act 2 water ditch
+    if (game.camX + P.canvasW > 1600 && game.camX < 1990 && Math.random() < dt * 7.5) {
+      const rx = 1620 + Math.random() * 340;
+      emitRipple(rx, terrainY(rx), 12 + Math.random() * 14, 0.34);
+    }
+    for (let i = game.ripples.length - 1; i >= 0; i--) {
+      const rp = game.ripples[i];
+      rp.life -= dt;
+      if (rp.life <= 0) { game.ripples.splice(i, 1); continue; }
+      rp.r = lerp(rp.maxR, 2.5, rp.life / rp.maxLife);
+    }
+
     // Cinematic camera with look-ahead & danger tightening
     const lookAhead = pl.facing * (70 + Math.abs(pl.vx) * 0.32);
     const targetCamX = clamp(pl.x + lookAhead - P.canvasW * 0.42, 0, P.worldWidth - P.canvasW);
@@ -1221,24 +1400,149 @@
     return { kx: hx + Math.cos(ang) * l1, ky: hy + Math.sin(ang) * l1 };
   }
 
-  function drawBoy(pl) {
+  function computeLightOnPoint(x, y) {
+    let intensity = 0.22; // base cold moonlit atmosphere rim
+    let r = 175, g = 208, b = 232;
+    let dirX = -1; // default rim from upper-left
+
+    // 1. Tower searchlights
+    for (const sl of BLUEPRINT.searchlights) {
+      const ang = sl.currentAngle ?? sl.centerAngle;
+      const dx = x - sl.pivotX;
+      const dy = y - sl.pivotY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < sl.range + 45) {
+        const angToPt = Math.atan2(dy, dx);
+        const diff = Math.abs(Math.atan2(Math.sin(angToPt - ang), Math.cos(angToPt - ang)));
+        if (diff < sl.halfSpread * 1.45) {
+          const edge = clamp(1 - diff / (sl.halfSpread * 1.45), 0, 1);
+          const falloff = clamp(1 - dist / (sl.range + 45), 0, 1);
+          const contrib = edge * (0.45 + 0.55 * falloff) * 0.95;
+          if (contrib > intensity) {
+            intensity = contrib;
+            dirX = dx >= 0 ? -1 : 1;
+            const lockedHere = game.spotlightLock.active && Math.abs(game.spotlightLock.sourceX - sl.pivotX) < 5;
+            if (lockedHere) { r = 255; g = 110; b = 115; }
+            else { r = 212; g = 238; b = 255; }
+          }
+        }
+      }
+    }
+
+    // 2. Act 1 Truck headlights
+    if (game.truck.active) {
+      const hx = game.truck.x + 96;
+      const dx = x - hx;
+      if (dx > -10 && dx < 440) {
+        const contrib = clamp(1 - dx / 440, 0, 1) * 0.92;
+        if (contrib > intensity) {
+          intensity = contrib;
+          r = 225; g = 244; b = 255;
+          dirX = -1;
+        }
+      }
+    }
+
+    // 3. Guard flashlights
+    for (const gd of game.guards) {
+      const fx = gd.x + 12, fy = gd.y - 48;
+      const dx = x - fx, dy = y - fy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 260) {
+        const angToPt = Math.atan2(dy, dx);
+        const diff = Math.abs(Math.atan2(Math.sin(angToPt - gd.searchAngle), Math.cos(angToPt - gd.searchAngle)));
+        if (diff < 0.30) {
+          const contrib = clamp(1 - diff / 0.30, 0, 1) * clamp(1 - dist / 260, 0, 1) * 0.85;
+          if (contrib > intensity) {
+            intensity = contrib;
+            dirX = dx >= 0 ? -1 : 1;
+            if (gd.alert) { r = 255; g = 165; b = 152; }
+            else { r = 208; g = 232; b = 250; }
+          }
+        }
+      }
+    }
+
+    // 4. Act 4 Exit tunnel glow
+    const exitDist = Math.abs(x - (BLUEPRINT.events.escapeGoalX + 20));
+    if (exitDist < 220) {
+      const contrib = clamp(1 - exitDist / 220, 0, 1) * 0.65;
+      if (contrib > intensity) {
+        intensity = contrib;
+        r = 188; g = 228; b = 242;
+        dirX = 1;
+      }
+    }
+
+    return { intensity: clamp(intensity, 0.2, 1), r, g, b, dirX };
+  }
+
+  function drawTyndallDust(ox, oy, ang, spread, len, r, g, b, alphaScale) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(ox + Math.cos(ang - spread) * len, oy + Math.sin(ang - spread) * len);
+    ctx.lineTo(ox + Math.cos(ang + spread) * len, oy + Math.sin(ang + spread) * len);
+    ctx.closePath();
+    ctx.clip();
+
+    for (let i = 0; i < BEAM_DUST.length; i++) {
+      const d = BEAM_DUST[i];
+      const dist = (0.12 + 0.82 * ((d.u + game.time * 0.018 * d.drift) % 1)) * len;
+      const subAng = ang + (d.v * 0.92 + Math.sin(game.time * d.drift + d.phase) * 0.08) * spread;
+      const px = ox + Math.cos(subAng) * dist;
+      const py = oy + Math.sin(subAng) * dist;
+      const shimmer = 0.55 + 0.45 * Math.sin(game.time * 2.6 * d.drift + d.phase);
+      const a = d.bright * shimmer * alphaScale * (1 - (dist / len) * 0.55);
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGroundLightSpot(hitX, radiusX, r, g, b, alpha) {
+    const gy = terrainY(hitX);
+    const spotGrad = ctx.createRadialGradient(hitX, gy, 3, hitX, gy, radiusX);
+    spotGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.52).toFixed(3)})`);
+    spotGrad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.20).toFixed(3)})`);
+    spotGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    ctx.save();
+    ctx.fillStyle = spotGrad;
+    ctx.beginPath();
+    ctx.ellipse(hitX, gy + 1, radiusX, Math.max(7, radiusX * 0.16), 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp wet specular edge glint right on the ground line
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(alpha * 0.34).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(hitX, gy, radiusX * 0.58, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBoy(pl, isReflection = false) {
     const x = pl.x;
     const y = pl.y; // Foot anchor strictly at (x, y)
     const f = pl.facing;
     const speedRatio = clamp(Math.abs(pl.vx) / P.runSpeed, 0, 1);
+    const rim = isReflection ? null : computeLightOnPoint(x, y - pl.h * 0.55);
 
-    // Ground contact shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.48)';
-    ctx.beginPath();
-    ctx.ellipse(x, terrainY(x) + 2, pl.sliding ? 18 : 11, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Ground contact shadow (skip in reflection pass)
+    if (!isReflection) {
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      ctx.beginPath();
+      ctx.ellipse(x, terrainY(x) + 2, pl.sliding ? 19 : 11.5, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    const hipOffY = pl.sliding ? -8 : (pl.crouching ? -14 : -24.5 + Math.abs(Math.sin(pl.animPhase)) * (speedRatio * 2.2));
+    const idleBreath = speedRatio < 0.08 ? Math.sin(game.time * (2.4 + game.danger * 4.2)) * 0.85 : 0;
+    const hipOffY = pl.sliding ? -8 : (pl.crouching ? -14 : -24.5 + Math.abs(Math.sin(pl.animPhase)) * (speedRatio * 2.2) + idleBreath * 0.35);
     const hipX = x;
     const hipY = y + hipOffY;
 
     const lean = pl.sliding ? -0.95 * f : (pl.crouching ? 0.52 * f : (0.06 + speedRatio * 0.28) * f);
-    const torsoLen = pl.sliding ? 17 : 18;
+    const torsoLen = pl.sliding ? 17 : 18 + idleBreath * 0.4;
     const shX = hipX + Math.sin(lean) * torsoLen;
     const shY = hipY - Math.cos(lean) * torsoLen;
 
@@ -1260,45 +1564,93 @@
       }
       const { kx, ky } = solveTwoBoneIK(hipX, hipY, fx, fy, 13.5, 13.5, f);
       ctx.strokeStyle = shade;
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = 4.3;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(hipX, hipY); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
       ctx.stroke();
+      // Small shoe silhouette
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.ellipse(fx + f * 1.4, fy - 0.5, 2.8, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
     };
 
     // Back leg
-    drawLeg(Math.PI, '#12161b');
+    drawLeg(Math.PI, '#101419');
 
     // Back arm
     const armSwing = Math.sin(pl.animPhase) * 9 * speedRatio;
-    ctx.strokeStyle = '#6c1b20';
+    ctx.strokeStyle = '#67191e';
     ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(shX, shY + 2);
     ctx.lineTo(shX - armSwing * f, shY + 12);
     ctx.stroke();
 
-    // Red sweater torso (iconic INSIDE focal point!)
+    // Red hoodie torso (iconic INSIDE focal point with layered creases)
     ctx.strokeStyle = '#9b262c';
-    ctx.lineWidth = 8.5;
+    ctx.lineWidth = 9.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(hipX, hipY - 2);
     ctx.lineTo(shX, shY + 2);
     ctx.stroke();
 
-    // Subtle rim light on sweater shoulder
-    ctx.strokeStyle = 'rgba(220, 120, 118, 0.35)';
-    ctx.lineWidth = 1.6;
+    // Hoodie lower hem flare & shadow crease fold
+    ctx.fillStyle = '#731a20';
     ctx.beginPath();
-    ctx.moveTo(shX - f * 2, shY + 2);
-    ctx.lineTo(hipX - f * 2, hipY - 4);
+    ctx.moveTo(hipX - 4.4, hipY - 4);
+    ctx.lineTo(hipX + 4.4, hipY - 4);
+    ctx.lineTo(hipX + 5.2 - f * 1.2, hipY + 1.5);
+    ctx.lineTo(hipX - 5.2 - f * 1.2, hipY + 1.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle diagonal fabric crease fold on hoodie
+    ctx.strokeStyle = 'rgba(52, 9, 13, 0.58)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(shX - f * 0.5, shY + 5);
+    ctx.lineTo(hipX + f * 2.2, hipY - 5);
+    ctx.moveTo(shX + f * 1.5, shY + 9);
+    ctx.lineTo(hipX - f * 1.8, hipY - 3);
     ctx.stroke();
 
+    // Draped hood cowl behind neck/shoulders
+    ctx.fillStyle = '#841f25';
+    ctx.beginPath();
+    ctx.ellipse(shX - f * 3.4, shY + 1.2, 4.6, 3.2, -0.35 * f, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm fabric highlight along front shoulder drape
+    ctx.strokeStyle = 'rgba(214, 98, 98, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(shX + f * 2.2, shY + 2.5);
+    ctx.lineTo(hipX + f * 2.5, hipY - 6);
+    ctx.stroke();
+
+    // Dynamic cold Rim Light along hoodie back & shoulder contour
+    if (rim) {
+      const rSide = rim.dirX;
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.22 + rim.intensity * 0.62).toFixed(3)})`;
+      ctx.lineWidth = 1.4 + rim.intensity * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(shX + rSide * 4.2, shY - 0.5);
+      ctx.quadraticCurveTo(
+        (shX + hipX) * 0.5 + rSide * 5.1,
+        (shY + hipY) * 0.5,
+        hipX + rSide * 4.4,
+        hipY - 2
+      );
+      ctx.stroke();
+    }
+
     // Front leg
-    drawLeg(0, '#1c2229');
+    drawLeg(0, '#1c232b');
 
     // Head (subtly glances back when lookBack > 0.3)
     const headX = shX + Math.sin(lean) * 7 - pl.lookBack * f * 2.2;
@@ -1307,15 +1659,26 @@
     ctx.beginPath();
     ctx.arc(headX, headY, 5.4, 0, Math.PI * 2);
     ctx.fill();
-    // Dark hair cap
-    ctx.fillStyle = '#181a1d';
+    // Dark hair cap with slightly tousled crown
+    ctx.fillStyle = '#15181c';
     ctx.beginPath();
-    ctx.arc(headX - f * 1.2 + pl.lookBack * f * 2.4, headY - 1.5, 5.6, Math.PI * 0.9, Math.PI * 2.15);
+    ctx.arc(headX - f * 1.1 + pl.lookBack * f * 2.4, headY - 1.5, 5.7, Math.PI * 0.88, Math.PI * 2.16);
     ctx.fill();
 
+    // Rim Light glint on hair crown & cheek edge
+    if (rim) {
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.25 + rim.intensity * 0.65).toFixed(3)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      if (rim.dirX < 0) ctx.arc(headX, headY - 0.6, 5.8, Math.PI * 0.95, Math.PI * 1.62);
+      else ctx.arc(headX, headY - 0.6, 5.8, -Math.PI * 0.62, Math.PI * 0.05);
+      ctx.stroke();
+    }
+
     // Front arm (reaches forward if pushing crate)
-    ctx.strokeStyle = '#a82c32';
-    ctx.lineWidth = 3.8;
+    ctx.strokeStyle = '#ad2e34';
+    ctx.lineWidth = 3.9;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(shX, shY + 2);
     if (pl.pushingCrate) {
@@ -1328,16 +1691,18 @@
     ctx.stroke();
   }
 
-  function drawHound(h) {
+  function drawHound(h, isReflection = false) {
     const x = h.x, y = h.y;
     const ph = h.phase;
     const lungeLift = h.lunging ? -5 : 0;
 
     // Contact shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.52)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, 18, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (!isReflection) {
+      ctx.fillStyle = 'rgba(0,0,0,0.54)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 19, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 4 galloping legs
     const drawPaw = (ox, phaseShift, col) => {
@@ -1357,28 +1722,59 @@
     drawPaw(-12, Math.PI, '#07090b');
     drawPaw(12, Math.PI + 0.6, '#07090b');
 
-    // Muscular dark body
-    ctx.fillStyle = '#0d1115';
+    // Whipping tail
+    ctx.strokeStyle = '#0c1014';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(x, y - 15 + lungeLift, 17, 7, h.lunging ? -0.18 : 0.04, 0, Math.PI * 2);
+    ctx.moveTo(x - 15, y - 16 + lungeLift);
+    ctx.quadraticCurveTo(x - 23, y - 21 + Math.sin(ph) * 4 + lungeLift, x - 27, y - 14 + Math.cos(ph) * 3 + lungeLift);
+    ctx.stroke();
+
+    // Muscular dark body
+    ctx.fillStyle = '#0c1014';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 15 + lungeLift, 17.5, 7.2, h.lunging ? -0.18 : 0.04, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle cold moonlight rim along predator spine
+    if (!isReflection) {
+      const rim = computeLightOnPoint(x, y - 20);
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.18 + rim.intensity * 0.36).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x, y - 15 + lungeLift, 16.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    }
 
     // Head + snapping snout
     const hx = x + 18, hy = y - 19 + lungeLift;
+    ctx.fillStyle = '#0d1116';
     ctx.beginPath();
-    ctx.ellipse(hx, hy, 7.5, 5.2, 0.12, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy, 7.8, 5.2, 0.12, 0, Math.PI * 2);
     ctx.fill();
-    // Ears
+    // Parted jaws when lunging
+    if (h.lunging) {
+      ctx.beginPath();
+      ctx.moveTo(hx + 4, hy + 1);
+      ctx.lineTo(hx + 11, hy + 4.5);
+      ctx.lineTo(hx + 3, hy + 4.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Pinned-back ears
     ctx.beginPath();
-    ctx.moveTo(hx - 4, hy - 3); ctx.lineTo(hx - 7, hy - 10); ctx.lineTo(hx, hy - 5);
+    ctx.moveTo(hx - 4, hy - 3); ctx.lineTo(hx - 8, hy - 10); ctx.lineTo(hx, hy - 5);
     ctx.fill();
 
     // Glowing red predator eye
     ctx.fillStyle = '#e5303e';
-    ctx.shadowColor = '#e5303e';
-    ctx.shadowBlur = 8;
+    if (!isReflection) {
+      ctx.shadowColor = '#e5303e';
+      ctx.shadowBlur = 9;
+    }
     ctx.beginPath();
-    ctx.arc(hx + 3, hy - 1, 1.7, 0, Math.PI * 2);
+    ctx.arc(hx + 3, hy - 1, 1.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
 
@@ -1386,16 +1782,18 @@
     drawPaw(12, 0.7, '#13181e');
   }
 
-  function drawGuard(g) {
+  function drawGuard(g, isReflection = false) {
     const x = g.x, y = g.y;
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2, 13, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (!isReflection) {
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 13.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Tall ominous silhouette
     const stride = Math.sin(g.phase) * 10;
-    ctx.strokeStyle = '#0a0d11';
+    ctx.strokeStyle = '#090c10';
     ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1403,26 +1801,47 @@
     ctx.moveTo(x, y - 34); ctx.lineTo(x - stride, y);
     ctx.stroke();
 
-    // Coat / torso
-    ctx.fillStyle = '#11161c';
-    ctx.fillRect(x - 8, y - 62, 16, 30);
-    // Helmeted head
+    // Raincoat / heavy torso
+    ctx.fillStyle = '#10151b';
     ctx.beginPath();
-    ctx.arc(x + 1, y - 68, 7, 0, Math.PI * 2);
+    ctx.moveTo(x - 9, y - 61);
+    ctx.lineTo(x + 8, y - 61);
+    ctx.lineTo(x + 10, y - 28);
+    ctx.lineTo(x - 11, y - 28);
+    ctx.closePath();
     ctx.fill();
 
-    // Handheld volumetric flashlight beam
+    // Helmeted head + visor rim
+    ctx.beginPath();
+    ctx.arc(x + 1, y - 68, 7.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (!isReflection) {
+      ctx.strokeStyle = 'rgba(182, 212, 232, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(x + 1, y - 68, 7.2, Math.PI * 1.05, Math.PI * 1.85);
+      ctx.stroke();
+    }
+
+    // Handheld volumetric flashlight beam (drawn full in normal pass, faint reflection in reflection pass)
     const fx = x + 12, fy = y - 48;
     const ang = g.searchAngle;
-    const beamLen = 250;
+    const beamLen = 260;
     const spread = 0.22;
+    const lr = g.alert ? 255 : 212;
+    const lg = g.alert ? 150 : 234;
+    const lb = g.alert ? 138 : 250;
+
+    // Outer scatter cone
     const grad = ctx.createRadialGradient(fx, fy, 4, fx, fy, beamLen);
     if (g.alert) {
-      grad.addColorStop(0, 'rgba(255, 195, 180, 0.55)');
+      grad.addColorStop(0, 'rgba(255, 195, 180, 0.56)');
+      grad.addColorStop(0.5, 'rgba(230, 88, 92, 0.18)');
       grad.addColorStop(1, 'rgba(217, 43, 58, 0)');
     } else {
-      grad.addColorStop(0, 'rgba(216, 232, 245, 0.42)');
-      grad.addColorStop(1, 'rgba(180, 205, 225, 0)');
+      grad.addColorStop(0, 'rgba(220, 238, 250, 0.44)');
+      grad.addColorStop(0.55, 'rgba(185, 214, 234, 0.14)');
+      grad.addColorStop(1, 'rgba(165, 198, 220, 0)');
     }
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -1431,59 +1850,209 @@
     ctx.lineTo(fx + Math.cos(ang + spread) * beamLen, fy + Math.sin(ang + spread) * beamLen);
     ctx.closePath();
     ctx.fill();
+
+    if (!isReflection) {
+      // Inner core shaft
+      const core = ctx.createRadialGradient(fx, fy, 2, fx, fy, beamLen * 0.72);
+      core.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, 0.34)`);
+      core.addColorStop(1, `rgba(${lr}, ${lg}, ${lb}, 0)`);
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + Math.cos(ang - spread * 0.42) * beamLen * 0.72, fy + Math.sin(ang - spread * 0.42) * beamLen * 0.72);
+      ctx.lineTo(fx + Math.cos(ang + spread * 0.42) * beamLen * 0.72, fy + Math.sin(ang + spread * 0.42) * beamLen * 0.72);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tyndall dust motes inside guard flashlight cone
+      drawTyndallDust(fx, fy, ang, spread * 0.85, beamLen * 0.92, lr, lg, lb, 0.42);
+
+      // Flashlight ground illumination ellipse where beam strikes terrain
+      if (Math.sin(ang) > 0.04) {
+        const hitDist = clamp((y - fy) / Math.sin(ang), 45, beamLen);
+        const hitX = fx + Math.cos(ang) * hitDist;
+        drawGroundLightSpot(hitX, 34 + hitDist * 0.16, lr, lg, lb, g.alert ? 0.65 : 0.48);
+      }
+
+      // Bulb lens glow
+      ctx.fillStyle = g.alert ? '#ffbbb0' : '#eef8ff';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawTruck() {
     if (!game.truck.active) return;
     const tx = game.truck.x;
     const ty = terrainY(Math.max(0, tx + 90));
-    // Truck body silhouette
-    ctx.fillStyle = '#090c10';
-    ctx.fillRect(tx - 95, ty - 76, 155, 62);
-    ctx.fillRect(tx + 55, ty - 62, 42, 48);
-    // Wheels
-    ctx.fillStyle = '#040507';
+    const vib = Math.sin(game.time * 36) * 0.45; // idling diesel engine vibration
+
+    // Ground under-chassis shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
     ctx.beginPath();
-    ctx.arc(tx - 55, ty - 14, 15, 0, Math.PI * 2);
-    ctx.arc(tx + 68, ty - 14, 15, 0, Math.PI * 2);
+    ctx.ellipse(tx + 4, ty + 2, 108, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Tailpipe
+    ctx.fillStyle = '#151c22';
+    ctx.fillRect(tx - 102, ty - 24 + vib, 10, 4);
+
+    // Rear cargo box with corrugated panel seams
+    ctx.fillStyle = '#090d11';
+    ctx.fillRect(tx - 95, ty - 78 + vib, 152, 62);
+    ctx.strokeStyle = 'rgba(34, 46, 56, 0.45)';
+    ctx.lineWidth = 1.2;
+    for (let rx = tx - 86; rx < tx + 52; rx += 14) {
+      ctx.beginPath();
+      ctx.moveTo(rx, ty - 76 + vib);
+      ctx.lineTo(rx, ty - 20 + vib);
+      ctx.stroke();
+    }
+    // Roof moonlight edge
+    ctx.fillStyle = 'rgba(155, 184, 204, 0.14)';
+    ctx.fillRect(tx - 95, ty - 78 + vib, 152, 2);
+
+    // Detailed cab silhouette (sloped windshield + hood + bumper)
+    ctx.fillStyle = '#0b0f14';
+    ctx.beginPath();
+    ctx.moveTo(tx + 57, ty - 66 + vib);
+    ctx.lineTo(tx + 78, ty - 66 + vib);
+    ctx.lineTo(tx + 90, ty - 45 + vib);
+    ctx.lineTo(tx + 100, ty - 41 + vib);
+    ctx.lineTo(tx + 100, ty - 18 + vib);
+    ctx.lineTo(tx + 57, ty - 18 + vib);
+    ctx.closePath();
+    ctx.fill();
+
+    // Windshield glass with subtle cold interior reflection
+    const glassGrad = ctx.createLinearGradient(tx + 66, ty - 63, tx + 87, ty - 46);
+    glassGrad.addColorStop(0, 'rgba(92, 126, 148, 0.36)');
+    glassGrad.addColorStop(1, 'rgba(24, 34, 42, 0.55)');
+    ctx.fillStyle = glassGrad;
+    ctx.beginPath();
+    ctx.moveTo(tx + 64, ty - 62 + vib);
+    ctx.lineTo(tx + 76, ty - 62 + vib);
+    ctx.lineTo(tx + 86, ty - 46 + vib);
+    ctx.lineTo(tx + 64, ty - 46 + vib);
+    ctx.closePath();
+    ctx.fill();
+
+    // Side mirror & heavy front bumper & grille slats
+    ctx.fillStyle = '#182129';
+    ctx.fillRect(tx + 84, ty - 55 + vib, 3, 7);
+    ctx.fillRect(tx + 96, ty - 24 + vib, 8, 7);
+    ctx.fillStyle = '#1e2a34';
+    for (let gy = ty - 38; gy <= ty - 28; gy += 4) {
+      ctx.fillRect(tx + 95, gy + vib, 4, 1.8);
+    }
+
+    // Glowing red taillight
+    ctx.fillStyle = '#b9222c';
+    ctx.fillRect(tx - 97, ty - 34 + vib, 3, 7);
+    const tailGlow = ctx.createRadialGradient(tx - 96, ty - 31 + vib, 1, tx - 96, ty - 31 + vib, 20);
+    tailGlow.addColorStop(0, 'rgba(220, 38, 48, 0.42)');
+    tailGlow.addColorStop(1, 'rgba(220, 38, 48, 0)');
+    ctx.fillStyle = tailGlow;
+    ctx.beginPath();
+    ctx.arc(tx - 96, ty - 31 + vib, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wheel arches & detailed tires with hubs
+    for (const wx of [tx - 55, tx + 68]) {
+      ctx.fillStyle = '#040507';
+      ctx.beginPath();
+      ctx.arc(wx, ty - 14, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1b242c';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(wx, ty - 14, 8.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#25313c';
+      ctx.beginPath();
+      ctx.arc(wx, ty - 14, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Blinding volumetric headlights cutting through forest fog
-    const hx = tx + 96, hy = ty - 34;
-    const grad = ctx.createLinearGradient(hx, hy, hx + 420, hy);
-    grad.addColorStop(0, 'rgba(230, 242, 250, 0.52)');
-    grad.addColorStop(0.5, 'rgba(190, 212, 228, 0.16)');
+    const hx = tx + 99, hy = ty - 34 + vib;
+    const grad = ctx.createLinearGradient(hx, hy, hx + 440, hy);
+    grad.addColorStop(0, 'rgba(232, 244, 252, 0.54)');
+    grad.addColorStop(0.45, 'rgba(192, 218, 236, 0.19)');
     grad.addColorStop(1, 'rgba(160, 190, 210, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(hx, hy - 4);
-    ctx.lineTo(hx + 420, hy - 86);
-    ctx.lineTo(hx + 420, hy + 46);
+    ctx.moveTo(hx, hy - 5);
+    ctx.lineTo(hx + 440, hy - 92);
+    ctx.lineTo(hx + 440, hy + 48);
     ctx.lineTo(hx, hy + 6);
     ctx.closePath();
     ctx.fill();
+
+    // Tighter bright inner headlight core
+    const inner = ctx.createLinearGradient(hx, hy, hx + 310, hy);
+    inner.addColorStop(0, 'rgba(245, 252, 255, 0.42)');
+    inner.addColorStop(1, 'rgba(210, 232, 248, 0)');
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - 2);
+    ctx.lineTo(hx + 310, hy - 34);
+    ctx.lineTo(hx + 310, hy + 28);
+    ctx.lineTo(hx, hy + 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tyndall dust motes drifting inside headlight beam
+    drawTyndallDust(hx, hy, -0.05, 0.16, 420, 224, 242, 255, 0.46);
+
+    // Wet ground illumination ellipse ahead of truck
+    drawGroundLightSpot(hx + 165, 135, 214, 236, 252, 0.56);
+
+    // Headlight lens flare
+    ctx.fillStyle = '#f2fbff';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  function drawSearchlights() {
+  function drawSearchlights(isReflection = false) {
     for (const sl of BLUEPRINT.searchlights) {
       if (sl.pivotX < game.camX - 520 || sl.pivotX > game.camX + P.canvasW + 520) continue;
-      // Tower mast
-      ctx.strokeStyle = '#0c1117';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(sl.pivotX - 10, 0); ctx.lineTo(sl.pivotX, sl.pivotY);
-      ctx.lineTo(sl.pivotX + 10, 0);
-      ctx.stroke();
 
       const ang = sl.currentAngle ?? sl.centerAngle;
       const lockedHere = game.spotlightLock.active && Math.abs(game.spotlightLock.sourceX - sl.pivotX) < 5;
+      const lr = lockedHere ? 255 : 216;
+      const lg = lockedHere ? 82 : 238;
+      const lb = lockedHere ? 90 : 252;
+
+      if (!isReflection) {
+        // Lattice watchtower mast & cross-bracing
+        ctx.strokeStyle = '#0c1117';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(sl.pivotX - 13, 0); ctx.lineTo(sl.pivotX - 4, sl.pivotY);
+        ctx.moveTo(sl.pivotX + 13, 0); ctx.lineTo(sl.pivotX + 4, sl.pivotY);
+        ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let y = 12; y < sl.pivotY; y += 18) {
+          const w = lerp(12, 4.5, y / sl.pivotY);
+          ctx.moveTo(sl.pivotX - w, y); ctx.lineTo(sl.pivotX + w, y + 14);
+          ctx.moveTo(sl.pivotX + w, y); ctx.lineTo(sl.pivotX - w, y + 14);
+        }
+        ctx.stroke();
+      }
+
+      // Outer volumetric cone
       const grad = ctx.createRadialGradient(sl.pivotX, sl.pivotY, 6, sl.pivotX, sl.pivotY, sl.range);
       if (lockedHere) {
-        grad.addColorStop(0, 'rgba(255, 85, 92, 0.65)');
-        grad.addColorStop(0.65, 'rgba(217, 43, 58, 0.24)');
+        grad.addColorStop(0, 'rgba(255, 85, 92, 0.66)');
+        grad.addColorStop(0.62, 'rgba(217, 43, 58, 0.24)');
         grad.addColorStop(1, 'rgba(217, 43, 58, 0)');
       } else {
-        grad.addColorStop(0, 'rgba(220, 236, 248, 0.44)');
-        grad.addColorStop(0.65, 'rgba(182, 208, 226, 0.13)');
+        grad.addColorStop(0, 'rgba(222, 240, 252, 0.44)');
+        grad.addColorStop(0.62, 'rgba(182, 212, 232, 0.14)');
         grad.addColorStop(1, 'rgba(160, 190, 210, 0)');
       }
       ctx.fillStyle = grad;
@@ -1494,21 +2063,484 @@
       ctx.closePath();
       ctx.fill();
 
-      // Lamp bulb glow
-      ctx.fillStyle = lockedHere ? '#ff4a54' : '#e6f2fa';
+      // Inner bright volumetric shaft
+      const core = ctx.createRadialGradient(sl.pivotX, sl.pivotY, 4, sl.pivotX, sl.pivotY, sl.range * 0.85);
+      core.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, ${lockedHere ? 0.36 : 0.26})`);
+      core.addColorStop(1, `rgba(${lr}, ${lg}, ${lb}, 0)`);
+      ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(sl.pivotX, sl.pivotY, 5, 0, Math.PI * 2);
+      ctx.moveTo(sl.pivotX, sl.pivotY);
+      ctx.lineTo(sl.pivotX + Math.cos(ang - sl.halfSpread * 0.46) * sl.range * 0.85, sl.pivotY + Math.sin(ang - sl.halfSpread * 0.46) * sl.range * 0.85);
+      ctx.lineTo(sl.pivotX + Math.cos(ang + sl.halfSpread * 0.46) * sl.range * 0.85, sl.pivotY + Math.sin(ang + sl.halfSpread * 0.46) * sl.range * 0.85);
+      ctx.closePath();
       ctx.fill();
+
+      if (!isReflection) {
+        // Tyndall floating dust motes strictly inside searchlight cone
+        drawTyndallDust(sl.pivotX, sl.pivotY, ang, sl.halfSpread * 0.9, sl.range * 0.92, lr, lg, lb, lockedHere ? 0.56 : 0.44);
+
+        // Compute exact ground strike point & draw glowing ground spot ellipse!
+        if (Math.sin(ang) > 0.15) {
+          const approxY = terrainY(sl.pivotX);
+          const distToGround = (approxY - sl.pivotY) / Math.sin(ang);
+          if (distToGround > 0 && distToGround < sl.range + 40) {
+            const hitX = sl.pivotX + Math.cos(ang) * distToGround;
+            const spotRx = Math.tan(sl.halfSpread) * distToGround * 1.15;
+            drawGroundLightSpot(hitX, spotRx, lr, lg, lb, lockedHere ? 0.85 : 0.62);
+          }
+        }
+
+        // Articulated lamp housing + bulb glow
+        ctx.save();
+        ctx.translate(sl.pivotX, sl.pivotY);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#0c1117';
+        ctx.fillRect(-6, -5, 11, 10);
+        ctx.restore();
+
+        ctx.fillStyle = lockedHere ? '#ff4a54' : '#eef7ff';
+        ctx.beginPath();
+        ctx.arc(sl.pivotX + Math.cos(ang) * 4, sl.pivotY + Math.sin(ang) * 4, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Laser tranquilizer lock line!
-    if (game.spotlightLock.active) {
+    if (!isReflection && game.spotlightLock.active) {
       const ratio = clamp(game.spotlightLock.timer / P.spotlightLockTime, 0, 1);
       ctx.strokeStyle = `rgba(255, 42, 56, ${0.4 + ratio * 0.6})`;
       ctx.lineWidth = 1.2 + ratio * 1.8;
       ctx.beginPath();
       ctx.moveTo(game.spotlightLock.sourceX, game.spotlightLock.sourceY);
       ctx.lineTo(game.player.x, game.player.y - game.player.h * 0.6);
+      ctx.stroke();
+    }
+  }
+
+  function drawPylonsAndCables(W) {
+    const baseY = 395;
+    const parallax = 0.24;
+    const visible = [];
+
+    for (const p of BG_PYLONS) {
+      const px = p.x - game.camX * parallax;
+      if (px > -360 && px < W + 360) visible.push({ ...p, px });
+    }
+
+    // Sagging catenary power cables connecting consecutive pylons
+    ctx.strokeStyle = 'rgba(18, 28, 36, 0.72)';
+    ctx.lineWidth = 1.1;
+    for (let i = 0; i < visible.length - 1; i++) {
+      const a = visible[i], b = visible[i + 1];
+      const topA = baseY - a.h, topB = baseY - b.h;
+      const tiers = [
+        { ya: topA + 34, yb: topB + 34, wA: 26, wB: 26, sag: 28 },
+        { ya: topA + 62, yb: topB + 62, wA: 34, wB: 34, sag: 34 },
+      ];
+      for (const t of tiers) {
+        for (const side of [-1, 1]) {
+          const x1 = a.px + side * t.wA;
+          const x2 = b.px + side * t.wB;
+          const mx = (x1 + x2) * 0.5;
+          const my = (t.ya + t.yb) * 0.5 + t.sag + Math.sin(game.time * 0.9 + i) * 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x1, t.ya);
+          ctx.quadraticCurveTo(mx, my, x2, t.yb);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Lattice steel transmission tower silhouettes
+    for (const p of visible) {
+      if (p.px < -70 || p.px > W + 70) continue;
+      const topY = baseY - p.h;
+      ctx.strokeStyle = '#131d25';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      // Main tapered legs
+      ctx.moveTo(p.px - p.baseW * 0.5, baseY);
+      ctx.lineTo(p.px - p.topW * 0.5, topY + 22);
+      ctx.lineTo(p.px, topY);
+      ctx.lineTo(p.px + p.topW * 0.5, topY + 22);
+      ctx.lineTo(p.px + p.baseW * 0.5, baseY);
+      // Two horizontal cross-arms
+      ctx.moveTo(p.px - 28, topY + 34); ctx.lineTo(p.px + 28, topY + 34);
+      ctx.moveTo(p.px - 36, topY + 62); ctx.lineTo(p.px + 36, topY + 62);
+      ctx.stroke();
+
+      // Inner lattice X-bracing
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      const segs = 5;
+      for (let s = 0; s < segs; s++) {
+        const t0 = s / segs, t1 = (s + 1) / segs;
+        const y0 = lerp(topY + 24, baseY, t0);
+        const y1 = lerp(topY + 24, baseY, t1);
+        const w0 = lerp(p.topW * 0.5, p.baseW * 0.5, t0);
+        const w1 = lerp(p.topW * 0.5, p.baseW * 0.5, t1);
+        ctx.moveTo(p.px - w0, y0); ctx.lineTo(p.px + w1, y1);
+        ctx.moveTo(p.px + w0, y0); ctx.lineTo(p.px - w1, y1);
+      }
+      ctx.stroke();
+
+      // Blinking distant red aviation warning beacon at tower peak
+      const blink = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(game.time * 1.9 + p.beaconPhase), 3);
+      ctx.fillStyle = `rgba(220, 42, 52, ${(blink * 0.85).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.px, topY - 1, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      const bGlow = ctx.createRadialGradient(p.px, topY - 1, 1, p.px, topY - 1, 12);
+      bGlow.addColorStop(0, `rgba(220, 42, 52, ${(blink * 0.34).toFixed(3)})`);
+      bGlow.addColorStop(1, 'rgba(220, 42, 52, 0)');
+      ctx.fillStyle = bGlow;
+      ctx.beginPath();
+      ctx.arc(p.px, topY - 1, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPineTree(t, px, baseY, color, swayScale) {
+    const sway = Math.sin(game.time * 0.75 + t.x * 0.015) * swayScale;
+    ctx.save();
+    ctx.translate(px, baseY);
+    ctx.rotate(t.lean + sway * 0.008);
+    ctx.fillStyle = color;
+
+    // Tapered organic trunk
+    ctx.beginPath();
+    ctx.moveTo(-t.w * 0.55, 0);
+    ctx.lineTo(-t.w * 0.22, -t.h);
+    ctx.lineTo(t.w * 0.22, -t.h);
+    ctx.lineTo(t.w * 0.55, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Layered evergreen silhouette boughs (drooping irregular pine tiers)
+    if (t.boughs && t.boughs.length > 0) {
+      for (let i = 0; i < t.boughs.length; i++) {
+        const b = t.boughs[i];
+        const by = -t.h * b.t;
+        const tipLift = Math.sin(game.time * 1.1 + i + t.x * 0.02) * swayScale * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, by - b.droop * 0.9);
+        ctx.quadraticCurveTo(-b.spanL * 0.52, by + b.droop * 0.15, -b.spanL, by + b.droop + tipLift);
+        ctx.quadraticCurveTo(-b.spanL * 0.45, by + b.droop * 0.72, 0, by + b.droop * 0.38);
+        ctx.quadraticCurveTo(b.spanR * 0.45, by + b.droop * 0.72, b.spanR, by + b.droop - tipLift);
+        ctx.quadraticCurveTo(b.spanR * 0.52, by + b.droop * 0.15, 0, by - b.droop * 0.9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Pointed pine crown tip
+      ctx.beginPath();
+      ctx.moveTo(0, -t.h - 14);
+      ctx.lineTo(-10, -t.h + 12);
+      ctx.lineTo(10, -t.h + 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawIndustrialStructure(t, px, baseY, color) {
+    ctx.save();
+    ctx.translate(px, baseY);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+
+    if (t.indType === 1) {
+      // Tall industrial smokestack with subtle drifting dark plume
+      ctx.beginPath();
+      ctx.moveTo(-t.w * 0.65, 0);
+      ctx.lineTo(-t.w * 0.32, -t.h);
+      ctx.lineTo(t.w * 0.32, -t.h);
+      ctx.lineTo(t.w * 0.65, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(-t.w * 0.44, -t.h - 5, t.w * 0.88, 6);
+      // Drifting dark smoke puffs
+      for (let s = 0; s < 3; s++) {
+        const age = ((game.time * 0.22 + s * 0.33 + t.x * 0.01) % 1);
+        const sx = -age * 68;
+        const sy = -t.h - 10 - age * 46;
+        ctx.fillStyle = `rgba(18, 26, 33, ${((1 - age) * 0.24).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 12 + age * 28, 7 + age * 14, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (t.indType === 2) {
+      // Storage silo & overhead catwalk
+      ctx.fillRect(-t.w * 0.85, -t.h * 0.78, t.w * 1.7, t.h * 0.78);
+      ctx.beginPath();
+      ctx.ellipse(0, -t.h * 0.78, t.w * 0.85, 11, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-t.w * 1.4, -t.h * 0.78 - 14, t.w * 2.8, 4);
+    } else {
+      // Lattice crane / industrial gantry pillar
+      ctx.fillRect(-t.w * 0.45, -t.h, t.w * 0.9, t.h);
+      ctx.fillRect(-t.w * 1.6, -t.h + 22, t.w * 3.2, 8);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-t.w * 1.4, -t.h + 30); ctx.lineTo(0, -t.h + 62);
+      ctx.moveTo(t.w * 1.4, -t.h + 30); ctx.lineTo(0, -t.h + 62);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFogBands(W, bandIdx) {
+    const band = FOG_BANDS[bandIdx];
+    if (!band) return;
+    const span = 1280;
+    ctx.save();
+    for (const pf of band.puffs) {
+      const px = ((pf.x + game.time * band.speed - game.camX * band.parallax) % span + span) % span - 160;
+      const py = band.baseY + pf.yOff + Math.sin(game.time * 0.5 + pf.phase) * 6;
+      const g = ctx.createRadialGradient(px, py, pf.rx * 0.1, px, py, pf.rx);
+      const baseAlpha = pf.alpha * (bandIdx === 2 ? (1 + game.danger * 0.35) : 1);
+      g.addColorStop(0, `rgba(118, 148, 168, ${baseAlpha.toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(74, 98, 116, ${(baseAlpha * 0.45).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(28, 40, 50, 0)');
+      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, pf.ry / pf.rx);
+      ctx.beginPath();
+      ctx.arc(0, 0, pf.rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawChainlinkFence(W) {
+    const startX = Math.max(1340, Math.floor(game.camX / 42) * 42 - 42);
+    const endX = Math.min(4900, game.camX + W + 42);
+    if (startX >= endX) return;
+
+    const fenceH = 112;
+    ctx.save();
+
+    // Diagonal cross-hatched wire mesh (/ and \)
+    ctx.strokeStyle = 'rgba(42, 58, 70, 0.30)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    const step = 14;
+    for (let x = startX; x < endX; x += step) {
+      const gy = terrainY(x);
+      const topY = gy - fenceH + 10;
+      const maxX = Math.min(endX, x + 56);
+      const span = maxX - x;
+      ctx.moveTo(x, gy);
+      ctx.lineTo(x + span, gy - span * 1.8);
+      ctx.moveTo(x, topY);
+      ctx.lineTo(x + span, Math.min(gy, topY + span * 1.8));
+    }
+    ctx.stroke();
+
+    // Top & mid horizontal tension rails
+    ctx.strokeStyle = 'rgba(56, 74, 88, 0.52)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x = startX; x <= endX; x += 42) {
+      const gy = terrainY(x);
+      if (x === startX) ctx.moveTo(x, gy - fenceH + 10);
+      else ctx.lineTo(x, gy - fenceH + 10);
+    }
+    ctx.stroke();
+
+    // Vertical posts, barbed-wire top arms, and intermittent blinking warning lights
+    for (let x = startX; x <= endX; x += 42) {
+      const gy = terrainY(x);
+      const topY = gy - fenceH;
+      ctx.strokeStyle = 'rgba(30, 42, 52, 0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x, gy);
+      ctx.lineTo(x, topY + 10);
+      // Angled barbed-wire arm
+      ctx.lineTo(x - 7, topY);
+      ctx.stroke();
+
+      // Coiled barbed-wire arcs between posts
+      if (x + 42 <= endX) {
+        const ny = terrainY(x + 42) - fenceH;
+        ctx.strokeStyle = 'rgba(64, 82, 96, 0.42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let bx = 0; bx < 42; bx += 10) {
+          const t = bx / 42;
+          ctx.arc(x + bx, lerp(topY + 4, ny + 4, t), 4.5, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+
+      // Every 6th fence post has a pulsing industrial warning light
+      const postIdx = Math.round(x / 42);
+      if (postIdx % 6 === 0) {
+        const isRed = x > 2700;
+        const blink = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(game.time * (isRed ? 3.2 : 1.7) + postIdx), 2);
+        const lx = x - 7, ly = topY - 2;
+        const col = isRed ? `rgba(225, 48, 56, ${blink.toFixed(3)})` : `rgba(228, 166, 78, ${(blink * 0.85).toFixed(3)})`;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        const wg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 22);
+        wg.addColorStop(0, isRed ? `rgba(225, 48, 56, ${(blink * 0.34).toFixed(3)})` : `rgba(228, 166, 78, ${(blink * 0.24).toFixed(3)})`);
+        wg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawWetGroundAndReflections(W, H) {
+    const startIdxX = Math.max(0, Math.floor(game.camX / 20) * 20 - 20);
+    const endIdxX = game.camX + W + 40;
+
+    // 1. Solid dark terrain silhouette
+    const groundGrad = ctx.createLinearGradient(0, 410, 0, H);
+    groundGrad.addColorStop(0, '#090d11');
+    groundGrad.addColorStop(0.22, '#05070a');
+    groundGrad.addColorStop(1, '#020305');
+    ctx.fillStyle = groundGrad;
+    ctx.beginPath();
+    ctx.moveTo(startIdxX, H + 40);
+    for (let x = startIdxX; x <= endIdxX; x += 20) {
+      ctx.lineTo(x, terrainY(x));
+    }
+    ctx.lineTo(endIdxX, H + 40);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle wet moonlight rim line along terrain edge
+    ctx.strokeStyle = 'rgba(126, 158, 180, 0.22)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x = startIdxX; x <= endIdxX; x += 20) {
+      if (x === startIdxX) ctx.moveTo(x, terrainY(x) + 0.5);
+      else ctx.lineTo(x, terrainY(x) + 0.5);
+    }
+    ctx.stroke();
+
+    // 2. Real-time vertical mirrored soft reflections clipped below terrainY(x)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(startIdxX, H + 40);
+    for (let x = startIdxX; x <= endIdxX; x += 20) {
+      ctx.lineTo(x, terrainY(x) - 1);
+    }
+    ctx.lineTo(endIdxX, H + 40);
+    ctx.closePath();
+    ctx.clip();
+
+    // Helper: draw an entity's vertically mirrored soft reflection with horizontal wave jitter
+    const drawMirroredEntity = (worldX, baseAlpha, drawFn) => {
+      if (worldX < game.camX - 160 || worldX > game.camX + W + 160) return;
+      const surf = surfaceAt(worldX);
+      const isWater = surf.type === 'water';
+      let wetFactor = isWater ? 1.0 : (surf.type === 'concrete' || surf.type === 'metal' ? 0.58 : 0.44);
+      if (!isWater) {
+        for (const pd of WET_PUDDLES) {
+          if (worldX >= pd.x - 16 && worldX <= pd.x + pd.w + 16) {
+            wetFactor = 0.82;
+            break;
+          }
+        }
+      }
+      const gy = terrainY(worldX);
+      const waveJitter = Math.sin(game.time * 5.8 + worldX * 0.045) * (isWater ? 2.4 : 1.1);
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * wetFactor;
+      ctx.translate(waveJitter, gy * 2);
+      ctx.scale(1, -0.72);
+      drawFn();
+      ctx.restore();
+    };
+
+    // Reflect overhead searchlight cones softly on the wet ground & puddles
+    const refSearchY = terrainY(clamp(game.player.x, 0, P.worldWidth));
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.translate(Math.sin(game.time * 4.2) * 1.8, refSearchY * 2);
+    ctx.scale(1, -0.52);
+    drawSearchlights(true);
+    ctx.restore();
+
+    // Reflect guards, hounds, and red-hoodie boy
+    for (const g of game.guards) {
+      drawMirroredEntity(g.x, 0.34, () => drawGuard(g, true));
+    }
+    for (const h of game.hounds) {
+      drawMirroredEntity(h.x, 0.40, () => drawHound(h, true));
+    }
+    drawMirroredEntity(game.player.x, 0.46, () => drawBoy(game.player, true));
+
+    // Horizontal water-ripple scanlines over reflected zone for authentic wet distortion
+    for (let i = 0; i < 6; i++) {
+      const yOff = 4 + i * 7.5;
+      const shim = 0.05 + 0.03 * Math.sin(game.time * 4.5 + i * 1.7);
+      ctx.fillStyle = `rgba(6, 10, 14, ${(0.22 + i * 0.11).toFixed(3)})`;
+      ctx.fillRect(startIdxX, refSearchY + yOff, endIdxX - startIdxX, 3.2);
+      ctx.fillStyle = `rgba(110, 148, 172, ${shim.toFixed(3)})`;
+      ctx.fillRect(startIdxX, refSearchY + yOff + 3.2, endIdxX - startIdxX, 1);
+    }
+
+    // Wet rain-slicked puddle sheen patches outside the main marsh ditch
+    for (const pd of WET_PUDDLES) {
+      if (pd.x + pd.w < game.camX - 30 || pd.x > game.camX + W + 30) continue;
+      const gy = terrainY(pd.x + pd.w * 0.5);
+      const pg = ctx.createLinearGradient(pd.x, gy, pd.x + pd.w, gy);
+      pg.addColorStop(0, 'rgba(98, 134, 156, 0)');
+      pg.addColorStop(0.5, 'rgba(98, 134, 156, 0.16)');
+      pg.addColorStop(1, 'rgba(98, 134, 156, 0)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(pd.x, gy, pd.w, 6);
+    }
+
+    // Deep glossy shallow water body in Act 2 marsh (1610–1970)
+    for (const s of BLUEPRINT.surfaces) {
+      if (s.type !== 'water') continue;
+      const wy1 = terrainY(s.x1), wy2 = terrainY(s.x2);
+      const wg = ctx.createLinearGradient(0, wy1 - 4, 0, wy1 + 42);
+      wg.addColorStop(0, 'rgba(86, 130, 154, 0.34)');
+      wg.addColorStop(0.35, 'rgba(34, 58, 74, 0.24)');
+      wg.addColorStop(1, 'rgba(6, 10, 14, 0.72)');
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(s.x1, wy1 - 4);
+      ctx.lineTo(s.x2, wy2 - 4);
+      ctx.lineTo(s.x2, wy2 + 44);
+      ctx.lineTo(s.x1, wy1 + 44);
+      ctx.closePath();
+      ctx.fill();
+
+      // Animated water surface shimmer streaks
+      ctx.strokeStyle = 'rgba(154, 194, 216, 0.28)';
+      ctx.lineWidth = 1.1;
+      for (let wx = s.x1 + 12; wx < s.x2 - 20; wx += 34) {
+        const drift = Math.sin(game.time * 2.8 + wx * 0.08) * 6;
+        const wy = terrainY(wx) + 2 + (wx % 9) * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(wx + drift, wy);
+        ctx.lineTo(wx + drift + 16, wy);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore(); // end terrain reflection clip
+
+    // 3. Expanding surface water ripples (from wading, landing, sliding, raindrops)
+    for (const rp of game.ripples) {
+      const a = (rp.life / rp.maxLife) * rp.alpha;
+      ctx.strokeStyle = `rgba(164, 206, 228, ${a.toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(rp.x, rp.y + 1, rp.r, rp.r * 0.19, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -1520,63 +2552,79 @@
     // Sky gradient (oppressive INSIDE cold fog)
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     const lgt = game.lightning * 28;
-    sky.addColorStop(0, `rgb(${9 + lgt | 0}, ${14 + lgt | 0}, ${19 + lgt | 0})`);
-    sky.addColorStop(0.65, `rgb(${24 + lgt | 0}, ${34 + lgt | 0}, ${42 + lgt | 0})`);
-    sky.addColorStop(1, `rgb(${12 + lgt | 0}, ${17 + lgt | 0}, ${22 + lgt | 0})`);
+    sky.addColorStop(0, `rgb(${8 + lgt | 0}, ${13 + lgt | 0}, ${18 + lgt | 0})`);
+    sky.addColorStop(0.58, `rgb(${23 + lgt | 0}, ${34 + lgt | 0}, ${43 + lgt | 0})`);
+    sky.addColorStop(1, `rgb(${11 + lgt | 0}, ${16 + lgt | 0}, ${21 + lgt | 0})`);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Camera zoom + shake transform
+    // Subtle cold moonlit atmospheric haze behind the ridge
+    const moonHaze = ctx.createRadialGradient(W * 0.72, H * 0.26, 12, W * 0.72, H * 0.26, 280);
+    moonHaze.addColorStop(0, `rgba(130, 162, 184, ${(0.09 + game.lightning * 0.12).toFixed(3)})`);
+    moonHaze.addColorStop(1, 'rgba(20, 30, 38, 0)');
+    ctx.fillStyle = moonHaze;
+    ctx.fillRect(0, 0, W, H);
+
+    // Camera zoom + natural handheld breathing + shake transform
+    const breathFreq = 1.35 + game.danger * 1.6 + game.suffocation * 1.4;
+    const breathAmpY = 1.1 + game.danger * 1.4 + game.suffocation * 1.2;
+    const breathY = Math.sin(game.time * breathFreq) * breathAmpY;
+    const breathZoom = 1 + Math.sin(game.time * breathFreq * 0.7) * (0.0022 + game.suffocation * 0.003);
     const sx = (Math.random() - 0.5) * game.shake;
-    const sy = (Math.random() - 0.5) * game.shake * 0.7;
+    const sy = (Math.random() - 0.5) * game.shake * 0.7 + breathY;
     ctx.translate(W * 0.5 + sx, H * 0.5 + sy);
-    ctx.scale(game.camZoom, game.camZoom);
+    ctx.scale(game.camZoom * breathZoom, game.camZoom * breathZoom);
     ctx.translate(-W * 0.5, -H * 0.5);
 
-    // Layer 1: Distant parallax ridges & monolithic towers (0.18x)
-    ctx.fillStyle = '#121a21';
+    // Layer 1: Distant parallax ridges (0.18x)
+    ctx.fillStyle = '#111920';
     ctx.beginPath();
     ctx.moveTo(0, H);
     for (let x = 0; x <= W; x += 24) {
       const wx = x + game.camX * 0.18;
-      const ry = 265 + Math.sin(wx * 0.004) * 32 + Math.cos(wx * 0.011) * 14;
+      const ry = 268 + Math.sin(wx * 0.004) * 32 + Math.cos(wx * 0.011) * 14;
       ctx.lineTo(x, ry);
     }
     ctx.lineTo(W, H);
     ctx.closePath();
     ctx.fill();
 
-    // Layer 2: Far forest silhouettes (0.38x)
-    ctx.fillStyle = '#141e26';
+    // Distant High-Voltage Transmission Towers & Sagging Cables (0.24x)
+    drawPylonsAndCables(W);
+
+    // Fog Band 0: Far valley mist
+    drawFogBands(W, 0);
+
+    // Layer 2: Far pine forest silhouettes with layered boughs (0.38x)
     for (const t of BG_TREES_FAR) {
       const px = t.x - game.camX * 0.38;
-      if (px < -60 || px > W + 60) continue;
-      ctx.save();
-      ctx.translate(px, 445);
-      ctx.rotate(t.lean);
-      ctx.fillRect(-t.w * 0.5, -t.h, t.w, t.h);
-      ctx.restore();
+      if (px < -80 || px > W + 80) continue;
+      if (t.industrial) {
+        ctx.fillStyle = '#131d25';
+        ctx.fillRect(px - t.w * 0.6, 445 - t.h * 0.85, t.w * 1.2, t.h * 0.85);
+      } else {
+        drawPineTree(t, px, 448, '#131d25', 0.45);
+      }
     }
 
-    // Layer 3: Mid forest / industrial pillars (0.68x)
+    // Fog Band 1: Mid-forest drifting mist ribbon
+    drawFogBands(W, 1);
+
+    // Layer 3: Mid pine forest with evergreen boughs & detailed industrial silhouettes (0.68x)
     for (const t of BG_TREES_MID) {
       const px = t.x - game.camX * 0.68;
-      if (px < -80 || px > W + 80) continue;
-      ctx.fillStyle = t.industrial ? '#10161c' : '#0f161c';
-      ctx.save();
-      ctx.translate(px, 455);
-      ctx.rotate(t.lean);
-      ctx.fillRect(-t.w * 0.5, -t.h, t.w, t.h);
+      if (px < -100 || px > W + 100) continue;
       if (t.industrial) {
-        ctx.fillRect(-t.w * 1.4, -t.h + 24, t.w * 2.8, 8);
+        drawIndustrialStructure(t, px, 456, '#0f151b');
+      } else {
+        drawPineTree(t, px, 456, '#0e151b', 0.85);
       }
-      ctx.restore();
     }
 
     // Act 4 red alarm strobing ambient wash
     if (game.floodgate.triggered && !game.floodgate.sealed) {
       const pulse = 0.5 + 0.5 * Math.sin(game.alarmTimer * 9);
-      ctx.fillStyle = `rgba(185, 28, 38, ${pulse * 0.12})`;
+      ctx.fillStyle = `rgba(185, 28, 38, ${pulse * 0.13})`;
       ctx.fillRect(0, 0, W, H);
     }
 
@@ -1584,126 +2632,208 @@
     ctx.save();
     ctx.translate(-game.camX, 0);
 
-    // Background chainlink fence along Acts 2-4
-    ctx.strokeStyle = 'rgba(32, 44, 54, 0.55)';
-    ctx.lineWidth = 1.5;
-    for (let x = Math.max(1340, Math.floor(game.camX / 42) * 42); x < Math.min(4900, game.camX + W + 42); x += 42) {
-      const gy = terrainY(x);
-      ctx.beginPath();
-      ctx.moveTo(x, gy); ctx.lineTo(x, gy - 110);
-      ctx.stroke();
-    }
+    // Detailed chainlink fence with diagonal mesh, barbed wire & warning lights (Acts 2–4)
+    drawChainlinkFence(W);
 
-    // Covers (behind player so crouching blends in, drawn with crisp rim)
+    // Covers (bushes, concrete barriers, corrugated rusted industrial containers)
     for (const cov of BLUEPRINT.covers) {
       if (cov.x + cov.w < game.camX - 40 || cov.x > game.camX + W + 40) continue;
       const gy = terrainY(cov.x + cov.w * 0.5);
       if (cov.kind === 'bush') {
-        ctx.fillStyle = '#0c1316';
+        // Multi-lobe organic bush silhouette
+        ctx.fillStyle = '#0b1215';
         ctx.beginPath();
-        ctx.ellipse(cov.x + cov.w * 0.5, gy - cov.h * 0.42, cov.w * 0.54, cov.h * 0.62, 0, Math.PI, 0);
+        ctx.ellipse(cov.x + cov.w * 0.5, gy - cov.h * 0.42, cov.w * 0.52, cov.h * 0.60, 0, Math.PI, 0);
+        ctx.ellipse(cov.x + cov.w * 0.24, gy - cov.h * 0.28, cov.w * 0.28, cov.h * 0.45, 0, Math.PI, 0);
+        ctx.ellipse(cov.x + cov.w * 0.78, gy - cov.h * 0.30, cov.w * 0.26, cov.h * 0.42, 0, Math.PI, 0);
         ctx.lineTo(cov.x + cov.w, gy + 4);
         ctx.lineTo(cov.x, gy + 4);
         ctx.fill();
-      } else {
-        ctx.fillStyle = cov.kind === 'container' ? '#141c22' : '#182026';
+        // Faint moonlight leaf edge
+        ctx.strokeStyle = 'rgba(130, 162, 178, 0.16)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cov.x + cov.w * 0.5, gy - cov.h * 0.38, cov.w * 0.44, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else if (cov.kind === 'container') {
+        // Corrugated steel industrial container with ribs & rust streaks
+        ctx.fillStyle = '#131b21';
         ctx.fillRect(cov.x, gy - cov.h, cov.w, cov.h + 4);
-        ctx.fillStyle = 'rgba(180, 200, 215, 0.12)';
-        ctx.fillRect(cov.x, gy - cov.h, cov.w, 3);
+        // Vertical corrugated steel ribs
+        for (let rx = cov.x + 6; rx < cov.x + cov.w - 4; rx += 8) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+          ctx.fillRect(rx, gy - cov.h + 4, 2.5, cov.h - 6);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.fillRect(rx + 2.5, gy - cov.h + 4, 2.5, cov.h - 6);
+        }
+        // Weathered rust patches & downward grime streaks
+        ctx.fillStyle = 'rgba(84, 42, 26, 0.32)';
+        ctx.fillRect(cov.x + 12, gy - cov.h + 2, 18, cov.h * 0.48);
+        ctx.fillRect(cov.x + cov.w - 28, gy - cov.h + 14, 16, cov.h * 0.62);
+        // Heavy frame border & wet moonlight top rim
+        ctx.strokeStyle = '#202c35';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cov.x + 1, gy - cov.h + 1, cov.w - 2, cov.h);
+        ctx.fillStyle = 'rgba(182, 208, 224, 0.18)';
+        ctx.fillRect(cov.x, gy - cov.h, cov.w, 2.5);
+      } else {
+        // Concrete Jersey-style barrier with bevel & wet sheen
+        ctx.fillStyle = '#171f26';
+        ctx.beginPath();
+        ctx.moveTo(cov.x + 5, gy - cov.h);
+        ctx.lineTo(cov.x + cov.w - 5, gy - cov.h);
+        ctx.lineTo(cov.x + cov.w, gy + 4);
+        ctx.lineTo(cov.x, gy + 4);
+        ctx.closePath();
+        ctx.fill();
+        // Weathering seam + top wet rim
+        ctx.strokeStyle = 'rgba(0,0,0,0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cov.x + cov.w * 0.5, gy - cov.h + 2);
+        ctx.lineTo(cov.x + cov.w * 0.5, gy + 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(186, 208, 224, 0.16)';
+        ctx.fillRect(cov.x + 5, gy - cov.h, cov.w - 10, 2.5);
       }
     }
 
-    // Obstacles
+    // Obstacles (weathered logs, walls, riveted overhead steel/razor wire)
     for (const o of BLUEPRINT.obstacles) {
       if (o.x + o.w < game.camX - 40 || o.x > game.camX + W + 40) continue;
       const gy = terrainY(o.x + o.w * 0.5);
       if (o.kind === 'overhead') {
         const bottom = gy - o.clearance;
-        ctx.fillStyle = '#0d1217';
+        ctx.fillStyle = '#0d1318';
         ctx.fillRect(o.x, bottom - o.h, o.w, o.h);
+        // Steel cross-beam & rivets
+        ctx.strokeStyle = 'rgba(84, 104, 118, 0.25)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(o.x + 2, bottom - o.h + 2, o.w - 4, o.h - 4);
+        ctx.fillStyle = 'rgba(140, 165, 182, 0.22)';
+        for (let rx = o.x + 8; rx < o.x + o.w - 6; rx += 16) {
+          ctx.beginPath();
+          ctx.arc(rx, bottom - 8, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         // Razor wire teeth along bottom edge
-        ctx.strokeStyle = '#4c5b68';
+        ctx.strokeStyle = '#5a6c7a';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         for (let wx = o.x; wx < o.x + o.w; wx += 8) {
-          ctx.moveTo(wx, bottom); ctx.lineTo(wx + 4, bottom + 4); ctx.lineTo(wx + 8, bottom);
+          ctx.moveTo(wx, bottom); ctx.lineTo(wx + 4, bottom + 4.5); ctx.lineTo(wx + 8, bottom);
         }
         ctx.stroke();
       } else {
-        ctx.fillStyle = o.kind === 'wall' ? '#161d24' : '#1b1815';
+        ctx.fillStyle = o.kind === 'wall' ? '#151c23' : '#1b1714';
         ctx.fillRect(o.x, gy - o.h, o.w, o.h + 4);
-        ctx.fillStyle = 'rgba(200, 215, 226, 0.1)';
+        if (o.kind === 'wall') {
+          // Concrete wall mortar lines & rust drip
+          ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+          ctx.lineWidth = 1;
+          for (let wy = gy - o.h + 18; wy < gy; wy += 18) {
+            ctx.beginPath();
+            ctx.moveTo(o.x, wy); ctx.lineTo(o.x + o.w, wy);
+            ctx.stroke();
+          }
+        } else {
+          // Wood grain / pipe ribs
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 1;
+          for (let ly = gy - o.h + 8; ly < gy; ly += 8) {
+            ctx.beginPath();
+            ctx.moveTo(o.x + 2, ly); ctx.lineTo(o.x + o.w - 2, ly);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = 'rgba(200, 218, 232, 0.14)';
         ctx.fillRect(o.x, gy - o.h, o.w, 2.5);
       }
     }
 
-    // Pushable Crates (subtle warm wood tint so player recognizes interactability)
+    // Pushable Crates (warm reinforced timber with planks & corner brackets)
     for (const c of game.crates) {
       const gy = terrainY(c.x + c.w * 0.5);
       ctx.fillStyle = '#2d241c';
       ctx.fillRect(c.x, gy - c.h, c.w, c.h);
-      ctx.strokeStyle = '#534334';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.34)';
+      ctx.lineWidth = 1;
+      for (let py = gy - c.h + 11; py < gy - 4; py += 11) {
+        ctx.beginPath();
+        ctx.moveTo(c.x + 2, py); ctx.lineTo(c.x + c.w - 2, py);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#5a4938';
+      ctx.lineWidth = 2.2;
       ctx.strokeRect(c.x + 1, gy - c.h + 1, c.w - 2, c.h - 2);
       ctx.beginPath();
       ctx.moveTo(c.x + 3, gy - c.h + 3); ctx.lineTo(c.x + c.w - 3, gy - 3);
+      ctx.moveTo(c.x + c.w - 3, gy - c.h + 3); ctx.lineTo(c.x + 3, gy - 3);
       ctx.stroke();
+      // Wet top edge
+      ctx.fillStyle = 'rgba(218, 198, 174, 0.22)';
+      ctx.fillRect(c.x, gy - c.h, c.w, 2);
     }
 
     // Act 2 Gate
     const g2x = BLUEPRINT.events.act2GateX;
     const g2y = terrainY(g2x);
-    ctx.fillStyle = game.act2GateClosed ? '#1c242b' : 'rgba(28, 36, 43, 0.35)';
+    ctx.fillStyle = game.act2GateClosed ? '#1c252d' : 'rgba(28, 36, 43, 0.35)';
     ctx.fillRect(g2x - 4, g2y - 115, 8, 115);
 
-    // Act 4 Closing Steel Floodgate
+    // Act 4 Closing Steel Floodgate (hydraulic blast door + emergency beacon)
     const fgx = BLUEPRINT.events.floodgateX;
     const fgy = terrainY(fgx);
     const doorBottom = fgy - game.floodgate.clearance;
-    ctx.fillStyle = '#181f26';
-    ctx.fillRect(fgx - 10, doorBottom - 260, 22, 260);
+    ctx.fillStyle = '#161e25';
+    ctx.fillRect(fgx - 11, doorBottom - 260, 24, 260);
+    // Recessed steel panel ribs & rivets
+    ctx.strokeStyle = 'rgba(130, 156, 174, 0.18)';
+    ctx.lineWidth = 1.2;
+    for (let dy = doorBottom - 24; dy > doorBottom - 250; dy -= 26) {
+      ctx.beginPath();
+      ctx.moveTo(fgx - 9, dy); ctx.lineTo(fgx + 11, dy);
+      ctx.stroke();
+    }
     // Hazard stripes at bottom of closing floodgate
     ctx.fillStyle = '#9c2d34';
-    ctx.fillRect(fgx - 10, doorBottom - 10, 22, 10);
+    ctx.fillRect(fgx - 11, doorBottom - 11, 24, 11);
+    ctx.fillStyle = '#11161b';
+    for (let hx = fgx - 11; hx < fgx + 12; hx += 8) {
+      ctx.fillRect(hx, doorBottom - 11, 3.5, 11);
+    }
+    // Emergency rotating beacon above floodgate frame
+    const beaconPulse = game.floodgate.triggered ? (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(game.alarmTimer * 10))) : 0.25;
+    const bx = fgx + 1, by = fgy - 150;
+    const bg = ctx.createRadialGradient(bx, by, 2, bx, by, 54);
+    bg.addColorStop(0, `rgba(255, 48, 56, ${(beaconPulse * 0.72).toFixed(3)})`);
+    bg.addColorStop(1, 'rgba(255, 48, 56, 0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(bx, by, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff424e';
+    ctx.beginPath();
+    ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
     // Safe exit tunnel glow past floodgate
-    const exitGrad = ctx.createRadialGradient(BLUEPRINT.events.escapeGoalX + 20, fgy - 36, 8, BLUEPRINT.events.escapeGoalX + 20, fgy - 36, 150);
-    exitGrad.addColorStop(0, 'rgba(180, 214, 228, 0.34)');
+    const exitGrad = ctx.createRadialGradient(BLUEPRINT.events.escapeGoalX + 20, fgy - 36, 8, BLUEPRINT.events.escapeGoalX + 20, fgy - 36, 165);
+    exitGrad.addColorStop(0, 'rgba(186, 224, 240, 0.38)');
     exitGrad.addColorStop(1, 'rgba(180, 214, 228, 0)');
     ctx.fillStyle = exitGrad;
-    ctx.fillRect(fgx + 12, fgy - 160, 240, 165);
+    ctx.fillRect(fgx + 13, fgy - 165, 250, 170);
 
     // Truck, Guards, Hounds, Boy
     drawTruck();
-    for (const g of game.guards) drawGuard(g);
-    for (const h of game.hounds) drawHound(h);
-    drawBoy(game.player);
+    for (const g of game.guards) drawGuard(g, false);
+    for (const h of game.hounds) drawHound(h, false);
+    drawBoy(game.player, false);
 
-    // Terrain solid silhouette + reflective shallow water strip
-    ctx.fillStyle = '#06080b';
-    ctx.beginPath();
-    const startIdxX = Math.max(0, Math.floor(game.camX / 20) * 20 - 20);
-    ctx.moveTo(startIdxX, H + 40);
-    for (let x = startIdxX; x <= game.camX + W + 40; x += 20) {
-      ctx.lineTo(x, terrainY(x));
-    }
-    ctx.lineTo(game.camX + W + 40, H + 40);
-    ctx.closePath();
-    ctx.fill();
+    // Solid terrain silhouette + wet ground & shallow water reflections + expanding water ripples
+    drawWetGroundAndReflections(W, H);
 
-    // Shallow water sheen in Act 2 marsh
-    for (const s of BLUEPRINT.surfaces) {
-      if (s.type !== 'water') continue;
-      ctx.fillStyle = 'rgba(72, 108, 128, 0.32)';
-      ctx.beginPath();
-      ctx.moveTo(s.x1, terrainY(s.x1) - 5);
-      ctx.lineTo(s.x2, terrainY(s.x2) - 5);
-      ctx.lineTo(s.x2, terrainY(s.x2) + 8);
-      ctx.lineTo(s.x1, terrainY(s.x1) + 8);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Particles (mud/water splashes & cold breath)
+    // Particles (water droplets, mud flecks, cold breath, truck exhaust smoke)
     for (const pt of game.particles) {
       ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
       ctx.fillStyle = pt.color;
@@ -1713,8 +2843,8 @@
     }
     ctx.globalAlpha = 1;
 
-    // Overhead Searchlights (drawn over entities for volumetric fog wash)
-    drawSearchlights();
+    // Overhead Searchlights (multi-layer volumetric cones + Tyndall dust + ground spot ellipses)
+    drawSearchlights(false);
 
     // Subtle diegetic world hints
     ctx.font = '500 12px -apple-system, "PingFang SC", sans-serif';
@@ -1730,31 +2860,42 @@
 
     ctx.restore(); // end world space
 
+    // Fog Band 2: Low-altitude ground-hugging mist wisps
+    drawFogBands(W, 2);
+
     // Layer 5: Foreground dark silhouettes (1.28x parallax for oppressive speed)
     ctx.fillStyle = '#030406';
     for (const fg of FG_SILHOUETTES) {
       const px = fg.x - game.camX * 1.28;
-      if (px < -80 || px > W + 80) continue;
+      if (px < -100 || px > W + 100) continue;
       ctx.save();
       ctx.translate(px, H);
       ctx.rotate(fg.lean);
       ctx.fillRect(-fg.w * 0.5, -H - 20, fg.w, H + 40);
+      // Organic protruding foreground branch silhouette
+      ctx.beginPath();
+      ctx.moveTo(0, -H + fg.branchY);
+      ctx.lineTo(fg.branchDir * (fg.w * 1.9), -H + fg.branchY - 26);
+      ctx.lineTo(fg.branchDir * (fg.w * 1.8), -H + fg.branchY - 14);
+      ctx.lineTo(0, -H + fg.branchY + 14);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 
     // Slanted rain & drifting mist specks
-    ctx.strokeStyle = 'rgba(180, 206, 224, 0.16)';
     ctx.lineWidth = 1;
-    ctx.beginPath();
     for (const r of RAIN) {
-      const rx = ((r.x - game.time * 130 - game.camX * 0.5) % W + W) % W;
+      const rx = ((r.x - game.time * 135 - game.camX * 0.5) % W + W) % W;
       const ry = ((r.y + game.time * r.spd) % H + H) % H;
+      ctx.strokeStyle = `rgba(182, 210, 228, ${r.alpha.toFixed(3)})`;
+      ctx.beginPath();
       ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 4, ry + r.len);
+      ctx.lineTo(rx - 4.2, ry + r.len);
+      ctx.stroke();
     }
-    ctx.stroke();
 
-    ctx.fillStyle = 'rgba(198, 218, 232, 0.12)';
+    ctx.fillStyle = 'rgba(198, 218, 232, 0.13)';
     for (const d of MIST_DUST) {
       const dx = ((d.x + game.time * d.vx - game.camX * 0.25) % W + W) % W;
       const dy = d.y + Math.sin(game.time * 1.3 + d.phase) * 8;
@@ -1774,6 +2915,21 @@
     vig.addColorStop(1, `rgba(${Math.floor(game.danger * 64 * pulse)}, 2, 4, ${0.84 + game.suffocation * 0.14})`);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle analog film grain overlay
+    if (grainCanvas && ctx.createPattern) {
+      if (!grainPattern) grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+      if (grainPattern) {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        const gx = ((game.time * 97) | 0) % 128;
+        const gy = ((game.time * 61) | 0) % 128;
+        ctx.translate(-gx, -gy);
+        ctx.fillStyle = grainPattern;
+        ctx.fillRect(gx, gy, W, H);
+        ctx.restore();
+      }
+    }
 
     // Impact crimson flash on capture
     if (game.deathFlash > 0) {

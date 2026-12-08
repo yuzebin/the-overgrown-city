@@ -516,7 +516,7 @@
       boss:     { hp: 420, spd: 36, reward: 95, r: 22, col: '#241c1a' },
     }[kind];
     state.enemies.push({
-      kind, x: PATH[0].x, y: PATH[0].y, seg: 0,
+      kind, x: PATH[0].x, y: PATH[0].y, seg: 0, ang: 0,
       hp: Math.round(spec.hp * scale), maxHp: Math.round(spec.hp * scale),
       speed: spec.spd, reward: spec.reward, r: spec.r, col: spec.col,
       slowT: 0, flash: 0, phase: Math.random() * 6,
@@ -544,7 +544,14 @@
       const e = state.enemies[i];
       if (e.hp <= 0) {
         state.kills++; state.grain += e.reward;
-        for (let k = 0; k < 7; k++) state.particles.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 60, life: 0.4, col: '#b63428' });
+        for (let k = 0; k < 9; k++) {
+          const a = Math.random() * Math.PI * 2, sp = 35 + Math.random() * 65;
+          state.particles.push({
+            x: e.x, y: e.y - 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 28,
+            life: 0.45, maxLife: 0.45, size: 2.5 + Math.random() * 2.5, g: 90,
+            col: k % 3 === 0 ? '#f0c05a' : (k % 2 === 0 ? '#b63428' : '#3a2d24'),
+          });
+        }
         state.enemies.splice(i, 1); continue;
       }
       e.slowT = Math.max(0, e.slowT - dt);
@@ -559,6 +566,7 @@
         continue;
       }
       const dx = target.x - e.x, dy = target.y - e.y, d = hypot(dx, dy);
+      if (d > 0.001) e.ang = Math.atan2(dy, dx);
       const spd = e.speed * (e.slowT > 0 ? 0.52 : 1);
       if (d <= spd * dt) { e.x = target.x; e.y = target.y; e.seg++; }
       else { e.x += (dx / d) * spd * dt; e.y += (dy / d) * spd * dt; }
@@ -582,6 +590,15 @@
       tw.buffed = Math.max(0, tw.buffed - dt);
       tw.recoil = Math.max(0, tw.recoil - dt * 5);
       tw.drumBeat = Math.max(0, tw.drumBeat - dt * 4);
+      // Ambient rising ember sparks from Fire Oil Catapult brazier
+      if (tw.type === 'oil' && state.particles.length < 180 && Math.random() < dt * 7) {
+        state.particles.push({
+          kind: 'spark', x: tw.x + (Math.random() - 0.5) * 8, y: tw.y - 12,
+          vx: (Math.random() - 0.5) * 16, vy: -28 - Math.random() * 26,
+          life: 0.55 + Math.random() * 0.35, maxLife: 0.9, size: 1.8 + Math.random() * 1.6, g: -12,
+          col: Math.random() < 0.5 ? '#ffcf66' : '#e0532c',
+        });
+      }
       const def = TOWERS[tw.type];
       const haste = tw.buffed > 0 ? 1.40 : 1.0;
       tw.cd -= dt * haste * (1 + (tw.level - 1) * 0.18);
@@ -624,7 +641,18 @@
         state.projectiles.push({ kind: 'oil', sx: tw.x, sy: tw.y - 12, tx: best.x, ty: best.y, t: 0, dur: 0.55, dmg });
       } else if (tw.type === 'guanyu') {
         audio.slash();
-        state.slashFx.push({ x: tw.x, y: tw.y, ang: tw.angle, r: range * 0.85, life: 0.24 });
+        state.slashFx.push({ x: tw.x, y: tw.y, ang: tw.angle, r: range * 0.85, life: 0.28, maxLife: 0.28 });
+        // Crescent azure-gold blade qi particles
+        for (let k = 0; k < 12; k++) {
+          const a = tw.angle - 0.95 + (k / 11) * 1.9;
+          const dist = range * (0.55 + Math.random() * 0.35);
+          state.particles.push({
+            kind: 'qi', x: tw.x + Math.cos(a) * dist * 0.65, y: tw.y + Math.sin(a) * dist * 0.65,
+            vx: Math.cos(a) * 58 + (Math.random() - 0.5) * 18, vy: Math.sin(a) * 58 - 10,
+            life: 0.36 + Math.random() * 0.16, maxLife: 0.52, size: 2.2 + Math.random() * 2.2, g: -8,
+            col: k % 3 === 0 ? '#f3cb6c' : '#4fb89a',
+          });
+        }
         for (const e of state.enemies) {
           if (hypot(e.x - tw.x, e.y - tw.y) <= range * 0.92) { e.hp -= dmg; e.flash = 0.1; }
         }
@@ -661,6 +689,15 @@
       const fp = state.firePools[i];
       fp.life -= dt; fp.tick -= dt;
       if (fp.life <= 0) { state.firePools.splice(i, 1); continue; }
+      if (state.particles.length < 180 && Math.random() < dt * 11) {
+        const a = Math.random() * Math.PI * 2, d = Math.random() * fp.r * 0.72;
+        state.particles.push({
+          kind: 'spark', x: fp.x + Math.cos(a) * d, y: fp.y + Math.sin(a) * d * 0.65,
+          vx: (Math.random() - 0.5) * 20, vy: -34 - Math.random() * 32,
+          life: 0.45 + Math.random() * 0.3, maxLife: 0.75, size: 1.8 + Math.random() * 2, g: -15,
+          col: Math.random() < 0.45 ? '#ffd46b' : '#d94826',
+        });
+      }
       if (fp.tick <= 0) {
         fp.tick = 0.35;
         for (const e of state.enemies) {
@@ -676,236 +713,1120 @@
     }
     for (let i = state.slashFx.length - 1; i >= 0; i--) { state.slashFx[i].life -= dt; if (state.slashFx[i].life <= 0) state.slashFx.splice(i, 1); }
     for (let i = state.particles.length - 1; i >= 0; i--) {
-      const pt = state.particles[i]; pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+      const pt = state.particles[i]; pt.life -= dt;
+      if (pt.g) pt.vy += pt.g * dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
       if (pt.life <= 0) state.particles.splice(i, 1);
     }
   }
 
   // =========================================================================
-  // 5. MUSEUM SCROLL RENDERER (Han Mineral Pigments + Ink Mountains + Dynamic Rigs)
+  // 5. MUSEUM SCROLL RENDERER (Song-Yuan Blue-Green Landscape + Dynamic Rigs)
   // =========================================================================
   const canvas = document.getElementById('mapCanvas');
   const ctx = canvas.getContext('2d');
 
-  // Pre-render static scroll terrain (Silk paper + Shiqing/Shilv mountains + Gushui River + Road + Fortress)
+  // Deterministic PRNG for reproducible museum brushwork
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Geometric centerline of Gushui River (shared by shoals, bridge, ripples & reeds)
+  function riverCenterX(y) {
+    if (y <= 420) {
+      const t = Math.max(0, Math.min(1, (y - 110) / 310));
+      const mt = 1 - t;
+      return mt * mt * 455 + 2 * mt * t * 500 + t * t * 446;
+    }
+    const t = Math.max(0, Math.min(1, (y - 420) / (H + 10 - 420)));
+    const mt = 1 - t;
+    return mt * mt * 446 + 2 * mt * t * 424 + t * t * 468;
+  }
+
+  // Procedural Ink Pine (古松: gnarled trunk + layered malachite needle clusters)
+  function drawInkPine(b, x, y, sc = 1, flip = 1) {
+    b.save();
+    b.translate(x, y);
+    b.scale(sc * flip, sc);
+    // Soft ground ink shadow
+    b.fillStyle = 'rgba(42, 34, 24, 0.16)';
+    b.beginPath(); b.ellipse(2, 2, 16, 4.5, 0, 0, Math.PI * 2); b.fill();
+    // Gnarled curved trunk (曲干)
+    b.strokeStyle = '#3b2b1e'; b.lineWidth = 4.2; b.lineCap = 'round';
+    b.beginPath();
+    b.moveTo(0, 2);
+    b.bezierCurveTo(-5, -10, 6, -20, -2, -32);
+    b.stroke();
+    // Bark highlight
+    b.strokeStyle = '#6c513a'; b.lineWidth = 1.4;
+    b.beginPath(); b.moveTo(-1, 0); b.bezierCurveTo(-4, -10, 5, -20, -2, -30); b.stroke();
+    // Reaching crooked branches (虬枝)
+    b.strokeStyle = '#3b2b1e'; b.lineWidth = 2.4;
+    b.beginPath();
+    b.moveTo(-1, -16); b.quadraticCurveTo(10, -20, 17, -18);
+    b.moveTo(1, -24); b.quadraticCurveTo(-11, -28, -18, -24);
+    b.moveTo(-2, -31); b.quadraticCurveTo(6, -37, 13, -34);
+    b.stroke();
+    // Layered fan-shaped pine needle clusters (马尾松针叶簇)
+    const tufts = [
+      { cx: 17, cy: -21, rx: 14, ry: 6.5 },
+      { cx: -17, cy: -27, rx: 13, ry: 6 },
+      { cx: 9, cy: -36, rx: 13, ry: 6 },
+      { cx: -3, cy: -40, rx: 15, ry: 7 },
+    ];
+    for (const tf of tufts) {
+      b.fillStyle = '#23473d';
+      b.beginPath(); b.ellipse(tf.cx, tf.cy + 1.5, tf.rx, tf.ry, 0, Math.PI, Math.PI * 2); b.closePath(); b.fill();
+      b.fillStyle = '#366555';
+      b.beginPath(); b.ellipse(tf.cx, tf.cy, tf.rx * 0.9, tf.ry * 0.85, 0, Math.PI, Math.PI * 2); b.closePath(); b.fill();
+      b.fillStyle = '#55846e';
+      b.beginPath(); b.ellipse(tf.cx - 2, tf.cy - 1.5, tf.rx * 0.52, tf.ry * 0.55, 0, Math.PI, Math.PI * 2); b.closePath(); b.fill();
+      // Fine radiating ink pine needles
+      b.strokeStyle = 'rgba(26, 46, 38, 0.72)'; b.lineWidth = 0.9;
+      for (let a = -2.85; a <= -0.25; a += 0.36) {
+        b.beginPath();
+        b.moveTo(tf.cx, tf.cy + 1);
+        b.lineTo(tf.cx + Math.cos(a) * tf.rx * 1.06, tf.cy + Math.sin(a) * tf.ry * 1.15);
+        b.stroke();
+      }
+    }
+    b.restore();
+  }
+
+  // Procedural Ink Cypress (翠柏)
+  function drawInkCypress(b, x, y, sc = 1) {
+    b.save();
+    b.translate(x, y); b.scale(sc, sc);
+    b.fillStyle = 'rgba(42, 34, 24, 0.14)';
+    b.beginPath(); b.ellipse(0, 2, 10, 3.5, 0, 0, Math.PI * 2); b.fill();
+    b.strokeStyle = '#3b2b1e'; b.lineWidth = 2.8;
+    b.beginPath(); b.moveTo(0, 2); b.lineTo(0, -14); b.stroke();
+    const layers = [
+      { y: -12, rx: 10, ry: 7, c: '#22453c' },
+      { y: -20, rx: 8.5, ry: 6.5, c: '#2e584c' },
+      { y: -28, rx: 6.5, ry: 6, c: '#3d6d5c' },
+      { y: -35, rx: 4, ry: 5, c: '#548470' },
+    ];
+    for (const l of layers) {
+      b.fillStyle = l.c;
+      b.beginPath(); b.ellipse(0, l.y, l.rx, l.ry, 0, 0, Math.PI * 2); b.fill();
+      b.strokeStyle = 'rgba(22, 38, 32, 0.45)'; b.lineWidth = 0.8; b.stroke();
+    }
+    b.restore();
+  }
+
+  // Pre-render static Song-Yuan museum handscroll terrain
   const bgCanvas = typeof document !== 'undefined' && document.createElement ? document.createElement('canvas') : null;
   if (bgCanvas) {
     bgCanvas.width = W; bgCanvas.height = H;
     const b = bgCanvas.getContext('2d');
-    // 60% Silk Rice Paper Base
-    const pGrad = b.createLinearGradient(0, 0, 0, H);
-    pGrad.addColorStop(0, '#eee4ce'); pGrad.addColorStop(0.5, '#e7dabf'); pGrad.addColorStop(1, '#decda9');
-    b.fillStyle = pGrad; b.fillRect(0, 0, W, H);
-    // Subtle paper fiber lines
-    b.strokeStyle = 'rgba(120, 96, 62, 0.045)'; b.lineWidth = 1;
-    for (let y = 0; y < H; y += 6) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); }
+    const rng = makeRng(202604);
 
-    // 30% Distant Azurite/Malachite Mountains (句注山皴笔远峦)
-    const drawMountain = (pts, fill, stroke) => {
-      b.fillStyle = fill; b.beginPath();
+    // 1. Aged Silk & Xuan Paper Base (宣纸绢本底色 + 纤维颗粒)
+    const pGrad = b.createLinearGradient(0, 0, W * 0.2, H);
+    pGrad.addColorStop(0, '#f1e8d3');
+    pGrad.addColorStop(0.45, '#e8dbc0');
+    pGrad.addColorStop(1, '#dccaa6');
+    b.fillStyle = pGrad; b.fillRect(0, 0, W, H);
+
+    // Subtle tea-aged mineral patina clouds on paper
+    for (let i = 0; i < 14; i++) {
+      const cx = rng() * W, cy = rng() * H, r = 90 + rng() * 140;
+      const g = b.createRadialGradient(cx, cy, 8, cx, cy, r);
+      g.addColorStop(0, i % 2 === 0 ? 'rgba(182, 152, 102, 0.065)' : 'rgba(92, 124, 110, 0.04)');
+      g.addColorStop(1, 'rgba(182, 152, 102, 0)');
+      b.fillStyle = g; b.beginPath(); b.arc(cx, cy, r, 0, Math.PI * 2); b.fill();
+    }
+    // Laid paper screen lines + Xuan fiber speckles
+    b.strokeStyle = 'rgba(122, 96, 60, 0.042)'; b.lineWidth = 1;
+    for (let y = 0; y < H; y += 5) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); }
+    b.strokeStyle = 'rgba(122, 96, 60, 0.022)';
+    for (let x = 0; x < W; x += 28) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x, H); b.stroke(); }
+    for (let i = 0; i < 1400; i++) {
+      const fx = rng() * W, fy = rng() * H, len = 1.5 + rng() * 5.5, ang = rng() * Math.PI;
+      b.strokeStyle = i % 3 === 0 ? 'rgba(252, 245, 228, 0.22)' : 'rgba(110, 86, 54, 0.085)';
+      b.lineWidth = 0.7;
+      b.beginPath(); b.moveTo(fx, fy); b.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len); b.stroke();
+    }
+
+    // 2. Song-Yuan Blue-Green Mountains (远峦 + 青绿主峰 + 披麻皴/斧劈皴 + 苔点)
+    const paintMountainRange = (pts, topCol, midCol, botCol, strokeCol, cunMode) => {
+      b.save();
+      b.beginPath();
       b.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) b.lineTo(pts[i][0], pts[i][1]);
-      b.closePath(); b.fill();
-      b.strokeStyle = stroke; b.lineWidth = 1.6; b.stroke();
+      b.closePath();
+
+      const minY = Math.min(...pts.map(p => p[1]));
+      const maxY = Math.max(...pts.map(p => p[1]));
+      const mg = b.createLinearGradient(0, minY, 0, maxY);
+      mg.addColorStop(0, topCol);
+      mg.addColorStop(0.55, midCol);
+      mg.addColorStop(1, botCol);
+      b.fillStyle = mg;
+      b.fill();
+
+      // Clip inside mountain silhouette for authentic Song-Yuan Cun brushwork
+      b.clip();
+      const ridgePts = pts.slice(0, pts.length - 2);
+      for (let i = 1; i < ridgePts.length - 1; i++) {
+        const [px, py] = ridgePts[i];
+        const [lx, ly] = ridgePts[i - 1];
+        const [rx, ry] = ridgePts[i + 1];
+        const isPeak = py < ly && py < ry;
+        if (!isPeak) continue;
+
+        // Sunlit ochre/malachite western slope & shaded azurite/axe-cut eastern slope
+        b.fillStyle = 'rgba(24, 48, 49, 0.24)';
+        b.beginPath();
+        b.moveTo(px, py);
+        b.lineTo(rx, ry + 18);
+        b.lineTo(px + (rx - px) * 0.22, maxY);
+        b.lineTo(px - 6, maxY);
+        b.closePath();
+        b.fill();
+
+        if (cunMode === 'pima' || cunMode === 'mixed') {
+          // 披麻皴 (Hemp-fiber curved ink strokes sweeping down slopes)
+          b.strokeStyle = 'rgba(28, 42, 38, 0.30)';
+          b.lineWidth = 1.15;
+          for (let k = 0; k < 14; k++) {
+            const side = k % 2 === 0 ? -1 : 1;
+            const frac = (k / 14);
+            const sx = px + side * (4 + frac * 42);
+            const sy = py + 8 + frac * 34;
+            const ex = sx + side * (16 + rng() * 22);
+            const ey = sy + 28 + rng() * 34;
+            b.beginPath();
+            b.moveTo(sx, sy);
+            b.quadraticCurveTo(sx + side * 6, (sy + ey) * 0.5, ex, ey);
+            b.stroke();
+          }
+        }
+        if (cunMode === 'fupi' || cunMode === 'mixed') {
+          // 斧劈皴 (Axe-cut angular faceted strokes on cliff face)
+          for (let k = 0; k < 7; k++) {
+            const sx = px + 3 + k * 7;
+            const sy = py + 12 + k * 8;
+            b.fillStyle = k % 2 === 0 ? 'rgba(24, 34, 34, 0.22)' : 'rgba(54, 96, 86, 0.20)';
+            b.beginPath();
+            b.moveTo(sx, sy);
+            b.lineTo(sx + 18, sy + 11);
+            b.lineTo(sx + 10, sy + 25);
+            b.lineTo(sx - 5, sy + 14);
+            b.closePath();
+            b.fill();
+          }
+        }
+        // Ochre mineral wash along foothills (赭石染坡)
+        const og = b.createRadialGradient(px - 10, maxY - 12, 6, px, maxY - 8, 65);
+        og.addColorStop(0, 'rgba(180, 138, 84, 0.28)');
+        og.addColorStop(1, 'rgba(180, 138, 84, 0)');
+        b.fillStyle = og; b.beginPath(); b.arc(px, maxY - 8, 65, 0, Math.PI * 2); b.fill();
+      }
+      b.restore();
+
+      // Ink contour outline (勾勒山脊线)
+      b.strokeStyle = strokeCol; b.lineWidth = 1.65; b.lineJoin = 'round';
+      b.beginPath();
+      b.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 2; i++) b.lineTo(pts[i][0], pts[i][1]);
+      b.stroke();
+
+      // Moss dots (苔点) along ridge lines
+      if (cunMode !== 'far') {
+        for (let i = 1; i < pts.length - 3; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+          for (let m = 0; m < 4; m++) {
+            const t = 0.15 + rng() * 0.7;
+            const mx = x1 + (x2 - x1) * t + (rng() - 0.5) * 8;
+            const my = y1 + (y2 - y1) * t + 3 + rng() * 10;
+            b.fillStyle = m % 2 === 0 ? 'rgba(26, 46, 38, 0.65)' : 'rgba(48, 88, 74, 0.6)';
+            b.beginPath(); b.ellipse(mx, my, 2.2 + rng() * 1.6, 1.3 + rng(), rng(), 0, Math.PI * 2); b.fill();
+          }
+        }
+      }
     };
-    drawMountain([[0,138],[95,46],[205,102],[310,36],[435,112],[545,42],[675,98],[810,38],[936,115],[936,162],[0,162]], 'rgba(56, 102, 91, 0.28)', 'rgba(41, 75, 77, 0.35)');
-    drawMountain([[0,158],[135,76],[260,132],[385,68],[500,134],[630,72],[760,126],[936,84],[936,174],[0,174]], 'rgba(41, 75, 77, 0.36)', 'rgba(36, 29, 23, 0.35)');
 
-    // Gushui River (谷水河道)
-    b.strokeStyle = '#6ea09e'; b.lineWidth = 46; b.lineCap = 'round';
-    b.beginPath(); b.moveTo(455, 110); b.quadraticCurveTo(500, 260, 446, 420); b.quadraticCurveTo(424, 510, 468, H + 10); b.stroke();
-    b.strokeStyle = 'rgba(41, 75, 77, 0.35)'; b.lineWidth = 50;
-    b.beginPath(); b.moveTo(455, 110); b.quadraticCurveTo(500, 260, 446, 420); b.quadraticCurveTo(424, 510, 468, H + 10); b.stroke();
-    b.strokeStyle = '#7bb0ac'; b.lineWidth = 42; b.stroke();
+    // Far misty azurite peaks
+    paintMountainRange(
+      [[0,118],[78,42],[168,88],[268,26],[365,86],[470,32],[585,84],[700,28],[818,78],[936,44],[936,158],[0,158]],
+      'rgba(62, 104, 108, 0.24)', 'rgba(84, 126, 122, 0.16)', 'rgba(232, 220, 194, 0.02)',
+      'rgba(52, 86, 88, 0.30)', 'far'
+    );
+    // Mid-distance Song malachite-azurite peaks (披麻皴)
+    paintMountainRange(
+      [[0,145],[95,54],[198,104],[312,40],[425,112],[542,46],[668,102],[786,44],[892,96],[936,78],[936,168],[0,168]],
+      'rgba(40, 88, 82, 0.58)', 'rgba(56, 108, 94, 0.42)', 'rgba(182, 152, 102, 0.14)',
+      'rgba(34, 58, 56, 0.55)', 'pima'
+    );
+    // Closer rocky foothills (斧劈皴 + 披麻皴)
+    paintMountainRange(
+      [[0,166],[125,84],[246,136],[375,74],[492,138],[618,78],[748,132],[868,86],[936,118],[936,178],[0,178]],
+      'rgba(36, 76, 74, 0.66)', 'rgba(66, 106, 90, 0.48)', 'rgba(188, 158, 112, 0.16)',
+      'rgba(32, 28, 22, 0.58)', 'mixed'
+    );
 
-    // Brick-paved Ancient Road (雁门古道)
+    // Mountain-waist blank-space mist bands (山腰留白烟岚云带)
+    const drawMistBand = (x1, y1, x2, y2, h, alpha) => {
+      const g = b.createLinearGradient(0, y1 - h, 0, y1 + h);
+      g.addColorStop(0, 'rgba(244, 236, 218, 0)');
+      g.addColorStop(0.5, `rgba(244, 236, 218, ${alpha})`);
+      g.addColorStop(1, 'rgba(244, 236, 218, 0)');
+      b.fillStyle = g;
+      b.beginPath();
+      b.moveTo(x1, y1);
+      b.quadraticCurveTo((x1 + x2) * 0.5, y1 - h * 0.7, x2, y2);
+      b.lineTo(x2, y2 + h);
+      b.quadraticCurveTo((x1 + x2) * 0.5, y1 + h * 0.6, x1, y1 + h);
+      b.closePath(); b.fill();
+    };
+    drawMistBand(0, 104, 460, 118, 28, 0.62);
+    drawMistBand(340, 134, 860, 122, 26, 0.58);
+    drawMistBand(520, 88, 936, 104, 22, 0.48);
+
+    // Foreground rocky corner outcrops (前景斧劈皴坡石，避开阵位与道路)
+    paintMountainRange(
+      [[0,482],[46,456],[98,494],[152,526],[186,584],[0,584]],
+      'rgba(52, 86, 76, 0.52)', 'rgba(84, 108, 88, 0.36)', 'rgba(186, 158, 114, 0.18)',
+      'rgba(38, 32, 24, 0.52)', 'fupi'
+    );
+    paintMountainRange(
+      [[812,584],[848,530],[892,508],[936,522],[936,584]],
+      'rgba(52, 86, 76, 0.50)', 'rgba(84, 108, 88, 0.34)', 'rgba(186, 158, 114, 0.16)',
+      'rgba(38, 32, 24, 0.50)', 'fupi'
+    );
+
+    // 3. Gushui River with Pebble Shoals (谷水河道 + 卵石浅滩)
+    const traceRiver = () => {
+      b.beginPath();
+      b.moveTo(455, 110);
+      b.quadraticCurveTo(500, 260, 446, 420);
+      b.quadraticCurveTo(424, 510, 468, H + 10);
+    };
+    // Sandy-ochre shallow bank verge (浅滩沙洲)
+    b.lineCap = 'round';
+    b.strokeStyle = 'rgba(184, 158, 114, 0.55)'; b.lineWidth = 68; traceRiver(); b.stroke();
+    b.strokeStyle = 'rgba(148, 128, 92, 0.35)'; b.lineWidth = 56; traceRiver(); b.stroke();
+    // River pebbles along both banks (河岸卵石)
+    for (let y = 132; y < H - 8; y += 7) {
+      if (y > 202 && y < 270) continue; // clear under bridge
+      const cx = riverCenterX(y);
+      for (const side of [-1, 1]) {
+        const px = cx + side * (22 + rng() * 11);
+        const py = y + (rng() - 0.5) * 6;
+        const rx = 2.2 + rng() * 3.2, ry = 1.4 + rng() * 2.0;
+        const pCols = ['#9b8d75', '#b5a488', '#7d7261', '#c7b89c', '#6c655a'];
+        b.fillStyle = pCols[Math.floor(rng() * pCols.length)];
+        b.beginPath(); b.ellipse(px, py, rx, ry, rng() * Math.PI, 0, Math.PI * 2); b.fill();
+        b.strokeStyle = 'rgba(42, 34, 24, 0.35)'; b.lineWidth = 0.6; b.stroke();
+      }
+    }
+    // Layered jade-azurite river channel
+    b.strokeStyle = 'rgba(38, 72, 74, 0.48)'; b.lineWidth = 48; traceRiver(); b.stroke();
+    b.strokeStyle = '#629896'; b.lineWidth = 43; traceRiver(); b.stroke();
+    b.strokeStyle = '#7bb2ae'; b.lineWidth = 30; traceRiver(); b.stroke();
+    b.strokeStyle = 'rgba(218, 234, 224, 0.28)'; b.lineWidth = 12; traceRiver(); b.stroke();
+
+    // 4. Brick-Paved Ancient Yanmen Road (逐块错缝青砖肌理 + 车辙印)
     b.lineJoin = 'round'; b.lineCap = 'round';
-    b.strokeStyle = '#6e5c47'; b.lineWidth = 48;
-    b.beginPath(); PATH.forEach((pt, i) => i === 0 ? b.moveTo(pt.x, pt.y) : b.lineTo(pt.x, pt.y)); b.stroke();
-    b.strokeStyle = '#cbb997'; b.lineWidth = 40; b.stroke();
-    b.strokeStyle = 'rgba(92, 74, 52, 0.25)'; b.lineWidth = 2; b.setLineDash([8, 10]); b.stroke(); b.setLineDash([]);
+    const traceRoad = () => {
+      b.beginPath();
+      PATH.forEach((pt, i) => i === 0 ? b.moveTo(pt.x, pt.y) : b.lineTo(pt.x, pt.y));
+    };
+    // Earth verge & curb shadow
+    b.strokeStyle = 'rgba(72, 58, 42, 0.35)'; b.lineWidth = 54; traceRoad(); b.stroke();
+    b.strokeStyle = '#5c4d3b'; b.lineWidth = 48; traceRoad(); b.stroke();
+    b.strokeStyle = '#c5b492'; b.lineWidth = 42; traceRoad(); b.stroke();
 
-    // Stone Arch Bridge over Gushui River
-    b.fillStyle = '#9c8b73'; b.fillRect(434, 212, 76, 48);
-    b.strokeStyle = '#3d2c20'; b.lineWidth = 2.5;
-    b.strokeRect(434, 212, 76, 48);
-    b.fillStyle = '#5c4b39'; b.fillRect(434, 210, 76, 5); b.fillRect(434, 257, 76, 5);
+    // Individual staggered bluish-stone & ochre bricks along every road segment
+    const brickTones = ['#bfb090', '#b2a488', '#a69d88', '#c8b999', '#9d988a'];
+    for (let s = 0; s < PATH.length - 1; s++) {
+      const p0 = PATH[s], p1 = PATH[s + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      b.save();
+      b.translate(p0.x, p0.y);
+      b.rotate(ang);
+      const rows = 3, rowH = 12.6, brickW = 15;
+      for (let r = 0; r < rows; r++) {
+        const yOff = -rows * rowH * 0.5 + r * rowH;
+        const stagger = (r % 2) * (brickW * 0.5);
+        for (let bx = -stagger; bx < len; bx += brickW) {
+          const x0 = Math.max(0, bx);
+          const w = Math.min(len, bx + brickW) - x0;
+          if (w < 3) continue;
+          b.fillStyle = brickTones[Math.floor(rng() * brickTones.length)];
+          b.fillRect(x0 + 0.6, yOff + 0.6, w - 1.2, rowH - 1.2);
+          b.strokeStyle = 'rgba(66, 54, 40, 0.34)'; b.lineWidth = 0.8;
+          b.strokeRect(x0 + 0.6, yOff + 0.6, w - 1.2, rowH - 1.2);
+        }
+      }
+      b.restore();
+    }
+    // Twin worn chariot wheel ruts (车辙印)
+    for (const offset of [-7.5, 7.5]) {
+      b.strokeStyle = 'rgba(84, 66, 46, 0.32)'; b.lineWidth = 2.6;
+      b.beginPath();
+      for (let s = 0; s < PATH.length - 1; s++) {
+        const p0 = PATH[s], p1 = PATH[s + 1];
+        const dx = p1.x - p0.x, dy = p1.y - p0.y, len = hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        if (s === 0) b.moveTo(p0.x + nx * offset, p0.y + ny * offset);
+        b.lineTo(p1.x + nx * offset, p1.y + ny * offset);
+      }
+      b.stroke();
+    }
 
-    // East Yanmen Pass Fortress Wall (雁门关砖砌城墙栈道)
-    b.fillStyle = '#6c6257'; b.fillRect(854, 150, 82, 340);
-    b.strokeStyle = '#2b221b'; b.lineWidth = 2.5; b.strokeRect(854, 150, 82, 340);
-    // Crenellations & arched pass gate
-    for (let y = 158; y < 480; y += 26) { b.fillStyle = '#4c433a'; b.fillRect(846, y, 12, 16); }
-    b.fillStyle = '#261a12'; b.beginPath(); b.arc(868, 374, 24, Math.PI * 0.5, Math.PI * 1.5); b.fill();
+    // 5. Stone Arch Bridge over Gushui River (拱洞倒影 + 石栏望柱)
+    const brX = 428, brY = 211, brW = 88, brH = 50;
+    // Shimmering dark arch reflection in river water below bridge (拱洞倒影)
+    b.save();
+    const refG = b.createLinearGradient(0, brY + brH, 0, brY + brH + 34);
+    refG.addColorStop(0, 'rgba(26, 44, 46, 0.52)');
+    refG.addColorStop(0.6, 'rgba(32, 56, 58, 0.24)');
+    refG.addColorStop(1, 'rgba(32, 56, 58, 0)');
+    b.fillStyle = refG;
+    b.beginPath();
+    b.moveTo(brX + 12, brY + brH);
+    b.quadraticCurveTo(brX + brW * 0.5, brY + brH + 36, brX + brW - 12, brY + brH);
+    b.closePath(); b.fill();
+    b.restore();
 
-    // Cinnabar Scroll Seal Stamp (右上角朱砂题跋印章)
-    b.fillStyle = 'rgba(182, 52, 40, 0.85)'; b.fillRect(W - 58, 18, 36, 74);
-    b.strokeStyle = '#f4e6ca'; b.lineWidth = 1.5; b.strokeRect(W - 55, 21, 30, 68);
-    b.fillStyle = '#f4e6ca'; b.font = '700 13px "Songti SC", serif'; b.textAlign = 'center';
-    ['雁','门','守','备'].forEach((ch, idx) => b.fillText(ch, W - 40, 36 + idx * 16));
+    // Stone bridge abutment piers & visible south arch ring
+    b.fillStyle = '#5e5243';
+    b.fillRect(brX - 2, brY + brH - 4, 15, 16);
+    b.fillRect(brX + brW - 13, brY + brH - 4, 15, 16);
+    b.fillStyle = '#332920';
+    b.beginPath();
+    b.arc(brX + brW * 0.5, brY + brH + 10, 29, Math.PI, Math.PI * 2);
+    b.fill();
+    // Arch voussoir stones (拱券石)
+    b.strokeStyle = '#9c8d77'; b.lineWidth = 4;
+    b.beginPath();
+    b.arc(brX + brW * 0.5, brY + brH + 10, 30, Math.PI * 1.08, Math.PI * 1.92);
+    b.stroke();
+
+    // Bridge flagstone deck
+    b.fillStyle = '#afa088'; b.fillRect(brX, brY, brW, brH);
+    b.strokeStyle = 'rgba(54, 44, 34, 0.35)'; b.lineWidth = 0.9;
+    for (let x = brX + 11; x < brX + brW; x += 11) {
+      b.beginPath(); b.moveTo(x, brY + 6); b.lineTo(x, brY + brH - 6); b.stroke();
+    }
+    // Stone parapets & carved newel posts (石栏望柱)
+    for (const ry of [brY - 2, brY + brH - 5]) {
+      b.fillStyle = '#756653'; b.fillRect(brX - 2, ry, brW + 4, 7);
+      b.strokeStyle = '#2d2219'; b.lineWidth = 1.4; b.strokeRect(brX - 2, ry, brW + 4, 7);
+      for (let i = 0; i <= 4; i++) {
+        const px = brX + 2 + i * ((brW - 4) / 4);
+        b.fillStyle = '#d4c5aa'; b.fillRect(px - 3, ry - 4, 6, 10);
+        b.strokeStyle = '#2d2219'; b.lineWidth = 1.1; b.strokeRect(px - 3, ry - 4, 6, 10);
+        // Carved lotus knob atop each newel post
+        b.fillStyle = '#e5d8be'; b.beginPath(); b.arc(px, ry - 5, 2.6, 0, Math.PI * 2); b.fill();
+        b.stroke();
+      }
+    }
+
+    // 6. Procedural Ancient Pines & Cypresses (古松翠柏)
+    const pines = [
+      [48, 146, 0.95, 1], [192, 134, 0.82, -1], [268, 152, 0.78, 1],
+      [358, 128, 0.88, -1], [414, 152, 0.72, 1], [634, 136, 0.92, -1],
+      [720, 126, 0.85, 1], [790, 146, 0.8, -1],
+      [46, 344, 0.92, 1], [62, 464, 1.05, -1], [122, 526, 0.88, 1],
+      [212, 536, 0.84, -1], [528, 500, 0.92, 1], [584, 542, 0.78, -1],
+      [712, 540, 0.86, 1],
+    ];
+    for (const [px, py, sc, fl] of pines) drawInkPine(b, px, py, sc, fl);
+    const cypresses = [
+      [76, 152, 0.85], [220, 144, 0.76], [386, 138, 0.78],
+      [666, 144, 0.84], [820, 156, 0.82], [86, 488, 0.88], [556, 522, 0.8],
+    ];
+    for (const [cx, cy, sc] of cypresses) drawInkCypress(b, cx, cy, sc);
+
+    // 7. East Yanmen Pass Fortress & Double-Eave Hip-and-Gable Gatehouse (雁门关重檐歇山顶城楼)
+    const wx = 852, wy = 148, ww = 84, wh = 368;
+    // Curtain wall base + staggered brick masonry (砖石砌缝)
+    const wGrad = b.createLinearGradient(wx, wy, wx + ww, wy);
+    wGrad.addColorStop(0, '#786d60'); wGrad.addColorStop(0.5, '#695f53'); wGrad.addColorStop(1, '#544b41');
+    b.fillStyle = wGrad; b.fillRect(wx, wy, ww, wh);
+    // Individual wall bricks
+    for (let row = 0; row < Math.floor(wh / 10); row++) {
+      const by = wy + row * 10;
+      const off = (row % 2) * 9;
+      for (let bx = wx - off; bx < wx + ww; bx += 18) {
+        const x0 = Math.max(wx, bx), x1 = Math.min(wx + ww, bx + 18);
+        if (x1 - x0 < 3) continue;
+        b.fillStyle = (row + Math.floor(bx / 18)) % 3 === 0 ? 'rgba(42,34,26,0.12)' : 'rgba(220,206,180,0.08)';
+        b.fillRect(x0 + 0.5, by + 0.5, x1 - x0 - 1, 9);
+        b.strokeStyle = 'rgba(38, 30, 22, 0.32)'; b.lineWidth = 0.7;
+        b.strokeRect(x0 + 0.5, by + 0.5, x1 - x0 - 1, 9);
+      }
+    }
+    b.strokeStyle = '#281f18'; b.lineWidth = 2.2; b.strokeRect(wx, wy, ww, wh);
+
+    // Battlements / Crenellations (女墙垛口)
+    for (let y = wy + 6; y < wy + wh - 16; y += 22) {
+      if (y > 336 && y < 406) continue; // clear gate opening
+      b.fillStyle = '#53493f'; b.fillRect(wx - 8, y, 11, 14);
+      b.strokeStyle = '#261d16'; b.lineWidth = 1.2; b.strokeRect(wx - 8, y, 11, 14);
+    }
+
+    // Recessed Brick Arched City Gate (雁门关券门)
+    b.fillStyle = '#473e35'; b.fillRect(wx - 4, 344, 24, 60);
+    b.strokeStyle = '#261c15'; b.lineWidth = 1.8; b.strokeRect(wx - 4, 344, 24, 60);
+    b.fillStyle = '#1f150f';
+    b.beginPath(); b.arc(wx + 16, 374, 23, Math.PI * 0.5, Math.PI * 1.5); b.closePath(); b.fill();
+    // Arch stone rim + iron-studded timber gate edge
+    b.strokeStyle = '#a89982'; b.lineWidth = 3;
+    b.beginPath(); b.arc(wx + 16, 374, 24, Math.PI * 0.55, Math.PI * 1.45); b.stroke();
+    b.fillStyle = '#6c241c'; b.fillRect(wx + 10, 356, 7, 36);
+    b.fillStyle = '#d4a24a';
+    for (let gy = 360; gy <= 388; gy += 7) { b.beginPath(); b.arc(wx + 13.5, gy, 1.3, 0, Math.PI * 2); b.fill(); }
+
+    // Double-Eave Hip-and-Gable Gatehouse Tower (重檐歇山顶城楼)
+    const gx = 846, gy = 252, gw = 86;
+    // Stone base terrace & carved wood balustrade
+    b.fillStyle = '#8b7d6b'; b.fillRect(gx + 6, gy + 80, gw - 12, 12);
+    b.strokeStyle = '#281e17'; b.lineWidth = 1.4; b.strokeRect(gx + 6, gy + 80, gw - 12, 12);
+    // Lower story vermilion pillars (朱漆木柱) & dark interior hall
+    b.fillStyle = '#2c1e16'; b.fillRect(gx + 12, gy + 56, gw - 24, 24);
+    for (let px = gx + 14; px <= gx + gw - 18; px += 14) {
+      b.fillStyle = '#9c2d22'; b.fillRect(px, gy + 56, 4.5, 24);
+      // Dougong wooden bracket sets (斗拱)
+      b.fillStyle = '#c98f32'; b.fillRect(px - 2, gy + 53, 8.5, 3.5);
+      b.fillStyle = '#38665b'; b.fillRect(px - 3, gy + 50, 10.5, 3);
+    }
+    // Helper for sweeping curved upturned Chinese roof (飞檐翘角)
+    const drawSweptEave = (cx, topY, botY, topW, botW, isTop) => {
+      b.fillStyle = '#323f42';
+      b.beginPath();
+      b.moveTo(cx - topW * 0.5, topY);
+      b.quadraticCurveTo(cx - botW * 0.36, botY - 2, cx - botW * 0.52, botY - 5); // upturned left horn
+      b.quadraticCurveTo(cx - botW * 0.44, botY + 3, cx - botW * 0.32, botY + 2);
+      b.lineTo(cx + botW * 0.32, botY + 2);
+      b.quadraticCurveTo(cx + botW * 0.44, botY + 3, cx + botW * 0.52, botY - 5); // upturned right horn
+      b.quadraticCurveTo(cx + botW * 0.36, botY - 2, cx + topW * 0.5, topY);
+      b.closePath(); b.fill();
+      b.strokeStyle = '#1e2426'; b.lineWidth = 1.5; b.stroke();
+      // Glazed tile vertical ribs (青灰筒瓦)
+      b.strokeStyle = 'rgba(182, 200, 198, 0.28)'; b.lineWidth = 0.9;
+      for (let i = -4; i <= 4; i++) {
+        b.beginPath();
+        b.moveTo(cx + i * (topW * 0.1), topY + 2);
+        b.lineTo(cx + i * (botW * 0.1), botY + 1);
+        b.stroke();
+      }
+      if (isTop) {
+        // Main ridge (正脊) & Chiwen finials (鸱吻)
+        b.strokeStyle = '#d4a24a'; b.lineWidth = 2.5;
+        b.beginPath(); b.moveTo(cx - topW * 0.52, topY); b.lineTo(cx + topW * 0.52, topY); b.stroke();
+        for (const s of [-1, 1]) {
+          b.fillStyle = '#d4a24a';
+          b.beginPath(); b.arc(cx + s * topW * 0.52, topY - 2, 3, 0, Math.PI * 2); b.fill();
+        }
+      }
+    };
+    const gcx = gx + gw * 0.5;
+    // Lower sweeping eaves (下层飞檐)
+    drawSweptEave(gcx, gy + 36, gy + 51, 56, 86, false);
+    // Upper story clerestory + pillars + dougong
+    b.fillStyle = '#2a1c14'; b.fillRect(gcx - 24, gy + 20, 48, 17);
+    for (let px = gcx - 22; px <= gcx + 18; px += 13) {
+      b.fillStyle = '#a83125'; b.fillRect(px, gy + 20, 4, 17);
+      b.fillStyle = '#c98f32'; b.fillRect(px - 1.5, gy + 18, 7, 2.5);
+    }
+    // Upper majestic hip-and-gable roof (上层重檐歇山顶)
+    drawSweptEave(gcx, gy + 2, gy + 20, 36, 70, true);
+    // City Gate Plaque 「雁门关」 (城门匾额)
+    b.fillStyle = '#24160f'; b.fillRect(gcx - 22, gy + 38, 44, 15);
+    b.strokeStyle = '#dfae4f'; b.lineWidth = 1.4; b.strokeRect(gcx - 22, gy + 38, 44, 15);
+    b.fillStyle = '#f5d27a'; b.font = '700 10.5px "Songti SC", "STSong", serif';
+    b.textAlign = 'center'; b.textBaseline = 'middle';
+    b.fillText('雁门关', gcx, gy + 46);
+    b.textBaseline = 'alphabetic';
+
+    // 8. Classical Ink-Wash Scroll Vignette, Poem Inscription & Double Seals (淡墨画框 + 题诗印章)
+    const vig = b.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.36, W * 0.5, H * 0.5, W * 0.66);
+    vig.addColorStop(0, 'rgba(38, 28, 18, 0)');
+    vig.addColorStop(1, 'rgba(38, 28, 18, 0.24)');
+    b.fillStyle = vig; b.fillRect(0, 0, W, H);
+    // Delicate silk-mounting double border line
+    b.strokeStyle = 'rgba(72, 54, 34, 0.32)'; b.lineWidth = 1;
+    b.strokeRect(8, 8, W - 16, H - 16);
+    b.strokeStyle = 'rgba(72, 54, 34, 0.16)';
+    b.strokeRect(12, 12, W - 24, H - 24);
+
+    // Classical vertical calligraphy poem (右上题诗落款)
+    b.fillStyle = 'rgba(42, 32, 22, 0.72)';
+    b.font = '600 12px "Songti SC", "STSong", serif';
+    b.textAlign = 'center';
+    const col1 = '句注峰前起晓烟';
+    const col2 = '雁门关下铁衣连';
+    for (let i = 0; i < col1.length; i++) b.fillText(col1[i], W - 76, 30 + i * 14);
+    for (let i = 0; i < col2.length; i++) b.fillText(col2[i], W - 94, 36 + i * 14);
+
+    // Vermilion Scroll Seal Stamps (朱砂双印: 雁门守备 + 天命)
+    b.fillStyle = 'rgba(182, 52, 40, 0.88)'; b.fillRect(W - 56, 18, 32, 70);
+    b.strokeStyle = '#f4e6ca'; b.lineWidth = 1.4; b.strokeRect(W - 53, 21, 26, 64);
+    b.fillStyle = '#f4e6ca'; b.font = '700 12px "Songti SC", serif'; b.textAlign = 'center';
+    ['雁','门','守','备'].forEach((ch, idx) => b.fillText(ch, W - 40, 35 + idx * 15));
+    // Secondary square cinnabar seal
+    b.strokeStyle = 'rgba(182, 52, 40, 0.85)'; b.lineWidth = 1.6;
+    b.strokeRect(W - 54, 94, 28, 24);
+    b.fillStyle = 'rgba(182, 52, 40, 0.88)'; b.font = '700 10px "Songti SC", serif';
+    b.fillText('天命', W - 40, 110);
   }
 
+  // Swaying Riverbank Reeds (摇曳芦苇丛)
+  const REED_CLUSTERS = [
+    { x: 438, y: 158, n: 6, ph: 0.2 }, { x: 498, y: 176, n: 5, ph: 1.4 },
+    { x: 444, y: 310, n: 7, ph: 2.1 }, { x: 492, y: 344, n: 6, ph: 3.3 },
+    { x: 424, y: 454, n: 6, ph: 0.8 }, { x: 478, y: 486, n: 6, ph: 4.0 },
+    { x: 436, y: 548, n: 5, ph: 2.7 }, { x: 486, y: 562, n: 5, ph: 1.1 },
+  ];
+  function drawReeds() {
+    for (const cl of REED_CLUSTERS) {
+      const sway = Math.sin(state.time * 2.3 + cl.ph) * 5;
+      for (let i = 0; i < cl.n; i++) {
+        const ox = (i - cl.n * 0.5) * 4.2;
+        const h = 16 + (i % 3) * 6;
+        const tipX = cl.x + ox + sway * (0.7 + (i % 3) * 0.2);
+        const tipY = cl.y - h;
+        ctx.strokeStyle = i % 2 === 0 ? '#4d6a4c' : '#657c58';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(cl.x + ox, cl.y);
+        ctx.quadraticCurveTo(cl.x + ox + sway * 0.3, cl.y - h * 0.55, tipX, tipY);
+        ctx.stroke();
+        // Feathery reed plume (芦花穗)
+        ctx.strokeStyle = 'rgba(222, 206, 174, 0.88)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + sway * 0.25 + 2, tipY - 5);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Detailed Procedural Tower Rigs (4 Han-Mineral Dynamic Defenses)
   function drawTowerRig(tw) {
     ctx.save();
     ctx.translate(tw.x, tw.y);
-    // Buff golden aura ring when boosted by War Drum
+
+    // Buff golden-jade aura ring when boosted by War Drum
     if (tw.buffed > 0) {
-      ctx.strokeStyle = 'rgba(201, 143, 50, 0.85)'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(0, 0, 26 + Math.sin(state.time * 8) * 2, 0, Math.PI * 2); ctx.stroke();
+      const pr = 27 + Math.sin(state.time * 8) * 2;
+      ctx.strokeStyle = 'rgba(218, 162, 58, 0.88)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(56, 134, 112, 0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, pr + 4, 0, Math.PI * 2); ctx.stroke();
     }
-    // Stone octagon plinth
-    ctx.fillStyle = '#756654'; ctx.beginPath(); ctx.arc(0, 2, 20, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#2c2119'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Carved octagonal Han stone plinth with shadow
+    ctx.fillStyle = 'rgba(32, 24, 18, 0.26)';
+    ctx.beginPath(); ctx.ellipse(0, 6, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7e705d';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const px = Math.cos(a) * 21, py = Math.sin(a) * 19 + 1;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2c2119'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 220, 196, 0.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 1, 15, 0, Math.PI * 2); ctx.stroke();
 
     if (tw.type === 'crossbow') {
-      // Rotating twin-arm repeating crossbow with recoil!
+      // 木构箭楼底座 (Timber arrow-tower frame & 4 corner posts)
+      ctx.fillStyle = '#5a412d'; ctx.fillRect(-13, -10, 26, 20);
+      ctx.strokeStyle = '#281b12'; ctx.lineWidth = 1.5; ctx.strokeRect(-13, -10, 26, 20);
+      ctx.fillStyle = '#3b281a';
+      for (const [cx, cy] of [[-13,-10],[9,-10],[-13,6],[9,6]]) ctx.fillRect(cx, cy, 4, 4);
+      // Rotating Repeating Crossbow with Bronze Mechanism (铜机括 + 箭匣 + 羽箭)
+      ctx.save();
       ctx.rotate(tw.angle);
       const rec = -tw.recoil * 6;
-      ctx.strokeStyle = '#3d2c20'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-6 + rec, -15); ctx.quadraticCurveTo(8 + rec, 0, -6 + rec, 15); ctx.stroke();
-      ctx.fillStyle = '#5c4330'; ctx.fillRect(-10 + rec, -3.5, 26, 7);
-      ctx.fillStyle = '#b63428'; ctx.fillRect(10 + rec, -2, 8, 4);
+      // Bowstring (flexing with recoil)
+      ctx.strokeStyle = '#e5d4b0'; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-4 + rec, -16);
+      ctx.lineTo(-10 - tw.recoil * 3, 0);
+      ctx.lineTo(-4 + rec, 16);
+      ctx.stroke();
+      // Composite wood-and-horn recurve bow limbs
+      ctx.strokeStyle = '#2b1d13'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-4 + rec, -16); ctx.quadraticCurveTo(10 + rec, 0, -4 + rec, 16); ctx.stroke();
+      ctx.strokeStyle = '#8b5e36'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-4 + rec, -15); ctx.quadraticCurveTo(9 + rec, 0, -4 + rec, 15); ctx.stroke();
+      // Wooden stock & bolt magazine
+      ctx.fillStyle = '#4e3725'; ctx.fillRect(-13 + rec, -4, 28, 8);
+      ctx.strokeStyle = '#241810'; ctx.lineWidth = 1; ctx.strokeRect(-13 + rec, -4, 28, 8);
+      // Bronze trigger mechanism (青铜机括)
+      ctx.fillStyle = '#c89b42'; ctx.fillRect(-6 + rec, -3, 9, 6);
+      ctx.fillStyle = '#2f6559'; ctx.fillRect(-4 + rec, -1.5, 4, 3);
+      // Loaded feathered bolt on rail
+      ctx.strokeStyle = '#231a14'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-2 + rec, 0); ctx.lineTo(19 + rec, 0); ctx.stroke();
+      ctx.fillStyle = '#d9e3e0';
+      ctx.beginPath(); ctx.moveTo(19 + rec, 0); ctx.lineTo(14 + rec, -3); ctx.lineTo(14 + rec, 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#b63428'; ctx.fillRect(-3 + rec, -2.5, 4, 5);
+      ctx.restore();
     } else if (tw.type === 'oil') {
-      // Wooden catapult frame + flaming oil jar
-      ctx.fillStyle = '#5c4330'; ctx.fillRect(-13, -8, 26, 16);
-      ctx.strokeStyle = '#261a12'; ctx.strokeRect(-13, -8, 26, 16);
-      ctx.fillStyle = '#b63428'; ctx.beginPath(); ctx.arc(0, -4 - tw.recoil * 6, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f2b84b'; ctx.beginPath(); ctx.arc(0, -11 - tw.recoil * 6, 4, 0, Math.PI * 2); ctx.fill();
+      // 火油投石车 (Spoked wooden wheels + counterweight arm + glowing oil jar)
+      // Heavy timber chassis
+      ctx.fillStyle = '#5c412c'; ctx.fillRect(-15, -6, 30, 14);
+      ctx.strokeStyle = '#261a12'; ctx.lineWidth = 1.4; ctx.strokeRect(-15, -6, 30, 14);
+      // Spoked wooden wheels (木轮)
+      for (const wx of [-12, 12]) {
+        ctx.fillStyle = '#3d2a1c'; ctx.beginPath(); ctx.arc(wx, 7, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8b6844'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.strokeStyle = '#b89462'; ctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI + state.time * 0.4;
+          ctx.beginPath(); ctx.moveTo(wx - Math.cos(a) * 5, 7 - Math.sin(a) * 5);
+          ctx.lineTo(wx + Math.cos(a) * 5, 7 + Math.sin(a) * 5); ctx.stroke();
+        }
+      }
+      // A-frame upright support beams
+      ctx.strokeStyle = '#483120'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-9, 6); ctx.lineTo(0, -11); ctx.lineTo(9, 6); ctx.stroke();
+      // Pivoting counterweight throwing arm (配重杆)
+      const kick = tw.recoil * 1.1;
+      ctx.save();
+      ctx.translate(0, -7);
+      ctx.rotate(-0.35 + kick);
+      ctx.strokeStyle = '#6c4d32'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(15, -6); ctx.stroke();
+      // Stone counterweight box
+      ctx.fillStyle = '#6f6558'; ctx.fillRect(-18, 1, 8, 8);
+      ctx.strokeStyle = '#281f18'; ctx.lineWidth = 1; ctx.strokeRect(-18, 1, 8, 8);
+      // Glowing Fire-Oil Clay Jar (炽热火罐)
+      const glow = ctx.createRadialGradient(13, -8, 1, 13, -8, 12);
+      glow.addColorStop(0, 'rgba(255, 224, 118, 0.95)');
+      glow.addColorStop(0.55, 'rgba(204, 62, 34, 0.6)');
+      glow.addColorStop(1, 'rgba(182, 52, 40, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(13, -8, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9e2e20'; ctx.beginPath(); ctx.arc(13, -7, 6.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd56a';
+      const flH = 5 + Math.sin(state.time * 16 + tw.x) * 2;
+      ctx.beginPath(); ctx.moveTo(10, -11); ctx.lineTo(13, -11 - flH); ctx.lineTo(16, -11); ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (tw.type === 'drum') {
-      // Vermilion War Drum + animated drumsticks!
-      const sc = 1 + tw.drumBeat * 0.14;
+      // 雷鼓重楼 (飞檐鼓亭 + 朱漆金钉大鼓 + 动画鼓槌)
+      // Four corner upturned pavilion eaves framing the drum
+      ctx.strokeStyle = '#2d3b3e'; ctx.lineWidth = 3;
+      for (const [ex, ey] of [[-16,-15],[16,-15],[-16,15],[16,15]]) {
+        ctx.beginPath(); ctx.moveTo(ex * 0.65, ey * 0.65); ctx.lineTo(ex * 1.18, ey * 1.15); ctx.stroke();
+        ctx.fillStyle = '#c98f32'; ctx.beginPath(); ctx.arc(ex * 1.18, ey * 1.15, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#6c241c'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(-14, -13, 28, 26);
+      // Pulsing Vermilion War Drum with Gold Studs (朱漆金钉大鼓)
+      const sc = 1 + tw.drumBeat * 0.16;
+      ctx.save();
       ctx.scale(sc, sc);
-      ctx.fillStyle = '#b63428'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#efe0be'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#261a12'; ctx.lineWidth = 2; ctx.stroke();
-      const beat = Math.sin(state.time * 10) * 4;
-      ctx.strokeStyle = '#3d2c20'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-14, -12 + beat); ctx.lineTo(-3, -2); ctx.moveTo(14, -12 - beat); ctx.lineTo(3, -2); ctx.stroke();
+      ctx.fillStyle = '#a82c22'; ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#261a12'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 12 brass gold drum studs
+      ctx.fillStyle = '#efc05a';
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 12.2, Math.sin(a) * 12.2, 1.25, 0, Math.PI * 2); ctx.fill();
+      }
+      // Cowhide drumhead with ink ring motif
+      ctx.fillStyle = '#f2e3c2'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 96, 52, 0.55)'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#b63428'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // Animated lacquered drumsticks with crimson tassels
+      const beat = Math.sin(state.time * 11) * 4.5;
+      ctx.strokeStyle = '#3d281a'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-16, -13 + beat); ctx.lineTo(-3.5, -2);
+      ctx.moveTo(16, -13 - beat); ctx.lineTo(3.5, -2);
+      ctx.stroke();
+      ctx.fillStyle = '#e7b854';
+      ctx.beginPath(); ctx.arc(-3.5, -2, 2.2, 0, Math.PI * 2); ctx.arc(3.5, -2, 2.2, 0, Math.PI * 2); ctx.fill();
     } else if (tw.type === 'guanyu') {
-      // General Guan Yu procedural portrait rig (green robe, crimson face, crescent blade!)
-      ctx.fillStyle = '#2d5c4e'; ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#c44b3b'; ctx.beginPath(); ctx.arc(0, -9, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e1916'; ctx.fillRect(-3, -4, 6, 9); // iconic beard
-      ctx.rotate(tw.angle + tw.recoil * 1.1);
+      // 武圣关羽 (青龙战袍飘带 + 赤兔/金甲纹饰 + 青龙偃月刀)
+      // Red Hare crimson steed flank & golden saddle motif beneath
+      ctx.fillStyle = '#8b241c';
+      ctx.beginPath(); ctx.ellipse(-1, 6, 15, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2d1814'; ctx.lineWidth = 1.2; ctx.stroke();
+      // Red Hare sculpted head turning slightly
+      ctx.fillStyle = '#a12b20';
+      ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(18, -3); ctx.lineTo(20, 2); ctx.lineTo(13, 8); ctx.closePath(); ctx.fill();
+      // Gold-trimmed saddle cloth
+      ctx.fillStyle = '#d4a242'; ctx.fillRect(-8, 1, 16, 6);
+
+      // Animated flowing emerald silk ribbons (青龙战袍飘带)
+      const rWave = Math.sin(state.time * 6.5 + tw.x) * 4;
+      ctx.strokeStyle = '#2d6e5a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-8, -4); ctx.quadraticCurveTo(-18, -9 + rWave, -22, 2 + rWave * 0.6);
+      ctx.moveTo(-6, -1); ctx.quadraticCurveTo(-15, 4 - rWave, -19, 12 - rWave * 0.5);
+      ctx.stroke();
+      ctx.strokeStyle = '#dfae4f'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-8, -4); ctx.quadraticCurveTo(-18, -9 + rWave, -22, 2 + rWave * 0.6); ctx.stroke();
+
+      // Emerald war robe & gold lamellar armor pauldrons (金甲纹饰)
+      ctx.fillStyle = '#245849';
+      ctx.beginPath(); ctx.arc(0, -1, 11.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d9a848'; ctx.lineWidth = 1.6; ctx.stroke();
+      // Golden shoulder guards
+      ctx.fillStyle = '#d9a848';
+      ctx.beginPath(); ctx.ellipse(-9, -3, 4.2, 3, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(9, -3, 4.2, 3, 0.3, 0, Math.PI * 2); ctx.fill();
+      // Jujube-crimson face, green-gold turban & iconic flowing beard
+      ctx.fillStyle = '#c44636'; ctx.beginPath(); ctx.arc(0, -11, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#255a4a';
+      ctx.beginPath(); ctx.arc(0, -13.5, 6.2, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e5b856'; ctx.fillRect(-5.5, -14, 11, 2);
+      ctx.fillStyle = '#1b1613';
+      ctx.beginPath(); ctx.moveTo(-3.5, -7); ctx.lineTo(3.5, -7); ctx.lineTo(1.5, 4); ctx.lineTo(-1.5, 4); ctx.closePath(); ctx.fill();
+
+      // Green Dragon Crescent Blade (青龙偃月刀)
+      ctx.save();
+      ctx.rotate(tw.angle + tw.recoil * 1.25);
       ctx.strokeStyle = '#c98f32'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(20, 8); ctx.stroke();
-      ctx.fillStyle = '#d9e6e2'; ctx.beginPath(); ctx.arc(22, 8, 7, -0.8, 0.8); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(20, 8); ctx.stroke();
+      // Crimson blade tassel
+      ctx.strokeStyle = '#b63428'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(16, 8); ctx.lineTo(13, 14); ctx.stroke();
+      // Gleaming crescent moon blade
+      ctx.fillStyle = '#dff0ea';
+      ctx.beginPath();
+      ctx.moveTo(16, 5);
+      ctx.quadraticCurveTo(28, 3, 30, 12);
+      ctx.quadraticCurveTo(23, 14, 16, 9);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#479480'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
-    // Level gold pips
+    // Level gold medallions (升阶金星印)
     for (let i = 0; i < tw.level; i++) {
-      ctx.fillStyle = '#f2c265'; ctx.fillRect(tw.x - 10 + i * 8, tw.y + 18, 5, 5);
+      const lx = tw.x - (tw.level - 1) * 4.5 + i * 9;
+      ctx.fillStyle = '#2b1e14'; ctx.beginPath(); ctx.arc(lx, tw.y + 21, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f2c265'; ctx.beginPath(); ctx.arc(lx, tw.y + 21, 2.4, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // Detailed Procedural Enemies (圆盾步卒 + 铁骑兵 + 重甲攻城战车 Boss)
+  function drawEnemy(e) {
+    const bob = Math.abs(Math.sin(e.phase)) * (e.kind === 'cavalry' ? 4.2 : 2.8);
+    const dir = Math.cos(e.ang || 0) >= 0 ? 1 : -1;
+    const hitCol = e.flash > 0 ? '#fff6e0' : null;
+    const burnTint = e.slowT > 0;
+
+    // Ground ink shadow
+    ctx.fillStyle = 'rgba(34, 26, 20, 0.28)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 9, e.r * 1.05, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.save();
+    ctx.translate(e.x, e.y - bob);
+    ctx.scale(dir, 1);
+
+    if (e.kind === 'boss') {
+      // 雕饰重甲攻城战车 Boss
+      // Iron-rimmed spoked chariot wheels
+      for (const wx of [-14, 12]) {
+        ctx.fillStyle = '#2c221b'; ctx.beginPath(); ctx.arc(wx, 9, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#b88a3c'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.strokeStyle = '#75624c'; ctx.lineWidth = 1.2;
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI + e.phase * 0.6;
+          ctx.beginPath(); ctx.moveTo(wx - Math.cos(a) * 7, 9 - Math.sin(a) * 7);
+          ctx.lineTo(wx + Math.cos(a) * 7, 9 + Math.sin(a) * 7); ctx.stroke();
+        }
+      }
+      // Heavy armored chariot hull
+      ctx.fillStyle = hitCol || (burnTint ? '#7c2b21' : '#322823');
+      ctx.fillRect(-20, -13, 40, 21);
+      ctx.strokeStyle = '#c9933a'; ctx.lineWidth = 2; ctx.strokeRect(-20, -13, 40, 21);
+      // Carved golden beast-face relief (饕餮纹饰) & bronze studs
+      ctx.strokeStyle = '#e0b152'; ctx.lineWidth = 1.3;
+      ctx.strokeRect(-14, -9, 28, 13);
+      ctx.fillStyle = '#e0b152';
+      ctx.beginPath(); ctx.arc(-4, -3, 2, 0, Math.PI * 2); ctx.arc(4, -3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(0, -1); ctx.lineTo(6, 1); ctx.stroke();
+      // Iron battering ram prow (攻城撞角)
+      ctx.fillStyle = '#8b8e8f';
+      ctx.beginPath(); ctx.moveTo(20, -7); ctx.lineTo(31, -2); ctx.lineTo(20, 4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#241c17'; ctx.lineWidth = 1.2; ctx.stroke();
+      // Sloped armored canopy roof
+      ctx.fillStyle = '#4a3a2f';
+      ctx.beginPath(); ctx.moveTo(-22, -13); ctx.lineTo(-16, -21); ctx.lineTo(16, -21); ctx.lineTo(22, -13); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c9933a'; ctx.lineWidth = 1.3; ctx.stroke();
+      // Tall swaying war standard (黑金帅旗)
+      const fSway = Math.sin(state.time * 7 + e.phase) * 4;
+      ctx.strokeStyle = '#261b14'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-4, -21); ctx.lineTo(-4, -42); ctx.stroke();
+      ctx.fillStyle = '#9e261e';
+      ctx.beginPath();
+      ctx.moveTo(-4, -42); ctx.quadraticCurveTo(-16, -40 + fSway, -24, -35 + fSway);
+      ctx.lineTo(-4, -27); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e0b152'; ctx.lineWidth = 1; ctx.stroke();
+    } else if (e.kind === 'cavalry') {
+      // 四蹄奔腾战马 + 骑士披风
+      const legA = Math.sin(e.phase) * 6;
+      const legB = Math.sin(e.phase + Math.PI) * 6;
+      // 4 animated galloping legs (四蹄奔腾)
+      ctx.strokeStyle = '#3b241a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-7, 2); ctx.lineTo(-10 + legA, 10);
+      ctx.moveTo(-4, 2); ctx.lineTo(-5 + legB, 10);
+      ctx.moveTo(7, 2); ctx.lineTo(11 + legB, 10);
+      ctx.moveTo(9, 2); ctx.lineTo(12 + legA, 10);
+      ctx.stroke();
+      // Flowing tail
+      ctx.strokeStyle = '#241712'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-12, -3); ctx.quadraticCurveTo(-19, -5 + legA * 0.4, -21, 1); ctx.stroke();
+      // Horse body & arched neck/head
+      ctx.fillStyle = hitCol || (burnTint ? '#a83424' : '#6c3226');
+      ctx.beginPath(); ctx.ellipse(0, -2, 12.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(8, -4); ctx.lineTo(15, -12); ctx.lineTo(19, -9); ctx.lineTo(13, -1);
+      ctx.closePath(); ctx.fill();
+      // Billowing rider cloak (骑士披风)
+      const cWave = Math.sin(state.time * 10 + e.phase) * 3.5;
+      ctx.fillStyle = '#a82a22';
+      ctx.beginPath();
+      ctx.moveTo(-1, -13);
+      ctx.quadraticCurveTo(-11, -15 + cWave, -18, -8 + cWave);
+      ctx.lineTo(-6, -6); ctx.closePath(); ctx.fill();
+      // Armored rider + helmet + couched lance
+      ctx.fillStyle = hitCol || '#3a322c';
+      ctx.fillRect(-3.5, -14, 7, 9);
+      ctx.fillStyle = '#6c6f70'; ctx.beginPath(); ctx.arc(0.5, -16, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#241c17'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(21, -14); ctx.stroke();
+      ctx.fillStyle = '#d8e0de';
+      ctx.beginPath(); ctx.moveTo(21, -14); ctx.lineTo(17, -16); ctx.lineTo(17, -12); ctx.closePath(); ctx.fill();
+    } else {
+      // 圆盾步卒 + 飘动红缨长矛
+      const step = Math.sin(e.phase) * 4;
+      ctx.strokeStyle = '#2b221b'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, 3); ctx.lineTo(-3 + step, 9);
+      ctx.moveTo(2, 3); ctx.lineTo(3 - step, 9);
+      ctx.stroke();
+      // Armored tunic & iron helmet
+      ctx.fillStyle = hitCol || (burnTint ? '#a83424' : '#4a4036');
+      ctx.beginPath(); ctx.ellipse(0, -2, 6.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6a6d6e';
+      ctx.beginPath(); ctx.arc(0, -10, 4.6, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+      ctx.strokeStyle = '#241d17'; ctx.lineWidth = 1; ctx.stroke();
+      // Long spear + fluttering crimson tassel (飘动红缨长矛)
+      ctx.strokeStyle = '#33251a'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(16, -17); ctx.stroke();
+      ctx.fillStyle = '#dce4e2';
+      ctx.beginPath(); ctx.moveTo(16, -17); ctx.lineTo(11.5, -15.5); ctx.lineTo(13.5, -12.5); ctx.closePath(); ctx.fill();
+      const tWave = Math.sin(state.time * 12 + e.phase) * 2.5;
+      ctx.strokeStyle = '#c42e24'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(12, -13); ctx.quadraticCurveTo(9, -10 + tWave, 6, -11 + tWave); ctx.stroke();
+      // Bronze-rimmed round wooden shield (圆盾)
+      ctx.fillStyle = '#7e5a3b';
+      ctx.beginPath(); ctx.arc(5.5, -2.5, 5.8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c9933a'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = '#d4a64a'; ctx.beginPath(); ctx.arc(5.5, -2.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // HP bar
+    const bw = e.r * 2.2;
+    const by = e.y - e.r - (e.kind === 'boss' ? 24 : 15);
+    ctx.fillStyle = 'rgba(32, 24, 18, 0.72)'; ctx.fillRect(e.x - bw * 0.5, by, bw, 4);
+    ctx.fillStyle = '#c43428'; ctx.fillRect(e.x - bw * 0.5, by, bw * Math.max(0, e.hp / e.maxHp), 4);
+    ctx.strokeStyle = 'rgba(240, 224, 192, 0.35)'; ctx.lineWidth = 0.6;
+    ctx.strokeRect(e.x - bw * 0.5, by, bw, 4);
   }
 
   function render() {
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
 
-    // Animated River Ripples
-    ctx.strokeStyle = 'rgba(244, 236, 218, 0.42)'; ctx.lineWidth = 1.4;
-    for (let y = 135; y < H - 20; y += 36) {
-      const oy = (y + state.time * 24) % (H - 130) + 125;
-      ctx.beginPath(); ctx.moveTo(448, oy); ctx.quadraticCurveTo(462, oy - 4, 476, oy); ctx.stroke();
+    // Gently Drifting Mountain-Waist Mist Bands (流动烟岚云带)
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const mx = ((state.time * (8 + i * 3) + i * 310) % (W + 260)) - 130;
+      const my = 108 + i * 20;
+      const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 120);
+      mg.addColorStop(0, 'rgba(246, 239, 224, 0.34)');
+      mg.addColorStop(1, 'rgba(246, 239, 224, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.ellipse(mx, my, 120, 22, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Animated River Ripples following Gushui centerline
+    ctx.strokeStyle = 'rgba(244, 236, 218, 0.45)'; ctx.lineWidth = 1.4;
+    for (let y = 135; y < H - 18; y += 32) {
+      const oy = (y + state.time * 22) % (H - 132) + 124;
+      if (oy > 208 && oy < 264) continue; // under bridge
+      const rx = riverCenterX(oy);
+      ctx.beginPath(); ctx.moveTo(rx - 13, oy); ctx.quadraticCurveTo(rx, oy - 3.5, rx + 13, oy); ctx.stroke();
+    }
+    // Subtle shimmering ripples across bridge arch reflection
+    ctx.strokeStyle = 'rgba(220, 234, 228, 0.25)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      const ry = 266 + k * 8;
+      const dx = Math.sin(state.time * 3 + k) * 4;
+      ctx.beginPath(); ctx.moveTo(454 + dx, ry); ctx.lineTo(488 + dx, ry); ctx.stroke();
     }
 
-    // Swaying Fortress Beacon Fire & Vermilion Banners on East Wall!
-    for (const fy of [196, 446]) {
-      const sway = Math.sin(state.time * 7 + fy) * 5;
-      ctx.fillStyle = '#2e241d'; ctx.fillRect(884, fy, 16, 12);
-      ctx.fillStyle = 'rgba(182, 52, 40, 0.85)';
-      ctx.beginPath(); ctx.moveTo(884, fy); ctx.lineTo(892 + sway, fy - 22); ctx.lineTo(900, fy); ctx.fill();
+    // Swaying Riverbank Reeds (摇曳芦苇丛)
+    drawReeds();
+
+    // Swaying Fortress Beacon Fire & Vermilion War Banner on East Wall
+    for (const fy of [190, 456]) {
+      const sway = Math.sin(state.time * 7.5 + fy) * 5;
+      // Stone brazier stand
+      ctx.fillStyle = '#3a2d24'; ctx.fillRect(884, fy, 18, 12);
+      ctx.strokeStyle = '#c98f32'; ctx.lineWidth = 1; ctx.strokeRect(884, fy, 18, 12);
+      // Smoke wisp
+      ctx.fillStyle = 'rgba(58, 50, 44, 0.22)';
+      ctx.beginPath(); ctx.arc(893 + sway * 1.4, fy - 28, 7, 0, Math.PI * 2); ctx.fill();
+      // Multi-layer flame
+      ctx.fillStyle = 'rgba(182, 52, 40, 0.88)';
+      ctx.beginPath(); ctx.moveTo(885, fy); ctx.quadraticCurveTo(888, fy - 14, 893 + sway, fy - 24); ctx.quadraticCurveTo(898, fy - 14, 901, fy); ctx.fill();
       ctx.fillStyle = '#f5c25b';
-      ctx.beginPath(); ctx.moveTo(887, fy); ctx.lineTo(892 + sway * 0.6, fy - 13); ctx.lineTo(897, fy); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(888, fy); ctx.lineTo(893 + sway * 0.6, fy - 14); ctx.lineTo(898, fy); ctx.fill();
     }
-    // Swaying crimson war banner
-    const flagSway = Math.sin(state.time * 5.2) * 8;
-    ctx.strokeStyle = '#2b2018'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(874, 260); ctx.lineTo(874, 318); ctx.stroke();
+    // Swaying crimson war banner with gold trim
+    const flagSway = Math.sin(state.time * 5.2) * 7;
+    ctx.strokeStyle = '#2b2018'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(862, 160); ctx.lineTo(862, 232); ctx.stroke();
     ctx.fillStyle = '#b63428';
-    ctx.beginPath(); ctx.moveTo(874, 262); ctx.quadraticCurveTo(898, 266 + flagSway, 916, 274 + flagSway * 0.5); ctx.lineTo(874, 288); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(862, 162);
+    ctx.quadraticCurveTo(884, 166 + flagSway, 904, 174 + flagSway * 0.5);
+    ctx.lineTo(862, 190); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e5b856'; ctx.lineWidth = 1.1; ctx.stroke();
 
-    // Emplacement Brick Pads
+    // Carved Stone Brick Emplacement Pads (砖石阵位)
     for (const pad of PADS) {
       const occ = state.towers.some(t => t.padId === pad.id);
-      ctx.fillStyle = occ ? 'rgba(61, 44, 32, 0.25)' : 'rgba(107, 94, 77, 0.26)';
-      ctx.strokeStyle = occ ? 'rgba(61,44,32,0.4)' : '#5c4b39';
-      ctx.lineWidth = 1.6;
+      ctx.fillStyle = occ ? 'rgba(61, 44, 32, 0.22)' : 'rgba(136, 120, 96, 0.30)';
+      ctx.strokeStyle = occ ? 'rgba(61, 44, 32, 0.38)' : '#5c4b39';
+      ctx.lineWidth = 1.5;
       ctx.fillRect(pad.x - 20, pad.y - 20, 40, 40);
       ctx.strokeRect(pad.x - 20, pad.y - 20, 40, 40);
+      if (!occ) {
+        ctx.strokeStyle = 'rgba(92, 75, 57, 0.32)'; ctx.lineWidth = 0.9;
+        ctx.strokeRect(pad.x - 15, pad.y - 15, 30, 30);
+        // Subtle corner stone studs
+        ctx.fillStyle = 'rgba(92, 75, 57, 0.45)';
+        for (const [dx, dy] of [[-17,-17],[14,-17],[-17,14],[14,14]]) ctx.fillRect(pad.x + dx, pad.y + dy, 3, 3);
+      }
     }
 
-    // Burning Oil Fire Pools
+    // Burning Oil Fire Pools (焦黑油渍 + 跃动火舌)
     for (const fp of state.firePools) {
+      const fade = Math.min(1, fp.life / 1.2);
+      ctx.fillStyle = `rgba(34, 24, 18, ${0.38 * fade})`;
+      ctx.beginPath(); ctx.ellipse(fp.x, fp.y, fp.r * 0.95, fp.r * 0.68, 0, 0, Math.PI * 2); ctx.fill();
       const g = ctx.createRadialGradient(fp.x, fp.y, 4, fp.x, fp.y, fp.r);
-      g.addColorStop(0, 'rgba(245, 194, 91, 0.65)');
-      g.addColorStop(0.55, 'rgba(182, 52, 40, 0.45)');
+      g.addColorStop(0, `rgba(255, 206, 98, ${0.72 * fade})`);
+      g.addColorStop(0.55, `rgba(196, 56, 32, ${0.50 * fade})`);
       g.addColorStop(1, 'rgba(182, 52, 40, 0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fp.x, fp.y, fp.r, 0, Math.PI * 2); ctx.fill();
+      // Dancing flame tongues
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + state.time * 1.4;
+        const fx = fp.x + Math.cos(a) * fp.r * 0.42;
+        const fy = fp.y + Math.sin(a) * fp.r * 0.28;
+        const fh = 8 + Math.sin(state.time * 14 + k * 2) * 4;
+        ctx.fillStyle = `rgba(248, 198, 86, ${0.78 * fade})`;
+        ctx.beginPath(); ctx.moveTo(fx - 3.5, fy); ctx.lineTo(fx, fy - fh); ctx.lineTo(fx + 3.5, fy); ctx.closePath(); ctx.fill();
+      }
     }
 
-    // War Drum Buff Shockwaves
+    // War Drum Dual-Tone Soundwave Ripples (双色声波涟漪)
     for (const sw of state.shockwaves) {
-      ctx.strokeStyle = `rgba(201, 143, 50, ${(sw.life / sw.maxLife) * 0.85})`;
-      ctx.lineWidth = 3;
+      const al = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = `rgba(218, 156, 52, ${al * 0.88})`;
+      ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(182, 52, 40, ${al * 0.65})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, Math.max(4, sw.r * 0.82), 0, Math.PI * 2); ctx.stroke();
     }
 
     // Selected tower range preview
     if (state.selectedTower) {
       const t = state.selectedTower;
       const r = TOWERS[t.type].range + (t.level - 1) * 18;
-      ctx.strokeStyle = 'rgba(182, 52, 40, 0.48)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(182, 52, 40, 0.52)'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]);
       ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
 
     // Towers
     for (const tw of state.towers) drawTowerRig(tw);
 
-    // Enemies (Procedural Soldiers, Cavalry & Chariot Boss)
-    for (const e of state.enemies) {
-      const bob = Math.abs(Math.sin(e.phase)) * 3.5;
-      ctx.fillStyle = 'rgba(36, 29, 23, 0.25)';
-      ctx.beginPath(); ctx.ellipse(e.x, e.y + 8, e.r * 0.9, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // Enemies
+    for (const e of state.enemies) drawEnemy(e);
 
-      ctx.fillStyle = e.flash > 0 ? '#fff6e0' : (e.slowT > 0 ? '#b63428' : e.col);
-      if (e.kind === 'boss') {
-        ctx.fillRect(e.x - 18, e.y - 14 - bob, 36, 22);
-        ctx.strokeStyle = '#c98f32'; ctx.lineWidth = 2; ctx.strokeRect(e.x - 18, e.y - 14 - bob, 36, 22);
-        ctx.fillStyle = '#b63428'; ctx.fillRect(e.x - 2, e.y - 34 - bob, 16, 12);
-      } else if (e.kind === 'cavalry') {
-        ctx.fillRect(e.x - 12, e.y - 6 - bob, 24, 10);
-        ctx.beginPath(); ctx.arc(e.x + 2, e.y - 11 - bob, 5, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.beginPath(); ctx.arc(e.x, e.y - 4 - bob, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#241d17'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(e.x + 5, e.y - 12 - bob); ctx.lineTo(e.x + 14, e.y - 18 - bob); ctx.stroke();
-      }
-      // HP bar
-      const bw = e.r * 2.2;
-      ctx.fillStyle = 'rgba(36, 29, 23, 0.65)'; ctx.fillRect(e.x - bw * 0.5, e.y - e.r - 12, bw, 4);
-      ctx.fillStyle = '#b63428'; ctx.fillRect(e.x - bw * 0.5, e.y - e.r - 12, bw * Math.max(0, e.hp / e.maxHp), 4);
-    }
-
-    // Projectiles & Guan Yu Crescent Slashes
+    // Projectiles (Feathered Arrows & Flaming Oil Jars)
     for (const p of state.projectiles) {
       if (p.kind === 'arrow') {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0);
-        ctx.strokeStyle = '#241d17'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(8, 0); ctx.stroke();
-        ctx.fillStyle = '#b63428'; ctx.fillRect(-10, -2, 4, 4);
+        // Subtle wind trail
+        ctx.strokeStyle = 'rgba(244, 236, 218, 0.45)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-9, 0); ctx.stroke();
+        // Shaft
+        ctx.strokeStyle = '#2d2118'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(8, 0); ctx.stroke();
+        // Steel arrowhead
+        ctx.fillStyle = '#dce6e4';
+        ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(6, -2.8); ctx.lineTo(6, 2.8); ctx.closePath(); ctx.fill();
+        // Crimson & white fletching feathers (箭矢羽毛)
+        ctx.fillStyle = '#b63428';
+        ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-7, -3.5); ctx.lineTo(-5, 0); ctx.lineTo(-7, 3.5); ctx.closePath(); ctx.fill();
         ctx.restore();
       } else {
-        ctx.fillStyle = '#b63428'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f5c25b'; ctx.beginPath(); ctx.arc(p.x, p.y - 4, 4, 0, Math.PI * 2); ctx.fill();
+        // Spinning flaming clay oil jar
+        const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 13);
+        g.addColorStop(0, 'rgba(255, 220, 110, 0.9)'); g.addColorStop(1, 'rgba(182, 52, 40, 0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9c2d20'; ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd56a'; ctx.beginPath(); ctx.arc(p.x, p.y - 4, 3.8, 0, Math.PI * 2); ctx.fill();
       }
     }
+
+    // Guan Yu Half-Moon Azure-Gold Blade Qi (半月青金刀气)
     for (const s of state.slashFx) {
-      ctx.strokeStyle = 'rgba(56, 152, 128, 0.85)'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, s.ang - 1.0, s.ang + 1.0); ctx.stroke();
+      const al = Math.max(0, s.life / (s.maxLife || 0.28));
+      ctx.save();
+      ctx.strokeStyle = `rgba(58, 162, 136, ${al * 0.85})`; ctx.lineWidth = 9 * al + 2;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, s.ang - 1.05, s.ang + 1.05); ctx.stroke();
+      ctx.strokeStyle = `rgba(244, 206, 108, ${al * 0.92})`; ctx.lineWidth = 3.5 * al + 1;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r + 3, s.ang - 0.92, s.ang + 0.92); ctx.stroke();
+      ctx.restore();
     }
+
+    // Rising Sparks, Blade Qi & Ink-Hit Particles
     for (const pt of state.particles) {
-      ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 3.5, 3.5);
+      const al = pt.maxLife ? Math.max(0, Math.min(1, pt.life / pt.maxLife)) : 1;
+      const sz = pt.size || 3.5;
+      ctx.save();
+      ctx.globalAlpha = al;
+      ctx.fillStyle = pt.col;
+      if (pt.kind === 'spark' || pt.kind === 'qi') {
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, sz * 0.65, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(pt.x, pt.y, sz, sz);
+      }
+      ctx.restore();
     }
   }
 

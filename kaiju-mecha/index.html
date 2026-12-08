@@ -607,8 +607,20 @@
     </div>
   </div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
   <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
     // =========================================================================
     // 1. 纯逻辑战斗仿真引擎（零 DOM/WebGL 依赖，支持无头测试）
@@ -1659,13 +1671,13 @@
     }
 
     // =========================================================================
-    // 3. Three.js 低多边形卡通渲染场景与几何拼装工厂
+    // 3. Three.js 精品动漫卡通渲染场景与几何拼装工厂
     // =========================================================================
     function createToonGradient() {
       const colors = new Uint8Array([
-        68, 68, 86, 255,
-        138, 138, 158, 255,
-        208, 208, 222, 255,
+        52, 56, 78, 255,
+        122, 130, 156, 255,
+        204, 210, 226, 255,
         255, 255, 255, 255,
       ]);
       const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
@@ -1676,101 +1688,350 @@
       return tex;
     }
 
+    // 动漫 Inverted-Hull 硬描边材质与通用辅助函数
+    const inkOutlineMat = new THREE.MeshBasicMaterial({
+      color: 0x05070e,
+      side: THREE.BackSide,
+    });
+
+    function addInkOutline(mesh, thickness = 1.045) {
+      const outline = new THREE.Mesh(mesh.geometry, inkOutlineMat);
+      outline.scale.setScalar(thickness);
+      outline.castShadow = false;
+      outline.receiveShadow = false;
+      mesh.add(outline);
+      return mesh;
+    }
+
+    // 选择性 Bloom 发光材质（突破 ACES 阈值触发 UnrealBloomPass）
+    function hdrGlowMat(hex, mult = 1.6, extra = {}) {
+      const col = new THREE.Color(hex).multiplyScalar(mult);
+      return new THREE.MeshBasicMaterial({ color: col, toneMapped: false, ...extra });
+    }
+
     function createRoadTexture() {
       const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
+      c.width = 1024;
+      c.height = 1024;
       const g = c.getContext('2d');
-      g.fillStyle = '#141b2d';
-      g.fillRect(0, 0, 512, 512);
 
-      // 细街区网格线
-      g.strokeStyle = 'rgba(84, 130, 195, 0.18)';
-      g.lineWidth = 2;
-      for (let i = 0; i <= 512; i += 32) {
-        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
-        g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+      // 城市基础沥青底色
+      g.fillStyle = '#121827';
+      g.fillRect(0, 0, 1024, 1024);
+
+      // 程序化沥青颗粒噪点（确定性伪随机，保证视觉锐利且无闪烁）
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 16000; i++) {
+        const x = rand() * 1024;
+        const y = rand() * 1024;
+        const v = 16 + Math.floor(rand() * 24);
+        g.fillStyle = `rgba(${v + 8}, ${v + 14}, ${v + 28}, ${0.22 + rand() * 0.25})`;
+        g.fillRect(x, y, 2, 2);
       }
 
-      // 十字主干道
-      g.fillStyle = '#1d263d';
-      g.fillRect(216, 0, 80, 512);
-      g.fillRect(0, 216, 512, 80);
+      // 街区人行道方砖与建筑地基
+      g.fillStyle = '#192238';
+      const blocks = [
+        [24, 24, 396, 396], [604, 24, 396, 396],
+        [24, 604, 396, 396], [604, 604, 396, 396],
+      ];
+      for (const [bx, by, bw, bh] of blocks) {
+        g.fillRect(bx, by, bw, bh);
+        g.strokeStyle = 'rgba(110, 155, 220, 0.14)';
+        g.lineWidth = 2;
+        for (let gx = bx; gx <= bx + bw; gx += 36) {
+          g.beginPath(); g.moveTo(gx, by); g.lineTo(gx, by + bh); g.stroke();
+        }
+        for (let gy = by; gy <= by + bh; gy += 36) {
+          g.beginPath(); g.moveTo(bx, gy); g.lineTo(bx + bw, gy); g.stroke();
+        }
+        // 路缘石高光边
+        g.strokeStyle = 'rgba(120, 190, 255, 0.32)';
+        g.lineWidth = 4;
+        g.strokeRect(bx + 2, by + 2, bw - 4, bh - 4);
+      }
 
-      // 中心双黄线
-      g.strokeStyle = '#ffd166';
+      // 十字主干道（四车道柏油路）
+      g.fillStyle = '#1b2336';
+      g.fillRect(426, 0, 172, 1024);
+      g.fillRect(0, 426, 1024, 172);
+
+      // 道路额外沥青磨损与胎痕纹理
+      for (let i = 0; i < 4500; i++) {
+        const onVert = i % 2 === 0;
+        const rx = onVert ? 430 + rand() * 164 : rand() * 1024;
+        const ry = onVert ? rand() * 1024 : 430 + rand() * 164;
+        g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(5,8,16,0.16)';
+        g.fillRect(rx, ry, 2, 3);
+      }
+
+      // 车道白色虚线
+      g.strokeStyle = 'rgba(215, 232, 255, 0.45)';
       g.lineWidth = 3;
-      g.setLineDash([16, 14]);
-      g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 200); g.stroke();
-      g.beginPath(); g.moveTo(256, 312); g.lineTo(256, 512); g.stroke();
-      g.beginPath(); g.moveTo(0, 256); g.lineTo(200, 256); g.stroke();
-      g.beginPath(); g.moveTo(312, 256); g.lineTo(512, 256); g.stroke();
+      g.setLineDash([24, 24]);
+      for (const off of [470, 554]) {
+        g.beginPath(); g.moveTo(off, 0); g.lineTo(off, 385); g.stroke();
+        g.beginPath(); g.moveTo(off, 639); g.lineTo(off, 1024); g.stroke();
+        g.beginPath(); g.moveTo(0, off); g.lineTo(385, off); g.stroke();
+        g.beginPath(); g.moveTo(639, off); g.lineTo(1024, off); g.stroke();
+      }
       g.setLineDash([]);
 
-      // 斑马线
-      g.fillStyle = 'rgba(230, 240, 255, 0.55)';
-      for (let k = 0; k < 6; k++) {
-        g.fillRect(222 + k * 12, 198, 6, 16);
-        g.fillRect(222 + k * 12, 298, 6, 16);
-        g.fillRect(198, 222 + k * 12, 16, 6);
-        g.fillRect(298, 222 + k * 12, 16, 6);
+      // 中心双黄实线
+      g.strokeStyle = '#ffcb47';
+      g.lineWidth = 4;
+      for (const off of [507, 517]) {
+        g.beginPath(); g.moveTo(off, 0); g.lineTo(off, 382); g.stroke();
+        g.beginPath(); g.moveTo(off, 642); g.lineTo(off, 1024); g.stroke();
+        g.beginPath(); g.moveTo(0, off); g.lineTo(382, off); g.stroke();
+        g.beginPath(); g.moveTo(642, off); g.lineTo(1024, off); g.stroke();
       }
+
+      // 路口停止线与高对比斑马线
+      g.fillStyle = 'rgba(235, 244, 255, 0.78)';
+      g.fillRect(432, 382, 160, 6);
+      g.fillRect(432, 636, 160, 6);
+      g.fillRect(382, 432, 6, 160);
+      g.fillRect(636, 432, 6, 160);
+
+      for (let k = 0; k < 8; k++) {
+        g.fillRect(438 + k * 19, 394, 11, 30);
+        g.fillRect(438 + k * 19, 600, 11, 30);
+        g.fillRect(394, 438 + k * 19, 30, 11);
+        g.fillRect(600, 438 + k * 19, 30, 11);
+      }
+
+      // 路口中央战术网格圆环标志
+      g.strokeStyle = 'rgba(51, 242, 255, 0.25)';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(512, 512, 56, 0, Math.PI * 2);
+      g.stroke();
 
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
       return tex;
     }
 
-    function createBuildingWindowTexture(accentHex) {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 256;
-      const g = c.getContext('2d');
-      g.fillStyle = '#1b2540';
-      g.fillRect(0, 0, 128, 256);
+    const NEON_SIGNS = ['電脳', '機甲', 'NEO', '特区', 'CORE', '零式', '重工', 'APEX'];
+
+    function createBuildingTextures(accentHex, seedIdx = 0) {
+      const w = 256;
+      const h = 512;
+      const diffCanvas = document.createElement('canvas');
+      diffCanvas.width = w;
+      diffCanvas.height = h;
+      const g = diffCanvas.getContext('2d');
+
+      const emCanvas = document.createElement('canvas');
+      emCanvas.width = w;
+      emCanvas.height = h;
+      const eg = emCanvas.getContext('2d');
+
+      // 建筑混凝土/幕墙立面基底
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#223154');
+      grad.addColorStop(0.55, '#18233d');
+      grad.addColorStop(1, '#101729');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+
+      eg.fillStyle = '#000000';
+      eg.fillRect(0, 0, w, h);
+
+      // 垂直钢构立柱与水平楼层板线
+      g.fillStyle = 'rgba(8, 12, 24, 0.65)';
+      for (let x = 0; x < w; x += 64) {
+        g.fillRect(x, 0, 6, h);
+      }
+      g.fillStyle = 'rgba(130, 175, 240, 0.14)';
+      for (let y = 0; y < h; y += 26) {
+        g.fillRect(0, y, w, 2);
+      }
+
       const accent = '#' + accentHex.toString(16).padStart(6, '0');
-      for (let y = 12; y < 244; y += 18) {
-        for (let x = 10; x < 118; x += 20) {
-          const lit = ((x * 7 + y * 13) % 11) > 3;
-          g.fillStyle = lit ? ((x + y) % 5 === 0 ? accent : '#8ce9ff') : '#101729';
-          g.fillRect(x, y, 12, 10);
+      const warmPalette = ['#ffe49e', '#8ce9ff', '#b9f3ff', accent];
+
+      // 网格发光窗户（带百叶窗渐变与随机亮灭）
+      for (let row = 0; row < 17; row++) {
+        const y = 20 + row * 26;
+        for (let col = 0; col < 8; col++) {
+          const x = 14 + col * 30;
+          const hash = (row * 17 + col * 31 + seedIdx * 13) % 19;
+          const lit = hash > 5;
+          if (lit) {
+            const winCol = warmPalette[hash % warmPalette.length];
+            g.fillStyle = winCol;
+            g.fillRect(x, y, 18, 15);
+            // 窗内顶部百叶阴影
+            g.fillStyle = 'rgba(12, 20, 42, 0.32)';
+            g.fillRect(x, y, 18, 4);
+
+            // 自发光贴图（窗户柔和发光）
+            eg.fillStyle = winCol;
+            eg.globalAlpha = hash % 3 === 0 ? 0.85 : 0.45;
+            eg.fillRect(x, y, 18, 15);
+            eg.globalAlpha = 1;
+          } else {
+            g.fillStyle = '#0c1324';
+            g.fillRect(x, y, 18, 15);
+            g.fillStyle = 'rgba(90, 145, 220, 0.12)';
+            g.fillRect(x, y, 18, 3);
+          }
         }
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+
+      // 霓虹看板（横幅或竖幅动漫科幻招牌）
+      const signText = NEON_SIGNS[seedIdx % NEON_SIGNS.length];
+      const signY = 120 + (seedIdx % 4) * 72;
+      g.fillStyle = '#090e1c';
+      g.fillRect(24, signY, w - 48, 54);
+      g.strokeStyle = accent;
+      g.lineWidth = 4;
+      g.strokeRect(26, signY + 2, w - 52, 50);
+
+      eg.strokeStyle = accent;
+      eg.lineWidth = 5;
+      eg.strokeRect(26, signY + 2, w - 52, 50);
+
+      g.fillStyle = '#ffffff';
+      g.font = '900 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(signText, w / 2, signY + 28);
+
+      eg.fillStyle = accent;
+      eg.font = '900 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+      eg.textAlign = 'center';
+      eg.textBaseline = 'middle';
+      eg.fillText(signText, w / 2, signY + 28);
+
+      // 顶部霓虹灯带
+      g.fillStyle = accent;
+      g.fillRect(0, 4, w, 7);
+      eg.fillStyle = accent;
+      eg.fillRect(0, 4, w, 7);
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const emissiveMap = new THREE.CanvasTexture(emCanvas);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      return { map, emissiveMap };
+    }
+
+    // 怪兽熔岩/能量发光裂纹装甲纹理
+    function createKaijuArmorTextures(baseHex, crackHex) {
+      const size = 256;
+      const diffC = document.createElement('canvas');
+      diffC.width = size;
+      diffC.height = size;
+      const g = diffC.getContext('2d');
+
+      const emC = document.createElement('canvas');
+      emC.width = size;
+      emC.height = size;
+      const eg = emC.getContext('2d');
+
+      const base = '#' + baseHex.toString(16).padStart(6, '0');
+      const crack = '#' + crackHex.toString(16).padStart(6, '0');
+
+      g.fillStyle = base;
+      g.fillRect(0, 0, size, size);
+      eg.fillStyle = '#000000';
+      eg.fillRect(0, 0, size, size);
+
+      // 甲壳鳞片折面暗纹
+      g.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+      g.lineWidth = 3;
+      for (let y = 0; y < size; y += 32) {
+        for (let x = 0; x < size; x += 32) {
+          g.strokeRect(x + (y % 64 === 0 ? 0 : 12), y, 28, 28);
+        }
+      }
+
+      // 锯齿状发光裂纹脉络
+      const drawCrack = (ctx, color, width) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        const paths = [
+          [[24, 18], [58, 66], [42, 128], [94, 174], [78, 238]],
+          [[136, 12], [164, 72], [142, 134], [198, 186], [232, 240]],
+          [[58, 66], [116, 84], [164, 72]],
+          [[94, 174], [148, 158], [198, 186]],
+          [[16, 152], [42, 128]],
+          [[222, 46], [164, 72]],
+        ];
+        for (const pts of paths) {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.stroke();
+        }
+      };
+
+      drawCrack(g, crack, 5);
+      drawCrack(g, '#fff6d6', 2);
+      drawCrack(eg, crack, 6);
+      drawCrack(eg, '#ffffff', 2);
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const emissiveMap = new THREE.CanvasTexture(emC);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      return { map, emissiveMap };
     }
 
     const toonGrad = createToonGradient();
     const toonMat = (color, emissive = 0x000000, emissiveIntensity = 0) =>
       new THREE.MeshToonMaterial({ color, gradientMap: toonGrad, emissive, emissiveIntensity });
 
-    // --- 超级机甲 3D 拼装 ---
+    // --- 超级机甲 3D 拼装（硬朗动漫描边 + 肩部推进翼 + 膝甲 + 发光护目镜 + 双臂能量槽） ---
     function buildMechaRig() {
       const root = new THREE.Group();
-      const white = toonMat(0xf4f7fb);
+      const white = toonMat(0xe4ecf7);
       const red = toonMat(0xe62e3d);
-      const gold = toonMat(0xf5b82e, 0x553300, 0.2);
-      const navy = toonMat(0x1c325b);
-      const gunmetal = toonMat(0x3a4659);
-      const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x33f2ff });
+      const gold = toonMat(0xf5b82e, 0x553300, 0.22);
+      const navy = toonMat(0x1b3059);
+      const gunmetal = toonMat(0x323f54);
+      const cyanGlow = hdrGlowMat(0x33f2ff, 1.75);
+      const visorGlow = hdrGlowMat(0x44f8ff, 2.1);
+      const armCellMat = hdrGlowMat(0x33f2ff, 1.45);
 
-      // 左腿 / 右腿
+      // 左腿 / 右腿（含多层膝部护甲与脚踝装甲）
       const makeLeg = (side) => {
         const leg = new THREE.Group();
         leg.position.set(side * 0.85, 2.0, 0);
-        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.1, 0.85), white);
+        const thigh = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.12, 0.88), white), 1.05);
         thigh.position.y = -0.5;
         thigh.castShadow = true;
-        const shin = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.25, 1.05), navy);
+
+        const shin = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 1.08), navy), 1.045);
         shin.position.set(0, -1.35, 0.08);
         shin.castShadow = true;
-        const knee = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.35), gold);
-        knee.position.set(0, -0.95, 0.56);
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.45, 1.55), red);
-        foot.position.set(0, -1.85, 0.25);
+
+        // 分层膝部护甲（金色内盾 + 白色外尖甲 + 发光缝隙）
+        const kneeBase = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.38), white), 1.06);
+        kneeBase.position.set(0, -0.94, 0.56);
+        kneeBase.rotation.x = -0.18;
+        const kneeCrest = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.24), gold), 1.07);
+        kneeCrest.position.set(0, -0.88, 0.72);
+        kneeCrest.rotation.x = -0.25;
+        const kneeSlit = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.12), cyanGlow);
+        kneeSlit.position.set(0, -1.16, 0.64);
+
+        const ankleGuard = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.32, 1.18), white), 1.05);
+        ankleGuard.position.set(0, -1.68, 0.14);
+
+        const foot = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.46, 1.62), red), 1.045);
+        foot.position.set(0, -1.86, 0.28);
         foot.castShadow = true;
-        leg.add(thigh, shin, knee, foot);
+        leg.add(thigh, shin, kneeBase, kneeCrest, kneeSlit, ankleGuard, foot);
         return leg;
       };
       const leftLeg = makeLeg(-1);
@@ -1782,89 +2043,142 @@
       upperBody.position.y = 2.2;
       root.add(upperBody);
 
-      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 1.4), white);
+      const pelvis = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.66, 1.44), white), 1.045);
       pelvis.castShadow = true;
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 1.52), red);
-      const waist = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 1.15), gunmetal);
-      waist.position.y = 0.55;
-      upperBody.add(pelvis, belt, waist);
+      const skirtL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 1.48), white), 1.05);
+      skirtL.position.set(-0.98, -0.18, 0.05);
+      skirtL.rotation.z = 0.18;
+      const skirtR = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 1.48), white), 1.05);
+      skirtR.position.set(0.98, -0.18, 0.05);
+      skirtR.rotation.z = -0.18;
+      const belt = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 1.56), red), 1.05);
+      const waist = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.68, 1.16), gunmetal), 1.045);
+      waist.position.y = 0.56;
+      upperBody.add(pelvis, skirtL, skirtR, belt, waist);
 
       // 胸甲（硬朗倒梯形视觉）
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.65, 1.75), navy);
-      chest.position.y = 1.55;
+      const chest = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.74, 1.68, 1.78), navy), 1.04);
+      chest.position.y = 1.56;
       chest.castShadow = true;
-      const chestPlateL = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.95, 0.35), red);
-      chestPlateL.position.set(-0.72, 1.72, 0.88);
-      const chestPlateR = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.95, 0.35), red);
-      chestPlateR.position.set(0.72, 1.72, 0.88);
-      const chestTrim = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, 1.85), gold);
-      chestTrim.position.y = 2.28;
+      const chestPlateL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.96, 0.36), red), 1.05);
+      chestPlateL.position.set(-0.74, 1.72, 0.9);
+      const chestPlateR = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.96, 0.36), red), 1.05);
+      chestPlateR.position.set(0.74, 1.72, 0.9);
+      const chestTrim = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.24, 1.88), gold), 1.045);
+      chestTrim.position.y = 2.3;
       upperBody.add(chest, chestPlateL, chestPlateR, chestTrim);
 
-      // 胸口电弧反应炉核心
-      const arcCore = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.32, 8), cyanGlow);
+      // 胸口电弧反应炉核心（高亮度触发 Bloom）
+      const arcCore = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 8), cyanGlow);
       arcCore.rotation.x = Math.PI / 2;
-      arcCore.position.set(0, 1.58, 0.92);
-      const arcRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.08, 6, 12), gold);
-      arcRing.position.set(0, 1.58, 0.96);
-      upperBody.add(arcCore, arcRing);
+      arcCore.position.set(0, 1.58, 0.94);
+      const arcCoreInner = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.38, 8), hdrGlowMat(0xffffff, 2.0));
+      arcCoreInner.rotation.x = Math.PI / 2;
+      arcCoreInner.position.set(0, 1.58, 0.96);
+      const arcRing = addInkOutline(new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.09, 6, 12), gold), 1.06);
+      arcRing.position.set(0, 1.58, 0.98);
+      upperBody.add(arcCore, arcCoreInner, arcRing);
 
-      // 头部 + 金色 V 字天线
+      // 头部 + 发光护目镜 + 额头传感器 + 金色 V 字天线
       const head = new THREE.Group();
-      head.position.set(0, 2.75, 0.05);
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 1.15), white);
+      head.position.set(0, 2.78, 0.05);
+      const helmet = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.02, 1.18), white), 1.05);
       helmet.castShadow = true;
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.45, 1.22), red);
-      crest.position.y = 0.45;
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.2), cyanGlow);
-      visor.position.set(0, 0.02, 0.56);
-      const vFinL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.12), gold);
-      vFinL.position.set(-0.46, 0.56, 0.56);
+      const brow = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.22, 0.42), navy), 1.05);
+      brow.position.set(0, 0.22, 0.48);
+      const crest = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 1.24), red), 1.06);
+      crest.position.y = 0.48;
+      const foreheadSensor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.16), visorGlow);
+      foreheadSensor.position.set(0, 0.48, 0.62);
+      const visorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.34, 0.16), gunmetal);
+      visorFrame.position.set(0, 0.02, 0.54);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.24, 0.18), visorGlow);
+      visor.position.set(0, 0.02, 0.58);
+      const vFinL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 0.12), gold), 1.07);
+      vFinL.position.set(-0.5, 0.58, 0.58);
       vFinL.rotation.z = -0.45;
-      const vFinR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.12), gold);
-      vFinR.position.set(0.46, 0.56, 0.56);
+      const vFinR = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 0.12), gold), 1.07);
+      vFinR.position.set(0.5, 0.58, 0.58);
       vFinR.rotation.z = 0.45;
-      head.add(helmet, crest, visor, vFinL, vFinR);
+      head.add(helmet, brow, crest, foreheadSensor, visorFrame, visor, vFinL, vFinR);
       upperBody.add(head);
 
-      // 背部双推进器
-      const backpack = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 0.85), gunmetal);
-      backpack.position.set(0, 1.6, -1.15);
+      // 背部双推进器 + 展开式肩背推进翼
+      const backpack = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.52, 0.88), gunmetal), 1.045);
+      backpack.position.set(0, 1.62, -1.16);
       backpack.castShadow = true;
-      const flameMat = new THREE.MeshBasicMaterial({ color: 0x33f2ff, transparent: true, opacity: 0.9 });
-      const thrusterL = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.7, 6), flameMat);
+
+      const makeBackWing = (side) => {
+        const wg = new THREE.Group();
+        wg.position.set(side * 0.95, 2.15, -1.28);
+        wg.rotation.z = side * -0.32;
+        wg.rotation.y = side * -0.22;
+        const mainBlade = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 0.18), white), 1.05);
+        mainBlade.position.set(side * 1.05, 0.25, 0);
+        mainBlade.castShadow = true;
+        const redStripe = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.22, 0.22), red), 1.05);
+        redStripe.position.set(side * 1.1, 0.46, 0);
+        const wingGlow = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.1, 0.24), cyanGlow);
+        wingGlow.position.set(side * 1.0, 0.06, 0);
+        const subBlade = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.16), navy), 1.05);
+        subBlade.position.set(side * 0.78, -0.26, -0.05);
+        subBlade.rotation.z = side * 0.22;
+        wg.add(mainBlade, redStripe, wingGlow, subBlade);
+        return wg;
+      };
+      const wingL = makeBackWing(-1);
+      const wingR = makeBackWing(1);
+
+      const flameMat = hdrGlowMat(0x33f2ff, 1.9, { transparent: true, opacity: 0.92 });
+      const thrusterL = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.0, 6), flameMat);
       thrusterL.rotation.x = -Math.PI / 2;
-      thrusterL.position.set(-0.55, 1.3, -2.15);
+      thrusterL.position.set(-0.56, 1.32, -2.25);
       const thrusterR = thrusterL.clone();
-      thrusterR.position.x = 0.55;
+      thrusterR.position.x = 0.56;
       thrusterL.visible = false;
       thrusterR.visible = false;
-      upperBody.add(backpack, thrusterL, thrusterR);
+      upperBody.add(backpack, wingL, wingR, thrusterL, thrusterR);
 
-      // 左臂 / 右臂（右前臂带独立拳头，供火箭飞拳发射时隐藏）
+      // 左臂 / 右臂（含肩部推进翼、双臂能量槽与可分离右拳）
       const makeArm = (side) => {
         const arm = new THREE.Group();
-        arm.position.set(side * 1.85, 2.05, 0);
-        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 1.45), red);
+        arm.position.set(side * 1.88, 2.06, 0);
+        const shoulder = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.18, 1.48), red), 1.045);
         shoulder.castShadow = true;
-        const shoulderGold = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.22, 1.5), gold);
-        shoulderGold.position.y = 0.48;
-        const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.68), white);
+        const shoulderGold = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.24, 1.54), gold), 1.05);
+        shoulderGold.position.y = 0.5;
+        // 肩部侧向推进翼片
+        const shoulderWing = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.56, 0.2), white), 1.06);
+        shoulderWing.position.set(side * 0.78, 0.34, -0.18);
+        shoulderWing.rotation.z = side * -0.42;
+        const shoulderVent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.72), cyanGlow);
+        shoulderVent.position.set(side * 0.66, -0.05, 0);
+
+        const upperArm = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.96, 0.7), white), 1.05);
         upperArm.position.y = -0.82;
-        arm.add(shoulder, shoulderGold, upperArm);
+        arm.add(shoulder, shoulderGold, shoulderWing, shoulderVent, upperArm);
 
         const forearmGroup = new THREE.Group();
         forearmGroup.position.set(0, -1.65, 0.12);
-        const gauntlet = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 1.05), side > 0 ? red : navy);
+        const gauntlet = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.18, 1.08), side > 0 ? red : navy), 1.045);
         gauntlet.castShadow = true;
-        const cuff = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.22, 1.12), gold);
-        cuff.position.y = 0.42;
-        const fist = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 1.15), white);
-        fist.position.set(0, -0.72, 0.08);
+        const cuff = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 1.16), gold), 1.05);
+        cuff.position.y = 0.44;
+        // 双臂外侧能量槽（随能量充能明暗脉冲）
+        const energySlotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 0.34), gunmetal);
+        energySlotFrame.position.set(side * 0.5, -0.04, 0);
+        const energyCell = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.2), armCellMat);
+        energyCell.position.set(side * 0.52, -0.04, 0);
+
+        const fist = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.86, 1.18), white), 1.05);
+        fist.position.set(0, -0.74, 0.08);
         fist.castShadow = true;
-        forearmGroup.add(gauntlet, cuff, fist);
+        const knuckle = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.24, 0.42), gold), 1.06);
+        knuckle.position.set(0, -0.96, 0.44);
+
+        forearmGroup.add(gauntlet, cuff, energySlotFrame, energyCell, fist, knuckle);
         arm.add(forearmGroup);
-        return { arm, forearmGroup };
+        return { arm, forearmGroup, energyCell };
       };
 
       const leftArmObj = makeArm(-1);
@@ -1877,142 +2191,199 @@
         rightArm: rightArmObj.arm,
         rightForearm: rightArmObj.forearmGroup,
         thrusterL, thrusterR, arcCore,
+        wingL, wingR, armCellMat,
       };
     }
 
-    // --- 独立飞行的火箭飞拳模型 ---
+    // --- 独立飞行的火箭飞拳模型（硬描边 + HDR 炽烈尾焰） ---
     function buildRocketFistMesh() {
       const g = new THREE.Group();
       const red = toonMat(0xe62e3d);
       const gold = toonMat(0xf5b82e);
-      const white = toonMat(0xf4f7fb);
-      const gauntlet = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.45), red);
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.24, 0.26), gold);
+      const white = toonMat(0xe4ecf7);
+      const gauntlet = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.18, 1.48), red), 1.05);
+      const cuff = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.28, 0.28), gold), 1.05);
       cuff.position.z = -0.55;
-      const fist = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.18, 1.1), white);
-      fist.position.z = 1.05;
+      const energyRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.07, 6, 14), hdrGlowMat(0x33f2ff, 1.8));
+      energyRing.position.z = 0.22;
+      const fist = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.2, 1.12), white), 1.05);
+      fist.position.z = 1.06;
       const flameOuter = new THREE.Mesh(
-        new THREE.ConeGeometry(0.65, 2.8, 7),
-        new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.92 })
+        new THREE.ConeGeometry(0.72, 3.2, 7),
+        hdrGlowMat(0xff5a1f, 1.9, { transparent: true, opacity: 0.92 })
       );
       flameOuter.rotation.x = -Math.PI / 2;
-      flameOuter.position.z = -2.1;
+      flameOuter.position.z = -2.25;
       const flameInner = new THREE.Mesh(
-        new THREE.ConeGeometry(0.36, 1.9, 6),
-        new THREE.MeshBasicMaterial({ color: 0xfff07c })
+        new THREE.ConeGeometry(0.4, 2.2, 6),
+        hdrGlowMat(0xfff07c, 2.2)
       );
       flameInner.rotation.x = -Math.PI / 2;
-      flameInner.position.z = -1.65;
-      g.add(gauntlet, cuff, fist, flameOuter, flameInner);
+      flameInner.position.z = -1.75;
+      g.add(gauntlet, cuff, energyRing, fist, flameOuter, flameInner);
       g.userData.flameOuter = flameOuter;
       return g;
     }
 
-    // --- 胸口电弧光束炮模型 ---
+    // --- 胸口电弧光束炮模型（高亮度 HDR 光柱 + 脉冲能量环） ---
     function buildChestBeamMesh() {
       const g = new THREE.Group();
       const len = 46;
       const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 1.05, len, 10, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+        new THREE.CylinderGeometry(0.78, 1.12, len, 10, 1, true),
+        hdrGlowMat(0xffffff, 2.2, { transparent: true, opacity: 0.96 })
       );
       core.rotation.x = Math.PI / 2;
       core.position.z = len * 0.5;
       const outer = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.65, 2.35, len, 12, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0x33f2ff, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+        new THREE.CylinderGeometry(1.72, 2.45, len, 12, 1, true),
+        hdrGlowMat(0x33f2ff, 1.65, { transparent: true, opacity: 0.52, side: THREE.DoubleSide })
       );
       outer.rotation.x = Math.PI / 2;
       outer.position.z = len * 0.5;
       const muzzle = new THREE.Mesh(
-        new THREE.SphereGeometry(1.85, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.85 })
+        new THREE.SphereGeometry(2.0, 10, 10),
+        hdrGlowMat(0xffd166, 2.1, { transparent: true, opacity: 0.9 })
       );
+      const ringMat = hdrGlowMat(0x66ffff, 1.85);
+      for (let i = 1; i <= 4; i++) {
+        const r = new THREE.Mesh(new THREE.TorusGeometry(1.5 + i * 0.18, 0.11, 6, 16), ringMat);
+        r.position.z = i * 9.5;
+        g.add(r);
+      }
       g.add(core, outer, muzzle);
       g.userData.outer = outer;
       g.visible = false;
       return g;
     }
 
-    // --- 怪兽 3D 拼装（含头顶 3D 眩晕星环） ---
+    // --- 怪兽 3D 拼装（硬描边 + 发光裂纹装甲 + 多排背脊尖刺 + 受击硬直闪白） ---
     function buildKaijuRig(k) {
       const root = new THREE.Group();
       const s = k.scale;
 
-      const bodyColor = k.isBoss ? 0x7a0e1b : k.type === 'volt' ? 0x2d2a38 : 0x1d5c4c;
+      const bodyColor = k.isBoss ? 0x6e0c19 : k.type === 'volt' ? 0x262336 : 0x174f42;
       const bellyColor = k.isBoss ? 0xff4d2e : k.type === 'volt' ? 0xff7b29 : 0x3fa37c;
-      const spineColor = k.isBoss ? 0xffc436 : k.type === 'volt' ? 0xffaa22 : 0xb84dff;
+      const spineColor = k.isBoss ? 0xffc436 : k.type === 'volt' ? 0xffaa22 : 0xc056ff;
+      const crackColor = k.isBoss ? 0xff4d1a : k.type === 'volt' ? 0xff9a1f : 0x2ef2d0;
 
-      const bodyMat = toonMat(bodyColor);
-      const bellyMat = toonMat(bellyColor, k.isBoss ? 0xaa1a00 : 0x000000, k.isBoss ? 0.45 : 0);
-      const spineMat = toonMat(spineColor, spineColor, 0.55);
-      const eyeMat = new THREE.MeshBasicMaterial({ color: k.isBoss ? 0xfff04d : 0xff3355 });
+      const armorTex = createKaijuArmorTextures(bodyColor, crackColor);
+      const bodyMat = new THREE.MeshToonMaterial({
+        color: 0xffffff,
+        map: armorTex.map,
+        emissive: new THREE.Color(crackColor),
+        emissiveMap: armorTex.emissiveMap,
+        emissiveIntensity: k.isBoss ? 1.7 : 1.15,
+        gradientMap: toonGrad,
+      });
+      const bellyMat = toonMat(bellyColor, crackColor, k.isBoss ? 0.85 : 0.35);
+      const spineMat = hdrGlowMat(spineColor, k.isBoss ? 1.65 : 1.35);
+      const eyeMat = hdrGlowMat(k.isBoss ? 0xfff04d : 0xff3355, 2.2);
+      const clawMat = toonMat(0xdfe7f2);
 
       const bodyGroup = new THREE.Group();
       root.add(bodyGroup);
 
-      // 躯干与肚皮
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.1, 2.5), bodyMat);
+      // 躯干、肩甲与发光腹甲
+      const torso = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.15, 2.55), bodyMat), 1.045);
       torso.position.y = 2.8;
       torso.castShadow = true;
-      const belly = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.4, 0.5), bellyMat);
-      belly.position.set(0, 2.6, 1.12);
-      bodyGroup.add(torso, belly);
+      const belly = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.02, 2.42, 0.52), bellyMat), 1.045);
+      belly.position.set(0, 2.6, 1.14);
+      const shoulderPlateL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.85), bodyMat), 1.055);
+      shoulderPlateL.position.set(-1.55, 3.95, 0.1);
+      shoulderPlateL.rotation.z = 0.28;
+      const shoulderPlateR = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.85), bodyMat), 1.055);
+      shoulderPlateR.position.set(1.55, 3.95, 0.1);
+      shoulderPlateR.rotation.z = -0.28;
+      bodyGroup.add(torso, belly, shoulderPlateL, shoulderPlateR);
 
-      // 巨尾
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.0, 6), bodyMat);
+      // 巨尾 + 尾脊尖刺
+      const tail = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(1.12, 4.2, 6), bodyMat), 1.05);
       tail.rotation.x = -Math.PI / 2.2;
-      tail.position.set(0, 1.5, -2.6);
+      tail.position.set(0, 1.5, -2.65);
       tail.castShadow = true;
       bodyGroup.add(tail);
+      for (let t = 0; t < 3; t++) {
+        const tsp = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.28 - t * 0.05, 0.95 - t * 0.16, 4), spineMat), 1.06);
+        tsp.position.set(0, 1.95 - t * 0.28, -2.1 - t * 0.85);
+        tsp.rotation.x = -0.5;
+        bodyGroup.add(tsp);
+      }
 
       // 双腿
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.9, 1.3), bodyMat);
-      legL.position.set(-1.1, 0.95, 0.1);
+      const legL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.92, 1.32), bodyMat), 1.05);
+      legL.position.set(-1.12, 0.96, 0.1);
       legL.castShadow = true;
-      const legR = legL.clone();
-      legR.position.x = 1.1;
+      const legR = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.92, 1.32), bodyMat), 1.05);
+      legR.position.set(1.12, 0.96, 0.1);
+      legR.castShadow = true;
       bodyGroup.add(legL, legR);
 
-      // 双爪臂
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.95), bodyMat);
-      armL.position.set(-1.95, 3.0, 0.5);
-      armL.rotation.x = -0.45;
-      armL.castShadow = true;
-      const armR = armL.clone();
-      armR.position.x = 1.95;
+      // 双爪臂 + 利爪
+      const makeKaijuArm = (side) => {
+        const arm = new THREE.Group();
+        arm.position.set(side * 1.98, 3.0, 0.5);
+        arm.rotation.x = -0.45;
+        const limb = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.15, 0.98), bodyMat), 1.05);
+        limb.castShadow = true;
+        arm.add(limb);
+        for (let c = -1; c <= 1; c++) {
+          const claw = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.65, 4), clawMat), 1.06);
+          claw.position.set(c * 0.28, -1.28, 0.18);
+          claw.rotation.x = Math.PI + 0.35;
+          arm.add(claw);
+        }
+        return arm;
+      };
+      const armL = makeKaijuArm(-1);
+      const armR = makeKaijuArm(1);
       bodyGroup.add(armL, armR);
 
-      // 头部 + 巨颚 + 双眼 + 角
+      // 头部 + 巨颚 + 獠牙 + 发光双眼 + 巨角
       const head = new THREE.Group();
-      head.position.set(0, 4.7, 0.95);
-      const skull = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.45, 2.1), bodyMat);
+      head.position.set(0, 4.72, 0.98);
+      const skull = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.04, 1.48, 2.14), bodyMat), 1.05);
       skull.castShadow = true;
-      const jaw = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 1.9), bellyMat);
+      const jaw = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 1.94), bellyMat), 1.05);
       jaw.position.set(0, -0.78, 0.2);
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.2), eyeMat);
-      eyeL.position.set(-0.58, 0.2, 1.02);
+      const fangL = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.52, 4), clawMat), 1.07);
+      fangL.position.set(-0.62, -0.45, 0.95);
+      const fangR = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.52, 4), clawMat), 1.07);
+      fangR.position.set(0.62, -0.45, 0.95);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.26, 0.22), eyeMat);
+      eyeL.position.set(-0.58, 0.22, 1.04);
       const eyeR = eyeL.clone();
       eyeR.position.x = 0.58;
-      head.add(skull, jaw, eyeL, eyeR);
+      head.add(skull, jaw, fangL, fangR, eyeL, eyeR);
 
       if (k.isBoss) {
-        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.0, 5), spineMat);
-        hornL.position.set(-0.75, 1.15, -0.1);
+        const hornL = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.3, 5), spineMat), 1.06);
+        hornL.position.set(-0.78, 1.25, -0.1);
         hornL.rotation.z = 0.45;
-        const hornR = hornL.clone();
-        hornR.position.x = 0.75;
+        const hornR = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.3, 5), spineMat), 1.06);
+        hornR.position.set(0.78, 1.25, -0.1);
         hornR.rotation.z = -0.45;
         head.add(hornL, hornR);
       }
       bodyGroup.add(head);
 
-      // 背刺阵列
-      for (let i = 0; i < 4; i++) {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35 + (i === 1 ? 0.5 : 0), 4), spineMat);
-        sp.position.set(0, 4.1 - i * 0.72, -1.25 - i * 0.25);
-        sp.rotation.x = -0.65;
+      // 主背脊尖刺阵列 + 侧翼副刺
+      for (let i = 0; i < 5; i++) {
+        const hSp = 1.45 + (i === 1 ? 0.65 : i === 2 ? 0.35 : 0);
+        const sp = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.46, hSp, 4), spineMat), 1.06);
+        sp.position.set(0, 4.35 - i * 0.66, -1.2 - i * 0.24);
+        sp.rotation.x = -0.68;
         bodyGroup.add(sp);
+        if (i >= 1 && i <= 3) {
+          for (const side of [-1, 1]) {
+            const sideSp = addInkOutline(new THREE.Mesh(new THREE.ConeGeometry(0.28, hSp * 0.68, 4), spineMat), 1.06);
+            sideSp.position.set(side * 0.78, 4.1 - i * 0.62, -1.1 - i * 0.2);
+            sideSp.rotation.x = -0.58;
+            sideSp.rotation.z = side * -0.35;
+            bodyGroup.add(sideSp);
+          }
+        }
       }
 
       bodyGroup.scale.setScalar(s);
@@ -2022,11 +2393,11 @@
       stunGroup.position.set(0, 6.5 * s, 0.4 * s);
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(1.55 * s, 0.08 * s, 6, 18),
-        new THREE.MeshBasicMaterial({ color: 0xffd166 })
+        hdrGlowMat(0xffd166, 1.7)
       );
       ring.rotation.x = Math.PI / 2;
       stunGroup.add(ring);
-      const starMat = new THREE.MeshBasicMaterial({ color: 0xfff275 });
+      const starMat = hdrGlowMat(0xfff275, 2.0);
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
         const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.34 * s, 0), starMat);
@@ -2056,7 +2427,12 @@
 
       return {
         root, bodyGroup, legL, legR, armL, armR, head, stunGroup,
-        bodyMat, origColor: bodyColor, hpFill,
+        bodyMat, bellyMat,
+        origCrackColor: crackColor,
+        origEmissiveIntensity: k.isBoss ? 1.7 : 1.15,
+        origBellyColor: bellyColor,
+        baseScale: s,
+        hpFill,
       };
     }
 
@@ -2077,17 +2453,28 @@
     wrap.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c1328);
-    scene.fog = new THREE.FogExp2(0x0c1328, 0.0085);
+    scene.background = new THREE.Color(0x0a1022);
+    scene.fog = new THREE.FogExp2(0x0a1022, 0.0078);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
     camera.position.set(0, 34, 42);
     camera.lookAt(0, 2, 0);
 
+    // 后处理泛光管线：RenderPass + UnrealBloomPass（高阈值选择性泛光）
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.58, // strength
+      0.42, // radius
+      0.82  // threshold（仅高亮度发光体触发炫目泛光）
+    );
+    composer.addPass(bloomPass);
+
     // 灯光（硬朗卡通对比光）
-    const hemi = new THREE.HemisphereLight(0x88c8ff, 0x1d1a38, 0.95);
+    const hemi = new THREE.HemisphereLight(0x88c8ff, 0x1d1a38, 0.9);
     scene.add(hemi);
-    const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.65);
+    const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
     dirLight.position.set(28, 48, 30);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
@@ -2097,7 +2484,7 @@
     dirLight.shadow.camera.bottom = -50;
     scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x33e0ff, 0.75);
+    const rimLight = new THREE.DirectionalLight(0x33e0ff, 0.85);
     rimLight.position.set(-30, 18, -28);
     scene.add(rimLight);
 
@@ -2110,7 +2497,7 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const borderGlowMat = new THREE.MeshBasicMaterial({ color: 0x33f2ff, transparent: true, opacity: 0.45 });
+    const borderGlowMat = hdrGlowMat(0x33f2ff, 1.35, { transparent: true, opacity: 0.55 });
     const makeBorder = (w, d, x, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.45, d), borderGlowMat);
       m.position.set(x, 0.25, z);
@@ -2121,40 +2508,170 @@
     makeBorder(0.45, 86, -43, 0);
     makeBorder(0.45, 86, 43, 0);
 
-    // 远景城市剪影天际线
-    const skylineMat = new THREE.MeshBasicMaterial({ color: 0x121b35 });
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const rad = 64 + (i % 3) * 8;
-      const h = 14 + ((i * 19) % 26);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(8, h, 8), skylineMat);
+    // 环绕城市的高速公路路灯与高架灯柱
+    (function buildHighwayStreetlights() {
+      const poleMat = toonMat(0x28354d);
+      const lampWarm = hdrGlowMat(0xffd275, 1.85);
+      const lampCyan = hdrGlowMat(0x44f0ff, 1.75);
+      const poleGeo = new THREE.CylinderGeometry(0.14, 0.2, 6.6, 6);
+      const armGeo = new THREE.BoxGeometry(1.5, 0.14, 0.16);
+      const bulbGeo = new THREE.BoxGeometry(0.75, 0.18, 0.34);
+
+      const addLamp = (x, z, rotY, isCyan = false) => {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.y = 3.3;
+        const arm = new THREE.Mesh(armGeo, poleMat);
+        arm.position.set(0.65, 6.45, 0);
+        const bulb = new THREE.Mesh(bulbGeo, isCyan ? lampCyan : lampWarm);
+        bulb.position.set(1.22, 6.32, 0);
+        g.add(pole, arm, bulb);
+        scene.add(g);
+      };
+
+      // 四周环城高速路灯阵列
+      for (let i = -36; i <= 36; i += 12) {
+        addLamp(i, -44.2, -Math.PI / 2, (i / 12) % 2 === 0);
+        addLamp(i, 44.2, Math.PI / 2, (i / 12) % 2 !== 0);
+        addLamp(-44.2, i, 0, (i / 12) % 2 === 0);
+        addLamp(44.2, i, Math.PI, (i / 12) % 2 !== 0);
+      }
+      // 十字主干道街角路灯
+      for (const sx of [-9.2, 9.2]) {
+        for (const sz of [-24, -10, 10, 24]) {
+          addLamp(sx, sz, sx < 0 ? 0 : Math.PI, false);
+        }
+      }
+    })();
+
+    // 远景城市剪影天际线（带微光楼顶灯）
+    const skylineMat = new THREE.MeshBasicMaterial({ color: 0x0f1730 });
+    const skylineBeaconMat = hdrGlowMat(0xff3b6b, 1.7);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const rad = 64 + (i % 3) * 9;
+      const h = 15 + ((i * 19) % 28);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(8.5, h, 8.5), skylineMat);
       m.position.set(Math.cos(a) * rad, h * 0.5, Math.sin(a) * rad);
       scene.add(m);
+      if (i % 2 === 0) {
+        const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), skylineBeaconMat);
+        beacon.position.set(Math.cos(a) * rad, h + 0.35, Math.sin(a) * rad);
+        scene.add(beacon);
+      }
     }
 
-    // 24 栋可破坏霓虹高楼
+    // 战场漂浮微光火星（Ambient Embers）
+    const EMBER_COUNT = 160;
+    const emberGeo = new THREE.BufferGeometry();
+    const emberPositions = new Float32Array(EMBER_COUNT * 3);
+    const emberSpeeds = new Float32Array(EMBER_COUNT);
+    const emberPhases = new Float32Array(EMBER_COUNT);
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      emberPositions[i * 3] = (Math.random() - 0.5) * 92;
+      emberPositions[i * 3 + 1] = Math.random() * 24;
+      emberPositions[i * 3 + 2] = (Math.random() - 0.5) * 92;
+      emberSpeeds[i] = 1.2 + Math.random() * 2.4;
+      emberPhases[i] = Math.random() * Math.PI * 2;
+    }
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
+    const emberMat = new THREE.PointsMaterial({
+      color: new THREE.Color(0xff9a3c).multiplyScalar(1.75),
+      size: 0.42,
+      transparent: true,
+      opacity: 0.85,
+      toneMapped: false,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const emberPoints = new THREE.Points(emberGeo, emberMat);
+    scene.add(emberPoints);
+
+    // 24 栋可破坏霓虹高楼（发光窗户 + 霓虹看板 + 顶楼天线 + 动漫描边）
     const buildingMeshes = new Map();
+    const rubbleGroups = [];
+    function clearRubble() {
+      for (const rg of rubbleGroups) scene.remove(rg);
+      rubbleGroups.length = 0;
+    }
+
+    function spawnBuildingRubble(e) {
+      const rg = new THREE.Group();
+      rg.position.set(e.x, 0, e.z);
+      const concreteMat = toonMat(0x2a344a);
+      const darkDebrisMat = toonMat(0x1a2133);
+      const neonShardMat = hdrGlowMat(e.accent, 1.5);
+      for (let i = 0; i < 8; i++) {
+        const sx = 0.8 + Math.random() * 1.4;
+        const sy = 0.45 + Math.random() * 1.1;
+        const sz = 0.8 + Math.random() * 1.4;
+        const slab = addInkOutline(
+          new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), i % 2 === 0 ? concreteMat : darkDebrisMat),
+          1.05
+        );
+        const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.4;
+        const rad = Math.random() * Math.min(e.w, e.d) * 0.45;
+        slab.position.set(Math.cos(ang) * rad, sy * 0.42, Math.sin(ang) * rad);
+        slab.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * Math.PI, (Math.random() - 0.5) * 0.6);
+        rg.add(slab);
+      }
+      // 破碎霓虹管残骸
+      for (let j = 0; j < 2; j++) {
+        const shard = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 0.22), neonShardMat);
+        shard.position.set((Math.random() - 0.5) * e.w * 0.6, 0.45, (Math.random() - 0.5) * e.d * 0.6);
+        shard.rotation.y = Math.random() * Math.PI;
+        shard.rotation.z = (Math.random() - 0.5) * 0.5;
+        rg.add(shard);
+      }
+      scene.add(rg);
+      rubbleGroups.push(rg);
+    }
+
     function buildCityMeshes() {
       for (const m of buildingMeshes.values()) scene.remove(m);
       buildingMeshes.clear();
+      clearRubble();
 
       for (const b of sim.state.buildings) {
         const g = new THREE.Group();
         g.position.set(b.x, 0, b.z);
-        const winTex = createBuildingWindowTexture(b.accent);
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(b.w, b.h, b.d),
-          new THREE.MeshToonMaterial({ map: winTex, gradientMap: toonGrad })
+        const { map, emissiveMap } = createBuildingTextures(b.accent, b.id);
+        const towerMat = new THREE.MeshToonMaterial({
+          map,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap,
+          emissiveIntensity: 1.15,
+          gradientMap: toonGrad,
+        });
+        const tower = addInkOutline(
+          new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), towerMat),
+          1.028
         );
         tower.position.y = b.h * 0.5;
         tower.castShadow = true;
         tower.receiveShadow = true;
+
         const neonCap = new THREE.Mesh(
-          new THREE.BoxGeometry(b.w + 0.22, 0.4, b.d + 0.22),
-          new THREE.MeshBasicMaterial({ color: b.accent })
+          new THREE.BoxGeometry(b.w + 0.28, 0.36, b.d + 0.28),
+          hdrGlowMat(b.accent, 1.55)
         );
-        neonCap.position.y = b.h + 0.1;
-        g.add(tower, neonCap);
+        neonCap.position.y = b.h + 0.14;
+
+        // 顶楼空调机组 + 通讯天线
+        const roofUnit = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w * 0.42, 0.9, b.d * 0.42),
+          toonMat(0x1f2b44)
+        );
+        roofUnit.position.set(0, b.h + 0.65, 0);
+        const antenna = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.1, 2.2, 5),
+          toonMat(0x4b5b7a)
+        );
+        antenna.position.set(b.w * 0.22, b.h + 1.4, -b.d * 0.2);
+
+        g.add(tower, neonCap, roofUnit, antenna);
         scene.add(g);
         buildingMeshes.set(b.id, g);
       }
@@ -2180,8 +2697,9 @@
     const shockwaves = [];
 
     const partGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
-    function spawnBurst(x, y, z, color, count = 16, speed = 14, size = 1, gravity = 28) {
-      const mat = new THREE.MeshBasicMaterial({ color });
+    const smokeGeo = new THREE.DodecahedronGeometry(0.8, 0);
+    function spawnBurst(x, y, z, color, count = 16, speed = 14, size = 1, gravity = 28, glow = false) {
+      const mat = glow ? hdrGlowMat(color, 1.65) : new THREE.MeshBasicMaterial({ color });
       for (let i = 0; i < count; i++) {
         const mesh = new THREE.Mesh(partGeo, mat);
         mesh.position.set(x, y, z);
@@ -2199,15 +2717,39 @@
           gravity,
           life: 0.45 + Math.random() * 0.45,
           maxLife: 0.9,
+          isSmoke: false,
         });
       }
     }
 
-    function spawnShockwave(x, z, color, maxRadius = 8, duration = 0.35) {
-      const mesh = new THREE.Mesh(
-        new THREE.RingGeometry(0.6, 1.0, 24),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
-      );
+    function spawnSmokePuffs(x, y, z, count = 8, radius = 2.2, color = 0x5c6b85) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 });
+        const mesh = new THREE.Mesh(smokeGeo, mat);
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.random() * radius;
+        mesh.position.set(x + Math.cos(ang) * r, y + Math.random() * 1.2, z + Math.sin(ang) * r);
+        mesh.scale.setScalar(0.6 + Math.random() * 0.9);
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: Math.cos(ang) * (1.2 + Math.random() * 2.4),
+          vy: 2.2 + Math.random() * 3.0,
+          vz: Math.sin(ang) * (1.2 + Math.random() * 2.4),
+          rot: (Math.random() - 0.5) * 3,
+          gravity: -1.2,
+          life: 0.65 + Math.random() * 0.55,
+          maxLife: 1.2,
+          isSmoke: true,
+        });
+      }
+    }
+
+    function spawnShockwave(x, z, color, maxRadius = 8, duration = 0.35, glow = true) {
+      const mat = glow
+        ? hdrGlowMat(color, 1.6, { transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+        : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 24), mat);
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(x, 0.16, z);
       scene.add(mesh);
@@ -2304,21 +2846,21 @@
             break;
           case 'melee_hit':
             sound.sfxMetalHit(e.step === 3);
-            spawnBurst(e.x, 3.2, e.z, e.step === 3 ? 0xffd166 : 0xff8c24, e.step === 3 ? 24 : 12, 16, 0.9);
+            spawnBurst(e.x, 3.2, e.z, e.step === 3 ? 0xffd166 : 0xff8c24, e.step === 3 ? 26 : 14, 17, 0.9, 28, true);
             break;
           case 'rocket_launch':
             sound.sfxRocketLaunch();
-            spawnBurst(e.x, 3.2, e.z, 0xff6b2b, 14, 10, 0.8, 8);
+            spawnBurst(e.x, 3.2, e.z, 0xff6b2b, 14, 10, 0.8, 8, true);
             break;
           case 'rocket_hit':
             sound.sfxMetalHit(true);
-            spawnBurst(e.x, 3.4, e.z, 0xffc436, 30, 20, 1.15);
-            spawnShockwave(e.x, e.z, 0xff5a1f, 10.5, 0.4);
+            spawnBurst(e.x, 3.4, e.z, 0xffc436, 32, 22, 1.15, 28, true);
+            spawnShockwave(e.x, e.z, 0xff5a1f, 11, 0.42, true);
             flashScreen('rgba(255, 196, 54, 0.35)', 0.25);
             break;
           case 'rocket_return':
             sound.sfxRocketReturn();
-            spawnBurst(e.x, 3.2, e.z, 0x33f2ff, 8, 7, 0.65, 4);
+            spawnBurst(e.x, 3.2, e.z, 0x33f2ff, 10, 7, 0.65, 4, true);
             break;
           case 'stun':
             sound.sfxStun();
@@ -2326,7 +2868,9 @@
             break;
           case 'dash':
             sound.sfxDash();
-            spawnBurst(e.x, 2.2, e.z, 0x33f2ff, 12, 9, 0.85, 6);
+            spawnBurst(e.x, 2.2, e.z, 0x33f2ff, 14, 10, 0.85, 6, true);
+            spawnShockwave(e.x, e.z, 0x7ceeff, 4.6, 0.28, false);
+            spawnSmokePuffs(e.x, 0.5, e.z, 4, 1.1, 0x8ea6c8);
             break;
           case 'beam_start':
             sound.sfxBeam();
@@ -2336,15 +2880,17 @@
             flashScreen('rgba(51, 242, 255, 0.4)', 0.3);
             break;
           case 'beam_hit':
-            spawnBurst(e.x, 3.4, e.z, 0x33f2ff, 10, 14, 0.85);
+            spawnBurst(e.x, 3.4, e.z, 0x33f2ff, 12, 15, 0.85, 24, true);
             break;
           case 'building_collapse': {
             const bm = buildingMeshes.get(e.id);
             if (bm) bm.visible = false;
+            spawnBuildingRubble(e);
             sound.sfxCollapse();
-            spawnBurst(e.x, e.h * 0.4, e.z, 0x4b5b7a, 16, 13, 1.5, 32);
-            spawnBurst(e.x, e.h * 0.6, e.z, e.accent, 8, 15, 0.9, 24);
-            spawnShockwave(e.x, e.z, 0x9cb4d6, 7.5, 0.45);
+            spawnBurst(e.x, e.h * 0.4, e.z, 0x4b5b7a, 20, 14, 1.5, 32, false);
+            spawnBurst(e.x, e.h * 0.6, e.z, e.accent, 12, 16, 0.95, 24, true);
+            spawnSmokePuffs(e.x, 1.2, e.z, 10, Math.max(e.w, e.d) * 0.55, 0x55647d);
+            spawnShockwave(e.x, e.z, 0x9cb4d6, 8.2, 0.48, false);
             break;
           }
           case 'kaiju_telegraph':
@@ -2352,15 +2898,17 @@
             break;
           case 'kaiju_slam':
             sound.sfxCollapse();
-            spawnShockwave(e.x, e.z, 0xff334b, e.radius, 0.36);
-            spawnBurst(e.x, 0.8, e.z, 0xff5a2b, 18, 14, 1.1);
+            spawnShockwave(e.x, e.z, 0xff334b, e.radius, 0.36, true);
+            spawnBurst(e.x, 0.8, e.z, 0xff5a2b, 20, 15, 1.1, 28, true);
+            spawnSmokePuffs(e.x, 0.6, e.z, 6, e.radius * 0.4, 0x6a5c6e);
             break;
           case 'fireball_shoot':
             sound.playTone(340, 120, 0.22, 'sawtooth', 0.1);
             break;
           case 'fireball_explode':
             sound.sfxMetalHit(false);
-            spawnBurst(e.x, 2.2, e.z, 0xff5522, 16, 14, 1.0);
+            spawnBurst(e.x, 2.2, e.z, 0xff5522, 18, 15, 1.0, 26, true);
+            spawnSmokePuffs(e.x, 1.0, e.z, 4, 1.2, 0x5c4b4b);
             break;
           case 'player_hit':
             sound.sfxMetalHit(true);
@@ -2368,8 +2916,9 @@
             break;
           case 'kaiju_die':
             sound.sfxCollapse();
-            spawnBurst(e.x, 3.8, e.z, e.isBoss ? 0xffc436 : 0xff4d6d, e.isBoss ? 48 : 28, 22, 1.4);
-            spawnShockwave(e.x, e.z, 0xffc436, e.isBoss ? 18 : 11, 0.55);
+            spawnBurst(e.x, 3.8, e.z, e.isBoss ? 0xffc436 : 0xff4d6d, e.isBoss ? 52 : 30, 22, 1.4, 24, true);
+            spawnSmokePuffs(e.x, 2.4, e.z, e.isBoss ? 14 : 8, e.isBoss ? 4.2 : 2.6, 0x454e63);
+            spawnShockwave(e.x, e.z, 0xffc436, e.isBoss ? 19 : 12, 0.58, true);
             break;
           case 'victory':
             sound.stopBGM();
@@ -2397,6 +2946,7 @@
     function startOrRestart() {
       sound.unlock();
       sim.resetGame('playing');
+      clearRubble();
       for (const b of sim.state.buildings) {
         const bm = buildingMeshes.get(b.id);
         if (bm) bm.visible = true;
@@ -2479,11 +3029,16 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloomPass.resolution.set(window.innerWidth, window.innerHeight);
     });
 
     // =========================================================================
     // 6. 渲染同步与动画更新
     // =========================================================================
+    let prevWalkStep = 0;
+    let prevDashTimer = 0;
+
     function syncVisuals(dt) {
       const s = sim.state;
       const p = s.player;
@@ -2492,7 +3047,7 @@
       mechaRig.root.position.set(p.x, 0, p.z);
       mechaRig.root.rotation.y = p.yaw;
 
-      // 双腿迈步动画
+      // 双腿迈步动画 + 脚底落地冲击尘环
       const moveAmt = p.dashTimer > 0 ? 0 : Math.min(1, Math.hypot(
         (sim.input.right ? 1 : 0) - (sim.input.left ? 1 : 0),
         (sim.input.down ? 1 : 0) - (sim.input.up ? 1 : 0)
@@ -2502,15 +3057,38 @@
       mechaRig.rightLeg.rotation.x = -swing;
       mechaRig.upperBody.position.y = 2.2 + Math.abs(Math.cos(p.walkPhase)) * 0.14 * moveAmt;
 
-      // 推进器火焰
+      const curWalkStep = Math.floor(p.walkPhase / Math.PI);
+      if (moveAmt > 0.2 && curWalkStep !== prevWalkStep) {
+        prevWalkStep = curWalkStep;
+        const footSide = curWalkStep % 2 === 0 ? 0.85 : -0.85;
+        const fx = p.x + Math.cos(p.yaw) * footSide;
+        const fz = p.z - Math.sin(p.yaw) * footSide;
+        spawnShockwave(fx, fz, 0x9fb8d8, 2.2, 0.24, false);
+        spawnSmokePuffs(fx, 0.25, fz, 2, 0.45, 0x7c90ad);
+      }
+      if (prevDashTimer > 0 && p.dashTimer <= 0) {
+        spawnShockwave(p.x, p.z, 0x6be8ff, 4.8, 0.3, false);
+        spawnSmokePuffs(p.x, 0.35, p.z, 5, 1.3, 0x8ea6c8);
+      }
+      prevDashTimer = p.dashTimer;
+
+      // 推进器火焰与肩背推进翼展开
       const boosting = p.dashTimer > 0 || p.beamState !== 'idle';
       mechaRig.thrusterL.visible = boosting;
       mechaRig.thrusterR.visible = boosting;
+      const targetWingZ = boosting ? 0.12 : 0.32;
+      mechaRig.wingL.rotation.z += (targetWingZ - mechaRig.wingL.rotation.z) * Math.min(1, dt * 10);
+      mechaRig.wingR.rotation.z += (-targetWingZ - mechaRig.wingR.rotation.z) * Math.min(1, dt * 10);
       if (boosting) {
         const fl = 0.85 + Math.sin(s.time * 48) * 0.3;
         mechaRig.thrusterL.scale.set(1, fl, 1);
         mechaRig.thrusterR.scale.set(1, fl, 1);
       }
+
+      // 双臂能量槽随充能脉动
+      const energyRatio = p.energy / p.maxEnergy;
+      const cellBoost = 1.0 + energyRatio * 1.15 + (energyRatio >= 1 ? Math.sin(s.time * 16) * 0.35 : 0);
+      mechaRig.armCellMat.color.setHex(energyRatio >= 1 ? 0xffd166 : 0x33f2ff).multiplyScalar(cellBoost);
 
       // 近战挥拳动画 & 火箭飞拳右臂显隐
       mechaRig.rightForearm.visible = p.rocketState === 'attached';
@@ -2557,8 +3135,9 @@
         rocketMesh.position.set(r.x, r.y, r.z);
         rocketMesh.rotation.y = r.yaw;
         rocketMesh.userData.flameOuter.scale.set(1, 0.8 + Math.random() * 0.55, 1);
+        // 独立飞行的火箭飞拳尾焰火星
         if (Math.random() < 0.75) {
-          spawnBurst(r.x, r.y, r.z, 0xff7b29, 1, 3.5, 0.65, 2);
+          spawnBurst(r.x, r.y, r.z, 0xff7b29, 1, 3.5, 0.65, 2, true);
         }
       }
 
@@ -2587,8 +3166,23 @@
         rig.root.visible = true;
         rig.bodyGroup.rotation.x = 0;
 
-        // 受击闪白
-        rig.bodyMat.color.setHex(k.hitFlash > 0 ? 0xffffff : rig.origColor);
+        // 受击硬直闪白 + 轻微受击后仰冲击感（无着色器重编译）
+        if (k.hitFlash > 0) {
+          rig.bodyMat.color.setRGB(5.5, 5.5, 5.5);
+          rig.bodyMat.emissive.setHex(0xffffff);
+          rig.bodyMat.emissiveIntensity = 3.5;
+          rig.bellyMat.color.setRGB(4.5, 4.5, 4.5);
+          rig.bodyGroup.rotation.x = -0.18 * (k.hitFlash / 0.16);
+          const punchScale = rig.baseScale * (1 + 0.06 * (k.hitFlash / 0.16));
+          rig.bodyGroup.scale.set(punchScale, rig.baseScale * 0.96, punchScale);
+        } else {
+          rig.bodyMat.color.setHex(0xffffff);
+          rig.bodyMat.emissive.setHex(rig.origCrackColor);
+          rig.bodyMat.emissiveIntensity = rig.origEmissiveIntensity + Math.sin(s.time * 4.5 + k.id) * 0.25;
+          rig.bellyMat.color.setHex(rig.origBellyColor);
+          rig.bodyGroup.rotation.x = 0;
+          rig.bodyGroup.scale.setScalar(rig.baseScale);
+        }
 
         // 眩晕星环旋转
         const isStunned = k.state === 'stunned' && k.stunTimer > 0;
@@ -2631,7 +3225,7 @@
         if (!mesh) {
           mesh = new THREE.Mesh(
             new THREE.IcosahedronGeometry(fb.radius, 1),
-            new THREE.MeshBasicMaterial({ color: fb.isBoss ? 0xff2a2a : 0xff7b22 })
+            hdrGlowMat(fb.isBoss ? 0xff2a2a : 0xff7b22, 2.0)
           );
           scene.add(mesh);
           fireballMeshes.set(fb.id, mesh);
@@ -2641,7 +3235,20 @@
         mesh.rotation.y += dt * 9;
       }
 
-      // 粒子、冲击波、地面预警圈更新
+      // 漂浮微光火星缓慢升腾
+      const ePos = emberGeo.attributes.position.array;
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        ePos[i * 3] += Math.sin(s.time * 1.4 + emberPhases[i]) * dt * 0.65;
+        ePos[i * 3 + 1] += emberSpeeds[i] * dt;
+        if (ePos[i * 3 + 1] > 26) {
+          ePos[i * 3 + 1] = 0.4;
+          ePos[i * 3] = (Math.random() - 0.5) * 92;
+          ePos[i * 3 + 2] = (Math.random() - 0.5) * 92;
+        }
+      }
+      emberGeo.attributes.position.needsUpdate = true;
+
+      // 粒子、烟尘、冲击波、地面预警圈更新
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.life -= dt;
@@ -2656,7 +3263,12 @@
         pt.mesh.position.z += pt.vz * dt;
         pt.mesh.rotation.x += pt.rot * dt;
         pt.mesh.rotation.y += pt.rot * dt;
-        pt.mesh.scale.multiplyScalar(0.96);
+        if (pt.isSmoke) {
+          pt.mesh.scale.multiplyScalar(1 + dt * 1.45);
+          pt.mesh.material.opacity = Math.max(0, (pt.life / pt.maxLife) * 0.55);
+        } else {
+          pt.mesh.scale.multiplyScalar(0.96);
+        }
       }
 
       for (let i = shockwaves.length - 1; i >= 0; i--) {
@@ -2780,6 +3392,7 @@
       },
       resetGame: (phase = 'playing') => {
         const st = sim.resetGame(phase);
+        clearRubble();
         for (const b of sim.state.buildings) {
           const bm = buildingMeshes.get(b.id);
           if (bm) bm.visible = true;
@@ -2824,7 +3437,7 @@
       }
       syncVisuals(dt);
       syncHUD();
-      renderer.render(scene, camera);
+      composer.render();
     }
     requestAnimationFrame(loop);
   </script>
