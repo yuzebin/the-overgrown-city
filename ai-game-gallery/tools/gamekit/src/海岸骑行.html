@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>海岸骑行 · 鹈鹕追鱼</title>
+<!--GK:HEAD--><!--GK:CSS--><!--GK:LIB-->
+<style>
+/* ===== 海岸骑行 · 界面 ===== */
+#gk-ui { --gk-acc: #ff8a3d; --gk-ink: #1d2735; }
+body { overscroll-behavior: none; }
+#cr-hud { position: absolute; inset: 0; pointer-events: none; font-weight: 700; }
+#cr-hud .row { position: absolute; display: flex; gap: 8px; align-items: center; }
+#cr-hud .tl { top: 12px; left: 12px; flex-wrap: wrap; max-width: 66vw; }
+#cr-hud .tr { top: 12px; right: 12px; }
+#cr-hud .gk-chip { backdrop-filter: blur(6px); }
+#cr-speed .lbl::after { content: " km/h"; opacity: .55; font-size: .72em; }
+#cr-cam { position: absolute; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; pointer-events: auto; }
+#cr-hint { position: absolute; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); color: rgba(255,248,238,.85);
+  background: rgba(20,28,44,.5); backdrop-filter: blur(6px); border-radius: 10px; padding: 7px 12px; font-size: 12.5px;
+  letter-spacing: .02em; transition: opacity 1.2s; }
+#cr-hint b { color: #ffc46b; }
+#cr-hint.off { opacity: 0; }
+/* 电影镜头的黑边 */
+#cr-cine { position: absolute; inset: 0; pointer-events: none; }
+#cr-cine i { position: absolute; left: 0; right: 0; height: 0; background: #05070c; transition: height .8s cubic-bezier(.5,0,.3,1); }
+#cr-cine i:first-child { top: 0; } #cr-cine i:last-child { bottom: 0; }
+body.cr-cine #cr-cine i { height: 9.5vh; }
+body.cr-cine #cr-hud .row, body.cr-cine #cr-hint { opacity: .25; }
+/* 暂停页里的成就格 */
+#cr-ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 4px; }
+#cr-ach .a { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 10px; text-align: left; }
+#cr-ach .a .gk-ico { width: 20px; height: 20px; flex: none; color: #ffb454; }
+#cr-ach .a.off { opacity: .38; filter: grayscale(.9); }
+#cr-ach .a b { display: block; font-size: 13px; } #cr-ach .a small { font-size: 11px; opacity: .7; }
+#cr-card { max-width: 560px; }
+@media (max-width: 640px) { #cr-hud .tl { max-width: 52vw; } #cr-hint { display: none; } }
+</style>
+</head>
+<body>
+<!--GK:JS-->
+<script>
+(function () {
+"use strict";
+const C = GK3, UI = GK.ui, H = GK.h, I = GK.input, A = GK.audio;
+const QA = /[?&]qa=1/.test(location.search);
+GK.init({ id: "coast-ride", title: "海岸骑行" });
+if (QA) GK.wipeSave();
+
+/* ================= 随机数（qa 固定种子，回归可复现） ================= */
+let _seed = 20261204;
+const srnd = () => ((_seed = (_seed * 1664525 + 1013904223) >>> 0), _seed / 4294967296);
+const R = { r: (a, b) => QA ? a + srnd() * (b - a) : GK.rand(a, b), i: (a, b) => QA ? Math.floor(a + srnd() * (b - a + 1)) : GK.randi(a, b), pick: (arr) => arr[QA ? Math.floor(srnd() * arr.length) : Math.floor(Math.random() * arr.length)] };
+const vnoise = (x) => Math.sin(x * 1.7) * .55 + Math.sin(x * 3.1 + 2) * .3 + Math.sin(x * .43 + 5) * .8;   // 廉价一维噪声
+
+/* ================= 存档与全局 ================= */
+const S = GK.loadSave({ best: 0, fishLife: 0, ach: {} });
+const G = {};                        // 场景引用
+const R_ = {                         // 本局
+  score: 0, fish: 0, combo: 0, comboT: 0, dist: 0, s: 0, lat: 0, lane: 1,
+  speed: 8, vy: 0, y: 0, wheelie: 0, wheelieT: 0, crank: 0, invuln: 0,
+  noHitT: 0, topT: 0, dayT: 0, airFish: false, started: false,
+};
+
+/* ================= 公路：曲率噪声生成的无尽弯道 =================
+ * 每 2m 采一个点 {x,z,a}；a 是航向（0 朝 +z），右边是海。 */
+const STEP = 2, PATH = [{ x: 0, z: 0, a: 0 }];
+const curv = (s) => .0105 * Math.sin(s * .017 + 1.7) + .0062 * Math.sin(s * .041 + .6) + .004 * Math.sin(s * .0093 + 4);
+function pathEnsure(s) {
+  const need = Math.floor(s / STEP) + 4;
+  while (PATH.length < need) {
+    const p = PATH[PATH.length - 1], ds = STEP, a = p.a + curv(PATH.length * STEP) * ds * .5;
+    PATH.push({ x: p.x + Math.sin(a) * ds, z: p.z + Math.cos(a) * ds, a: p.a + curv(PATH.length * STEP) * ds });
+  }
+}
+function pathAt(s) {
+  pathEnsure(s + STEP * 2);
+  const f = s / STEP, i = Math.max(0, Math.min(PATH.length - 2, Math.floor(f))), t = f - i, p = PATH[i], q = PATH[i + 1];
+  let da = q.a - p.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t, a: p.a + da * t };
+}
+const fw = (a) => [Math.sin(a), Math.cos(a)], rt = (a) => [Math.cos(a), -Math.sin(a)];   // 前向 / 右向（右为海）
+function worldOf(s, lat) { const p = pathAt(s), r = rt(p.a); return [p.x + r[0] * lat, p.z + r[1] * lat, p.a]; }
+const LANE = 2.5, ROAD_W = 7.5, SHO = 1.1;
+const beachW = (s) => GK.clamp(9 + 4.5 * Math.sin(s * .013 + 2) + 3 * vnoise(s * .02), 4.5, 17);
+
+/* ================= 昼夜：黄昏起步，一夜一天循环 ================= */
+const DAY_LEN = 420;
+const KEYS = [   // t, 天顶, 地平, 太阳色, 太阳强度, 半球, 雾色, 曝光, 星空, 路灯, 海色, 太阳高度
+  [0.00, 0x2e3a5c, 0xff9a5c, 0xffb46b, 1.9, .50, 0xe8906a, 1.06, 0, .25, 0x46688c, .07],
+  [0.10, 0x1c2440, 0xd06a4e, 0xff9a58, 1.1, .34, 0x9a5a50, 1.00, .12, .7, 0x2c4260, .02],
+  [0.20, 0x0a1024, 0x27324e, 0x8fa8d8, .32, .24, 0x1a2338, .92, 1, 1, 0x182842, -.42],
+  [0.45, 0x0a1024, 0x27324e, 0x8fa8d8, .32, .24, 0x1a2338, .92, 1, 1, 0x182842, -.42],
+  [0.55, 0x14203c, 0x4c4a6e, 0x9ab0d8, .3, .22, 0x3a3a58, .96, .55, 1, 0x1a2a44, -.1],
+  [0.62, 0x4a6a9c, 0xffb080, 0xffd9a0, 1.4, .45, 0xd8a088, 1.02, 0, .3, 0x3a6a90, .06],
+  [0.75, 0x7ab5e8, 0xcfe8f5, 0xfff2d8, 2.3, .80, 0xcfe4ef, 1.00, 0, 0, 0x2e7fa8, .72],
+  [0.92, 0x6ea3dc, 0xd8e8f0, 0xffe8c0, 2.1, .72, 0xd8e4ea, 1.01, 0, 0, 0x2e78a0, .45],
+  [1.00, 0x2e3a5c, 0xff9a5c, 0xffb46b, 1.9, .50, 0xe8906a, 1.06, 0, .25, 0x3a5a80, .07],
+];
+const DAY = {};   // 当前插值结果（数字或 THREE.Color）
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+function dayLerp(t) {
+  t = ((t % 1) + 1) % 1;
+  let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= t) i++;
+  const a = KEYS[i], b = KEYS[i + 1], k = GK.clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = k * k * (3 - 2 * k);
+  DAY.t = t;
+  DAY.skyTop = _cA.setHex(a[1]).lerp(_cB.setHex(b[1]), e).clone();
+  DAY.skyHor = _cA.setHex(a[2]).lerp(_cB.setHex(b[2]), e).clone();
+  DAY.sunC = _cA.setHex(a[3]).lerp(_cB.setHex(b[3]), e).clone();
+  DAY.fogC = _cA.setHex(a[6]).lerp(_cB.setHex(b[6]), e).clone();
+  DAY.seaC = _cA.setHex(a[10]).lerp(_cB.setHex(b[10]), e).clone();
+  DAY.sunI = GK.lerp(a[4], b[4], e); DAY.hemi = GK.lerp(a[5], b[5], e);
+  DAY.exp = GK.lerp(a[7], b[7], e); DAY.star = GK.lerp(a[8], b[8], e);
+  DAY.lamp = GK.lerp(a[9], b[9], e); DAY.sunH = GK.lerp(a[11], b[11], e);
+  DAY.az = t * Math.PI * 2 + 2.1;
+  DAY.night = GK.clamp(DAY.star, 0, 1);
+}
+
+/* ================= 场景骨架 ================= */
+let loader = null;
+const boot = [
+  { p: .08, label: "海与天", run() {
+    C.setup({ fov: 58, near: .1, far: 900, fog: [0xe8906a, 60, 540], exposure: 1.06 });
+    G.scene = C.scene; G.cam = C.camera; G.cam.rotation.order = "YXZ";
+    C.lights({ pos: [30, 26, 18], shadow: 26, sun: 0xffb46b, sunI: 1.9, sky: 0xffc9a0, ground: 0x5c6a72, hemi: .5, fill: .32, fillColor: 0x9ab8e0 });
+    G.sun = C.sun; G.hemi = C.hemi;
+    // 公共材质（地形/装饰/身体都走顶点色合批；双面防条带绕向翻错）
+    G.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true, side: THREE.DoubleSide });
+    G.decorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, flatShading: true, side: THREE.DoubleSide });
+    G.bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
+  } },
+  { p: .22, label: "天空穹顶", run() { buildSky(); } },
+  { p: .4, label: "大海", run() { buildSea(); buildMountains(); } },
+  { p: .62, label: "公路", run() { buildRoadBase(); G.chunks = []; G.chunkI = 0; } },
+  { p: .82, label: "鹈鹕车手", run() { buildPlayer(); buildPools(); } },
+  { p: 1, label: "上路", run() { buildUI(); bindInput(); } },
+];
+
+function buildSky() {
+  const u = {
+    uTop: { value: new THREE.Color(0x2e3a5c) }, uHor: { value: new THREE.Color(0xff9a5c) },
+    uSunDir: { value: new THREE.Vector3(0, .2, 1) }, uSunCol: { value: new THREE.Color(0xffb46b) },
+    uStar: { value: 0 }, uTime: { value: 0 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: "varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: [
+      "uniform vec3 uTop, uHor, uSunCol; uniform vec3 uSunDir; uniform float uStar, uTime; varying vec3 vDir;",
+      "float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }",
+      "void main(){",
+      "  vec3 d = normalize(vDir);",
+      "  vec3 col = mix(uHor, uTop, smoothstep(-0.03, 0.42, d.y));",
+      "  float s = max(dot(d, uSunDir), 0.0);",
+      "  col += uSunCol * (pow(s, 260.0)*1.3 + pow(s, 24.0)*0.32 + pow(s, 5.0)*0.10);",
+      "  if (uStar > 0.003 && d.y > -0.02) {",
+      "    vec2 sc = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * 64.0;",
+      "    vec2 cell = floor(sc), f = fract(sc);",
+      "    float rnd = hash(cell);",
+      "    vec2 sp = vec2(fract(rnd*7.0), fract(rnd*13.0)) * 0.8 + 0.1;",
+      "    float star = step(0.9, rnd) * smoothstep(0.15, 0.02, length(f - sp));",
+      "    col += vec3(1.0, 1.05, 1.1) * star * uStar * (0.6 + 0.5 * sin(uTime*2.0 + rnd*40.0));",
+      "  }",
+      "  gl_FragColor = vec4(col, 1.0);",
+      "}",
+    ].join("\n"),
+  });
+  G.sky = new THREE.Mesh(new THREE.SphereGeometry(640, 32, 18), mat);
+  G.sky.renderOrder = -30; G.sky.frustumCulled = false; G.skyMat = mat;
+  C.scene.add(G.sky);
+  G.moon = C.glow(0xe8f0ff, 42, { opacity: .85 }); G.moon.material.fog = false; C.scene.add(G.moon);
+  G.clouds = [];
+  for (let i = 0; i < 5; i++) {
+    const cl = C.cloud(R.r(9, 16), { puffs: R.i(3, 5) });
+    cl.userData.base = new THREE.Vector3(R.r(-160, 160), R.r(46, 80), R.r(-260, -60));
+    cl.userData.mat = cl.children[0].material;
+    C.scene.add(cl); G.clouds.push(cl);
+  }
+}
+
+function buildSea() {
+  // 顶点波浪的低多边形海面：一张大网格跟着玩家走，波在着色器里按世界坐标算（贴着色器平面法线， displaced 顶点也有正确的 Flat 光照）
+  const N = 132, SZ = 900, pos = [], idx = [];
+  for (let iz = 0; iz <= N; iz++) for (let ix = 0; ix <= N; ix++) pos.push((ix / N - .5) * SZ, 0, (iz / N - .5) * SZ);
+  for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) { const a = iz * (N + 1) + ix; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3a5a80, roughness: .28, metalness: .04, flatShading: true });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = G.seaT = { value: 0 };
+    sh.vertexShader = "uniform float uT;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n vec3 swp = (modelMatrix * vec4(position,1.0)).xyz;\n transformed.y += sin(swp.x*.11+uT*1.05)*.28 + sin(swp.z*.13+uT*.85)*.2 + sin((swp.x+swp.z)*.21+uT*1.6)*.13 + sin(swp.x*.38-swp.z*.33+uT*2.4)*.09;");
+  };
+  mat.customProgramCacheKey = () => "cr-sea";
+  G.sea = new THREE.Mesh(geo, mat);
+  G.sea.position.y = -1.3; G.sea.receiveShadow = false; G.sea.frustumCulled = false;
+  C.scene.add(G.sea);
+  // 远处两艘小帆船
+  G.boats = [];
+  for (let i = 0; i < 2; i++) {
+    const b = C.g();
+    b.add(C.box(1.6, .5, .5, 0xf0ece2, { pos: [0, .2, 0], rough: .7 }));
+    b.add(C.cyl(.04, .05, 2.6, 6, 0x8a6a4a, { pos: [0, 1.6, 0] }));
+    b.add(C.box(.06, 2.2, 1.1, 0xffffff, { pos: [.35, 1.6, 0], rot: [0, 0, .1], side: THREE.DoubleSide, rough: .8 }));
+    b.add(C.box(.05, 1.4, .8, 0xe8e0d0, { pos: [-.3, 1.3, 0], side: THREE.DoubleSide, rough: .8 }));
+    b.rotation.y = R.r(0, 6.28);
+    b.userData.off = new THREE.Vector3(R.r(40, 90) * (i ? -1 : 1), 0, R.r(-30, 30));
+    C.scene.add(b); G.boats.push(b);
+  }
+}
+
+function buildMountains() {
+  const g = C.g();
+  for (let i = 0; i < 11; i++) {
+    const ang = -1.9 + i * .42 + R.r(-.12, .12), rr = R.r(340, 460), h = R.r(46, 96);
+    const x = Math.sin(ang) * rr, z = Math.cos(ang) * rr;
+    const rocky = i % 3 !== 0;
+    g.add(C.cone(R.r(34, 62), h, R.i(7, 9), rocky ? 0x5c6470 : 0x66707c, { pos: [x, h / 2 - 6, z], rot: [0, R.r(0, 3), 0], flat: true, rough: .95 }));
+    if (rnd2(i) < .5) g.add(C.cone(R.r(20, 34), h * R.r(.55, .8), R.i(7, 9), 0x626c78, { pos: [x + R.r(-40, 40), h * .3 - 6, z + R.r(-40, 40)], rot: [0, R.r(0, 3), 0], flat: true, rough: .95 }));
+    if (!rocky || h > 70) g.add(C.cone(R.r(10, 18), h * .3, 7, 0xe8eef4, { pos: [x, h * .86 - 6, z], flat: true }));
+  }
+  const m = C.merge(g, { material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, flatShading: true }) });
+  m.castShadow = m.receiveShadow = false;
+  G.mtn = g; G.mtnMat = m.material; C.scene.add(g);
+}
+const rnd2 = (i) => { let s = (i * 1103515245 + 12345) >>> 0; return ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296); };
+
+/* ---- 公路贴图：车道虚线画进贴图，路缘黄线 ---- */
+let roadTex = null;
+function buildRoadBase() {
+  roadTex = C.canvasTex(128, 256, (x, w, h) => {
+    x.fillStyle = "#43474f"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { x.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.14)"; x.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6); }
+    for (let i = 0; i < 26; i++) { x.fillStyle = "rgba(0,0,0,.1)"; x.fillRect(Math.random() * w, Math.random() * h, 9, 3); }
+    x.fillStyle = "rgba(228,222,200,.85)";                       // 两条车道虚线
+    for (let dy = 0; dy < h; dy += 64) { x.fillRect(w / 3 - 2.2, dy, 4.4, 34); x.fillRect(w * 2 / 3 - 2.2, dy, 4.4, 34); }
+    x.fillStyle = "rgba(228,188,110,.9)"; x.fillRect(3, 0, 5, h); x.fillRect(w - 8, 0, 5, h);   // 路缘
+    x.fillStyle = "rgba(0,0,0,.28)"; x.fillRect(0, 0, 3, h); x.fillRect(w - 3, 0, 3, h);
+  }, { repeat: [1, 1] });
+  roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+  G.roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: .92, side: THREE.DoubleSide });
+}
+
+/* ================= 分块海岸：每 36m 一块，用完回收 ================= */
+const CHUNK = 36, AHEAD = 8, BEHIND = 2;
+let _bulbGeo = null;
+const bulbGeo = () => _bulbGeo || (_bulbGeo = new THREE.SphereGeometry(.16, 10, 8));
+function chunkRand(idx) {   // 每块自己的确定性随机（回收重建不换样）
+  let s = (idx * 2654435761 + 97) >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
+}
+function stripGeo(s0, s1, lats, yFn, colFn) {   // 沿路铺一层网格（地形/沙滩/浪花都用它）
+  const STEPN = 6, pos = [], col = [], idx = [], c = new THREE.Color();
+  for (let i = 0; i <= STEPN; i++) {
+    const s = s0 + (s1 - s0) * i / STEPN;
+    for (let j = 0; j < lats.length; j++) {
+      const lat = lats[j], [x, z] = worldOf(s, lat);
+      pos.push(x, yFn(s, lat), z);
+      c.setHex(colFn(s, lat, j)); col.push(c.r, c.g, c.b);
+    }
+  }
+  const W = lats.length;
+  for (let i = 0; i < STEPN; i++) for (let j = 0; j < W - 1; j++) { const a = i * W + j; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;
+}
+const LEFT_LATS = [-4.1, -6.5, -9.5, -13.5, -18.5, -26];
+const cliffY = (s, lat) => lat > -4.6 ? -.25 : Math.pow(-lat - 4.6, 1.28) * .38 + vnoise(s * .06 + lat * .5) * .9 * GK.clamp((-lat - 4) / 6, 0, 1);
+const cliffC = (s, lat) => { const y = cliffY(s, lat); return y > 5.5 || vnoise(s * .11 - lat) > .55 ? 0x8d8a84 : (vnoise(s * .05 + lat * .3) > .3 ? 0x7b925c : 0x6f9e5a); };
+function buildChunk(idx) {
+  const s0 = idx * CHUNK, s1 = s0 + CHUNK, rnd = chunkRand(idx), g = C.g();
+  // 左侧山崖
+  const cliff = new THREE.Mesh(stripGeo(s0, s1, LEFT_LATS, cliffY, cliffC), G.terrainMat);
+  cliff.receiveShadow = true; g.add(cliff);
+  // 右侧沙滩（宽窄随海岸弯曲）
+  const bwd = beachW((s0 + s1) / 2), WL = ROAD_W / 2 + SHO + bwd;
+  const beach = new THREE.Mesh(stripGeo(s0, s1, [4.1, 4.1 + bwd * .45, 4.1 + bwd * .8, WL],
+    (s, lat) => GK.lerp(-.2, -1.25, GK.clamp((lat - 4.1) / bwd, 0, 1)) - (lat > WL - 1 ? .06 : 0),
+    (s, lat) => lat > WL - 1.6 ? 0xb59f78 : (vnoise(s * .15 + lat * 2) > .4 ? 0xcdb88e : 0xd9c49a)), G.terrainMat);
+  beach.receiveShadow = true; g.add(beach);
+  // 公路面（带车道线的贴图条带）
+  const STEPN = 12, rp = [], ruv = [], ridx = [];
+  for (let i = 0; i <= STEPN; i++) {
+    const s = s0 + CHUNK * i / STEPN, p = pathAt(s), r = rt(p.a);
+    for (const [lat, u] of [[-ROAD_W / 2 - SHO, 0], [-ROAD_W / 2, .06], [0, .5], [ROAD_W / 2, .94], [ROAD_W / 2 + SHO, 1]]) {
+      rp.push(p.x + r[0] * lat, .02, p.z + r[1] * lat); ruv.push(u, s / 4);
+    }
+  }
+  for (let i = 0; i < STEPN; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j; ridx.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(ruv, 2)); rg.setIndex(ridx); rg.computeVertexNormals();
+  rg.userData.own = 1;
+  const road = new THREE.Mesh(rg, G.roadMat); road.receiveShadow = true; g.add(road);
+  // 护栏（海侧，立柱加密压进坡里）＋反光柱（山侧）
+  for (let s = s0 + 1; s < s1; s += 2) {
+    const p = pathAt(s), r = rt(p.a), x = p.x + r[0] * 3.95, z = p.z + r[1] * 3.95;
+    g.add(C.box(2.04, .09, .05, 0xd8dde2, { pos: [x, .6, z], rot: [0, p.a, 0], rough: .5 }));
+    g.add(C.box(2.04, .06, .045, 0xc8cdd2, { pos: [x, .4, z], rot: [0, p.a, 0], rough: .5 }));
+    g.add(C.box(.09, .85, .09, 0x9aa2aa, { pos: [x, .18, z], rough: .6 }));
+  }
+  for (let s = s0 + 6; s < s1; s += 12) {
+    const p = pathAt(s), r = rt(p.a);
+    g.add(C.box(.1, .8, .1, 0xe8e8e8, { pos: [p.x - r[0] * 4.3, .4, p.z - r[1] * 4.3], rough: .6 }));
+  }
+  // 左坡的松树与灌木、岩块、沙滩上的浮木和棕榈
+  for (let k = 0; k < 5; k++) {
+    if (rnd() < .5) {
+      const s = s0 + rnd() * CHUNK, lat = -(7.5 + rnd() * 9), [x, z] = worldOf(s, lat), y = cliffY(s, lat), sc = .75 + rnd() * .5;
+      g.add(C.cone(1.15 * sc, 3.4 * sc, 6, rnd() < .3 ? 0x47805a : 0x3f7a4e, { pos: [x, y + 1.5 * sc + .3, z], flat: true, rough: .9 }));
+      g.add(C.cone(.85 * sc, 2.4 * sc, 6, 0x356a45, { pos: [x, y + 3 * sc + .3, z], flat: true, rough: .9 }));
+      g.add(C.cyl(.14 * sc, .2 * sc, 1.1 * sc, 6, 0x6a4e34, { pos: [x, y + .4, z] }));
+    }
+    if (rnd() < .6) { const s = s0 + rnd() * CHUNK, lat = -(5.4 + rnd() * 8), [x, z] = worldOf(s, lat); g.add(C.ico(.45 + rnd() * .5, rnd() < .5 ? 0x57804b : 0x6a8a52, { pos: [x, cliffY(s, lat) + .2, z], flat: true })); }
+    if (rnd() < .35) { const s = s0 + rnd() * CHUNK, lat = -(5.2 + rnd() * 6), [x, z] = worldOf(s, lat); g.add(C.ico(.4 + rnd() * .6, 0x8d8a84, { pos: [x, cliffY(s, lat) + .1, z], rot: [rnd(), rnd(), 0], flat: true })); }
+  }
+  // 路肩草簇（两侧各一排，压住空旷的路肩）
+  for (let s = s0 + rnd() * 3; s < s1; s += 2.4) {
+    const side = rnd() < .6 ? -1 : 1, p = pathAt(s), r = rt(p.a), off = 4.2 + rnd() * 1.2;
+    for (let b2 = 0; b2 < 3; b2++) g.add(C.box(.05, .22 + rnd() * .18, .05, rnd() < .5 ? 0x7b925c : 0x8ea066, { pos: [p.x + r[0] * off * side + (rnd() - .5) * .5, .1, p.z + r[1] * off * side + (rnd() - .5) * .5], rot: [(rnd() - .5) * .5, 0, (rnd() - .5) * .5] }));
+  }
+  if (rnd() < .75) {   // 沙滩浮木
+    const s = s0 + rnd() * CHUNK, lat = 5.5 + rnd() * (bwd - 2), [x, z] = worldOf(s, lat);
+    g.add(C.cyl(.22, .28, 2.6, 6, 0x9a7c5a, { pos: [x, -.9, z], rot: [Math.PI / 2, 0, rnd() * 3], rough: .9 }));
+  }
+  if (bwd > 10 && rnd() < .5) {   // 棕榈
+    const s = s0 + rnd() * CHUNK, lat = 5.5 + rnd() * (bwd - 5), [x, z] = worldOf(s, lat), lean = (rnd() - .5) * .4;
+    g.add(C.cyl(.12, .22, 3.6, 6, 0xa8845c, { pos: [x, -1.25 + 1.7, z], rot: [0, 0, lean] }));
+    for (let f = 0; f < 5; f++) g.add(C.box(2.2, .05, .4, 0x4d8a4a, { pos: [x - Math.sin(lean) * 1.7 + Math.cos(f * 1.256) * .95, .6 + 3.2, z + Math.sin(f * 1.256) * .95], rot: [0, f * 1.256, .18], rough: .8 }));
+  }
+  // 路灯（每 3 块一盏，两侧轮换）
+  const bulbs = [];
+  if (idx % 3 === 0) {
+    const side = idx % 6 === 0 ? 1 : -1, s = s0 + CHUNK * .5, p = pathAt(s), r = rt(p.a);
+    const x = p.x + r[0] * 4.7 * side, z = p.z + r[1] * 4.7 * side;
+    g.add(C.cyl(.07, .1, 3.4, 6, 0x6a7078, { pos: [x, 1.7, z], metal: .3, rough: .5 }));
+    g.add(C.box(1.0, .08, .08, 0x6a7078, { pos: [x - r[0] * .5 * side, 3.4, z - r[1] * .5 * side], rot: [0, p.a, 0], metal: .3 }));
+    bulbs.push([x - r[0] * .95 * side, 3.32, z - r[1] * .95 * side]);
+  }
+  // 灯塔（每 15 块一座，礁石上）
+  if (idx % 15 === 7) {
+    const s = s0 + CHUNK * .5, lat = WL + 4, [x, z] = worldOf(s, lat);
+    g.add(C.ico(2.6, 0x6a6a70, { pos: [x, -1.0, z], flat: true }));
+    g.add(C.cyl(1.0, 1.3, 5.4, 10, 0xf0ece2, { pos: [x, 2.2, z] }));
+    g.add(C.cyl(1.32, 1.32, .8, 10, 0xd8564a, { pos: [x, 3.4, z] }));
+    g.add(C.cyl(1.32, 1.32, .8, 10, 0xd8564a, { pos: [x, 1.4, z] }));
+    g.add(C.cyl(.75, .9, 1.2, 8, 0x3a4048, { pos: [x, 5.5, z] }));
+    const lamp = C.box(.8, .7, .8, 0xffe9b0, { pos: [x, 5.5, z], emissive: 0xffd9a0, glow: 2.2, cast: false });
+    lamp.userData.noMerge = 1; g.add(lamp);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(26, 1.7), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    beam.geometry.userData.own = 1;
+    beam.position.set(x + 12, 5.5, z); beam.rotation.x = -0.06; beam.userData.beam = { x, z, ph: idx };
+    g.add(beam); (G.beams = G.beams || []).push(beam);
+    const gl = C.glow(0xffd9a0, 6, { opacity: 0 }); gl.position.set(x, 5.6, z); gl.userData.lampGlow = 1; g.add(gl); (G.lampGlows = G.lampGlows || []).push(gl);
+  }
+  const merged = C.merge(g, { material: G.decorMat });
+  if (merged) merged.geometry.userData.own = 1;
+  // 路灯泡（发光件不进 merge；几何共享）
+  const bulbMeshes = [];
+  for (const b of bulbs) {
+    const bm = new THREE.Mesh(bulbGeo(), new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false }));
+    bm.position.set(b[0], b[1], b[2]); g.add(bm); bulbMeshes.push(bm);
+    const gl = C.glow(0xffd9a0, 4.5, { opacity: 0 }); gl.position.set(b[0], b[1] - .06, b[2]); gl.userData.lampGlow = 1; g.add(gl); (G.lampGlows = G.lampGlows || []).push(gl);
+  }
+  // 岸边碎浪：四条贴着水线的白带，透明度按相位呼吸、逐条错开
+  const foams = [];
+  for (let f = 0; f < 4; f++) {
+    const off = f * .9, latA = WL - .6 + off;
+    const fg = stripGeo(s0, s1, [latA, latA + 1.7], () => -1.12 + f * .035, () => 0xffffff);
+    fg.userData.own = 1;
+    const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false, toneMapped: false }));
+    g.add(fm); foams.push({ m: fm, ph: f * 1.7, s0 });
+  }
+  const merged2 = C.merge(g, { material: G.decorMat });
+  if (merged2) merged2.geometry.userData.own = 1;   // 本块私有几何，回收时释放（kit 缓存几何不能动）
+  C.scene.add(g);
+  return {
+    idx, g, foams, bulbs: bulbMeshes,
+    dispose() {
+      C.scene.remove(g);
+      if (G.beams) G.beams = G.beams.filter((b) => b.parent !== g);
+      if (G.lampGlows) G.lampGlows = G.lampGlows.filter((b) => b.parent !== g);
+      g.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.userData && o.geometry.userData.own) o.geometry.dispose(); });
+    },
+  };
+}
+function chunksTick() {
+  const cur = Math.floor(R_.s / CHUNK);
+  while (G.chunkI <= cur + AHEAD) { G.chunks.push(buildChunk(G.chunkI)); G.chunkI++; }
+  while (G.chunks.length && G.chunks[0].idx < cur - BEHIND) G.chunks.shift().dispose();
+}
+
+/* ================= 鹈鹕车手 ================= */
+function buildPlayer() {
+  const P = G.player = C.g();
+  const LEAN = G.leanG = C.g(); P.add(LEAN);
+  // —— 自行车 ——
+  const bike = C.g(); LEAN.add(bike);
+  const frameC = 0xd8564a, dark = 0x2c3038;
+  const wheel = () => {   // 车轮：轮圈轴朝 X（左右），辐条在 YZ 平面里绕轴排布
+    const w = C.g();
+    w.add(C.torus(.34, .045, dark, { seg: 12, seg2: 18, rough: .6, rot: [0, Math.PI / 2, 0] }));
+    for (let i = 0; i < 6; i++) w.add(C.box(.026, .64, .026, 0x9aa2aa, { rot: [i * Math.PI / 6, 0, 0], metal: .4, rough: .4 }));
+    w.add(C.cyl(.045, .045, .12, 8, 0x6a7078, { rot: [0, 0, Math.PI / 2], metal: .3 }));   // 轴心
+    return w;
+  };
+  G.frontWheel = wheel(); G.frontWheel.position.set(0, .34, .62); LEAN.add(G.frontWheel);
+  G.rearWheel = wheel(); G.rearWheel.position.set(0, .34, -.58); LEAN.add(G.rearWheel);
+  bike.add(C.box(.09, .09, 1.06, frameC, { pos: [0, .56, .02], rot: [.06, 0, 0], rough: .45 }));                 // 上管
+  bike.add(C.box(.08, .5, .08, frameC, { pos: [0, .5, -.42], rot: [-.5, 0, 0], rough: .45 }));                    // 座管
+  bike.add(C.box(.08, .09, .78, frameC, { pos: [0, .4, -.2], rot: [.28, 0, 0], rough: .45 }));                    // 下管
+  bike.add(C.box(.07, .52, .07, frameC, { pos: [0, .58, .48], rot: [.42, 0, 0], rough: .45 }));                   // 前叉
+  bike.add(C.box(.46, .07, .07, 0x2c3038, { pos: [0, .88, .56], rough: .5 }));                                    // 车把
+  for (const ex of [-1, 1]) bike.add(C.box(.09, .09, .09, 0xe8b84a, { pos: [ex * .24, .9, .56], rough: .5 }));    // 把套
+  bike.add(C.box(.3, .07, .42, dark, { pos: [0, .78, -.5], rough: .7 }));                                         // 车座
+  bike.add(C.box(.3, .2, .34, 0x8a6a4a, { pos: [0, .96, .68], rough: .8 }));                                       // 前筐（压低避免侧视挡腿）
+  G.bikeG = bike;
+  const fw2 = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c8, toneMapped: false }));
+  fw2.position.set(0, .84, .74); fw2.userData.noMerge = 1; bike.add(fw2); G.bikeLamp = fw2;
+  const fl = C.glow(0xffe0a0, 1.6, { opacity: 0 }); fl.position.set(0, .84, .8); bike.add(fl); G.bikeLampGlow = fl;
+  G.headlight = new THREE.SpotLight(0xffe0b0, 0, 40, .55, .6, 1.1);
+  G.headlight.position.set(0, .9, .7); G.headlightTarget = new THREE.Object3D(); G.headlightTarget.position.set(0, 0, 14);
+  bike.add(G.headlight); bike.add(G.headlightTarget); G.headlight.target = G.headlightTarget;
+  // 踏板曲柄
+  G.crank = C.g(); G.crank.position.set(0, .4, -.14); LEAN.add(G.crank);
+  G.crank.add(C.box(.05, .36, .05, 0x9aa2aa, { rot: [0, 0, 0], metal: .4 })); G.crank.add(C.box(.36, .05, .05, 0x9aa2aa, { metal: .4 }));
+  // —— 鹈鹕 ——
+  const pel = C.g(); LEAN.add(pel); G.pel = pel;
+  const body = C.g();
+  body.add(C.sph(.42, 0xf4f2ec, { seg: 12 }).translateX(0));
+  body.children[0].scale.set(1, .92, 1.25); body.children[0].position.set(0, .9, -.42);
+  body.add(C.sph(.3, 0xe8e2d4, { seg: 10 })); body.children[1].scale.set(1, .85, 1.1); body.children[1].position.set(0, .98, .12);   // 胸
+  body.add(C.cone(.3, .8, 8, 0xf4f2ec, { pos: [0, .8, -.78], rot: [-Math.PI / 2 - .25, 0, 0], flat: true }));                          // 尾羽
+  body.add(C.sph(.13, 0xd8564a, { pos: [0, .78, .32], seg: 8 }));                                                                      // 尾羽红点
+  // 翅膀搭在车把上
+  for (const side of [-1, 1]) {
+    body.add(C.box(.72, .16, .3, 0xe8e2d4, { pos: [side * .42, .92, .28], rot: [0, side * .5, side * .12], rough: .8 }));
+    body.add(C.box(.16, .12, .3, 0xf4f2ec, { pos: [side * .5, .9, .52], rough: .8 }));
+  }
+  // 头颈
+  G.neck = C.g(); G.neck.position.set(0, 1.18, .02); pel.add(G.neck);
+  G.neck.add(C.cyl(.13, .17, .5, 8, 0xf4f2ec, { pos: [0, .2, .12], rot: [.35, 0, 0] }));
+  const head = C.g(); head.position.set(0, .5, .26); G.neck.add(head); G.head = head;
+  head.add(C.sph(.21, 0xf8f6f0, { seg: 12 }));
+  // 嘴：上喙＋喉囊
+  G.beakTop = C.box(.09, .07, .62, 0xf0a03c, { pos: [.02, .0, .42], rot: [-.03, 0, 0], rough: .5 });
+  head.add(G.beakTop);
+  G.pouch = C.sph(.14, 0xf4b25a, { seg: 10 }); G.pouch.scale.set(.75, .8, 1.7); G.pouch.position.set(0, -.1, .3); head.add(G.pouch);
+  for (const side of [-1, 1]) {
+    head.add(C.sph(.045, 0x1d2735, { pos: [side * .13, .07, .16], seg: 8 }));
+    head.add(C.sph(.016, 0xffffff, { pos: [side * .145, .085, .175], seg: 6 }));
+  }
+  // 头盔：红壳＋帽檐＋系带
+  head.add(C.sph(.24, 0xd8564a, { seg: 12 })); head.children[head.children.length - 1].scale.set(1.02, .78, 1.04); head.children[head.children.length - 1].position.set(0, .09, -.02);
+  head.add(C.box(.3, .04, .3, 0xb83e34, { pos: [0, .1, -.22], rot: [-.18, 0, 0], rough: .5 }));
+  head.add(C.box(.26, .03, .18, 0xb83e34, { pos: [0, .12, .2], rough: .5 }));
+  for (const side of [-1, 1]) head.add(C.box(.025, .2, .025, 0x3a3f46, { pos: [side * .2, -.06, .04], rot: [0, 0, side * .18] }));
+  // 腿（两段骨骼 + IK）
+  G.legs = [];
+  for (const side of [-1, 1]) {
+    const thigh = C.box(.09, .42, .11, 0xf4b25a, { rough: .8 }), shin = C.box(.07, .42, .08, 0xf4b25a, { rough: .8 }), foot = C.box(.12, .05, .24, 0xf0a03c, { rough: .7 });
+    pel.add(thigh); pel.add(shin); pel.add(foot);
+    G.legs.push({ side, thigh, shin, foot, hip: new THREE.Vector3(side * .17, .82, -.34) });
+  }
+  C.merge(body, { material: G.bodyMat }); pel.add(body);
+  // 筐里的鱼（越抓越多）
+  G.basket = [];
+  for (let i = 0; i < 6; i++) {
+    const f = C.g();
+    f.add(C.sph(.09, 0x8fb8d8, { seg: 8 })); f.children[0].scale.set(1, .8, 1.9);
+    f.add(C.cone(.05, .12, 5, 0x6fa0c8, { pos: [0, 0, -.2], rot: [-Math.PI / 2, 0, 0] }));
+    f.visible = false; f.position.set((i % 3 - 1) * .11, 1.18 + Math.floor(i / 3) * .08, .62 + (i % 2) * .1);
+    f.rotation.set(0, i * 1.3, Math.PI / 2); LEAN.add(f); G.basket.push(f);
+  }
+  // —— 围巾：verlet 布料 ——
+  const SC_N = 11, SC_SEG = .088;
+  G.scarf = { n: SC_N, seg: SC_SEG, nodes: [], width: [.15, .15, .14, .13, .12, .10, .09, .075, .06, .05, .04] };
+  for (let i = 0; i < SC_N; i++) G.scarf.nodes.push({ p: new THREE.Vector3(0, 2, -i * SC_SEG), pp: new THREE.Vector3(0, 2, -i * SC_SEG) });
+  const sgeo = new THREE.BufferGeometry();
+  const spos = new Float32Array(SC_N * 2 * 3), scol = new Float32Array(SC_N * 2 * 3), sidx = [];
+  const c1 = new THREE.Color(0xd8564a), c2 = new THREE.Color(0xa83a30);
+  for (let i = 0; i < SC_N; i++) { const c = (i % 4 < 2) ? c1 : c2; for (const k of [0, 1]) { scol[(i * 2 + k) * 3] = c.r; scol[(i * 2 + k) * 3 + 1] = c.g; scol[(i * 2 + k) * 3 + 2] = c.b; } }
+  for (let i = 0; i < SC_N - 1; i++) { const a = i * 2; sidx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  sgeo.setAttribute("position", new THREE.BufferAttribute(spos, 3)); sgeo.setAttribute("color", new THREE.BufferAttribute(scol, 3)); sgeo.setIndex(sidx);
+  const smesh = new THREE.Mesh(sgeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }));
+  smesh.frustumCulled = false; smesh.castShadow = false;
+  G.scarf.mesh = smesh; G.scarf.pos = spos; C.scene.add(smesh);
+  C.scene.add(P);
+  // 掉落羽毛的粒子色
+  G.featherCols = [0xffffff, 0xf4f2ec, 0xe8e2d4];
+}
+
+/* ================= 鱼与障碍（实例化对象池） ================= */
+const FISH_MAX = 48, fishPool = [];
+const FISH_KINDS = [{ c: 0xc8d8e4, nm: "沙丁鱼" }, { c: 0x6fa0c8, nm: "鲭鱼" }, { c: 0x7fc8a0, nm: "鲹鱼" }, { c: 0xffc84a, nm: "金鱼", gold: 1 }];
+function buildPools() {
+  // 鱼：身体＋尾巴两个实例化网格
+  const bodyG = new THREE.IcosahedronGeometry(.3, 0);
+  G.fishBody = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ roughness: .4, metalness: .35, flatShading: true }), FISH_MAX);
+  const tailG = new THREE.ConeGeometry(.16, .3, 4);
+  G.fishTail = new THREE.InstancedMesh(tailG, G.fishBody.material, FISH_MAX);
+  for (const im of [G.fishBody, G.fishTail]) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = false; C.scene.add(im); }
+  for (let i = 0; i < FISH_MAX; i++) { G.fishBody.setColorAt(i, new THREE.Color(0xffffff)); G.fishTail.setColorAt(i, new THREE.Color(0xffffff)); fishPool.push({ on: false, s: 0, lat: 0, y: .55, kind: 0, ph: 0, arc: 0 }); }
+  G.fishPool = fishPool;
+  // 障碍：三种几何各一个实例化网格
+  const mkInst = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; C.scene.add(im); return im; };
+  const coneG = C.g(); coneG.add(C.cone(.34, .8, 8, 0xe07030, { flat: true, rough: .7 })); coneG.add(C.cone(.36, .2, 8, 0xf0ece2, { pos: [0, .12, 0], flat: true })); C.merge(coneG, { material: G.decorMat });
+  G.obsCone = mkInst(coneG.children[coneG.children.length - 1].geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true }), 12);
+  const logG = C.g(); logG.add(C.cyl(.3, .34, 2.3, 7, 0x9a7c5a, { flat: true, rough: .9 })); logG.add(C.cyl(.31, .31, .1, 7, 0xc8a878, { pos: [0, 0, 1.15], rot: [Math.PI / 2, 0, 0] })); C.merge(logG, { material: G.decorMat });
+  G.obsLog = mkInst(logG.children[logG.children.length - 1].geometry, G.obsCone.material, 12);
+  const crabG = C.g(); crabG.add(C.sph(.42, 0xd8503c, { seg: 8, flat: true })); crabG.children[0].scale.set(1.25, .62, 1); crabG.children[0].position.y = .26;
+  for (const side of [-1, 1]) { crabG.add(C.cone(.1, .34, 5, 0xe07030, { pos: [side * .4, .32, .42], rot: [1.2, 0, 0], flat: true })); crabG.add(C.cone(.07, .22, 4, 0xe07030, { pos: [side * .52, .2, .3], rot: [1.9, 0, side * .6], flat: true })); }
+  for (const side of [-1, 1]) for (let k = 0; k < 3; k++) crabG.add(C.box(.05, .26, .05, 0xb83e30, { pos: [side * (.18 + k * .12), .12, -.28 + k * .12], rot: [.7, 0, 0] }));
+  C.merge(crabG, { material: G.decorMat });
+  G.obsCrab = mkInst(crabG.children[crabG.children.length - 1].geometry, G.obsCone.material, 10);
+  G.obs = { cone: { im: G.obsCone, list: [] }, log: { im: G.obsLog, list: [] }, crab: { im: G.obsCrab, list: [] } };
+}
+const _dum = new THREE.Object3D(), _col = new THREE.Color();
+function spawnFish(s, lat, kind, arc) {
+  const f = fishPool.find((f) => !f.on); if (!f) return;
+  f.on = true; f.s = s; f.lat = lat; f.kind = kind == null ? (R.r(0, 1) < .08 ? 3 : R.i(0, 2)) : kind; f.ph = R.r(0, 6.28); f.arc = arc || 0;
+}
+function fishPatterns(sBase, diff) {
+  const pat = R.i(0, 4 + (diff > .3 ? 1 : 0));
+  if (pat === 0) { const lane = R.i(0, 2), n = R.i(4, 6); for (let i = 0; i < n; i++) spawnFish(sBase + i * 2.3, (lane - 1) * LANE); }        // 直排
+  else if (pat === 1) { let lane = R.i(0, 2); for (let i = 0; i < 6; i++) { spawnFish(sBase + i * 2.6, (lane - 1) * LANE); if (i % 2 === 1) lane = GK.clamp(lane + (R.r(0, 1) < .5 ? -1 : 1), 0, 2); } }   // 蛇形
+  else if (pat === 2) { const lane = R.i(0, 2); for (let i = 0; i < 5; i++) spawnFish(sBase + i * 2, (lane - 1) * LANE, null, 1 + Math.sin(i / 4 * Math.PI) * 1.5); }   // 跳跃弧线
+  else if (pat === 3) { for (let i = 0; i < 3; i++) spawnFish(sBase + i * 2.8, (R.i(0, 2) - 1) * LANE); }                                     // 散点
+  else if (pat === 4) { spawnFish(sBase, (R.i(0, 2) - 1) * LANE, 3); spawnFish(sBase + 2.2, (R.i(0, 2) - 1) * LANE, 3); }                     // 双金鱼
+  else { const lane = R.i(0, 2); for (let i = 0; i < 4; i++) spawnFish(sBase + i * 2.1, (lane - 1) * LANE, null, .4 + i * .18); }             // 低空串
+}
+function spawnObstacle(sBase, diff) {
+  const kind = R.r(0, 1) < .3 + diff * .2 ? "crab" : (R.r(0, 1) < .5 ? "cone" : "log");
+  const lanes = [0, 1, 2];
+  if (kind !== "crab" && diff > .35 && R.r(0, 1) < .4) {   // 双障碍留一道
+    const open = R.i(0, 2);
+    for (const ln of lanes) if (ln !== open) G.obs[kind].list.push({ s: sBase, lat: (ln - 1) * LANE, lat0: (ln - 1) * LANE, ph: R.r(0, 6.28), kind });
+  } else {
+    const ln = R.i(0, 2);
+    G.obs[kind].list.push({ s: sBase, lat: (ln - 1) * LANE, lat0: (ln - 1) * LANE, ph: R.r(0, 6.28), kind });
+  }
+}
+function syncObsInst() {
+  for (const k of ["cone", "log", "crab"]) {
+    const o = G.obs[k]; let i = 0;
+    for (const ob of o.list) {
+      const [x, z, a] = worldOf(ob.s, ob.lat);
+      _dum.position.set(x, k === "crab" ? .1 : 0, z); _dum.rotation.set(0, a, k === "log" ? Math.PI / 2 : 0); _dum.scale.setScalar(1);
+      _dum.updateMatrix(); o.im.setMatrixAt(i++, _dum.matrix);
+    }
+    o.im.count = i; o.im.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* ================= 成就 ================= */
+const ACH = [
+  { id: "first", nm: "初次出海", ds: "抓到第一条鱼" },
+  { id: "combo10", nm: "十连斩", ds: "连击达到 10" },
+  { id: "air", nm: "飞行渔夫", ds: "腾空时抓到鱼" },
+  { id: "wheelie3", nm: "翘头好手", ds: "单次翘头坚持 3 秒" },
+  { id: "night", nm: "夜骑士", ds: "一路骑进星空" },
+  { id: "fish100", nm: "百鱼宴", ds: "累计抓到 100 条鱼" },
+  { id: "nohit2", nm: "毫发无损", ds: "连续 2 分钟不碰撞" },
+  { id: "fast8", nm: "追风鹈鹕", ds: "全速保持 8 秒" },
+];
+function achCount() { return ACH.filter((a) => S.ach[a.id]).length; }
+function unlock(id) {
+  if (S.ach[id]) return;
+  S.ach[id] = 1; GK.save({ ach: S.ach });
+  const a = ACH.find((a) => a.id === id);
+  UI.toast("成就解锁 · " + a.nm + " —— " + a.ds, "ok", 2600);
+  GK.sfx("levelup"); G.chipAch && G.chipAch.set(achCount() + "/" + ACH.length); G.chipAch && G.chipAch.bump();
+}
+
+/* ================= 界面 ================= */
+function buildUI() {
+  const hud = H("div", { id: "cr-hud" });
+  const tl = H("div", { class: "row tl" }), tr = H("div", { class: "row tr" });
+  hud.appendChild(tl); hud.appendChild(tr);
+  G.chipScore = UI.chip("coin", "分数"); tl.appendChild(G.chipScore.el);
+  G.chipAch = UI.chip("trophy", "成就"); tl.appendChild(G.chipAch.el); G.chipAch.set(achCount() + "/" + ACH.length);
+  G.chipFish = UI.chip("basket", "鱼"); tr.appendChild(G.chipFish.el);
+  G.chipSpeed = UI.chip("gauge", "时速"); G.chipSpeed.el.id = "cr-speed"; tr.appendChild(G.chipSpeed.el);
+  G.chipDay = UI.chip("sun", "时辰"); tr.appendChild(G.chipDay.el);
+  G.comboEl = UI.combo();
+  const hint = H("div", { id: "cr-hint", html: "<b>W/S</b> 变速 · <b>A/D</b> 换道 · <b>空格</b> 跳 · <b>T</b> 翘头 · <b>C</b> 换镜头 · <b>Esc</b> 暂停" });
+  hud.appendChild(hint);
+  const cine = H("div", { id: "cr-cine" }, H("i"), H("i"));
+  const camRow = H("div", { id: "cr-cam" });
+  camRow.appendChild(UI.iconbtn("pause", "暂停 (Esc)", () => togglePause(true)));
+  camRow.appendChild(UI.iconbtn("refresh", "重开一程", () => restart()));
+  camRow.appendChild(UI.button("追尾", { small: true, icon: "next", onClick: () => cycleCam(1) }));
+  G.camBtn = camRow.lastChild;
+  UI.root().appendChild(hud); UI.root().appendChild(cine); UI.root().appendChild(camRow);
+  setTimeout(() => hint.classList.add("off"), 9000);
+  I.onPress("c", () => cycleCam(1));
+  // 暂停页
+  G.pauseEl = UI.screen("dim");
+  const card = H("div", { class: "gk-panel gk-card", id: "cr-card" });
+  card.appendChild(H("div", { class: "gk-row", style: "justify-content:space-between" }, H("h3", { style: "margin:0" }, "已暂停 · 海岸骑行"), UI.iconbtn("close", "继续", () => togglePause(false))));
+  card.appendChild(H("div", { class: "gk-row" },
+    UI.button("继续骑行", { icon: "play", breath: true, onClick: () => togglePause(false) }),
+    UI.button("重开一程", { kind: "ghost", icon: "refresh", onClick: () => restart() })));
+  card.appendChild(H("div", { class: "gk-stats", style: "margin-top:12px" },
+    ...[{ icon: "coin", v: () => R_.score, l: "本局分数" }, { icon: "basket", v: () => R_.fish, l: "本局抓鱼" }, { icon: "flag", v: () => (R_.dist / 1000).toFixed(2) + " km", l: "本局里程" }, { icon: "star", v: () => S.best, l: "最佳分数" }].map((s2) => {
+      const b = H("b", null, ""); const upd = () => { b.textContent = s2.v(); }; upd();
+      const el = H("div", { class: "gk-stat" }, H("div", { html: GK.icon(s2.icon), style: "color:var(--gk-acc)" }), b, H("span", null, s2.l));
+      el._upd = upd; return el;
+    })));
+  G.pauseStats = card;
+  card.appendChild(H("div", { id: "cr-ach" }, ...ACH.map((a) => H("div", { class: "a" + (S.ach[a.id] ? "" : " off") }, H("span", { html: GK.icon(S.ach[a.id] ? "trophy" : "lock") }), H("div", null, H("b", null, a.nm), H("small", null, a.ds))))));
+  G.pauseEl.appendChild(card);
+  // 触屏按钮
+  I.touch([
+    { key: "space", label: "跳" },
+    { key: "t", label: "翘头" },
+    { key: "d", label: "▶" },
+    { key: "a", label: "◀" },
+    { key: "w", label: "▲" },
+    { key: "s", label: "▼" },
+  ]);
+  UI.esc(() => togglePause(!GK.paused));
+  G.hintEl = hint;
+}
+function togglePause(on) {
+  if (GK.state !== "play" && on) return;
+  GK.paused = on; on ? UI.show(G.pauseEl) : UI.hide(G.pauseEl);
+  if (on) { GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach }); G.pauseStats.querySelectorAll(".gk-stat").forEach((el) => el._upd && el._upd()); }
+  GK.sfx("ui");
+}
+function restart() {
+  UI.hide(G.pauseEl); GK.paused = false;
+  R_.score = 0; R_.fish = 0; R_.combo = 0; R_.comboT = 0; R_.dist = 0; R_.lane = 1;
+  R_.speed = 8; R_.vy = 0; R_.y = 0; R_.wheelie = 0; R_.wheelieT = 0; R_.invuln = 0; R_.noHitT = 0; R_.topT = 0; R_.dayT = 0;
+  for (const f of fishPool) f.on = false;
+  for (const k of ["cone", "log", "crab"]) G.obs[k].list.length = 0;
+  G.nextFishS = R_.s + 40; G.nextObsS = R_.s + 70;
+  for (const b of G.basket) b.visible = false;
+  GK.sfx("place"); UI.toast("新的一程，出发！", "ok");
+}
+
+/* ================= 输入 ================= */
+function bindInput() {
+  G.keys = { left: 0, right: 0, up: 0, down: 0 };
+  const pressed = (names) => names.some((n) => I.down(n));
+  G.readInput = () => {
+    G.keys.left = pressed(["left", "a"]); G.keys.right = pressed(["right", "d"]);
+    G.keys.up = pressed(["up", "w"]); G.keys.down = pressed(["down", "s"]);
+  };
+  I.onPress("space", () => { if (GK.state === "play" && !GK.paused && R_.y <= 0.01 && R_.wheelie < .3) { R_.vy = 6.6; GK.sfx("jump"); C.fx.burst(G.player.position.clone().setY(.1), { count: 8, colors: [0xd9c49a, 0xffffff], speed: 2, up: 1.4, life: .5, size: .8 }); } });
+  I.onPress("p", () => togglePause(!GK.paused));
+  I.onPress("left", () => laneMove(-1)); I.onPress("a", () => laneMove(-1));
+  I.onPress("right", () => laneMove(1)); I.onPress("d", () => laneMove(1));
+  GK.onHide = () => { if (GK.state === "play") togglePause(true); };
+}
+function laneMove(d) {
+  if (GK.state !== "play" || GK.paused) return;
+  const n = GK.clamp(R_.lane + d, 0, 2);
+  if (n !== R_.lane) { R_.lane = n; GK.sfx("ui", { pitch: 1.1 }); G.hintEl && G.hintEl.classList.add("off"); }
+}
+
+/* ================= 相机：五种 ================= */
+const CAMS = ["追尾", "贴地", "侧跟", "高远", "电影"];
+G.camMode = 0; G.cineI = 0; G.cineT = 0;
+function cycleCam(d) {
+  G.camMode = (G.camMode + d + CAMS.length) % CAMS.length;
+  document.body.classList.toggle("cr-cine", G.camMode === 4);
+  G.camBtn.lastChild.textContent = CAMS[G.camMode];
+  G.camSnap = true; G.cineT = 99;
+  UI.toast("镜头 · " + CAMS[G.camMode], "", 1100);
+  GK.sfx("ui");
+}
+const _cv = new THREE.Vector3(), _ct = new THREE.Vector3();
+function camUpdate(dt) {
+  const P = G.player, pos = P.position, a = P.rotation.y;
+  const f = [Math.sin(a), Math.cos(a)], r = [Math.cos(a), -Math.sin(a)];
+  const spN = GK.clamp((R_.speed - 2) / 14, 0, 1);
+  let px, py, pz, tx, ty, tz, fov = 58, snap = G.camSnap;
+  if (G.camMode === 0) {          // 追尾
+    px = pos.x - f[0] * 5.3 + r[0] * R_.lat * .3; py = 2.15 + R_.y * .5; pz = pos.z - f[1] * 5.3 + r[1] * R_.lat * .3;
+    tx = pos.x + f[0] * 5; ty = 1.15 + R_.y * .6; tz = pos.z + f[1] * 5; fov = 50 + spN * 13;
+  } else if (G.camMode === 1) {   // 贴地：车前侧低机位 3/4 回拍，看得到喙和围巾，路面从主角身下冲向镜头
+    px = pos.x + f[0] * 4.0 + r[0] * 1.35; py = 1.02 + R_.y * .85; pz = pos.z + f[1] * 4.0 + r[1] * 1.35;
+    tx = pos.x - f[0] * 1.5; ty = 1.1 + R_.y * .9; tz = pos.z - f[1] * 1.5; fov = 58 + spN * 8;
+  } else if (G.camMode === 2) {   // 侧跟：山侧高处拍向大海，海面、碎浪带和月亮都进画面
+    px = pos.x - r[0] * 8.6 + f[0] * 1.6; py = 3.6; pz = pos.z - r[1] * 8.6 + f[1] * 1.6;
+    tx = pos.x + r[0] * 1.6; ty = .85 + R_.y * .5; tz = pos.z + r[1] * 1.6; fov = 50;
+  } else if (G.camMode === 3) {   // 高远
+    px = pos.x - f[0] * 11; py = 9.5; pz = pos.z - f[1] * 11;
+    tx = pos.x + f[0] * 7; ty = .8; tz = pos.z + f[1] * 7; fov = 46;
+  } else {                        // 电影：四个机位轮切
+    G.cineT += dt;
+    if (G.cineT > 6.5) { G.cineT = 0; G.cineI = (G.cineI + 1) % 4; snap = true; }
+    const k = G.cineT / 6.5;
+    if (G.cineI === 0) {          // 海上吊臂：低处摇起
+      px = pos.x + r[0] * (9 - k * 3) + f[0] * 8; py = 1.2 + k * 4.5; pz = pos.z + r[1] * (9 - k * 3) + f[1] * 8;
+      tx = pos.x; ty = 1.2; tz = pos.z; fov = 40;
+    } else if (G.cineI === 1) {   // 路边三脚架：等着骑过
+      const ahead = pathAt(R_.s + 26), r2 = rt(ahead.a);
+      px = ahead.x - r2[0] * 5.5; py = 1.5; pz = ahead.z - r2[1] * 5.5;
+      tx = pos.x; ty = 1.3; tz = pos.z; fov = 30;
+    } else if (G.cineI === 2) {   // 直升机绕圈
+      const ang = GK.time * .18;
+      px = pos.x + Math.sin(ang) * 15; py = 7.5; pz = pos.z + Math.cos(ang) * 15;
+      tx = pos.x; ty = 1; tz = pos.z; fov = 44;
+    } else {                      // 轮子特写
+      px = pos.x - f[0] * 1.6 - r[0] * 1.1; py = .6; pz = pos.z - f[1] * 1.6 - r[1] * 1.1;
+      tx = pos.x + f[0] * .6; ty = 1.4; tz = pos.z + f[1] * .6; fov = 52;
+    }
+  }
+  G.camSnap = false;
+  if (snap) { G.cam.position.set(px, py, pz); G.camLook = _ct.set(tx, ty, tz).clone(); }
+  else {
+    const k = 1 - Math.exp(-dt * (G.camMode === 4 && G.cineI === 1 ? 6 : 8.5));
+    _cv.set(px, py, pz); G.cam.position.lerp(_cv, k);
+    G.camLook = (G.camLook || _ct.set(tx, ty, tz).clone()).lerp(_ct.set(tx, ty, tz), k);
+  }
+  G.cam.lookAt(G.camLook || _ct);
+  if (Math.abs(G.cam.fov - fov) > .1) { G.cam.fov += (fov - G.cam.fov) * Math.min(1, dt * 4); G.cam.updateProjectionMatrix(); }
+}
+
+/* ================= 音乐：踏频驱动的合成配乐 ================= */
+const MUS = {
+  bpm: 96, step: 0, nextT: 0, timer: null,
+  start() { if (this.timer) return; this.timer = setInterval(() => this.tick(), 80); this.nextT = 0; },
+  tick() {
+    const ctx = A.context(); if (!ctx || !GK.settings.music) return;
+    const nowT = ctx.currentTime;
+    if (this.nextT < nowT - .4) this.nextT = nowT + .05;
+    while (this.nextT < nowT + .34) { this.schedule(this.nextT - nowT); this.nextT += 60 / this.bpm / 2; this.step++; }
+  },
+  schedule(delay) {
+    const night = DAY.night > .5, inBar = this.step % 8, bar = (this.step / 8 | 0);
+    const prog = night ? [[57, 60, 64], [52, 55, 59], [53, 57, 60], [52, 55, 59]] : [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]];
+    const chord = prog[bar % 4], f = A.m2f;
+    if (inBar === 0) for (const n of chord) A.note({ f: f(n), d: night ? 2.6 : 1.4, type: "sine", v: night ? .035 : .045, delay, bus: "music", a: .3 });
+    if (inBar === 0 || inBar === 4) A.note({ f: f(chord[0] - 12), d: .5, type: "sine", v: .085, delay, bus: "music" });
+    if (!night) {
+      if (R_.speed > 6 && (inBar === 0 || inBar === 4)) A.note({ f: 120, f2: 44, d: .14, type: "sine", v: .26, delay, bus: "music" });
+      if (R_.speed > 8 && inBar % 2 === 0) A.noise({ f: 7000, d: .03, v: inBar % 4 === 2 ? .03 : .016, delay, bus: "music", ftype: "highpass" });
+      if (R_.combo >= 3 && inBar === 6) A.noise({ f: 1900, d: .1, v: .06, delay, bus: "music", ftype: "bandpass", q: .9 });
+      if (R_.combo > 0 && inBar % 2 === 1) { const tones = [chord[0], chord[1], chord[2], chord[1]]; A.note({ f: f(tones[(this.step / 2 | 0) % 4] + 12), d: .16, type: "triangle", v: .032, delay, bus: "music", pan: ((inBar % 4) - 1.5) * .2 }); }
+    } else if (Math.random() < .16 && inBar % 2 === 1) A.note({ f: f(chord[(this.step / 2 | 0) % 3] + 24), d: 1.2, type: "sine", v: .028, delay, bus: "music", a: .2 });
+  },
+};
+
+/* ================= 主更新 ================= */
+G.nextFishS = 46; G.nextObsS = 80; G.washT = 0;
+function update(dt) {
+  if (GK.state !== "play") return;
+  G.readInput && G.readInput();
+  const diff = GK.clamp(R_.dist / 1600, 0, 1);
+  // —— 速度 ——
+  const acc = G.keys.up ? 6.5 : G.keys.down ? -11 : 0;
+  if (acc) R_.speed = GK.clamp(R_.speed + acc * dt, 2, 16);
+  else R_.speed += GK.clamp(8 - R_.speed, -3.5 * dt, 2.6 * dt);   // 松手滑回巡航
+  if (R_.wheelie > .6) R_.speed = Math.min(16, R_.speed + dt * .8);
+  // —— 前进与车道 ——
+  R_.s += R_.speed * dt; R_.dist += R_.speed * dt;
+  const latT = (R_.lane - 1) * LANE, latK = R_.y > .05 ? 3.2 : 7.5;
+  const latPrev = R_.lat;
+  R_.lat += (latT - R_.lat) * Math.min(1, dt * latK);
+  const latV = (R_.lat - latPrev) / Math.max(dt, .001);
+  // —— 跳跃 ——
+  if (R_.y > 0 || R_.vy > 0) { R_.vy -= 17.5 * dt; R_.y = Math.max(0, R_.y + R_.vy * dt); if (R_.y === 0 && R_.vy < 0) { GK.sfx("place", { pitch: .8 }); C.fx.ring([G.player.position.x, .08, G.player.position.z], { color: 0xd9c49a, r0: .3, r1: 1.3, life: .4 }); } }
+  // —— 翘头 ——
+  const wantW = I.down("t") && R_.y <= .01;
+  R_.wheelie = GK.clamp(R_.wheelie + (wantW ? 5 : -4.5) * dt, 0, 1);
+  if (R_.wheelie > .55) { R_.wheelieT += dt; if (R_.wheelieT >= 3) unlock("wheelie3"); }
+  else if (R_.wheelie < .2) R_.wheelieT = Math.max(0, R_.wheelieT - dt);
+  // —— 踏频 ——
+  R_.crank += R_.speed / 1.05 * dt;
+  MUS.bpm += (GK.clamp(64 + R_.speed * 6.6, 72, 172) - MUS.bpm) * Math.min(1, dt * 1.5);
+  if (!MUS.timer && A.ready()) { MUS.start(); G.wind = A.drone({ type: "sawtooth", lp: 460 }); G.wind.start(); }
+  if (G.wind) G.wind.set(70 + R_.speed * 26, .012 + GK.clamp(R_.speed / 16, 0, 1) * .05);
+  if (A.ready() && GK.time > G.washT) { A.noise({ f: 520, f2: 170, ftype: "lowpass", d: 3.4, v: .11, a: .9, bus: "music" }); G.washT = GK.time + R.r(3.5, 7.5); }
+  // —— 昼夜 ——
+  R_.dayT += dt / DAY_LEN; dayLerp(R_.dayT);
+  if (DAY.night > .85) unlock("night");
+  applyDay();
+  // —— 生成 ——
+  if (R_.s + 150 > G.nextFishS) { fishPatterns(G.nextFishS, diff); G.nextFishS += GK.lerp(42, 24, diff) * R.r(.8, 1.2); }
+  if (R_.s + 150 > G.nextObsS) { spawnObstacle(G.nextObsS, diff); G.nextObsS += GK.lerp(58, 27, diff) * R.r(.8, 1.2); }
+  // —— 抓鱼 ——
+  if (R_.comboT > 0) { R_.comboT -= dt; if (R_.comboT <= 0) { R_.combo = 0; G.comboEl.hide(); } }
+  let fishGot = 0;
+  for (const f of fishPool) {
+    if (!f.on) continue;
+    if (f.s < R_.s - 6) { f.on = false; continue; }
+    const fy = .5 + f.arc + Math.sin(GK.time * 2.4 + f.ph) * .1;   // 与渲染同一套高度：空中鱼必须跳起来才够得着
+    const dy = fy - (R_.y + .55);
+    if (Math.abs(f.s - R_.s) < 1.15 && Math.abs(f.lat - R_.lat) < 1.05 && Math.abs(dy) < 1.05) {
+      f.on = false; fishGot++;
+      R_.combo++; R_.comboT = 4;
+      const gold = FISH_KINDS[f.kind].gold, air = R_.y > .25;
+      const pts = (gold ? 50 : 10 + Math.min(30, (R_.combo - 1) * 2)) * (air ? 2 : 1);
+      R_.score += pts; R_.fish++; S.fishLife++;
+      if (R_.combo >= 2) { G.comboEl.set(R_.combo); }
+      if (R_.combo >= 10) unlock("combo10");
+      if (air) unlock("air");
+      unlock("first");
+      if (S.fishLife >= 100) unlock("fish100");
+      const wp = new THREE.Vector3(...worldOf(f.s, f.lat).slice(0, 2), f.y);
+      C.fx.burst(wp, { count: gold ? 26 : 14, colors: gold ? [0xffc84a, 0xfff2c8, 0xffffff] : [0xcfe4f0, 0xffffff, 0x9ac8e8], speed: 3.4, up: 4, life: .8, size: .9 });
+      const sp = UI.project(G.cam, wp); if (sp && sp.visible) UI.pop(sp.x, sp.y, "+" + pts + (air ? " 空中!" : ""), gold ? "#ffc84a" : "#bfe8ff", gold ? 20 : 16);
+      GK.sfx(gold ? "coin" : "pickup", { pitch: 1 + Math.min(.6, R_.combo * .04) });
+      G.chipScore.set(GK.fmtNum(R_.score)); G.chipScore.bump(); G.chipFish.set(R_.fish); G.chipFish.bump();
+      const bi = G.basket.findIndex((b) => !b.visible); if (bi >= 0) { G.basket[bi].visible = true; G.basket[bi].userData.t = GK.time; }
+      if (G.pouch) { G.pouch.scale.set(.95, 1.05, 1.9); }
+    }
+  }
+  if (G.pouch) { const p = G.pouch; p.scale.x += (0.75 - p.scale.x) * dt * 8; p.scale.y += (0.8 - p.scale.y) * dt * 8; p.scale.z += (1.7 - p.scale.z) * dt * 8; }
+  // —— 障碍 ——
+  R_.invuln = Math.max(0, R_.invuln - dt);
+  for (const k of ["cone", "log", "crab"]) {
+    const o = G.obs[k];
+    for (let i = o.list.length - 1; i >= 0; i--) {
+      const ob = o.list[i];
+      if (ob.kind === "crab") { ob.ph += dt; ob.lat = GK.clamp(ob.lat0 + Math.sin(ob.ph * .9) * 2.4, -LANE - .4, LANE + .4); ob.s += dt * .6; }
+      if (ob.s < R_.s - 8) { o.list.splice(i, 1); continue; }
+      if (R_.invuln <= 0 && R_.y < .5 && Math.abs(ob.s - R_.s) < .85 && Math.abs(ob.lat - R_.lat) < .9) {
+        R_.speed = Math.max(2.2, R_.speed * .42); R_.invuln = 1.5; R_.combo = 0; G.comboEl.hide(); R_.noHitT = 0;
+        R_.wheelie = 0; R_.wheelieT = 0;
+        C.shake.add(.55); GK.hitStop(.06, .1); GK.sfx("bad"); GK.sfx("squish");
+        const wp = new THREE.Vector3(...worldOf(ob.s, ob.lat).slice(0, 2), .8);
+        C.fx.burst(wp, { count: 22, colors: G.featherCols, speed: 4, up: 5, life: 1.2, size: 1.2 });
+        UI.flash("bad");
+        UI.toast(ob.kind === "crab" ? "被螃蟹夹了一下！" : ob.kind === "cone" ? "撞上雪糕筒！" : "碾过浮木，减速！", "bad", 1300);
+      }
+    }
+  }
+  syncObsInst();
+  // —— 计时分成就 ——
+  R_.noHitT += dt; if (R_.noHitT >= 120) unlock("nohit2");
+  if (R_.speed >= 15.4) { R_.topT += dt; if (R_.topT >= 8) unlock("fast8"); } else R_.topT = 0;
+  R_.score += Math.floor(R_.speed * dt * .4);
+  if (R_.score > S.best) S.best = R_.score;
+  G.saveT = (G.saveT || 0) + dt; if (G.saveT > 5) { G.saveT = 0; GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach }); }
+  // —— 世界推进 ——
+  chunksTick();
+  updatePlayer(dt, latV);
+  updateSea(dt);
+  updateHUD();
+}
+function updateHUD() {
+  G.chipSpeed.set(Math.round(R_.speed * 3.6));
+  const t = DAY.t;
+  G.chipDay.set(t < .1 ? "黄昏" : t < .2 ? "入夜" : t < .5 ? "夜晚" : t < .62 ? "黎明" : t < .8 ? "白天" : "午后");
+  G.chipDay.el.querySelector(".gk-ico").style.color = DAY.night > .5 ? "#9ab8ff" : "#ffc46b";
+}
+
+/* ================= 玩家姿态 ================= */
+const _wv = new THREE.Vector3();
+function updatePlayer(dt, latV) {
+  const [x, z, a] = worldOf(R_.s, R_.lat);
+  const P = G.player;
+  P.position.set(x, R_.y, z);
+  let da = a - P.rotation.y; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+  P.rotation.y += da * Math.min(1, dt * 10);
+  // 倾斜＝变道侧倾＋弯道内倾；俯仰＝翘头
+  const lean = GK.clamp(latV * .045 + Math.sin(a) * 0, -0.4, 0.4);
+  const roadLean = -curv(R_.s) * 22 * GK.clamp(R_.speed / 10, .4, 1);
+  G.leanG.rotation.z += ((lean + roadLean) - G.leanG.rotation.z) * Math.min(1, dt * 8);
+  G.leanG.rotation.x += (-R_.wheelie * .58 - G.leanG.rotation.x) * Math.min(1, dt * 9);
+  G.leanG.position.y = Math.sin(GK.time * 9) * .012 * GK.clamp(R_.speed / 8, 0, 1);
+  // 车轮与曲柄（绕 X 正向滚才是往前）
+  G.frontWheel.rotation.x += R_.speed / .34 * dt; G.rearWheel.rotation.x += R_.speed / .34 * dt;
+  G.crank.rotation.x = R_.crank;
+  // 腿部 IK（在车身 YZ 平面里解两段骨骼）
+  for (const L of G.legs) {
+    const ph = R_.crank + (L.side < 0 ? 0 : Math.PI);
+    const footY = .4 + Math.sin(ph) * .16, footZ = -.14 + Math.cos(ph) * .16;
+    const hy = L.hip.y, hz = L.hip.z;
+    let dy = footY - hy, dz = footZ - hz;
+    const l1 = .42, l2 = .44, d = GK.clamp(Math.hypot(dy, dz), .1, l1 + l2 - .01);
+    const th0 = Math.atan2(dz, -dy);
+    const al = Math.acos(GK.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+    const th1 = th0 - al;   // 膝盖朝前
+    const kx = 0, ky = hy - Math.cos(th1) * l1, kz = hz - Math.sin(th1) * l1;
+    const th2 = Math.atan2(-(footZ - kz), -(footY - ky));
+    L.thigh.position.set(L.hip.x, hy, hz); L.thigh.rotation.x = th1;
+    L.shin.position.set(L.hip.x, ky, kz); L.shin.rotation.x = th2;
+    L.foot.position.set(L.hip.x + L.side * .01, footY, footZ); L.foot.rotation.x = th2;
+  }
+  // 头与围巾锚点
+  G.neck.rotation.x = -.12 + R_.wheelie * .35 + Math.sin(GK.time * 2.2) * .02;
+  G.head.rotation.y = Math.sin(GK.time * .8) * .12;
+  G.head.rotation.x = R_.wheelie * .3;
+  if (R_.invuln > 0) G.pel.visible = (R_.invuln * 12 | 0) % 2 === 0; else G.pel.visible = true;
+  // 翘头时前轮离地的小火花
+  if (R_.wheelie > .8 && R_.y <= .01 && Math.random() < .2) C.fx.burst(new THREE.Vector3(x - Math.sin(a) * .7, .06, z - Math.cos(a) * .7), { count: 2, colors: [0xffe9b0, 0xd9c49a], speed: 1.4, up: 1, life: .35, size: .5 });
+  // —— 围巾 verlet ——
+  const sc = G.scarf, nodes = sc.nodes, seg = sc.seg;
+  G.neck.getWorldPosition(_wv); _wv.y += .38; _wv.z -= .12 * Math.cos(G.player.rotation.y);
+  nodes[0].p.copy(_wv); nodes[0].pp.copy(_wv);
+  const f = [Math.sin(a), Math.cos(a)], r = [Math.cos(a), -Math.sin(a)];
+  const windX = -f[0] * (R_.speed * .62 + 2.2), windZ = -f[1] * (R_.speed * .62 + 2.2);
+  const dt2 = Math.min(dt, .033) * Math.min(dt, .033);
+  for (let i = 1; i < nodes.length; i++) {
+    const n = nodes[i];
+    const flut = Math.sin(GK.time * 10 + i * 1.4) * (1.4 + R_.speed * .12);
+    const ax = windX + r[0] * flut, az = windZ + r[1] * flut, ay = -4.2 + Math.sin(GK.time * 7 + i) * 1.1;
+    const nx = n.p.x + (n.p.x - n.pp.x) * .976 + ax * dt2, ny = n.p.y + (n.p.y - n.pp.y) * .976 + ay * dt2, nz = n.p.z + (n.p.z - n.pp.z) * .976 + az * dt2;
+    n.pp.copy(n.p); n.p.set(nx, ny, nz);
+  }
+  for (let it = 0; it < 3; it++) for (let i = 0; i < nodes.length - 1; i++) {
+    const a2 = nodes[i], b2 = nodes[i + 1];
+    const dx = b2.p.x - a2.p.x, dy = b2.p.y - a2.p.y, dz = b2.p.z - a2.p.z;
+    const d = Math.hypot(dx, dy, dz) || .001, diff = (d - seg) / d;
+    if (i === 0) { b2.p.x -= dx * diff; b2.p.y -= dy * diff; b2.p.z -= dz * diff; }
+    else { a2.p.x += dx * diff * .5; a2.p.y += dy * diff * .5; a2.p.z += dz * diff * .5; b2.p.x -= dx * diff * .5; b2.p.y -= dy * diff * .5; b2.p.z -= dz * diff * .5; }
+  }
+  // 写进缎带网格
+  const posArr = sc.pos, up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), side = new THREE.Vector3();
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i], m = nodes[Math.min(i + 1, nodes.length - 1)];
+    dir.set(m.p.x - n.p.x, m.p.y - n.p.y, m.p.z - n.p.z);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+    side.crossVectors(dir, up).normalize();
+    if (!Number.isFinite(side.x)) side.set(1, 0, 0);
+    const w = sc.width[i] * (1 + R_.speed * .012);
+    const k1 = i * 6, k2 = (i * 2 + 1) * 3;
+    posArr[k1] = n.p.x - side.x * w; posArr[k1 + 1] = n.p.y - side.y * w; posArr[k1 + 2] = n.p.z - side.z * w;
+    posArr[k2] = n.p.x + side.x * w; posArr[k2 + 1] = n.p.y + side.y * w; posArr[k2 + 2] = n.p.z + side.z * w;
+  }
+  sc.mesh.geometry.attributes.position.needsUpdate = true;
+  // 鱼的实例矩阵
+  let fi = 0;
+  for (const f2 of fishPool) {
+    if (!f2.on) continue;
+    const kind = FISH_KINDS[f2.kind], y = .5 + f2.arc + Math.sin(GK.time * 2.4 + f2.ph) * .1;
+    const [fx2, fz2, fa] = worldOf(f2.s, f2.lat);
+    _dum.position.set(fx2, y, fz2); _dum.rotation.set(0, fa + Math.PI, Math.sin(GK.time * 3 + f2.ph) * .08);
+    const sc2 = kind.gold ? 1.25 : 1; _dum.scale.set(sc2 * .8, sc2 * .7, sc2 * 1.9);
+    _dum.updateMatrix(); G.fishBody.setMatrixAt(fi, _dum.matrix);
+    _col.setHex(kind.c); G.fishBody.setColorAt(fi, _col); G.fishTail.setColorAt(fi, _col);
+    _dum.position.set(fx2 - Math.sin(fa) * .62 * sc2, y, fz2 - Math.cos(fa) * .62 * sc2);
+    _dum.rotation.set(0, fa + Math.PI + Math.sin(GK.time * 9 + f2.ph) * .55, 0);
+    _dum.scale.setScalar(sc2); _dum.updateMatrix(); G.fishTail.setMatrixAt(fi, _dum.matrix);
+    fi++;
+  }
+  G.fishBody.count = G.fishTail.count = fi;
+  G.fishBody.instanceMatrix.needsUpdate = G.fishTail.instanceMatrix.needsUpdate = true;
+  if (G.fishBody.instanceColor) { G.fishBody.instanceColor.needsUpdate = true; G.fishTail.instanceColor.needsUpdate = true; }
+}
+
+/* ================= 海、天、灯 ================= */
+function updateSea(dt) {
+  G.seaT && (G.seaT.value = GK.time);
+  const p = G.player.position;
+  G.sea.position.x = p.x; G.sea.position.z = p.z;
+  G.sea.material.color.copy(DAY.seaC);
+  G.sea.material.emissive.copy(DAY.seaC).multiplyScalar(.08 + DAY.night * .26);   // 黄昏起海面自带一点体量感，夜里泛月光不死黑
+  G.sky.position.set(p.x, 0, p.z);
+  G.mtn.position.set(p.x, 0, p.z);
+  // 月亮挂在海上前方（跟车走，低多边形跑酷的惯例），夜里才现身
+  const ma = G.player.rotation.y;
+  G.moon.position.set(p.x + Math.sin(ma) * 230 + Math.cos(ma) * 115, 100, p.z + Math.cos(ma) * 230 - Math.sin(ma) * 115);
+  G.moon.material.opacity = DAY.night * .85;
+  for (const cl of G.clouds) {
+    cl.position.copy(cl.userData.base).add(new THREE.Vector3(p.x, 0, p.z));
+    cl.position.x += GK.time * 1.2;
+    const m = cl.userData.mat, night = DAY.night;
+    m.color.setHex(night > .5 ? 0x2a3346 : DAY.t < .15 || DAY.t > .9 ? 0xf4b58c : 0xffffff);
+    m.emissive.copy(m.color); m.emissiveIntensity = .12 + night * .02;
+  }
+  for (const b of G.boats) {
+    b.position.set(p.x + b.userData.off.x + Math.sin(GK.time * .1 + b.userData.off.z) * 6, -1.15 + Math.sin(GK.time * .8) * .12, p.z + b.userData.off.z + GK.time % 40);
+    b.rotation.z = Math.sin(GK.time * .7) * .04;
+  }
+  // 碎浪呼吸
+  for (const ch of G.chunks || []) for (const f of ch.foams) {
+    f.m.material.opacity = GK.clamp(.16 + .42 * Math.pow(Math.max(0, Math.sin(GK.time * 1.1 + f.ph + f.s0 * .05)), 2), 0, .58) * (DAY.night > .5 ? .8 : 1);
+  }
+  if (G.beams) for (const b of G.beams) { b.material.opacity = DAY.night * .1; b.rotation.y = GK.time * .5 + b.userData.ph; }
+  if (G.lampGlows) for (const g2 of G.lampGlows) g2.material.opacity = DAY.lamp * .85;
+}
+function applyDay() {
+  const p = G.player.position;
+  const sd = G.sunDir = G.sunDir || new THREE.Vector3();
+  sd.set(Math.cos(DAY.az) * Math.cos(Math.asin(GK.clamp(DAY.sunH, -.9, .9))), DAY.sunH, Math.sin(DAY.az) * Math.cos(Math.asin(GK.clamp(DAY.sunH, -.9, .9)))).normalize();
+  G.sun.position.set(p.x + sd.x * 60, Math.max(6, sd.y * 60 + 8), p.z + sd.z * 60);
+  G.sun.target.position.set(p.x, 0, p.z);
+  G.sun.color.copy(DAY.sunC); G.sun.intensity = DAY.sunI;
+  G.hemi.intensity = DAY.hemi;
+  C.scene.fog.color.copy(DAY.fogC);
+  C.renderer.toneMappingExposure = DAY.exp;
+  const u = G.skyMat.uniforms;
+  u.uTop.value.copy(DAY.skyTop); u.uHor.value.copy(DAY.skyHor); u.uSunCol.value.copy(DAY.sunC);
+  u.uSunDir.value.copy(sd); u.uStar.value = DAY.star; u.uTime.value = GK.time;
+  // 车灯与路灯
+  const lampF = DAY.lamp;
+  G.bikeLampGlow.material.opacity = lampF * .9;
+  G.headlight.intensity = lampF * 26;
+  for (const ch of G.chunks || []) for (const b of ch.bulbs) b.visible = lampF > .15;
+}
+
+/* ================= 主循环与启动 ================= */
+let lastGT = 0;
+function render() {
+  const dt = Math.max(.001, Math.min(.1, GK.time - lastGT)); lastGT = GK.time;
+  camUpdate(dt);
+  C.fx.update(dt);
+  C.shake.apply(dt, .3);
+  C.render();
+}
+loader = UI.loader("海岸骑行");
+GK.boot(boot, () => {
+  loader.hide();
+  dayLerp(R_.dayT);
+  chunksTick();
+  applyDay();
+  GK.state = "play";
+  GK.loop(update, render);
+  UI.toast("上路！跟着鱼群骑 —— 任意键出声", "ok", 3200);
+});
+
+/* ================= 调试口（测试用） ================= */
+window.__game = {
+  get S() { return S; }, get R() { return R_; }, get G() { return G; }, get DAY() { return DAY; },
+  setDay(t) { R_.dayT = t; dayLerp(t); applyDay(); },
+  cam(i) {
+    if (i == null) return CAMS[G.camMode] + "/" + G.camMode;
+    G.camMode = ((i % 5) + 5) % 5;
+    document.body.classList.toggle("cr-cine", G.camMode === 4);
+    G.camBtn.lastChild.textContent = CAMS[G.camMode];
+    G.camSnap = true; G.cineT = 99;
+    return CAMS[G.camMode];
+  },
+  fishAt(ds, lane, kind, arc) { spawnFish(R_.s + ds, (lane - 1) * LANE, kind, arc); return true; },   // lane 与 R.lane 同语义：0 左 / 1 中 / 2 右
+  achList: () => ACH.map((a) => [a.id, !!S.ach[a.id]]),
+  press(n) { I.press(n); I.release(n); },   // 同步抬键：无头环境定时器会被节流，别用 setTimeout 松键
+  hold(n, on) { on ? I.press(n) : I.release(n); },
+  MUS, DBG: {},
+};
+})();
+</script>
+</body>
+</html>

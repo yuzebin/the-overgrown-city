@@ -1,3975 +1,690 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>THE OVERGROWN CITY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCADE ARCHIVE — 独立游戏藏馆</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    width: 100%; height: 100%;
-    background: #000000;
+  :root {
+    --bg: #0b0c0e;
+    --surface: #121417;
+    --surface-hover: #171a1f;
+    --line: #21242a;
+    --line-strong: #323740;
+    --ink: #ece9e2;
+    --muted: #8b8f99;
+    --dim: #575b64;
+    --accent: #d9483b;
+    --accent-soft: rgba(217, 72, 59, 0.14);
+    --mono: "JetBrains Mono", "SF Mono", "Menlo", ui-monospace, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 28px 80px;
+  }
+
+  /* Top Editorial Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 28px 0 22px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .brand-mark {
+    width: 10px; height: 10px;
+    background: var(--accent);
+    display: inline-block;
+    transform: translateY(-2px);
+  }
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .brand-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .search-box {
+    position: relative;
+  }
+  .search-box input {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 14px 8px 34px;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.16s, width 0.2s;
+  }
+  .search-box input:focus {
+    border-color: var(--line-strong);
+    width: 260px;
+  }
+  .search-box input::placeholder { color: var(--dim); }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; stroke: var(--dim); fill: none; pointer-events: none;
+  }
+  .archive-link {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .archive-link:hover { color: var(--ink); border-color: var(--line-strong); }
+
+  /* Featured Spotlight Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    border-bottom: 1px solid var(--line);
+    min-height: 360px;
+  }
+  .hero-visual {
+    position: relative;
+    border-right: 1px solid var(--line);
     overflow: hidden;
+    background: #0e1014;
     display: flex;
     align-items: center;
     justify-content: center;
-    user-select: none;
-    -webkit-user-select: none;
   }
-  canvas {
+  .hero-visual svg {
+    width: 100%; height: 100%; display: block;
+  }
+  .hero-index {
+    position: absolute; top: 20px; left: 22px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+    color: rgba(236, 233, 226, 0.72);
+    background: rgba(11, 12, 14, 0.72);
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hero-body {
+    padding: 36px 38px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hero-meta {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .hero-meta span.sep { color: var(--dim); }
+  .hero-meta span.plat { color: var(--muted); }
+  .hero-title {
+    font-size: clamp(26px, 3.2vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+  .hero-desc {
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 44ch;
+    margin-bottom: 26px;
+  }
+  .hero-actions {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .btn-play {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink);
+    color: #0b0c0e;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 12px 24px;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
+  }
+  .btn-play:hover {
+    background: var(--accent);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    padding: 11px 18px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+
+  .hero-switcher {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .hero-tab {
+    background: none;
+    border: none;
+    border-top: 2px solid transparent;
+    padding: 8px 0 0;
+    text-align: left;
+    cursor: pointer;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .hero-tab strong {
     display: block;
-    background: #000000;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: -webkit-crisp-edges;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-tab.active {
+    border-top-color: var(--accent);
+    color: var(--accent);
+  }
+  .hero-tab.active strong, .hero-tab:hover strong { color: var(--ink); }
+
+  /* Filter Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 26px 0 20px;
+    flex-wrap: wrap;
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 7px 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.14s;
+  }
+  .filter-btn span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .filter-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+  .filter-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #0b0c0e;
+    font-weight: 600;
+  }
+  .filter-btn.active span { color: #52565e; }
+
+  .platform-filters {
+    display: flex; gap: 6px;
+  }
+  .plat-btn {
+    background: none; border: 1px solid var(--line); color: var(--dim);
+    font-family: var(--mono); font-size: 11px; padding: 6px 11px; cursor: pointer;
+    transition: all 0.14s;
+  }
+  .plat-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+  .plat-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* Game Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.18s, transform 0.18s, background 0.18s;
+    position: relative;
+  }
+  .card:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-hover);
+    transform: translateY(-3px);
+  }
+  .card-cover {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: #0d0f13;
+    display: block;
+  }
+  .card-cover svg {
+    width: 100%; height: 100%; display: block;
+    transition: transform 0.35s ease;
+  }
+  .card:hover .card-cover svg { transform: scale(1.03); }
+  .card-num {
+    position: absolute; top: 10px; left: 10px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+    color: rgba(236, 233, 226, 0.78);
+    background: rgba(11, 12, 14, 0.76);
+    padding: 2px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .card-plat {
+    position: absolute; top: 10px; right: 10px;
+    font-family: var(--mono); font-size: 10px;
+    color: rgba(236, 233, 226, 0.72);
+    background: rgba(11, 12, 14, 0.76);
+    padding: 2px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .card-body {
+    padding: 16px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .card-cat {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.55;
+    flex: 1;
+    margin-bottom: 14px;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .card-play {
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 0.14s;
+  }
+  .card:hover .card-play { color: var(--accent); }
+  .card-links {
+    display: flex; gap: 10px;
+  }
+  .card-doc {
+    color: var(--dim);
+    transition: color 0.14s;
+  }
+  .card-doc:hover { color: var(--ink); }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 13px;
+    border: 1px dashed var(--line);
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--ink); }
+
+  @media (max-width: 1120px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-visual { border-right: none; border-bottom: 1px solid var(--line); aspect-ratio: 16 / 9; }
+    .hero-body { padding: 26px 22px 22px; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .shell { padding: 0 16px 56px; }
+    .grid { grid-template-columns: 1fr; }
+    .hero-switcher { grid-template-columns: repeat(2, 1fr); }
+    .search-box input { width: 160px; }
+    .search-box input:focus { width: 190px; }
   }
 </style>
 </head>
 <body>
-<canvas id="screen" width="480" height="270"></canvas>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <h1>ARCADE ARCHIVE</h1>
+      <span class="brand-count" id="totalCount">20 TITLES</span>
+    </div>
+    <div class="header-right">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索游戏名 / 玩法..." autocomplete="off">
+      </div>
+      <a class="archive-link" href="./ai-game-gallery/作品库.html">旧版作品库 ↗</a>
+    </div>
+  </header>
+
+  <section class="hero" id="heroSection"></section>
+
+  <section class="toolbar">
+    <div class="filters" id="catFilters"></div>
+    <div class="platform-filters" id="platFilters">
+      <button class="plat-btn active" data-plat="all">ALL</button>
+      <button class="plat-btn" data-plat="desktop">DESKTOP</button>
+      <button class="plat-btn" data-plat="mobile">MOBILE</button>
+    </div>
+  </section>
+
+  <main class="grid" id="gameGrid"></main>
+
+  <footer>
+    <span>ZERO-DEPENDENCY HTML5 / WEBGL2 / THREE.JS COLLECTION</span>
+    <div>
+      <a href="./README.md">README</a> ·
+      <a href="./DEMOSCENE_JS13K_GUIDE.md">JS13K 指南</a> ·
+      <a href="./TUTORIAL.md">开发教程</a>
+    </div>
+  </footer>
+</div>
+
 <script>
-'use strict';
+(() => {
+  'use strict';
 
-// ============================================================================
-// 1. NAMED MOVEMENT, PHYSICS & GAMEPLAY CONSTANTS (Fixed 60 Hz Simulation)
-// ============================================================================
-const INTERNAL_W = 480;
-const INTERNAL_H = 270;
-const VIEW_H = 259;            // Bottom 11px reserved for persistent 1-line control bar
-const TILE = 16;
-const FPS = 60;
-const DT = 1 / FPS;
-
-// Player movement constants (pixels per frame at 60 Hz)
-const PLAYER_W = 10;
-const PLAYER_H = 20;
-const RUN_SPEED = 2.15;        // 129 px/s
-const RUN_ACCEL = 0.36;
-const RUN_DECEL = 0.42;
-const AIR_ACCEL = 0.24;
-const AIR_DECEL = 0.11;
-const GRAVITY = 0.24;
-const FALL_GRAVITY = 0.31;
-const MAX_FALL = 5.2;
-const JUMP_VEL = -4.95;        // Peak height = 4.95^2 / (2*0.24) = 51.05 px (3.19 tiles)
-const JUMP_HEIGHT = (JUMP_VEL * JUMP_VEL) / (2 * GRAVITY);
-const JUMP_TIME = Math.abs(JUMP_VEL) / GRAVITY; // ~20.6 frames to apex
-const JUMP_CUT_MULT = 0.45;    // Variable jump height cut on early release
-const DOUBLE_JUMP_VEL = -4.45; // Extra ~41.2 px (2.58 tiles)
-const WALL_SLIDE_SPEED = 1.15;
-const WALL_JUMP_VX = 2.65;
-const WALL_JUMP_VY = -4.75;
-const VINE_CLIMB_SPEED = 1.65;
-
-// Forgiveness & Game Feel
-const COYOTE_FRAMES = 6;
-const JUMP_BUFFER_FRAMES = 6;
-const LEDGE_NUDGE_PX = 4;
-
-// Grappling Hook (Pendulum physics)
-const GRAPPLE_SPEED = 9.0;
-const GRAPPLE_MAX_LEN = 128;   // 8 tiles
-const GRAPPLE_MIN_LEN = 22;
-const GRAPPLE_PUMP_ACCEL = 0.0042;
-const GRAPPLE_LAUNCH_BOOST = 1.18;
-
-// Combat & Impact Feedback ("打击手感")
-const STAFF_DURATION = 11;
-const STAFF_COOLDOWN = 16;
-const STAFF_REACH = 24;
-const STAFF_DAMAGE = 1;
-const HITSTOP_NORMAL = 5;
-const HITSTOP_KILL = 9;
-const FLASH_FRAMES = 2;
-const KNOCKBACK_DIST = 12;
-const KNOCKBACK_FRAMES = 8;
-const SHAKE_HIT_PX = 3;
-const SHAKE_HIT_FRAMES = 10;
-const SHAKE_HEAVY_PX = 7;
-const SHAKE_HEAVY_FRAMES = 18;
-const INVULN_FRAMES = 54;
-
-// Enemy & Projectile Speeds
-const ENEMY_SPEEDS = {
-  beetle: 0.72,
-  bat: 1.35,
-  snake: 0.55,
-  guardian: 0.65,
-  boss: 1.10
-};
-const PROJ_SPEED = 2.65;
-
-// ============================================================================
-// 2. SEEDED PRNG (?seed=, default 1)
-// ============================================================================
-const urlParams = new URLSearchParams(window.location.search);
-const INITIAL_SEED = Math.max(1, (parseInt(urlParams.get('seed'), 10) || 1) >>> 0);
-
-function makeRng(seed) {
-  let s = seed >>> 0;
-  return function() {
-    s = (s + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-let simRng = makeRng(INITIAL_SEED);
-const artRng = makeRng(133742); // Deterministic procedural pixel-art textures
-
-function randRange(a, b, rng = simRng) { return a + rng() * (b - a); }
-function randInt(a, b, rng = simRng) { return Math.floor(a + rng() * (b - a + 1)); }
-
-// ============================================================================
-// 3. 32-COLOR COHESIVE PALETTE & 4-ROW TIME-OF-DAY LUT (Day, Dusk, Night, Dawn)
-//    Warm-shifted highlights, cool-shifted shadows. No gray overlays.
-// ============================================================================
-const PAL_SIZE = 32;
-// Semantic indices:
-// 0: Sky Zenith   1: Sky Mid     2: Sky Horizon  3: Sky Sun/Bright
-// 4: Stone Deep   5: Stone Dark  6: Stone Mid    7: Stone Lit
-// 8: Leaf Deep    9: Leaf Dark  10: Leaf Mid    11: Leaf Sunlit
-// 12: Bark Dark  13: Bark Mid   14: Bark Warm
-// 15: Water Deep 16: Water Mid  17: Water Foam/Shore
-// 18: Cloak Dark 19: Bag/Cloak  20: Scarf Mid   21: Scarf Lit   22: Skin/Hat
-// 23: Warm Dim   24: Torch Gold 25: Lit Window/Cream
-// 26: Crystal Dk 27: Crystal Cy 28: Crystal Ice
-// 29: Foe Dark   30: Foe Coral  31: Pure White
-
-const TIME_LUT_HEX = [
-  // ROW 0: DAY (lush sunlit jungle & warm limestone, cool slate shadows)
-  [
-    0x2c5e8a, 0x4b87ad, 0x89bfa8, 0xe8e5b5,
-    0x1b2230, 0x354252, 0x62737c, 0xa8b3a2,
-    0x132b29, 0x224d39, 0x457d46, 0x91b853,
-    0x2a1d24, 0x523934, 0x8a6449,
-    0x15394d, 0x27687d, 0x6bb2b8,
-    0x1c1724, 0x4e3b47, 0xb83b3b, 0xeb6e52, 0xe6c39c,
-    0xa35424, 0xe89b35, 0xfff0b3,
-    0x1a5c70, 0x3dc4c9, 0xbcf7f2,
-    0x4d1b3b, 0xd63c5b, 0xffffff
-  ],
-  // ROW 1: DUSK (amber-violet sky, warm sunset highlights, indigo shadows)
-  [
-    0x262147, 0x59365c, 0xb55d59, 0xf2a663,
-    0x161629, 0x2c2942, 0x574d61, 0x9e827c,
-    0x121d26, 0x1e3836, 0x3f5e45, 0x8c8a4f,
-    0x241624, 0x4a2c33, 0x824f45,
-    0x14263d, 0x2a4863, 0x7a7b8c,
-    0x171221, 0x473042, 0xb03541, 0xe86858, 0xdba88c,
-    0xb55a22, 0xf5a638, 0xfff3ba,
-    0x1d5e75, 0x47d4d9, 0xc7faf5,
-    0x4a1638, 0xe04365, 0xffffff
-  ],
-  // ROW 2: NIGHT (deep cobalt shadows, moonlit silver-blue, warm glowing windows/lamps)
-  [
-    0x0a1024, 0x152242, 0x253e63, 0x6b8cb0,
-    0x0b0f1c, 0x182136, 0x2d3e59, 0x56718c,
-    0x09171f, 0x112b33, 0x1f4745, 0x3e7360,
-    0x14101c, 0x292130, 0x473c4a,
-    0x09192b, 0x14324d, 0x386982,
-    0x0f0d1a, 0x2b2438, 0x8a2c3d, 0xc95353, 0xa89288,
-    0xc46723, 0xffb845, 0xfff5bd,
-    0x1f6e87, 0x54e3e8, 0xd4fffb,
-    0x3d1436, 0xeb4b6e, 0xffffff
-  ],
-  // ROW 3: DAWN (cool misty violet zenith, rose-peach horizon, soft dew greens)
-  [
-    0x2a3b66, 0x5d648a, 0xb88688, 0xf7cfa1,
-    0x171c2b, 0x2e374a, 0x5c6473, 0xa39f9b,
-    0x112426, 0x1f423b, 0x3d6e4c, 0x85a862,
-    0x241924, 0x4c3436, 0x805c4d,
-    0x142e42, 0x28566e, 0x739ea6,
-    0x191524, 0x4a3847, 0xb53c42, 0xed745c, 0xe3baa0,
-    0xab5824, 0xeda03b, 0xfff2b8,
-    0x1c6278, 0x45cdd4, 0xc2faf5,
-    0x4a193b, 0xdb4262, 0xffffff
-  ]
-];
-
-// Parse LUT into [row][col] = [r,g,b]
-const TIME_LUT_RGB = TIME_LUT_HEX.map(row =>
-  row.map(hex => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255])
-);
-
-// Active palettes (Uint32 ABGR little-endian for fast ImageData writes)
-const palMain = new Uint32Array(PAL_SIZE);      // 0% sky blend (ground / action)
-const palNear = new Uint32Array(PAL_SIZE);      // 4% sky blend (layer behind action)
-const palMid  = new Uint32Array(PAL_SIZE);      // 30% sky blend (mid hills)
-const palFar  = new Uint32Array(PAL_SIZE);      // 80% sky blend (far peaks)
-const palRGB  = Array.from({ length: PAL_SIZE }, () => [0, 0, 0]);
-
-// Biome-specific ambient tint shifts (applied gently to palette rows without gray overlay)
-const BIOME_TINT = {
-  canopy:   { skyBlend: 0.0,  darkness: 0.0,  crystalBoost: 0.0 },
-  terraces: { skyBlend: 0.0,  darkness: 0.06, crystalBoost: 0.0 },
-  flooded:  { skyBlend: 0.0,  darkness: 0.22, crystalBoost: 0.1 },
-  roots:    { skyBlend: 0.0,  darkness: 0.36, crystalBoost: 0.1 },
-  crystal:  { skyBlend: 0.0,  darkness: 0.42, crystalBoost: 0.35 },
-  temple:   { skyBlend: 0.0,  darkness: 0.34, crystalBoost: 0.2 }
-};
-
-function packABGR(r, g, b) {
-  return (255 << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
-}
-
-// Update active palette LUT from timeOfDay in [0, 4): 0=Day, 1=Dusk, 2=Night, 3=Dawn
-function updatePaletteLUT(timeOfDay, biomeName) {
-  const t = ((timeOfDay % 4) + 4) % 4;
-  const r0 = Math.floor(t) % 4;
-  const r1 = (r0 + 1) % 4;
-  const f = t - Math.floor(t);
-  const bt = BIOME_TINT[biomeName] || BIOME_TINT.canopy;
-  const dark = bt.darkness;
-
-  for (let i = 0; i < PAL_SIZE; i++) {
-    const c0 = TIME_LUT_RGB[r0][i];
-    const c1 = TIME_LUT_RGB[r1][i];
-    let r = c0[0] + (c1[0] - c0[0]) * f;
-    let g = c0[1] + (c1[1] - c0[1]) * f;
-    let b = c0[2] + (c1[2] - c0[2]) * f;
-
-    // Underground biomes shift shadows slightly toward cool deep blue (not gray), keeping lights bright
-    if (dark > 0 && i !== 31 && !(i >= 23 && i <= 28)) {
-      r = r * (1 - dark * 0.72) + 8 * dark;
-      g = g * (1 - dark * 0.62) + 14 * dark;
-      b = b * (1 - dark * 0.42) + 28 * dark;
-    }
-    palRGB[i][0] = Math.min(255, Math.max(0, r | 0));
-    palRGB[i][1] = Math.min(255, Math.max(0, g | 0));
-    palRGB[i][2] = Math.min(255, Math.max(0, b | 0));
-    palMain[i] = packABGR(palRGB[i][0], palRGB[i][1], palRGB[i][2]);
-  }
-
-  // Sky horizon color for atmospheric parallax blending
-  const sr = palRGB[2][0], sg = palRGB[2][1], sb = palRGB[2][2];
-  for (let i = 0; i < PAL_SIZE; i++) {
-    const cr = palRGB[i][0], cg = palRGB[i][1], cb = palRGB[i][2];
-    // 4% near layer
-    palNear[i] = packABGR(
-      (cr + (sr - cr) * 0.04) | 0,
-      (cg + (sg - cg) * 0.04) | 0,
-      (cb + (sb - cb) * 0.04) | 0
-    );
-    // 30% mid hills
-    palMid[i] = packABGR(
-      (cr + (sr - cr) * 0.30) | 0,
-      (cg + (sg - cg) * 0.30) | 0,
-      (cb + (sb - cb) * 0.30) | 0
-    );
-    // 80% far peaks
-    palFar[i] = packABGR(
-      (cr + (sr - cr) * 0.80) | 0,
-      (cg + (sg - cg) * 0.80) | 0,
-      (cb + (sb - cb) * 0.80) | 0
-    );
-  }
-}
-
-// ============================================================================
-// 4. 480x270 SOFTWARE PIXEL FRAMEBUFFER + BAYER 4x4 + PIXEL FONT
-// ============================================================================
-const canvas = document.getElementById('screen');
-const ctx = canvas.getContext('2d', { alpha: false });
-ctx.imageSmoothingEnabled = false;
-
-const imgData = ctx.createImageData(INTERNAL_W, INTERNAL_H);
-const fb = new Uint32Array(imgData.data.buffer);
-const fbIdx = new Uint8Array(INTERNAL_W * INTERNAL_H); // Stores palette index for stepped light brightening
-
-// Integer-only window scaling with black letterbox bars
-function resizeCanvas() {
-  const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / INTERNAL_W, window.innerHeight / INTERNAL_H)));
-  canvas.style.width = (INTERNAL_W * scale) + 'px';
-  canvas.style.height = (INTERNAL_H * scale) + 'px';
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-// 4x4 Ordered Bayer Dither Matrix (0..15)
-const BAYER4 = new Uint8Array([
-   0,  8,  2, 10,
-  12,  4, 14,  6,
-   3, 11,  1,  9,
-  15,  7, 13,  5
-]);
-
-function bayerPass(x, y, t01) {
-  return (t01 * 16) > BAYER4[((y & 3) << 2) | (x & 3)];
-}
-
-// Fast pixel primitives (strictly integer coordinates)
-function setPx(x, y, colIdx, pal = palMain) {
-  x |= 0; y |= 0;
-  if (x < 0 || x >= INTERNAL_W || y < 0 || y >= INTERNAL_H) return;
-  const off = y * INTERNAL_W + x;
-  fb[off] = pal[colIdx];
-  fbIdx[off] = colIdx;
-}
-
-function setPxClipped(x, y, colIdx, maxY = VIEW_H, pal = palMain) {
-  x |= 0; y |= 0;
-  if (x < 0 || x >= INTERNAL_W || y < 0 || y >= maxY) return;
-  const off = y * INTERNAL_W + x;
-  fb[off] = pal[colIdx];
-  fbIdx[off] = colIdx;
-}
-
-function fillRectPx(x, y, w, h, colIdx, pal = palMain, maxY = INTERNAL_H) {
-  let x0 = Math.max(0, x | 0);
-  let y0 = Math.max(0, y | 0);
-  let x1 = Math.min(INTERNAL_W, (x + w) | 0);
-  let y1 = Math.min(maxY, (y + h) | 0);
-  const c = pal[colIdx];
-  for (let py = y0; py < y1; py++) {
-    let off = py * INTERNAL_W + x0;
-    for (let px = x0; px < x1; px++, off++) {
-      fb[off] = c;
-      fbIdx[off] = colIdx;
-    }
-  }
-}
-
-function fillRectDither(x, y, w, h, colIdx, amount01, pal = palMain, maxY = INTERNAL_H) {
-  let x0 = Math.max(0, x | 0);
-  let y0 = Math.max(0, y | 0);
-  let x1 = Math.min(INTERNAL_W, (x + w) | 0);
-  let y1 = Math.min(maxY, (y + h) | 0);
-  const c = pal[colIdx];
-  const thresh = amount01 * 16;
-  for (let py = y0; py < y1; py++) {
-    const by = (py & 3) << 2;
-    let off = py * INTERNAL_W + x0;
-    for (let px = x0; px < x1; px++, off++) {
-      if (thresh > BAYER4[by | (px & 3)]) {
-        fb[off] = c;
-        fbIdx[off] = colIdx;
-      }
-    }
-  }
-}
-
-function drawRectOutline(x, y, w, h, colIdx, pal = palMain) {
-  fillRectPx(x, y, w, 1, colIdx, pal);
-  fillRectPx(x, y + h - 1, w, 1, colIdx, pal);
-  fillRectPx(x, y, 1, h, colIdx, pal);
-  fillRectPx(x + w - 1, y, 1, h, colIdx, pal);
-}
-
-// Integer Bresenham line
-function drawLinePx(x0, y0, x1, y1, colIdx, pal = palMain, maxY = VIEW_H) {
-  x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
-  let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
-  let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy;
-  while (true) {
-    setPxClipped(x0, y0, colIdx, maxY, pal);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; x0 += sx; }
-    if (e2 <= dx) { err += dx; y0 += sy; }
-  }
-}
-
-// Stepped pixel light pool with Bayer dithered halo (warm or cyan)
-// Shifts dark stone/foliage/bark pixels up one or two palette steps inside the light pool!
-const LIGHT_STEP_WARM = new Uint8Array([
-  1, 2, 3, 3,  5, 6, 7, 25,  9,10,11,24,  13,14,23,
-  16,17,25,    19,22,21,25,25, 24,25,25,  27,28,28, 30,25,31
-]);
-const LIGHT_STEP_CYAN = new Uint8Array([
-  1, 2, 3, 3,  5, 6, 7, 28,  9,10,11,27,  13,14,26,
-  16,17,28,    19,27,21,28,28, 24,25,25,  27,28,28, 30,28,31
-]);
-
-function drawLightPool(cx, cy, radius, mode = 'warm', coreCol = 25) {
-  cx |= 0; cy |= 0; radius |= 0;
-  const r2 = radius * radius;
-  const rInner = Math.floor(radius * 0.45);
-  const rInner2 = rInner * rInner;
-  const rCore = Math.max(2, Math.floor(radius * 0.16));
-  const rCore2 = rCore * rCore;
-  const map = mode === 'cyan' ? LIGHT_STEP_CYAN : LIGHT_STEP_WARM;
-
-  const x0 = Math.max(0, cx - radius);
-  const x1 = Math.min(INTERNAL_W - 1, cx + radius);
-  const y0 = Math.max(0, cy - radius);
-  const y1 = Math.min(VIEW_H - 1, cy + radius);
-
-  for (let py = y0; py <= y1; py++) {
-    const dy = py - cy;
-    const dy2 = dy * dy;
-    const by = (py & 3) << 2;
-    for (let px = x0; px <= x1; px++) {
-      const dx = px - cx;
-      const d2 = dx * dx + dy2;
-      if (d2 > r2) continue;
-      const off = py * INTERNAL_W + px;
-      if (d2 <= rCore2) {
-        if (BAYER4[by | (px & 3)] < 10) {
-          fb[off] = palMain[coreCol];
-          fbIdx[off] = coreCol;
-        }
-      } else if (d2 <= rInner2) {
-        const ni = map[fbIdx[off]];
-        fb[off] = palMain[ni];
-        fbIdx[off] = ni;
-      } else {
-        // Outer dithered stepped ring
-        const fall = 1 - (d2 - rInner2) / Math.max(1, r2 - rInner2);
-        if (fall * 12 > BAYER4[by | (px & 3)]) {
-          const ni = map[fbIdx[off]];
-          fb[off] = palMain[ni];
-          fbIdx[off] = ni;
-        }
-      }
-    }
-  }
-}
-
-// ============================================================================
-// 5. CRISP 3x5 / 4x5 BITMAP PIXEL FONT (Native 1x, zero anti-aliasing)
-// ============================================================================
-const FONT_GLYPHS = {
-  'A': ['010','101','111','101','101'],
-  'B': ['110','101','110','101','110'],
-  'C': ['011','100','100','100','011'],
-  'D': ['110','101','101','101','110'],
-  'E': ['111','100','110','100','111'],
-  'F': ['111','100','110','100','100'],
-  'G': ['011','100','101','101','011'],
-  'H': ['101','101','111','101','101'],
-  'I': ['111','010','010','010','111'],
-  'J': ['001','001','001','101','010'],
-  'K': ['101','101','110','101','101'],
-  'L': ['100','100','100','100','111'],
-  'M': ['101','111','111','101','101'],
-  'N': ['110','101','101','101','101'],
-  'O': ['010','101','101','101','010'],
-  'P': ['110','101','110','100','100'],
-  'Q': ['010','101','101','011','001'],
-  'R': ['110','101','110','101','101'],
-  'S': ['011','100','010','001','110'],
-  'T': ['111','010','010','010','010'],
-  'U': ['101','101','101','101','111'],
-  'V': ['101','101','101','101','010'],
-  'W': ['101','101','111','111','101'],
-  'X': ['101','101','010','101','101'],
-  'Y': ['101','101','010','010','010'],
-  'Z': ['111','001','010','100','111'],
-  '0': ['111','101','101','101','111'],
-  '1': ['010','110','010','010','111'],
-  '2': ['110','001','010','100','111'],
-  '3': ['110','001','010','001','110'],
-  '4': ['101','101','111','001','001'],
-  '5': ['111','100','110','001','110'],
-  '6': ['011','100','111','101','111'],
-  '7': ['111','001','010','010','010'],
-  '8': ['111','101','111','101','111'],
-  '9': ['111','101','111','001','110'],
-  ':': ['0','1','0','1','0'],
-  '.': ['0','0','0','0','1'],
-  ',': ['0','0','0','1','1'],
-  '-': ['000','000','111','000','000'],
-  '+': ['000','010','111','010','000'],
-  '/': ['001','001','010','100','100'],
-  '!': ['1','1','1','0','1'],
-  '?': ['110','001','010','000','010'],
-  '[': ['11','10','10','10','11'],
-  ']': ['11','01','01','01','11'],
-  '(': ['01','10','10','10','01'],
-  ')': ['10','01','01','01','10'],
-  '|': ['1','1','1','1','1'],
-  ' ': ['00','00','00','00','00']
-};
-
-function measureTextPx(str) {
-  let w = 0;
-  const s = str.toUpperCase();
-  for (let i = 0; i < s.length; i++) {
-    const g = FONT_GLYPHS[s[i]] || FONT_GLYPHS[' '];
-    w += g[0].length + 1;
-  }
-  return Math.max(0, w - 1);
-}
-
-function drawTextPx(str, x, y, colIdx, shadowCol = -1, pal = palMain) {
-  let cx = x | 0;
-  const cy = y | 0;
-  const s = str.toUpperCase();
-  for (let i = 0; i < s.length; i++) {
-    const g = FONT_GLYPHS[s[i]] || FONT_GLYPHS[' '];
-    const gw = g[0].length;
-    for (let r = 0; r < 5; r++) {
-      const row = g[r];
-      for (let c = 0; c < gw; c++) {
-        if (row[c] === '1') {
-          if (shadowCol >= 0) setPx(cx + c, cy + r + 1, shadowCol, pal);
-          setPx(cx + c, cy + r, colIdx, pal);
-        }
-      }
-    }
-    cx += gw + 1;
-  }
-}
-
-// ============================================================================
-// 6. PROCEDURAL TILE ATLAS (16x16 Handcrafted Texture Clusters, No Noise Blobs)
-// ============================================================================
-// Tile IDs:
-// 0: Air
-// 1: Mossy Stone (top exposed)
-// 2: Stone Brick (solid)
-// 3: Carved Bas-Relief Stone (geometric stepped temple relief, no faces/symbols)
-// 4: One-way Stone/Wood Ledge (thin platform)
-// 5: Root / Wood Block
-// 6: Crystal Rock (glowing veins)
-// 7: Breakable Cracked Wall
-// 8: Spike / Thorn hazard (bottom/top)
-// 9: Temple Pillar (background passable)
-// 10: Carved Relief Wall (background passable)
-// 11: Water surface (passable)
-// 12: Deep Water (passable)
-// 13: Waterfall (passable animated)
-// 14: Climbable Vine (passable)
-
-const TILES = [];
-function makeTileCanvas() { return new Uint8Array(TILE * TILE).fill(255); } // 255 = transparent
-
-function buildTileAtlas() {
-  for (let id = 0; id < 16; id++) TILES[id] = makeTileCanvas();
-
-  // Helper to set pixel in tile
-  const tp = (id, x, y, c) => { if (x>=0&&x<16&&y>=0&&y<16) TILES[id][y*16+x] = c; };
-  const tf = (id, x, y, w, h, c) => {
-    for (let j=y;j<y+h;j++) for (let i=x;i<x+w;i++) tp(id,i,j,c);
+  // Unique procedural SVG editorial covers (no generic emoji/slop)
+  const ART = {
+    hollowcore: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#0d131d"/><g stroke="#1b2b3d" stroke-width="1"><path d="M0 50H400M0 100H400M0 150H400M0 200H400M80 0V250M160 0V250M240 0V250M320 0V250"/></g><circle cx="200" cy="125" r="72" fill="none" stroke="#ff2e6b" stroke-width="2" stroke-dasharray="10 6"/><circle cx="200" cy="125" r="34" fill="#182536" stroke="#40f2d9" stroke-width="2.5"/><path d="M72 178L142 142L168 156L238 98L268 112L332 62" fill="none" stroke="#40f2d9" stroke-width="3"/><g fill="#fff"><circle cx="136" cy="86" r="4"/><circle cx="264" cy="166" r="4"/><circle cx="256" cy="78" r="3.5"/><circle cx="144" cy="172" r="3.5"/></g><circle cx="200" cy="125" r="8" fill="#ff2e6b"/></svg>`,
+    inside: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b1016"/><stop offset="100%" stop-color="#1c2732"/></linearGradient><linearGradient id="ic" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dceaf4" stop-opacity=".42"/><stop offset="100%" stop-color="#dceaf4" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" fill="url(#ig)"/><polygon points="310,18 140,210 285,210" fill="url(#ic)"/><g fill="#080c10"><rect x="42" y="0" width="18" height="215"/><rect x="112" y="0" width="12" height="215"/><rect x="342" y="0" width="24" height="215"/><rect x="0" y="205" width="400" height="45"/></g><rect x="216" y="176" width="10" height="16" rx="2" fill="#a82830"/><circle cx="221" cy="169" r="5" fill="#cbb6a6"/><path d="M218 192l-5 14M224 192l6 14" stroke="#12161c" stroke-width="3"/><circle cx="132" cy="196" r="2.5" fill="#e5303e"/></svg>`,
+    tang: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#171411"/><rect x="24" y="20" width="352" height="210" fill="#e8e0cf" opacity=".06" stroke="#c8b89a" stroke-opacity=".22"/><path d="M0 192 Q90 148 180 178 T400 165 V250 H0 Z" fill="#0d0b0a"/><circle cx="292" cy="78" r="28" fill="#d9c9a8" opacity=".18"/><rect x="78" y="62" width="42" height="42" fill="#b8372a"/><g stroke="#f0e7d8" stroke-width="2" fill="none"><path d="M88 74H110M99 74V96M88 86H110"/></g><g stroke="#d6c8ae" stroke-opacity=".35" stroke-width="1.2"><path d="M168 62V150M192 62V138M216 62V146"/></g></svg>`,
+    overgrown: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#121d24"/><path d="M0 165 L75 120 L150 155 L240 96 L330 145 L400 112 V250 H0 Z" fill="#1c2f36"/><path d="M0 198 H400 V250 H0 Z" fill="#0b1214"/><g fill="#2b4f45"><rect x="64" y="138" width="44" height="60"/><rect x="250" y="118" width="54" height="80"/></g><path d="M86 138 Q145 170 250 132" fill="none" stroke="#62c370" stroke-width="2.5"/><rect x="176" y="176" width="12" height="22" fill="#e8b84b"/><rect x="172" y="180" width="20" height="6" fill="#d9483b"/></svg>`,
+    monument: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#151b26"/><polygon points="200,44 268,84 200,124 132,84" fill="#d9c6b0"/><polygon points="132,84 200,124 200,196 132,156" fill="#8fa3b8"/><polygon points="268,84 200,124 200,196 268,156" fill="#4f647a"/><polygon points="200,124 240,148 200,172 160,148" fill="#e06d53"/><circle cx="200" cy="72" r="7" fill="#fff"/></svg>`,
+    underrun: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#0c0a0d"/><circle cx="135" cy="125" r="78" fill="#d9483b" opacity=".2"/><circle cx="275" cy="115" r="64" fill="#3b82f6" opacity=".18"/><g fill="#1c1921" stroke="#3a3342"><rect x="70" y="64" width="60" height="60"/><rect x="265" y="128" width="66" height="58"/></g><line x1="150" y1="130" x2="255" y2="108" stroke="#ffcf56" stroke-width="3"/><circle cx="145" cy="130" r="8" fill="#ece9e2"/></svg>`,
+    offtheline: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#101218"/><rect x="92" y="54" width="216" height="142" fill="none" stroke="#ece9e2" stroke-width="4"/><rect x="192" y="42" width="16" height="16" fill="#d9483b"/><circle cx="140" cy="196" r="6" fill="#ffd166"/><circle cx="265" cy="54" r="6" fill="#ffd166"/><path d="M200 58L200 132" stroke="#d9483b" stroke-width="2" stroke-dasharray="5 5"/></svg>`,
+    hairoute: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#131c24"/><path d="M0 165 Q60 150 120 165 T240 165 T360 165 T400 165 V250 H0 Z" fill="#1c3544"/><path d="M0 190 Q70 178 140 190 T280 190 T400 190 V250 H0 Z" fill="#0f222e"/><path d="M150 162 L250 162 L236 178 L164 178 Z" fill="#8c5a3c"/><path d="M200 72 L244 154 L200 148 Z" fill="#e6dcc8"/><path d="M196 86 L160 154 L196 148 Z" fill="#c9bca4"/><circle cx="306" cy="68" r="22" fill="#d9483b" opacity=".82"/></svg>`,
+    fjord: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141e29"/><polygon points="0,190 95,72 190,190" fill="#233447"/><polygon points="150,190 270,58 390,190" fill="#1b2938"/><rect y="186" width="400" height="64" fill="#0f1822"/><polygon points="200,126 172,148 200,142 228,148" fill="#ece9e2"/></svg>`,
+    elevated: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b2436"/><stop offset="55%" stop-color="#c96b4b"/><stop offset="100%" stop-color="#f2c48d"/></linearGradient></defs><rect width="400" height="250" fill="url(#eg)"/><circle cx="200" cy="116" r="34" fill="#fff4d6"/><path d="M0 184 L80 112 L155 162 L245 88 L325 152 L400 118 V250 H0 Z" fill="#1b2230"/><path d="M245 88 L272 122 L246 116 L224 128 Z" fill="#f0ece4"/></svg>`,
+    swipe: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#121118"/><g fill="#1c1a26" stroke="#2f2c3f"><rect x="115" y="40" width="52" height="52"/><rect x="174" y="40" width="52" height="52"/><rect x="233" y="40" width="52" height="52"/><rect x="115" y="99" width="52" height="52"/><rect x="174" y="99" width="52" height="52"/><rect x="233" y="99" width="52" height="52"/><rect x="115" y="158" width="52" height="52"/><rect x="174" y="158" width="52" height="52"/><rect x="233" y="158" width="52" height="52"/></g><circle cx="200" cy="125" r="14" fill="#ece9e2"/><path d="M141 125H259" stroke="#d9483b" stroke-width="3" stroke-dasharray="6 4"/></svg>`,
+    sling: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#13161c"/><path d="M90 190 L220 70 L315 155" fill="none" stroke="#d9483b" stroke-width="3" stroke-dasharray="8 5"/><circle cx="90" cy="190" r="13" fill="#ece9e2"/><circle cx="220" cy="70" r="11" fill="#f0a830"/><circle cx="315" cy="155" r="11" fill="#4ea8de"/></svg>`,
+    slottd: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141418"/><rect x="78" y="46" width="244" height="106" fill="#1c1d24" stroke="#353844"/><g fill="#d9483b"><rect x="102" y="72" width="52" height="54"/><rect x="174" y="72" width="52" height="54" fill="#e8b84b"/><rect x="246" y="72" width="52" height="54" fill="#46b89c"/></g><path d="M60 196 H340" stroke="#ece9e2" stroke-width="3"/></svg>`,
+    farm3d: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#16211b"/><polygon points="200,56 320,124 200,192 80,124" fill="#2c4a34"/><polygon points="150,124 200,96 250,124 200,152" fill="#8f633e"/><rect x="176" y="72" width="48" height="36" fill="#c94a38"/><polygon points="170,72 200,48 230,72" fill="#ece9e2"/></svg>`,
+    racing: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#11131a"/><polygon points="168,40 232,40 340,250 60,250" fill="#1f232e"/><line x1="200" y1="40" x2="200" y2="250" stroke="#e8b84b" stroke-width="3" stroke-dasharray="14 10"/><rect x="174" y="168" width="52" height="26" rx="4" fill="#d9483b"/></svg>`,
+    kart: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#12161d"/><ellipse cx="200" cy="130" rx="135" ry="72" fill="none" stroke="#2c3340" stroke-width="26"/><ellipse cx="200" cy="130" rx="135" ry="72" fill="none" stroke="#ece9e2" stroke-width="2" stroke-dasharray="8 8"/><circle cx="136" cy="70" r="10" fill="#d9483b"/><circle cx="270" cy="186" r="10" fill="#46b89c"/></svg>`,
+    coast: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#16222c"/><rect y="140" width="400" height="110" fill="#1e3c4c"/><rect y="182" width="400" height="68" fill="#2c2d30"/><circle cx="300" cy="76" r="24" fill="#e8b84b"/><circle cx="152" cy="196" r="14" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="216" cy="196" r="14" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M152 196L182 174L216 196" fill="none" stroke="#d9483b" stroke-width="3"/></svg>`,
+    star: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#10131e"/><circle cx="200" cy="125" r="56" fill="none" stroke="#313954" stroke-width="1.5"/><circle cx="200" cy="125" r="96" fill="none" stroke="#23293d" stroke-width="1.5"/><polygon points="200,82 210,114 244,114 216,134 226,166 200,146 174,166 184,134 156,114 190,114" fill="#e8c868"/></svg>`,
+    brick: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#161412"/><g fill="#b84b39" stroke="#0b0c0e" stroke-width="2"><rect x="130" y="176" width="140" height="24"/><rect x="138" y="150" width="124" height="24" fill="#c95b45"/><rect x="148" y="124" width="104" height="24" fill="#d96e52"/><rect x="160" y="98" width="80" height="24" fill="#e8b84b"/></g></svg>`,
+    pelican: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141a1e"/><line x1="0" y1="196" x2="400" y2="196" stroke="#2d3840" stroke-width="2"/><circle cx="154" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="246" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M154 176L194 142L246 176" fill="none" stroke="#46b89c" stroke-width="3"/><polygon points="184,112 222,124 192,136" fill="#e8b84b"/><circle cx="182" cy="118" r="12" fill="#ece9e2"/></svg>`,
   };
 
-  // Tile 2: Stone Brick (clean mortar lines, warm top highlight, cool bottom shadow, subtle cluster wear)
-  tf(2, 0, 0, 16, 16, 5);
-  // Row 0 brick (0..7)
-  tf(2, 1, 1, 6, 6, 6); tf(2, 1, 1, 6, 1, 7); tf(2, 1, 2, 1, 4, 7); tf(2, 1, 6, 6, 1, 4);
-  tf(2, 8, 1, 7, 6, 6); tf(2, 8, 1, 7, 1, 7); tf(2, 8, 6, 7, 1, 4);
-  // Row 1 brick (8..15) staggered
-  tf(2, 0, 9, 3, 6, 6); tf(2, 0, 9, 3, 1, 7); tf(2, 0, 14, 3, 1, 4);
-  tf(2, 4, 9, 7, 6, 6); tf(2, 4, 9, 7, 1, 7); tf(2, 4, 14, 7, 1, 4);
-  tf(2, 12, 9, 4, 6, 6); tf(2, 12, 9, 4, 1, 7); tf(2, 12, 14, 4, 1, 4);
-  // Mortar dark lines
-  tf(2, 0, 0, 16, 1, 4); tf(2, 0, 8, 16, 1, 4);
-  tf(2, 7, 1, 1, 7, 4); tf(2, 3, 9, 1, 7, 4); tf(2, 11, 9, 1, 7, 4);
-  // Hand-placed texture clusters (moss specks & pits)
-  tp(2, 3, 3, 5); tp(2, 4, 3, 5); tp(2, 10, 4, 5); tp(2, 6, 11, 5); tp(2, 7, 12, 5);
-
-  // Tile 1: Mossy Stone (based on Stone Brick + lush draping moss clusters on top)
-  TILES[1].set(TILES[2]);
-  // Lush moss cap with hanging tufts
-  const mossDepth = [4,5,6,5,4,3,4,6,7,5,4,3,5,6,5,4];
-  for (let x = 0; x < 16; x++) {
-    const d = mossDepth[x];
-    tp(1, x, 0, 11); // sunlit moss top
-    tp(1, x, 1, (x % 3 === 0) ? 11 : 10);
-    for (let y = 2; y < d - 1; y++) tp(1, x, y, (y === 2 && (x & 1)) ? 10 : 9);
-    tp(1, x, d - 1, 8); // deep shadow under moss overhang
-    if (d < 15) tp(1, x, d, 4); // cast shadow onto stone
-  }
-
-  // Tile 3: Carved Bas-Relief Stone (geometric fretwork — NO faces, NO symbols)
-  tf(3, 0, 0, 16, 16, 5);
-  tf(3, 1, 1, 14, 14, 6);
-  // Outer bevel
-  tf(3, 1, 1, 14, 1, 7); tf(3, 1, 1, 1, 14, 7);
-  tf(3, 1, 14, 14, 1, 4); tf(3, 14, 1, 1, 14, 4);
-  // Stepped geometric meander relief
-  tf(3, 3, 3, 10, 10, 5);
-  tf(3, 4, 4, 8, 8, 6);
-  tf(3, 4, 4, 8, 1, 7); tf(3, 4, 4, 1, 8, 7);
-  tf(3, 6, 6, 4, 4, 4);
-  tf(3, 7, 7, 2, 2, 7);
-
-  // Tile 4: One-way Stone/Timber Ledge (top 6px)
-  tf(4, 0, 0, 16, 1, 11);
-  tf(4, 0, 1, 16, 2, 7);
-  tf(4, 0, 3, 16, 2, 6);
-  tf(4, 0, 5, 16, 1, 4);
-  // Carved brackets underneath
-  tf(4, 1, 6, 2, 2, 5); tf(4, 13, 6, 2, 2, 5);
-  tp(4, 2, 1, 10); tp(4, 3, 2, 9); tp(4, 11, 1, 10); tp(4, 12, 2, 9);
-
-  // Tile 5: Tangled Roots / Ancient Bark Block
-  tf(5, 0, 0, 16, 16, 12);
-  for (let y = 0; y < 16; y++) {
-    const wave = Math.round(Math.sin(y * 0.45) * 2);
-    for (let x = 0; x < 16; x++) {
-      const band = (x + wave + 16) % 8;
-      if (band === 1 || band === 2) tp(5, x, y, 13);
-      else if (band === 3) tp(5, x, y, 14);
-      else if (band === 6) tp(5, x, y, 13);
-    }
-  }
-  tf(5, 0, 0, 16, 1, 14); tf(5, 0, 15, 16, 1, 4);
-
-  // Tile 6: Glowing Crystal Rock
-  TILES[6].set(TILES[2]);
-  // Recolor stone darker + embed bright cyan crystal clusters
-  for (let i = 0; i < 256; i++) if (TILES[6][i] === 7) TILES[6][i] = 6;
-  // Crystal cluster
-  tf(6, 4, 3, 3, 6, 26); tf(6, 5, 2, 2, 5, 27); tp(6, 5, 2, 28); tp(6, 5, 3, 28);
-  tf(6, 10, 7, 3, 5, 26); tf(6, 11, 6, 2, 4, 27); tp(6, 11, 6, 28);
-
-  // Tile 7: Breakable Cracked Stone Wall (distinct fissure pattern)
-  TILES[7].set(TILES[2]);
-  const cracks = [[2,2],[3,3],[4,3],[5,4],[6,5],[7,6],[8,6],[9,7],[10,8],[11,9],[11,10],[12,11],[13,12],
-                  [7,6],[6,7],[5,8],[4,9],[4,10],[3,11],[9,7],[10,6],[11,5],[12,4]];
-  for (const [cx, cy] of cracks) {
-    tp(7, cx, cy, 4);
-    tp(7, cx, cy - 1, 7); // bright chip edge beside crack
-  }
-
-  // Tile 8: Thorn / Stone Spikes (bottom-anchored)
-  for (let s = 0; s < 4; s++) {
-    const sx = s * 4;
-    tp(8, sx + 1, 8, 30); tp(8, sx + 2, 8, 31);
-    tf(8, sx + 1, 9, 2, 3, 29); tp(8, sx + 2, 9, 30);
-    tf(8, sx, 12, 4, 4, 4); tf(8, sx + 1, 12, 2, 3, 29);
-  }
-
-  // Tile 9: Background Temple Pillar
-  tf(9, 2, 0, 12, 16, 4);
-  tf(9, 3, 0, 10, 16, 5);
-  tf(9, 4, 0, 2, 16, 6);
-  tf(9, 8, 0, 2, 16, 6);
-  tf(9, 11, 0, 1, 16, 4);
-  // Horizontal relief band
-  tf(9, 3, 7, 10, 1, 4); tf(9, 3, 8, 10, 1, 6);
-
-  // Tile 10: Background Carved Relief Wall
-  tf(10, 0, 0, 16, 16, 4);
-  tf(10, 1, 1, 14, 14, 5);
-  tf(10, 3, 3, 10, 1, 4); tf(10, 3, 12, 10, 1, 4);
-  tf(10, 3, 4, 1, 8, 4); tf(10, 12, 4, 1, 8, 4);
-  tf(10, 6, 6, 4, 4, 4); tp(10, 6, 6, 6);
-}
-buildTileAtlas();
-
-function blitTile(tileId, dx, dy, pal = palMain) {
-  const src = TILES[tileId];
-  if (!src) return;
-  dx |= 0; dy |= 0;
-  if (dx >= INTERNAL_W || dy >= VIEW_H || dx + TILE <= 0 || dy + TILE <= 0) return;
-  const x0 = Math.max(0, -dx);
-  const y0 = Math.max(0, -dy);
-  const x1 = Math.min(TILE, INTERNAL_W - dx);
-  const y1 = Math.min(TILE, VIEW_H - dy);
-  for (let sy = y0; sy < y1; sy++) {
-    let sOff = sy * TILE + x0;
-    let dOff = (dy + sy) * INTERNAL_W + (dx + x0);
-    for (let sx = x0; sx < x1; sx++, sOff++, dOff++) {
-      const c = src[sOff];
-      if (c !== 255) {
-        fb[dOff] = pal[c];
-        fbIdx[dOff] = c;
-      }
-    }
-  }
-}
-
-// Generic pixel sprite blitter (supports horizontal flip & pure-white 2-frame hit flash)
-function blitSprite(sprite, w, h, dx, dy, flipX = false, flashWhite = false, pal = palMain) {
-  dx |= 0; dy |= 0;
-  for (let sy = 0; sy < h; sy++) {
-    const py = dy + sy;
-    if (py < 0 || py >= VIEW_H) continue;
-    for (let sx = 0; sx < w; sx++) {
-      const c = sprite[sy * w + (flipX ? (w - 1 - sx) : sx)];
-      if (c === 255) continue;
-      const px = dx + sx;
-      if (px < 0 || px >= INTERNAL_W) continue;
-      const col = flashWhite ? 31 : c;
-      const off = py * INTERNAL_W + px;
-      fb[off] = pal[col];
-      fbIdx[off] = col;
-    }
-  }
-}
-
-// ============================================================================
-// 7. PROCEDURAL PARALLAX ENGINE (5+ Layers, Sky Blend 80%/30%/4%/0%,
-//    Traveling-Wave Canopy Trees, Ridge-Base Mist, Foreground Silhouettes)
-// ============================================================================
-const FAR_RIDGE = new Int16Array(512);
-const MID_HILLS = new Int16Array(512);
-const NEAR_RUINS = new Int16Array(512);
-const BG_TREES = [];
-const FG_SILHOUETTES = [];
-
-function buildParallaxWorld() {
-  for (let x = 0; x < 512; x++) {
-    // Distant jagged mountains + ziggurat silhouettes
-    const m = Math.sin(x * 0.018) * 28 + Math.sin(x * 0.052 + 1.2) * 14 + Math.cos(x * 0.11) * 5;
-    let zig = 0;
-    const zx = (x % 170);
-    if (zx > 60 && zx < 100) zig = Math.min(24, (20 - Math.abs(zx - 80)) * 2);
-    FAR_RIDGE[x] = Math.round(108 - m - (zig >> 2) * 4);
-
-    // Mid hills + overgrown aqueduct arches
-    const h = Math.sin(x * 0.025 + 2.1) * 18 + Math.sin(x * 0.07) * 8;
-    MID_HILLS[x] = Math.round(145 - h);
-
-    // Near ruin silhouettes
-    const n = Math.sin(x * 0.04 + 0.5) * 10;
-    NEAR_RUINS[x] = Math.round(182 - n);
-  }
-
-  // Traveling-wave background canopy trees
-  for (let i = 0; i < 24; i++) {
-    BG_TREES.push({
-      x: i * 42 + randInt(0, 18, artRng),
-      trunkH: randInt(44, 82, artRng),
-      trunkW: randInt(5, 9, artRng),
-      crownR: randInt(16, 26, artRng),
-      clusters: Array.from({ length: 5 }, (_, k) => ({
-        ox: (k - 2) * 9 + randInt(-2, 2, artRng),
-        oy: -Math.abs(k - 2) * 3 - randInt(0, 6, artRng),
-        r: randInt(8, 13, artRng)
-      }))
-    });
-  }
-
-  // Foreground dark silhouettes passing in front of action layer (1.25x scroll)
-  for (let i = 0; i < 16; i++) {
-    FG_SILHOUETTES.push({
-      x: i * 95 + randInt(0, 35, artRng),
-      type: i % 3, // 0: hanging frond, 1: bottom fern, 2: broken column silhouette
-      size: randInt(18, 34, artRng)
-    });
-  }
-}
-buildParallaxWorld();
-
-// Wind gust state (calm air intervals + traveling-wave gusts expanding leaf cycle to 2-3px)
-let windPhase = 0;
-let windGust = 0;
-function updateWind(tick) {
-  windPhase = tick * (10 / 60) * Math.PI * 2; // ~10 poses/sec base leaf cycle
-  // Periodic gust envelope: calm air between gusts
-  const gCycle = Math.sin(tick * 0.011) + Math.sin(tick * 0.027) * 0.5;
-  windGust = gCycle > 0.55 ? Math.min(1, (gCycle - 0.55) / 0.7) : 0;
-}
-
-function getLeafOffsetPx(worldX) {
-  // Traveling wave delayed by downwind distance (worldX)
-  const wave = Math.sin(windPhase - worldX * 0.045);
-  const amp = 1.0 + windGust * 1.8; // 1px calm cycle, 2-3px during gust
-  return Math.round(wave * amp);
-}
-
-function renderParallaxBack(camX, camY, biome, tick, timeOfDay) {
-  const isUnderground = (biome === 'roots' || biome === 'crystal' || biome === 'temple');
-  const isFlooded = (biome === 'flooded');
-
-  // --- LAYER 1: FAR SKY (Bayer dithered bands, no smooth gradients) ---
-  if (isUnderground) {
-    // Deep cavern background with subtle dithered depth bands
-    for (let y = 0; y < VIEW_H; y++) {
-      const t = y / VIEW_H;
-      const by = (y & 3) << 2;
-      let off = y * INTERNAL_W;
-      for (let x = 0; x < INTERNAL_W; x++, off++) {
-        let c = 4;
-        if (t > 0.65 && (t - 0.65) * 40 > BAYER4[by | (x & 3)]) c = 5;
-        fb[off] = palMain[c];
-        fbIdx[off] = c;
-      }
-    }
-    // Distant cavern stalactites & subterranean pillars (parallax 0.15x)
-    const sx = (camX * 0.15) | 0;
-    for (let x = 0; x < INTERNAL_W; x++) {
-      const wx = ((x + sx) & 511);
-      const topH = 26 + ((FAR_RIDGE[wx] >> 2) & 31);
-      for (let y = 0; y < topH; y++) {
-        const c = (y < topH - 6) ? 4 : 5;
-        setPxClipped(x, y, c, VIEW_H, palMain);
-      }
-      // Subtle glowing distant crystals in crystal cavern
-      if (biome === 'crystal' && (wx % 47) < 4) {
-        const cy = 60 + ((wx * 13) % 120);
-        setPxClipped(x, cy, 26, VIEW_H, palMain);
-        if ((wx % 47) === 1) setPxClipped(x, cy - 1, 27, VIEW_H, palMain);
-      }
-    }
-  } else {
-    // Open sky (Canopy, Terraces, Flooded skylights) with Bayer ordered dithering
-    for (let y = 0; y < VIEW_H; y++) {
-      const t = y / (VIEW_H * 0.82);
-      const by = (y & 3) << 2;
-      let off = y * INTERNAL_W;
-      let cA = 0, cB = 1, frac = 0;
-      if (t < 0.35) { cA = 0; cB = 1; frac = t / 0.35; }
-      else if (t < 0.72) { cA = 1; cB = 2; frac = (t - 0.35) / 0.37; }
-      else { cA = 2; cB = 3; frac = Math.min(1, (t - 0.72) / 0.28) * 0.65; }
-      const thresh = frac * 16;
-      const pA = palMain[cA], pB = palMain[cB];
-      for (let x = 0; x < INTERNAL_W; x++, off++) {
-        if (thresh > BAYER4[by | (x & 3)]) { fb[off] = pB; fbIdx[off] = cB; }
-        else { fb[off] = pA; fbIdx[off] = cA; }
-      }
-    }
-
-    // Stars at Night / Dusk / Dawn
-    const tMod = ((timeOfDay % 4) + 4) % 4;
-    if (tMod > 1.2 && tMod < 3.4) {
-      for (let i = 0; i < 36; i++) {
-        const sx = (i * 73 + 19) % INTERNAL_W;
-        const sy = (i * 37 + 7) % 92;
-        const tw = ((tick + i * 17) >> 4) & 3;
-        setPxClipped(sx, sy, tw === 0 ? 31 : 3, VIEW_H, palMain);
-      }
-    }
-
-    // Pixel Sun / Moon disc (no blur, stepped dither halo)
-    const sunX = 360 - ((camX * 0.03) | 0) % 480;
-    const sunY = 44 + Math.round(Math.sin(tMod * Math.PI * 0.5) * 26);
-    for (let dy = -14; dy <= 14; dy++) {
-      for (let dx = -14; dx <= 14; dx++) {
-        const d2 = dx * dx + dy * dy;
-        if (d2 <= 64) setPxClipped(sunX + dx, sunY + dy, 3, VIEW_H, palMain);
-        else if (d2 <= 196 && bayerPass(sunX + dx, sunY + dy, 0.35)) {
-          setPxClipped(sunX + dx, sunY + dy, 3, VIEW_H, palMain);
-        }
-      }
-    }
-
-    // --- LAYER 2: DISTANT MOUNTAIN RIDGES (80% sky blend, extra mist at base) ---
-    const farScroll = (camX * 0.08) | 0;
-    const farYOff = ((camY * 0.04) | 0) + (isFlooded ? 30 : 0);
-    for (let x = 0; x < INTERNAL_W; x++) {
-      const h = FAR_RIDGE[(x + farScroll) & 511] - farYOff;
-      for (let y = Math.max(0, h); y < VIEW_H; y++) {
-        // Extra mist near ridge base using Bayer dither toward sky horizon
-        const baseMist = (y - h > 34) ? Math.min(0.85, (y - h - 34) / 48) : 0;
-        if (baseMist > 0 && bayerPass(x, y, baseMist)) {
-          setPxClipped(x, y, 2, VIEW_H, palMain);
-        } else {
-          setPxClipped(x, y, (y - h < 3) ? 6 : 5, VIEW_H, palFar);
-        }
-      }
-    }
-
-    // --- LAYER 3: MID HILLS & OVERGROWN AQUEDUCTS (30% sky blend, mist at base) ---
-    const midScroll = (camX * 0.22) | 0;
-    const midYOff = ((camY * 0.10) | 0) + (isFlooded ? 24 : 0);
-    for (let x = 0; x < INTERNAL_W; x++) {
-      const wx = (x + midScroll) & 511;
-      const h = MID_HILLS[wx] - midYOff;
-      // Distant stone aqueduct arches poking above hills
-      const archX = wx % 32;
-      const isPillar = archX < 6;
-      const archTop = h - 18;
-      if (wx > 80 && wx < 260 && (isPillar || (archX >= 6 && archX < 32))) {
-        const archCut = isPillar ? h : archTop + 5 + Math.round(Math.sin((archX - 6) / 26 * Math.PI) * 10);
-        for (let y = Math.max(0, archTop); y < Math.min(h, archCut); y++) {
-          setPxClipped(x, y, (y === archTop) ? 7 : 5, VIEW_H, palMid);
-        }
-      }
-      for (let y = Math.max(0, h); y < VIEW_H; y++) {
-        const mist = (y > VIEW_H - 42) ? (y - (VIEW_H - 42)) / 52 : 0;
-        if (mist > 0 && bayerPass(x, y, mist)) {
-          setPxClipped(x, y, 2, VIEW_H, palFar);
-        } else {
-          setPxClipped(x, y, (y - h < 4) ? 10 : 9, VIEW_H, palMid);
-        }
-      }
-    }
-  }
-
-  // --- LAYER 4: NEAR BACKGROUND RUINS & TRAVELING-WAVE TREES (4% sky blend) ---
-  const nearScroll = (camX * 0.48) | 0;
-  const nearYOff = (camY * 0.22) | 0;
-  if (!isUnderground) {
-    // Near ruined wall silhouettes
-    for (let x = 0; x < INTERNAL_W; x++) {
-      const wx = (x + nearScroll) & 511;
-      const h = NEAR_RUINS[wx] - nearYOff;
-      for (let y = Math.max(0, h); y < VIEW_H; y++) {
-        setPxClipped(x, y, (y - h < 2) ? 9 : 8, VIEW_H, palNear);
-      }
-    }
-    // Traveling-wave foliage trees (trunks fixed, leaf clusters sway by downwind delay)
-    const span = 24 * 42;
-    for (let i = 0; i < BG_TREES.length; i++) {
-      const tr = BG_TREES[i];
-      let tx = ((tr.x - nearScroll) % span + span) % span - 40;
-      if (tx < -40 || tx > INTERNAL_W + 40) continue;
-      const baseY = VIEW_H - 12 - nearYOff;
-      // Fixed trunk
-      fillRectPx(tx - (tr.trunkW >> 1), baseY - tr.trunkH, tr.trunkW, tr.trunkH + 20, 12, palNear, VIEW_H);
-      fillRectPx(tx - (tr.trunkW >> 1), baseY - tr.trunkH, 2, tr.trunkH + 20, 13, palNear, VIEW_H);
-      // Leaf clusters with traveling-wave integer offset
-      for (let k = 0; k < tr.clusters.length; k++) {
-        const cl = tr.clusters[k];
-        const sway = getLeafOffsetPx(tr.x + cl.ox);
-        const cx = (tx + cl.ox + sway) | 0;
-        const cy = (baseY - tr.trunkH + cl.oy) | 0;
-        const r = cl.r;
-        const r2 = r * r;
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dx = -r; dx <= r; dx++) {
-            const d2 = dx * dx + dy * dy;
-            if (d2 <= r2) {
-              const col = (dy < -r * 0.35) ? 10 : (dy > r * 0.35 ? 8 : 9);
-              setPxClipped(cx + dx, cy + dy, col, VIEW_H, palNear);
-            }
-          }
-        }
-      }
-    }
-  } else {
-    // Underground giant background columns & roots (0.45x parallax)
-    for (let i = 0; i < 12; i++) {
-      const px = (((i * 88 - nearScroll) % (12 * 88)) + 12 * 88) % (12 * 88) - 40;
-      if (px < -30 || px > INTERNAL_W + 30) continue;
-      fillRectPx(px, 0, 16, VIEW_H, 4, palNear, VIEW_H);
-      fillRectPx(px + 2, 0, 4, VIEW_H, 5, palNear, VIEW_H);
-      if (biome === 'temple') {
-        for (let ry = 20; ry < VIEW_H; ry += 32) {
-          fillRectPx(px + 1, ry, 14, 2, 6, palNear, VIEW_H);
-        }
-      }
-    }
-  }
-}
-
-// --- LAYER 5: FOREGROUND SILHOUETTES (Passing IN FRONT of action layer, 1.25x scroll) ---
-function renderParallaxForeground(camX, biome) {
-  const fgScroll = (camX * 1.25) | 0;
-  const span = 16 * 95;
-  const col = (biome === 'crystal' || biome === 'temple' || biome === 'roots') ? 4 : 8;
-  for (let i = 0; i < FG_SILHOUETTES.length; i++) {
-    const f = FG_SILHOUETTES[i];
-    const fx = (((f.x - fgScroll) % span) + span) % span - 60;
-    if (fx < -50 || fx > INTERNAL_W + 50) continue;
-    const sway = getLeafOffsetPx(f.x);
-    if (f.type === 0) {
-      // Hanging top frond silhouette
-      for (let y = 0; y < f.size; y++) {
-        const w = Math.max(1, ((f.size - y) * 0.35) | 0);
-        const ox = ((y * sway) >> 4);
-        fillRectPx(fx + ox - w, y, w * 2, 1, col, palMain, VIEW_H);
-      }
-    } else if (f.type === 1) {
-      // Bottom fern / silhouette cluster
-      const s = f.size;
-      for (let y = 0; y < s; y++) {
-        const w = Math.max(1, (y * 0.45) | 0);
-        const ox = (((s - y) * sway) >> 4);
-        fillRectPx(fx + ox - w, VIEW_H - s + y, w * 2, 1, col, palMain, VIEW_H);
-      }
-    } else {
-      // Dark stone pillar edge passing foreground
-      fillRectPx(fx, VIEW_H - f.size, 8, f.size, 4, palMain, VIEW_H);
-    }
-  }
-}
-
-// ============================================================================
-// 8. 20-ROOM INTERCONNECTED METROIDVANIA WORLD
-// ============================================================================
-function isSolidTile(t) { return t === 1 || t === 2 || t === 3 || t === 5 || t === 6 || t === 7; }
-function isOneWayTile(t) { return t === 4; }
-function isHazardTile(t) { return t === 8; }
-function isWaterTile(t) { return t === 11 || t === 12; }
-
-function createRoomBase(id, name, biome, w, h, mapX, mapY, fillTile = 2, topTile = 1) {
-  const tiles = new Uint8Array(w * h);
-  const bg = new Uint8Array(w * h);
-  const r = {
-    id, name, biome, w, h, mapX, mapY, fillTile, topTile,
-    tiles, bg,
-    exits: [],       // { dir: 'L'|'R'|'U'|'D', tx, ty, span, toRoom, toX, toY }
-    spawns: [],      // enemies: { type, tx, ty, patrolW }
-    rings: [],       // grapple points: { tx, ty, kind: 'ring'|'root' }
-    vines: [],       // swinging Verlet vines: { tx, ty, len }
-    crumbles: [],    // crumbling floor blocks: { tx, ty }
-    levers: [],      // { tx, ty, gateId }
-    gates: [],       // { id, tx, ty, h }
-    shrines: [],     // { tx, ty, id }
-    items: [],       // { id, kind: 'grapple'|'doubleJump'|'shard'|'treasure', tx, ty, label }
-    torches: [],     // { tx, ty, color: 'warm'|'cyan' }
-    waterfalls: [],  // { tx, ty, h }
-    flags: [],       // hanging Verlet banners/cloths: { tx, ty, len, col }
-    waterY: -1,      // tile row where reflective water starts (-1 = none)
-    safeSpawn: { tx: 4, ty: h - 4 },
-    requires: 'base' // 'base' | 'grapple' | 'doubleJump'
-  };
-
-  // Helper methods attached during build
-  r.set = (x, y, t) => { if (x>=0 && x<w && y>=0 && y<h) tiles[y*w+x] = t; };
-  r.get = (x, y) => (x>=0 && x<w && y>=0 && y<h) ? tiles[y*w+x] : fillTile;
-  r.setBg = (x, y, t) => { if (x>=0 && x<w && y>=0 && y<h) bg[y*w+x] = t; };
-  r.rect = (x, y, rw, rh, t) => {
-    for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) r.set(i, j, t);
-  };
-  r.bgRect = (x, y, rw, rh, t) => {
-    for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) r.setBg(i, j, t);
-  };
-  r.floor = (x, rw, y, depth = 3, tTop = topTile, tFill = fillTile) => {
-    r.rect(x, y, rw, 1, tTop);
-    if (depth > 1) r.rect(x, y + 1, rw, depth - 1, tFill);
-  };
-  r.wallBorder = (thick = 1) => {
-    r.rect(0, 0, w, thick, fillTile);
-    r.rect(0, h - thick, w, thick, fillTile);
-    r.rect(0, 0, thick, h, fillTile);
-    r.rect(w - thick, 0, thick, h, fillTile);
-  };
-  r.carveDoor = (dir, pos, span = 4) => {
-    if (dir === 'L') r.rect(0, pos, 2, span, 0);
-    if (dir === 'R') r.rect(w - 2, pos, 2, span, 0);
-    if (dir === 'U') r.rect(pos, 0, span, 2, 0);
-    if (dir === 'D') r.rect(pos, h - 2, span, 2, 0);
-  };
-  return r;
-}
-
-const WORLD_ROOMS = [];
-
-function buildWorld() {
-  WORLD_ROOMS.length = 0;
-
-  // --- ROOM 0: Canopy Outskirts (Start, Shrine #1, high grapple ring to R4) ---
-  {
-    const r = createRoomBase(0, 'CANOPY OUTSKIRTS', 'canopy', 40, 17, 1, 1, 2, 1);
-    r.wallBorder(1);
-    r.rect(0, 0, 40, 1, 0); // Open sky canopy top!
-    r.floor(1, 16, 13, 4);
-    r.floor(19, 10, 12, 5);
-    r.floor(31, 9, 13, 4);
-    // Gentle stone steps & carved relief plinth
-    r.rect(8, 12, 3, 1, 3);
-    r.bgRect(5, 8, 1, 5, 9);
-    r.bgRect(13, 9, 1, 4, 9);
-    r.bgRect(22, 7, 1, 5, 9);
-    // High ledge reachable with Grapple + Double Jump leading UP to R4 Canopy Crown
-    r.rect(14, 5, 6, 1, 4);
-    r.rect(24, 3, 5, 1, 4);
-    r.rings.push({ tx: 18, ty: 7, kind: 'ring' });
-    r.rings.push({ tx: 27, ty: 5, kind: 'ring' });
-    // Climbable vine & decorative swinging vines
-    for (let y = 6; y <= 12; y++) r.set(34, y, 14);
-    r.vines.push({ tx: 17, ty: 1, len: 8 });
-    r.vines.push({ tx: 30, ty: 1, len: 7 });
-    r.flags.push({ tx: 7, ty: 9, len: 6, col: 20 });
-    r.shrines.push({ tx: 6, ty: 12, id: 'shrine_0' });
-    r.torches.push({ tx: 4, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 21, ty: 11, color: 'warm' });
-    r.spawns.push({ type: 'beetle', tx: 23, ty: 11, patrolW: 5 });
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'R', tx: 39, ty: 9, span: 4, toRoom: 1, toX: 2, toY: 12 });
-    r.exits.push({ dir: 'U', tx: 24, ty: 0, span: 6, toRoom: 4, toX: 4, toY: 14 });
-    r.safeSpawn = { tx: 4, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 1: Vine Bridge (Swinging vines, crumbling floors, Jungle Beetles) ---
-  {
-    const r = createRoomBase(1, 'VINE BRIDGE', 'canopy', 40, 17, 2, 1, 2, 1);
-    r.wallBorder(1);
-    r.rect(0, 0, 40, 1, 0);
-    r.floor(0, 8, 13, 4);
-    r.floor(13, 6, 12, 5);
-    r.floor(24, 6, 11, 6);
-    r.floor(33, 7, 13, 4);
-    // Crumbling bridge blocks over gaps
-    for (let x = 8; x <= 12; x++) r.crumbles.push({ tx: x, ty: 13 });
-    for (let x = 19; x <= 23; x++) r.crumbles.push({ tx: x, ty: 12 });
-    r.rect(30, 12, 3, 1, 4);
-    // Swinging vines & grapple rings
-    r.vines.push({ tx: 10, ty: 2, len: 8 });
-    r.vines.push({ tx: 21, ty: 2, len: 7 });
-    r.rings.push({ tx: 16, ty: 6, kind: 'root' });
-    r.rings.push({ tx: 29, ty: 5, kind: 'root' });
-    r.bgRect(15, 7, 1, 5, 9);
-    r.bgRect(26, 6, 1, 5, 9);
-    r.torches.push({ tx: 5, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 27, ty: 10, color: 'warm' });
-    r.spawns.push({ type: 'beetle', tx: 15, ty: 11, patrolW: 4 });
-    r.spawns.push({ type: 'beetle', tx: 26, ty: 10, patrolW: 4 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 0, toX: 37, toY: 12 });
-    r.exits.push({ dir: 'R', tx: 39, ty: 9, span: 4, toRoom: 2, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 2: Rain-Swept Terrace (Carved reliefs, waterfall, breakable wall -> Shard #1) ---
-  {
-    const r = createRoomBase(2, 'RAIN-SWEPT TERRACE', 'canopy', 40, 17, 3, 1, 2, 1);
-    r.wallBorder(1);
-    r.rect(0, 0, 40, 1, 0);
-    r.floor(0, 12, 13, 4);
-    r.floor(12, 10, 11, 6, 3, 2); // Carved relief terrace
-    r.floor(22, 6, 13, 4);
-    r.floor(32, 8, 13, 4);
-    // Secret breakable wall under terrace holding Relic Shard #1
-    r.rect(12, 13, 1, 3, 7); // Breakable!
-    r.rect(13, 13, 6, 3, 0); // Hidden alcove
-    r.rect(13, 16, 6, 1, 2);
-    r.items.push({ id: 'shard_1', kind: 'shard', tx: 16, ty: 14, label: 'RELIC SHARD' });
-    // Carved bas-relief background & waterfall
-    r.bgRect(13, 7, 8, 4, 10);
-    r.waterfalls.push({ tx: 25, ty: 1, h: 15 });
-    r.rect(28, 14, 4, 3, 0); // Pit exit DOWN to R5 Sunken Steps
-    r.rect(28, 11, 3, 1, 4); // One-way ledge over pit
-    r.torches.push({ tx: 10, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 21, ty: 10, color: 'warm' });
-    r.flags.push({ tx: 14, ty: 7, len: 5, col: 20 });
-    r.spawns.push({ type: 'snake', tx: 17, ty: 10, patrolW: 5 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.carveDoor('D', 28, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 1, toX: 37, toY: 12 });
-    r.exits.push({ dir: 'R', tx: 39, ty: 9, span: 4, toRoom: 3, toX: 2, toY: 19 });
-    r.exits.push({ dir: 'D', tx: 28, ty: 16, span: 4, toRoom: 5, toX: 18, toY: 2 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 3: Watchtower Shaft (Vertical wall-jump shaft, DJ alcove -> Shard #2, exit UP to R4 & DOWN to R7) ---
-  {
-    const r = createRoomBase(3, 'WATCHTOWER SHAFT', 'canopy', 30, 24, 4, 1, 2, 1);
-    r.wallBorder(1);
-    r.rect(10, 0, 10, 1, 0); // Open top to Canopy Crown
-    r.floor(0, 11, 20, 4);
-    r.floor(17, 13, 20, 4);
-    r.rect(11, 20, 6, 4, 0); // Shaft down to R7
-    r.rect(12, 19, 4, 1, 4);
-    // Wall-jump chimney walls
-    r.rect(9, 6, 2, 11, 3);
-    r.rect(19, 6, 2, 11, 3);
-    r.rect(11, 14, 4, 1, 4);
-    r.rect(15, 10, 4, 1, 4);
-    r.rect(11, 6, 5, 1, 4);
-    r.rect(14, 3, 5, 1, 4);
-    // High secret alcove on right (requires Double Jump or Grapple)
-    r.rect(21, 9, 8, 1, 1);
-    r.rings.push({ tx: 23, ty: 5, kind: 'ring' });
-    r.items.push({ id: 'shard_2', kind: 'shard', tx: 26, ty: 8, label: 'RELIC SHARD' });
-    for (let y = 11; y <= 19; y++) r.set(5, y, 14);
-    r.torches.push({ tx: 7, ty: 19, color: 'warm' });
-    r.torches.push({ tx: 22, ty: 19, color: 'warm' });
-    r.spawns.push({ type: 'bat', tx: 15, ty: 12, patrolW: 6 });
-    r.carveDoor('L', 16, 4);
-    r.carveDoor('D', 11, 6);
-    r.exits.push({ dir: 'L', tx: 0, ty: 16, span: 4, toRoom: 2, toX: 37, toY: 12 });
-    r.exits.push({ dir: 'U', tx: 10, ty: 0, span: 10, toRoom: 4, toX: 39, toY: 14 });
-    r.exits.push({ dir: 'D', tx: 11, ty: 23, span: 6, toRoom: 7, toX: 18, toY: 2 });
-    r.safeSpawn = { tx: 4, ty: 19 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 4: Canopy Crown (Secret treetop sanctuary, requires Grapple + DJ -> Shard #3 + Golden Idol) ---
-  {
-    const r = createRoomBase(4, 'CANOPY CROWN', 'canopy', 45, 17, 2, 0, 2, 1);
-    r.requires = 'doubleJump';
-    r.wallBorder(1);
-    r.rect(0, 0, 45, 1, 0);
-    r.floor(1, 9, 15, 2);
-    r.floor(15, 15, 12, 5, 3, 2);
-    r.floor(35, 9, 15, 2);
-    r.rings.push({ tx: 12, ty: 6, kind: 'root' });
-    r.rings.push({ tx: 32, ty: 6, kind: 'root' });
-    r.bgRect(18, 6, 9, 6, 10);
-    r.bgRect(17, 5, 1, 7, 9);
-    r.bgRect(27, 5, 1, 7, 9);
-    r.flags.push({ tx: 17, ty: 6, len: 6, col: 20 });
-    r.flags.push({ tx: 27, ty: 6, len: 6, col: 20 });
-    r.torches.push({ tx: 19, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 25, ty: 11, color: 'warm' });
-    r.items.push({ id: 'shard_3', kind: 'shard', tx: 20, ty: 11, label: 'RELIC SHARD' });
-    r.items.push({ id: 'treasure_crown', kind: 'treasure', tx: 24, ty: 11, label: 'SUN IDOL' });
-    r.carveDoor('D', 3, 5);
-    r.carveDoor('D', 37, 5);
-    r.rect(3, 14, 5, 1, 4);
-    r.rect(37, 14, 5, 1, 4);
-    r.exits.push({ dir: 'D', tx: 3, ty: 16, span: 5, toRoom: 0, toX: 25, toY: 2 });
-    r.exits.push({ dir: 'D', tx: 37, ty: 16, span: 5, toRoom: 3, toX: 15, toY: 2 });
-    r.safeSpawn = { tx: 8, ty: 14 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 5: Sunken Steps (Overgrown descending stone stairs, Vine Snakes, crumbling ledges) ---
-  {
-    const r = createRoomBase(5, 'SUNKEN STEPS', 'terraces', 36, 20, 3, 2, 2, 1);
-    r.wallBorder(1);
-    r.carveDoor('U', 16, 4);
-    r.rect(14, 5, 8, 1, 4);
-    // Stepped descending terraces
-    r.floor(20, 15, 8, 12, 3, 2);
-    r.floor(12, 8, 11, 9, 1, 2);
-    r.floor(1, 11, 15, 5, 1, 2);
-    for (let x = 10; x <= 14; x++) r.crumbles.push({ tx: x, ty: 8 });
-    r.bgRect(22, 3, 10, 5, 10);
-    r.bgRect(4, 10, 1, 5, 9);
-    r.torches.push({ tx: 22, ty: 7, color: 'warm' });
-    r.torches.push({ tx: 6, ty: 14, color: 'warm' });
-    r.spawns.push({ type: 'snake', tx: 24, ty: 7, patrolW: 6 });
-    r.spawns.push({ type: 'beetle', tx: 14, ty: 10, patrolW: 4 });
-    r.carveDoor('L', 11, 4);
-    r.exits.push({ dir: 'U', tx: 16, ty: 0, span: 4, toRoom: 2, toX: 29, toY: 14 });
-    r.exits.push({ dir: 'L', tx: 0, ty: 11, span: 4, toRoom: 6, toX: 43, toY: 12 });
-    r.safeSpawn = { tx: 18, ty: 4 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 6: Terrace Courtyard (Shrine #2, breakable wall left to R8, shaft down to R9, gate shortcut) ---
-  {
-    const r = createRoomBase(6, 'TERRACE COURTYARD', 'terraces', 46, 17, 2, 2, 2, 1);
-    r.wallBorder(1);
-    r.floor(1, 18, 13, 4);
-    r.floor(25, 21, 13, 4);
-    r.rect(19, 13, 6, 4, 0); // Shaft down to R9 Mirror Hall
-    r.rect(20, 12, 4, 1, 4);
-    // Raised center pavilion with Shrine #2
-    r.floor(10, 8, 10, 3, 3, 2);
-    r.bgRect(11, 5, 6, 5, 10);
-    r.bgRect(10, 4, 1, 6, 9);
-    r.bgRect(17, 4, 1, 6, 9);
-    r.shrines.push({ tx: 14, ty: 9, id: 'shrine_1' });
-    r.flags.push({ tx: 11, ty: 5, len: 5, col: 20 });
-    r.flags.push({ tx: 16, ty: 5, len: 5, col: 20 });
-    r.torches.push({ tx: 12, ty: 9, color: 'warm' });
-    r.torches.push({ tx: 16, ty: 9, color: 'warm' });
-    r.torches.push({ tx: 34, ty: 12, color: 'warm' });
-    r.rings.push({ tx: 22, ty: 6, kind: 'ring' });
-    // Breakable cracked wall on far left leading to R8 Hidden Vault!
-    r.carveDoor('L', 9, 4);
-    r.rect(1, 9, 1, 4, 7); // Breakable!
-    r.spawns.push({ type: 'beetle', tx: 30, ty: 12, patrolW: 6 });
-    r.spawns.push({ type: 'guardian', tx: 38, ty: 12, patrolW: 4 });
-    r.carveDoor('R', 9, 4);
-    r.carveDoor('D', 19, 6);
-    r.exits.push({ dir: 'R', tx: 45, ty: 9, span: 4, toRoom: 5, toX: 2, toY: 14 });
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 8, toX: 27, toY: 12 });
-    r.exits.push({ dir: 'D', tx: 19, ty: 16, span: 6, toRoom: 9, toX: 16, toY: 2 });
-    r.safeSpawn = { tx: 14, ty: 9 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 7: Aqueduct Overlook (Waterfall, Lever #1 opens gate to R11, Stone Guardian) ---
-  {
-    const r = createRoomBase(7, 'AQUEDUCT OVERLOOK', 'terraces', 36, 17, 4, 2, 2, 1);
-    r.wallBorder(1);
-    r.carveDoor('U', 15, 6);
-    r.floor(1, 14, 13, 4);
-    r.floor(21, 14, 13, 4);
-    r.rect(15, 13, 6, 4, 0); // Exit down to R11 (guarded by gate_1)
-    r.rect(14, 6, 8, 1, 4);
-    r.gates.push({ id: 'gate_1', tx: 15, ty: 13, h: 1, horiz: true, w: 6 });
-    r.levers.push({ tx: 29, ty: 12, gateId: 'gate_1' });
-    r.waterfalls.push({ tx: 8, ty: 1, h: 12 });
-    r.bgRect(24, 7, 8, 6, 10);
-    r.torches.push({ tx: 24, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 31, ty: 12, color: 'warm' });
-    r.spawns.push({ type: 'guardian', tx: 25, ty: 12, patrolW: 5 });
-    r.carveDoor('D', 15, 6);
-    r.exits.push({ dir: 'U', tx: 15, ty: 0, span: 6, toRoom: 3, toX: 14, toY: 21 });
-    r.exits.push({ dir: 'D', tx: 15, ty: 16, span: 6, toRoom: 11, toX: 17, toY: 2 });
-    r.safeSpawn = { tx: 18, ty: 5 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 8: Hidden Vault (Behind breakable wall in R6 -> Relic Shard #4) ---
-  {
-    const r = createRoomBase(8, 'HIDDEN VAULT', 'terraces', 30, 17, 1, 2, 2, 3);
-    r.wallBorder(1);
-    r.floor(1, 28, 13, 4, 3, 2);
-    r.bgRect(5, 6, 18, 7, 10);
-    r.bgRect(8, 5, 1, 8, 9);
-    r.bgRect(19, 5, 1, 8, 9);
-    r.rect(10, 11, 7, 2, 3);
-    r.torches.push({ tx: 9, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 18, ty: 12, color: 'warm' });
-    r.items.push({ id: 'shard_4', kind: 'shard', tx: 13, ty: 10, label: 'RELIC SHARD' });
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'R', tx: 29, ty: 9, span: 4, toRoom: 6, toX: 3, toY: 12 });
-    r.safeSpawn = { tx: 25, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 9: Mirror Hall (Flooded hall with squashed scanline-shifted water reflections) ---
-  {
-    const r = createRoomBase(9, 'MIRROR HALL', 'flooded', 44, 17, 2, 3, 2, 3);
-    r.wallBorder(1);
-    r.carveDoor('U', 14, 6);
-    r.waterY = 13; // Reflective water surface!
-    r.floor(1, 8, 13, 4);
-    r.floor(12, 6, 12, 5, 3, 2);
-    r.floor(22, 6, 12, 5, 3, 2);
-    r.floor(32, 11, 13, 4);
-    r.rect(14, 6, 6, 1, 4);
-    r.rect(9, 15, 3, 2, 2);
-    r.rect(18, 15, 4, 2, 2);
-    r.rect(28, 15, 4, 2, 2);
-    // Background submerged colonnade pillars (reflected in water!)
-    for (let px = 6; px <= 38; px += 8) r.bgRect(px, 2, 1, 11, 9);
-    r.torches.push({ tx: 6, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 15, ty: 10, color: 'warm' });
-    r.torches.push({ tx: 25, ty: 10, color: 'warm' });
-    r.torches.push({ tx: 35, ty: 11, color: 'warm' });
-    r.spawns.push({ type: 'bat', tx: 20, ty: 6, patrolW: 8 });
-    r.spawns.push({ type: 'beetle', tx: 35, ty: 12, patrolW: 5 });
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'U', tx: 14, ty: 0, span: 6, toRoom: 6, toX: 22, toY: 14 });
-    r.exits.push({ dir: 'R', tx: 43, ty: 9, span: 4, toRoom: 10, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 16, ty: 5 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 10: Drowned Colonnade (Shrine #3, wide grapple chasm to R11, descent to R13) ---
-  {
-    const r = createRoomBase(10, 'DROWNED COLONNADE', 'flooded', 46, 17, 3, 3, 2, 3);
-    r.wallBorder(1);
-    r.waterY = 14;
-    r.floor(0, 14, 13, 4);
-    // Shaft down to R13 Tangled Descent
-    r.rect(14, 13, 6, 4, 0);
-    r.rect(15, 12, 4, 1, 4);
-    // Mid island
-    r.floor(20, 6, 13, 4, 3, 2);
-    // WIDE FLOODED CHASM (tiles 26..37 = 12 tiles = 192px -> requires GRAPPLE HOOK!)
-    r.rings.push({ tx: 29, ty: 6, kind: 'ring' });
-    r.rings.push({ tx: 35, ty: 6, kind: 'ring' });
-    r.floor(38, 8, 13, 4);
-    for (let px = 5; px <= 41; px += 9) r.bgRect(px, 2, 1, 11, 9);
-    r.shrines.push({ tx: 8, ty: 12, id: 'shrine_2' });
-    r.torches.push({ tx: 6, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 10, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 23, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 41, ty: 11, color: 'warm' });
-    r.spawns.push({ type: 'bat', tx: 32, ty: 8, patrolW: 6 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.carveDoor('D', 14, 6);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 9, toX: 41, toY: 12 });
-    r.exits.push({ dir: 'R', tx: 45, ty: 9, span: 4, toRoom: 11, toX: 2, toY: 12 });
-    r.exits.push({ dir: 'D', tx: 14, ty: 16, span: 6, toRoom: 13, toX: 18, toY: 2 });
-    r.safeSpawn = { tx: 8, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 11: Cistern Gate (Reached via Grapple from R10; Lever opens shortcut up to R7; leads right to R12) ---
-  {
-    const r = createRoomBase(11, 'CISTERN GATE', 'flooded', 36, 17, 4, 3, 2, 3);
-    r.requires = 'grapple';
-    r.wallBorder(1);
-    r.waterY = 14;
-    r.carveDoor('U', 15, 6);
-    r.floor(0, 12, 13, 4);
-    r.floor(15, 8, 12, 5, 3, 2);
-    r.floor(26, 10, 13, 4);
-    r.rect(16, 7, 5, 1, 4);
-    r.rings.push({ tx: 18, ty: 4, kind: 'ring' });
-    r.levers.push({ tx: 19, ty: 11, gateId: 'gate_1' }); // Also opens gate_1 from below!
-    r.torches.push({ tx: 16, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 29, ty: 12, color: 'warm' });
-    r.spawns.push({ type: 'snake', tx: 28, ty: 12, patrolW: 5 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 10, toX: 43, toY: 12 });
-    r.exits.push({ dir: 'U', tx: 15, ty: 0, span: 6, toRoom: 7, toX: 18, toY: 14 });
-    r.exits.push({ dir: 'R', tx: 35, ty: 9, span: 4, toRoom: 12, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 12: Waterfall Grotto (Behind waterfall -> DOUBLE JUMP RELIC!) ---
-  {
-    const r = createRoomBase(12, 'WATERFALL GROTTO', 'flooded', 34, 17, 5, 3, 2, 3);
-    r.requires = 'grapple';
-    r.wallBorder(1);
-    r.waterY = 14;
-    r.floor(0, 11, 13, 4);
-    r.floor(14, 15, 11, 6, 3, 2);
-    r.waterfalls.push({ tx: 10, ty: 1, h: 14 });
-    r.waterfalls.push({ tx: 27, ty: 1, h: 14 });
-    r.bgRect(16, 4, 10, 7, 10);
-    r.torches.push({ tx: 17, ty: 10, color: 'cyan' });
-    r.torches.push({ tx: 25, ty: 10, color: 'cyan' });
-    r.items.push({ id: 'relic_doublejump', kind: 'doubleJump', tx: 21, ty: 9, label: 'WIND TALISMAN' });
-    r.carveDoor('L', 9, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 11, toX: 33, toY: 12 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 13: Tangled Descent (Root-choked tunnel descending from R10 to R14) ---
-  {
-    const r = createRoomBase(13, 'TANGLED DESCENT', 'roots', 36, 20, 3, 4, 5, 5);
-    r.wallBorder(1);
-    r.carveDoor('U', 15, 6);
-    r.rect(14, 5, 8, 1, 4);
-    r.floor(20, 15, 9, 11, 5, 5);
-    r.floor(1, 15, 16, 4, 5, 5);
-    r.rect(10, 12, 8, 1, 4);
-    for (let x = 16; x <= 19; x++) r.crumbles.push({ tx: x, ty: 9 });
-    for (let y = 6; y <= 15; y++) r.set(22, y, 14);
-    r.rings.push({ tx: 14, ty: 7, kind: 'root' });
-    r.vines.push({ tx: 9, ty: 1, len: 8 });
-    r.torches.push({ tx: 24, ty: 8, color: 'warm' });
-    r.torches.push({ tx: 6, ty: 15, color: 'warm' });
-    r.spawns.push({ type: 'bat', tx: 14, ty: 9, patrolW: 6 });
-    r.spawns.push({ type: 'snake', tx: 8, ty: 15, patrolW: 5 });
-    r.carveDoor('L', 12, 4);
-    r.exits.push({ dir: 'U', tx: 15, ty: 0, span: 6, toRoom: 10, toX: 17, toY: 14 });
-    r.exits.push({ dir: 'L', tx: 0, ty: 12, span: 4, toRoom: 14, toX: 41, toY: 12 });
-    r.safeSpawn = { tx: 18, ty: 4 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 14: Root Labyrinth (Hub: down to R15 Deep Shrine, left grapple chasm to R16 Crystal Caverns) ---
-  {
-    const r = createRoomBase(14, 'ROOT LABYRINTH', 'roots', 44, 17, 2, 4, 5, 5);
-    r.wallBorder(1);
-    r.floor(0, 7, 13, 4);
-    // Wide grapple chasm on left (tiles 7..17 = 11 tiles -> requires Grapple to reach R16 Crystal Caverns!)
-    r.rings.push({ tx: 11, ty: 6, kind: 'root' });
-    r.rings.push({ tx: 16, ty: 6, kind: 'root' });
-    r.floor(18, 8, 13, 4);
-    r.rect(26, 13, 6, 4, 0); // Shaft down to R15 Deep Shrine
-    r.rect(27, 12, 4, 1, 4);
-    r.floor(32, 12, 13, 4);
-    r.vines.push({ tx: 22, ty: 1, len: 7 });
-    r.torches.push({ tx: 4, ty: 12, color: 'cyan' });
-    r.torches.push({ tx: 22, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 36, ty: 12, color: 'warm' });
-    r.spawns.push({ type: 'bat', tx: 13, ty: 8, patrolW: 6 });
-    r.spawns.push({ type: 'snake', tx: 36, ty: 12, patrolW: 5 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.carveDoor('D', 26, 6);
-    r.exits.push({ dir: 'R', tx: 43, ty: 9, span: 4, toRoom: 13, toX: 2, toY: 15 });
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 16, toX: 37, toY: 12 });
-    r.exits.push({ dir: 'D', tx: 26, ty: 16, span: 6, toRoom: 15, toX: 15, toY: 2 });
-    r.safeSpawn = { tx: 38, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 15: Deep Shrine (Shrine #4, peaceful sanctuary before Sunken Temple) ---
-  {
-    const r = createRoomBase(15, 'DEEP SHRINE', 'roots', 30, 17, 2, 5, 2, 3);
-    r.wallBorder(1);
-    r.carveDoor('U', 12, 6);
-    r.floor(1, 28, 13, 4, 3, 2);
-    r.rect(12, 7, 6, 1, 4);
-    r.rect(8, 10, 4, 1, 4);
-    r.bgRect(10, 6, 10, 7, 10);
-    r.shrines.push({ tx: 15, ty: 12, id: 'shrine_3' });
-    r.torches.push({ tx: 11, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 19, ty: 12, color: 'warm' });
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'U', tx: 12, ty: 0, span: 6, toRoom: 14, toX: 29, toY: 14 });
-    r.exits.push({ dir: 'R', tx: 29, ty: 9, span: 4, toRoom: 18, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 15, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 16: Prism Passage (Glowing Crystal Caverns approach to Mini-Boss) ---
-  {
-    const r = createRoomBase(16, 'PRISM PASSAGE', 'crystal', 40, 17, 1, 4, 6, 6);
-    r.requires = 'grapple';
-    r.wallBorder(1);
-    r.floor(0, 10, 13, 4);
-    r.floor(15, 10, 12, 5);
-    r.floor(30, 10, 13, 4);
-    for (let x = 10; x <= 14; x++) r.crumbles.push({ tx: x, ty: 13 });
-    for (let x = 25; x <= 29; x++) r.crumbles.push({ tx: x, ty: 12 });
-    r.rings.push({ tx: 12, ty: 6, kind: 'ring' });
-    r.rings.push({ tx: 27, ty: 6, kind: 'ring' });
-    r.torches.push({ tx: 5, ty: 12, color: 'cyan' });
-    r.torches.push({ tx: 20, ty: 11, color: 'cyan' });
-    r.torches.push({ tx: 34, ty: 12, color: 'cyan' });
-    r.spawns.push({ type: 'bat', tx: 12, ty: 8, patrolW: 5 });
-    r.spawns.push({ type: 'guardian', tx: 20, ty: 11, patrolW: 5 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'R', tx: 39, ty: 9, span: 4, toRoom: 14, toX: 2, toY: 12 });
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 17, toX: 33, toY: 12 });
-    r.safeSpawn = { tx: 36, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 17: Crystal Sanctum (MINI-BOSS ARENA: Crystal Colossus -> Shard #5 + Crystal Crown) ---
-  {
-    const r = createRoomBase(17, 'CRYSTAL SANCTUM', 'crystal', 36, 17, 0, 4, 6, 6);
-    r.requires = 'grapple';
-    r.wallBorder(1);
-    r.floor(1, 34, 13, 4, 6, 6);
-    r.rect(6, 9, 5, 1, 4);
-    r.rect(25, 9, 5, 1, 4);
-    r.rings.push({ tx: 18, ty: 5, kind: 'ring' });
-    r.bgRect(8, 3, 1, 10, 9);
-    r.bgRect(18, 3, 1, 10, 9);
-    r.bgRect(27, 3, 1, 10, 9);
-    r.torches.push({ tx: 5, ty: 12, color: 'cyan' });
-    r.torches.push({ tx: 18, ty: 12, color: 'cyan' });
-    r.torches.push({ tx: 30, ty: 12, color: 'cyan' });
-    r.spawns.push({ type: 'boss', tx: 14, ty: 11, patrolW: 16 });
-    r.items.push({ id: 'shard_5', kind: 'shard', tx: 8, ty: 12, label: 'RELIC SHARD', bossLocked: true });
-    r.items.push({ id: 'treasure_crystal', kind: 'treasure', tx: 11, ty: 12, label: 'PRISM HEART', bossLocked: true });
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'R', tx: 35, ty: 9, span: 4, toRoom: 16, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 31, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 18: Temple Antechamber (Sunken Grand Temple entrance, Stone Guardians, crumbling bridge) ---
-  {
-    const r = createRoomBase(18, 'TEMPLE ANTECHAMBER', 'temple', 44, 17, 3, 5, 2, 3);
-    r.wallBorder(1);
-    r.floor(0, 12, 13, 4, 3, 2);
-    r.floor(17, 10, 12, 5, 3, 2);
-    r.floor(32, 12, 13, 4, 3, 2);
-    for (let x = 12; x <= 16; x++) r.crumbles.push({ tx: x, ty: 13 });
-    for (let x = 27; x <= 31; x++) r.crumbles.push({ tx: x, ty: 12 });
-    for (let px = 6; px <= 38; px += 8) r.bgRect(px, 2, 1, 11, 9);
-    r.bgRect(18, 6, 8, 6, 10);
-    r.flags.push({ tx: 14, ty: 2, len: 6, col: 20 });
-    r.flags.push({ tx: 30, ty: 2, len: 6, col: 20 });
-    r.torches.push({ tx: 7, ty: 12, color: 'warm' });
-    r.torches.push({ tx: 22, ty: 11, color: 'warm' });
-    r.torches.push({ tx: 36, ty: 12, color: 'warm' });
-    r.spawns.push({ type: 'guardian', tx: 21, ty: 11, patrolW: 6 });
-    r.spawns.push({ type: 'guardian', tx: 36, ty: 12, patrolW: 5 });
-    r.carveDoor('L', 9, 4);
-    r.carveDoor('R', 9, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 15, toX: 27, toY: 12 });
-    r.exits.push({ dir: 'R', tx: 43, ty: 9, span: 4, toRoom: 19, toX: 2, toY: 12 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-
-  // --- ROOM 19: Sanctum of the Amulet (Grand Sunken Temple altar -> GRAPPLING HOOK RELIC!) ---
-  {
-    const r = createRoomBase(19, 'SANCTUM OF THE AMULET', 'temple', 40, 17, 4, 5, 2, 3);
-    r.wallBorder(1);
-    r.floor(0, 12, 13, 4, 3, 2);
-    r.floor(12, 27, 11, 6, 3, 2);
-    r.rect(11, 12, 2, 1, 3); // Step up to dais
-    r.rect(22, 9, 8, 2, 3);  // Grand altar dais
-    r.bgRect(16, 3, 18, 8, 10);
-    for (let px = 14; px <= 34; px += 5) r.bgRect(px, 2, 1, 9, 9);
-    r.flags.push({ tx: 19, ty: 2, len: 6, col: 20 });
-    r.flags.push({ tx: 32, ty: 2, len: 6, col: 20 });
-    r.torches.push({ tx: 15, ty: 10, color: 'warm' });
-    r.torches.push({ tx: 21, ty: 10, color: 'cyan' });
-    r.torches.push({ tx: 30, ty: 10, color: 'cyan' });
-    r.torches.push({ tx: 35, ty: 10, color: 'warm' });
-    // Grapple rings right overhead so the player can immediately swing around the sanctum!
-    r.rings.push({ tx: 18, ty: 5, kind: 'ring' });
-    r.rings.push({ tx: 26, ty: 4, kind: 'ring' });
-    r.items.push({ id: 'relic_grapple', kind: 'grapple', tx: 26, ty: 7, label: 'AMULET OF GRAPPLE' });
-    r.carveDoor('L', 9, 4);
-    r.exits.push({ dir: 'L', tx: 0, ty: 9, span: 4, toRoom: 18, toX: 41, toY: 12 });
-    r.safeSpawn = { tx: 3, ty: 12 };
-    WORLD_ROOMS.push(r);
-  }
-}
-buildWorld();
-
-// ============================================================================
-// 9. LOAD-TIME LEVEL PHYSICS VALIDATOR (Logs 1 line per room/segment)
-// ============================================================================
-const VALIDATION_LOG = [];
-function validateWorldPhysics() {
-  VALIDATION_LOG.length = 0;
-  // Derived physical capabilities from top-level named constants:
-  const maxJumpPx = JUMP_HEIGHT + LEDGE_NUDGE_PX; // ~55px (3.44 tiles)
-  const airFrames = Math.ceil(JUMP_TIME * 1.88);  // ~39 frames
-  const maxHorizJumpPx = RUN_SPEED * (airFrames + COYOTE_FRAMES); // ~96.7px (6.0 tiles)
-  const maxGrappleReachPx = GRAPPLE_MAX_LEN * 1.65; // ~211px swing span
-
-  for (const r of WORLD_ROOMS) {
-    let issues = 0;
-    // 1. Validate safeSpawn is in air with solid/one-way support below
-    const sx = r.safeSpawn.tx, sy = r.safeSpawn.ty;
-    const spawnTile = r.get(sx, sy);
-    const belowTile = r.get(sx, sy + 1);
-    const spawnOk = !isSolidTile(spawnTile) && (isSolidTile(belowTile) || isOneWayTile(belowTile));
-    if (!spawnOk) issues++;
-
-    // 2. Measure largest horizontal floor gap and check against jump / crumble / grapple reach
-    let maxGapTiles = 0, curGap = 0;
-    const crumbleCols = new Set(r.crumbles.map(c => c.tx));
-    for (let x = 2; x < r.w - 2; x++) {
-      let hasFloor = crumbleCols.has(x);
-      if (!hasFloor) {
-        for (let y = 2; y < r.h; y++) {
-          const t = r.get(x, y);
-          if (isSolidTile(t) || isOneWayTile(t)) { hasFloor = true; break; }
-        }
-      }
-      if (!hasFloor) { curGap++; if (curGap > maxGapTiles) maxGapTiles = curGap; }
-      else curGap = 0;
-    }
-    const maxGapPx = maxGapTiles * TILE;
-    const gapLimit = r.rings.length > 0 ? maxGrappleReachPx : maxHorizJumpPx;
-    const gapOk = maxGapPx <= gapLimit;
-    if (!gapOk) issues++;
-
-    // 3. Validate all exits have valid target room & safe target coords
-    let exitsOk = true;
-    for (const ex of r.exits) {
-      const target = WORLD_ROOMS[ex.toRoom];
-      if (!target || ex.toX < 0 || ex.toX >= target.w || ex.toY < 0 || ex.toY >= target.h) {
-        exitsOk = false; issues++;
-      }
-    }
-
-    const line = `[VALIDATE] Room ${String(r.id).padStart(2,'0')} (${r.name}): spawn=${spawnOk?'OK':'ERR'} maxGap=${maxGapPx}px/${Math.round(gapLimit)}px(${gapOk?'OK':'ERR'}) jumpMax=${Math.round(maxJumpPx)}px exits=${r.exits.length}(${exitsOk?'OK':'ERR'}) req=${r.requires} => ${issues===0?'PASS':'WARN'}`;
-    VALIDATION_LOG.push(line);
-    console.log(line);
-  }
-}
-validateWorldPhysics();
-
-// ============================================================================
-// 10. PROCEDURAL WEB AUDIO ENGINE (Zero External Files, Lazy AudioContext)
-//     Chain: master -> DynamicsCompressor -> AnalyserNode -> destination
-// ============================================================================
-window.__audio = { ctx: null, master: null, analyser: null };
-
-const AudioEngine = {
-  ctx: null,
-  master: null,
-  comp: null,
-  analyser: null,
-  noiseBuf: null,
-  muted: false,
-  started: false,
-  promptAlpha: 1.0,
-  musicTimer: 0,
-  musicStep: 0,
-  ambientTimer: 0,
-
-  init() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.42;
-
-      this.comp = this.ctx.createDynamicsCompressor();
-      this.comp.threshold.value = -16;
-      this.comp.knee.value = 18;
-      this.comp.ratio.value = 3.5;
-      this.comp.attack.value = 0.005;
-      this.comp.release.value = 0.14;
-
-      this.analyser = this.ctx.createAnalyser();
-      this.analyser.fftSize = 256;
-
-      this.master.connect(this.comp);
-      this.comp.connect(this.analyser);
-      this.analyser.connect(this.ctx.destination);
-
-      // Pre-generate 2s white noise buffer for rain, footsteps, splashes, impacts
-      const sr = this.ctx.sampleRate;
-      this.noiseBuf = this.ctx.createBuffer(1, sr * 2, sr);
-      const data = this.noiseBuf.getChannelData(0);
-      let ns = 987654321;
-      for (let i = 0; i < data.length; i++) {
-        ns = (Math.imul(ns, 1664525) + 1013904223) >>> 0;
-        data[i] = (ns / 2147483648) - 1;
-      }
-
-      window.__audio = { ctx: this.ctx, master: this.master, analyser: this.analyser };
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    if (this.ctx && this.ctx.state === 'running') {
-      this.started = true;
-    }
-  },
-
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.02);
-    }
-  },
-
-  ready() { return this.ctx && this.ctx.state === 'running' && !this.muted; },
-
-  // Play crisp percussive marimba note
-  playMarimba(freq, dur = 0.24, vol = 0.14, delay = 0) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
-    osc2.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, t);
-    osc2.frequency.setValueAtTime(freq * 4, t); // woody 4th harmonic transient
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    const g2 = this.ctx.createGain();
-    g2.gain.setValueAtTime(vol * 0.28, t);
-    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    osc.connect(g); osc2.connect(g2); g2.connect(g);
-    g.connect(this.master);
-    osc.start(t); osc2.start(t);
-    osc.stop(t + dur + 0.02); osc2.stop(t + 0.06);
-  },
-
-  // Play breathy mysterious flute note
-  playFlute(freq, dur = 0.75, vol = 0.08, delay = 0) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const lfo = this.ctx.createOscillator();
-    const lfoG = this.ctx.createGain();
-    const g = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, t);
-    lfo.frequency.value = 4.8;
-    lfoG.gain.value = freq * 0.012;
-    lfo.connect(lfoG); lfoG.connect(osc.frequency);
-    const flt = this.ctx.createBiquadFilter();
-    flt.type = 'lowpass'; flt.frequency.value = freq * 2.4;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.14);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(flt); flt.connect(g); g.connect(this.master);
-    osc.start(t); lfo.start(t);
-    osc.stop(t + dur + 0.04); lfo.stop(t + dur + 0.04);
-  },
-
-  // Play warm atmospheric pad chord
-  playPad(freqs, dur = 2.6, vol = 0.045) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    const flt = this.ctx.createBiquadFilter();
-    flt.type = 'lowpass'; flt.frequency.value = 640;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    flt.connect(g); g.connect(this.master);
-    for (const f of freqs) {
-      const o = this.ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(f, t);
-      o.connect(flt);
-      o.start(t); o.stop(t + dur + 0.05);
-    }
-  },
-
-  // Footsteps (stone vs wet moss / water)
-  playStep(surface = 'stone') {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
-    const flt = this.ctx.createBiquadFilter();
-    flt.type = surface === 'water' ? 'bandpass' : 'lowpass';
-    flt.frequency.value = surface === 'stone' ? 1100 : (surface === 'moss' ? 520 : 1850);
-    flt.Q.value = surface === 'water' ? 2.2 : 1.0;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(surface === 'water' ? 0.11 : 0.065, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + (surface === 'water' ? 0.09 : 0.045));
-    src.connect(flt); flt.connect(g); g.connect(this.master);
-    src.start(t, (simRng() * 1.5), 0.1);
-  },
-
-  playJump(isDouble = false) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.type = isDouble ? 'sine' : 'triangle';
-    o.frequency.setValueAtTime(isDouble ? 360 : 190, t);
-    o.frequency.exponentialRampToValueAtTime(isDouble ? 760 : 410, t + 0.11);
-    g.gain.setValueAtTime(0.11, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-    o.connect(g); g.connect(this.master);
-    o.start(t); o.stop(t + 0.14);
-  },
-
-  playStaffSwing() {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
-    const flt = this.ctx.createBiquadFilter();
-    flt.type = 'bandpass';
-    flt.frequency.setValueAtTime(1400, t);
-    flt.frequency.exponentialRampToValueAtTime(420, t + 0.09);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.14, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
-    src.connect(flt); flt.connect(g); g.connect(this.master);
-    src.start(t, simRng(), 0.11);
-  },
-
-  playHit(kill = false, heavy = false) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    // Punchy transient click + low thud
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.type = 'square';
-    o.frequency.setValueAtTime(heavy ? 140 : (kill ? 260 : 210), t);
-    o.frequency.exponentialRampToValueAtTime(42, t + (heavy ? 0.22 : (kill ? 0.16 : 0.09)));
-    g.gain.setValueAtTime(heavy ? 0.28 : (kill ? 0.22 : 0.18), t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + (heavy ? 0.24 : 0.15));
-    o.connect(g); g.connect(this.master);
-    o.start(t); o.stop(t + 0.26);
-
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
-    const flt = this.ctx.createBiquadFilter();
-    flt.type = 'bandpass'; flt.frequency.value = kill ? 1900 : 1400;
-    const ng = this.ctx.createGain();
-    ng.gain.setValueAtTime(0.18, t);
-    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    src.connect(flt); flt.connect(ng); ng.connect(this.master);
-    src.start(t, simRng(), 0.08);
-  },
-
-  playGrapple(latch = false) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    if (!latch) {
-      // Crisp snap & upward zip
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(520, t);
-      o.frequency.exponentialRampToValueAtTime(1180, t + 0.07);
-      g.gain.setValueAtTime(0.13, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-      o.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.09);
-    } else {
-      // Metallic ring clink + taut rope hum
-      o.type = 'sine';
-      o.frequency.setValueAtTime(1320, t);
-      o.frequency.exponentialRampToValueAtTime(880, t + 0.12);
-      g.gain.setValueAtTime(0.14, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.17);
-      // Rope hum
-      const h = this.ctx.createOscillator();
-      const hg = this.ctx.createGain();
-      h.type = 'triangle';
-      h.frequency.setValueAtTime(145, t);
-      h.frequency.linearRampToValueAtTime(175, t + 0.18);
-      hg.gain.setValueAtTime(0.07, t);
-      hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-      h.connect(hg); hg.connect(this.master);
-      h.start(t); h.stop(t + 0.24);
-    }
-  },
-
-  playEnemySound(kind) {
-    if (!this.ready()) return;
-    const t = this.ctx.currentTime;
-    if (kind === 'beetle' || kind === 'bat') {
-      // Chirp / squeak
-      const o = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o.type = 'sine';
-      const f0 = kind === 'bat' ? 1400 : 720;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.04);
-      o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + 0.09);
-      g.gain.setValueAtTime(0.06, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
-      o.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.11);
-    } else if (kind === 'snake') {
-      // Hiss
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'highpass'; flt.frequency.value = 3400;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.07, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      src.connect(flt); flt.connect(g); g.connect(this.master);
-      src.start(t, simRng(), 0.2);
-    } else {
-      // Stone guardian / boss rumble
-      const o = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(75, t);
-      o.frequency.exponentialRampToValueAtTime(42, t + 0.25);
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass'; flt.frequency.value = 260;
-      g.gain.setValueAtTime(0.14, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      o.connect(flt); flt.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.30);
-    }
-  },
-
-  // Shimmering arpeggio chord when finding a relic / shard / shrine
-  playRelicFanfare(major = true) {
-    if (!this.ready()) return;
-    const notes = major
-      ? [392.0, 493.88, 587.33, 739.99, 783.99, 987.77, 1174.66]
-      : [440.0, 554.37, 659.25, 880.0];
-    notes.forEach((f, idx) => {
-      this.playMarimba(f, 0.55, 0.14, idx * 0.085);
-      this.playFlute(f * 0.5, 0.9, 0.05, idx * 0.085 + 0.04);
-    });
-  },
-
-  // Ambient soundscape + original biome-adaptive music tick (called at 60 Hz)
-  tickAudio(biome, isRaining, hasBoss) {
-    if (this.ctx && this.ctx.state === 'running') {
-      this.started = true;
-      this.promptAlpha = Math.max(0, this.promptAlpha - 0.03);
-    }
-    if (!this.ready()) return;
-
-    // 1. Ambient foley (rain on leaves, canopy birds/insects, echoing water drips)
-    this.ambientTimer++;
-    if (isRaining && (this.ambientTimer % 4 === 0)) {
-      const t = this.ctx.currentTime;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'bandpass';
-      flt.frequency.value = 1800 + simRng() * 2200;
-      flt.Q.value = 1.6;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.022, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      src.connect(flt); flt.connect(g); g.connect(this.master);
-      src.start(t, simRng(), 0.08);
-    }
-    if (biome === 'canopy' && (this.ambientTimer % 190 === 40)) {
-      // Bird chirp or insect trill
-      const t = this.ctx.currentTime;
-      const o = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o.type = 'sine';
-      const base = 2100 + simRng() * 900;
-      o.frequency.setValueAtTime(base, t);
-      o.frequency.exponentialRampToValueAtTime(base * 1.28, t + 0.06);
-      o.frequency.exponentialRampToValueAtTime(base * 0.92, t + 0.14);
-      g.gain.setValueAtTime(0.025, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.18);
-    }
-    if ((biome === 'flooded' || biome === 'roots' || biome === 'crystal') && (this.ambientTimer % 115 === 20)) {
-      // Echoing cavern water drip
-      const t = this.ctx.currentTime;
-      const f = 920 + simRng() * 680;
-      for (let e = 0; e < 3; e++) {
-        const o = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        o.type = 'sine';
-        const dt = e * 0.24;
-        o.frequency.setValueAtTime(f * 0.72, t + dt);
-        o.frequency.exponentialRampToValueAtTime(f * 1.25, t + dt + 0.055);
-        g.gain.setValueAtTime(0.036 / (e + 1), t + dt);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.09);
-        o.connect(g); g.connect(this.master);
-        o.start(t + dt); o.stop(t + dt + 0.1);
-      }
-    }
-
-    // 2. Mysterious original biome-adaptive soundtrack (Marimba + Flute + Pad)
-    const stepFrames = hasBoss ? 14 : (biome === 'canopy' || biome === 'terraces' ? 20 : 24);
-    this.musicTimer++;
-    if (this.musicTimer >= stepFrames) {
-      this.musicTimer = 0;
-      const s = this.musicStep++;
-      // Dorian / Lydian mysterious scales per biome
-      const SCALES = {
-        canopy:   [293.66, 329.63, 349.23, 440.00, 493.88, 523.25, 587.33], // D Dorian
-        terraces: [261.63, 293.66, 329.63, 369.99, 392.00, 440.00, 523.25], // C Lydian
-        flooded:  [220.00, 246.94, 261.63, 329.63, 349.23, 392.00, 440.00], // A Aeolian
-        roots:    [196.00, 220.00, 233.08, 293.66, 311.13, 349.23, 392.00], // G Minor
-        crystal:  [329.63, 369.99, 392.00, 493.88, 523.25, 659.25, 739.99], // E Minor shimmer
-        temple:   [246.94, 277.18, 293.66, 369.99, 392.00, 440.00, 493.88]  // B Dorian
-      };
-      const scale = SCALES[biome] || SCALES.canopy;
-      const pat = hasBoss
-        ? [0, 3, 2, 4, 0, 5, 3, 1, 0, 4, 2, 6, 3, 2, 1, 0]
-        : [0, -1, 2, 4, -1, 3, 1, -1, 0, 4, 5, -1, 3, 2, -1, 1];
-      const idx = pat[s % pat.length];
-      if (idx >= 0) {
-        this.playMarimba(scale[idx % scale.length], hasBoss ? 0.18 : 0.34, hasBoss ? 0.11 : 0.085);
-      }
-      // Flute melody on slow phrases
-      if (!hasBoss && (s % 8 === 0 || s % 16 === 6)) {
-        const fi = [4, 6, 5, 3][(s >> 3) % 4];
-        this.playFlute(scale[fi % scale.length] * 1.0, 1.05, 0.055);
-      }
-      // Atmospheric pad every 16 steps
-      if (s % 16 === 0) {
-        const root = scale[0] * 0.5;
-        const fifth = scale[3] * 0.5;
-        const third = scale[2] * 0.5;
-        this.playPad([root, third, fifth], 3.2, hasBoss ? 0.055 : 0.036);
-      }
-    }
-  }
-};
-
-// ============================================================================
-// 11. VERLET CHAINS & SIMPLE 2-BONE IK HELPERS
-// ============================================================================
-function createVerletChain(n, x, y, segLen) {
-  const nodes = [];
-  for (let i = 0; i < n; i++) nodes.push({ x, y: y + i * segLen, ox: x, oy: y + i * segLen });
-  return { nodes, segLen };
-}
-
-function updateVerletChain(chain, ax, ay, gx, gy, damp = 0.88, iters = 3) {
-  const nodes = chain.nodes;
-  nodes[0].x = ax; nodes[0].y = ay;
-  for (let i = 1; i < nodes.length; i++) {
-    const p = nodes[i];
-    const vx = (p.x - p.ox) * damp;
-    const vy = (p.y - p.oy) * damp;
-    p.ox = p.x; p.oy = p.y;
-    p.x += vx + gx;
-    p.y += vy + gy;
-  }
-  const sl = chain.segLen;
-  for (let k = 0; k < iters; k++) {
-    nodes[0].x = ax; nodes[0].y = ay;
-    for (let i = 1; i < nodes.length; i++) {
-      const a = nodes[i - 1], b = nodes[i];
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const dist = Math.hypot(dx, dy) || 0.0001;
-      const diff = (dist - sl) / dist;
-      if (i === 1) {
-        b.x -= dx * diff; b.y -= dy * diff;
-      } else {
-        a.x += dx * diff * 0.45; a.y += dy * diff * 0.45;
-        b.x -= dx * diff * 0.55; b.y -= dy * diff * 0.55;
-      }
-    }
-  }
-}
-
-// Simple 2-bone analytical IK for legs (hip -> knee -> foot), returns integer knee & foot
-function solve2BoneIK(hx, hy, fx, fy, l1, l2, bendDir) {
-  const dx = fx - hx, dy = fy - hy;
-  const dist = Math.min(l1 + l2 - 0.01, Math.max(0.5, Math.hypot(dx, dy)));
-  const a = Math.atan2(dy, dx);
-  const cosAngle = Math.max(-1, Math.min(1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
-  const b = Math.acos(cosAngle);
-  const kneeAngle = a + b * bendDir;
-  const kx = hx + Math.cos(kneeAngle) * l1;
-  const ky = hy + Math.sin(kneeAngle) * l1;
-  return { kx: Math.round(kx), ky: Math.round(ky), fx: Math.round(fx), fy: Math.round(fy) };
-}
-
-// ============================================================================
-// 12. GAME STATE, INPUT, PARTICLES & ENTITIES
-// ============================================================================
-const game = {
-  mode: 'attract',       // 'attract' | 'play'
-  gameOver: false,
-  tick: 0,
-  timeOfDay: 0.15,       // Cycles slowly: 0=Day, 1=Dusk, 2=Night, 3=Dawn
-  roomId: 0,
-  visitedRooms: new Set([0]),
-  openedGates: new Set(),
-  brokenWalls: new Set(),
-  collectedItems: new Set(),
-  bossDefeated: false,
-
-  // Checkpoint
-  checkpoint: { room: 0, x: 6 * TILE, y: 12 * TILE - PLAYER_H },
-
-  // Camera (integer-snapped on render)
-  camX: 0,
-  camY: 0,
-
-  // Impact juice
-  hitstop: 0,
-  shakeFrames: 0,
-  shakeMaxFrames: 1,
-  shakeMag: 0,
-  bayerTrans: 0,         // >0 plays Bayer dither transition (Save Shrine / Respawn)
-  bayerTransDir: 0,
-  toastText: '',
-  toastTimer: 0,
-
-  // Control card on game start (until keypress or 8s = 480 frames)
-  controlCardTimer: 0,
-  showMap: false,
-  isRaining: true,
-  rainTimer: 400,
-
-  // Player
-  p: {
-    x: 4 * TILE, y: 12 * TILE - PLAYER_H,
-    vx: 0, vy: 0,
-    facing: 1,
-    hp: 5, maxHp: 5,
-    grounded: false,
-    wallSlide: 0,        // -1 left wall, 1 right wall, 0 none
-    onVine: false,
-    coyote: 0,
-    jumpBuf: 0,
-    doubleJumpLeft: 0,
-    hasGrapple: false,
-    hasDoubleJump: false,
-    shards: 0,
-    treasures: 0,
-    // Combat
-    attackTimer: 0,
-    attackCD: 0,
-    invuln: 0,
-    flash: 0,
-    kbTimer: 0,
-    kbVx: 0,
-    // Grapple pendulum state
-    grappleState: 0,     // 0=off, 1=shooting, 2=attached
-    gx: 0, gy: 0,        // hook tip / anchor pos
-    gvx: 0, gvy: 0,
-    gLen: 0,
-    gAngle: 0,
-    gAngVel: 0,
-    // Animation
-    walkPhase: 0,
-    stepTimer: 0,
-    scarf: null,
-    cloak: null
-  },
-
-  // Dynamic room instances
-  enemies: [],
-  projectiles: [],
-  particles: [],
-  lightFlashes: [],      // { x, y, r, ttl, maxTtl, mode }
-  crumbles: [],          // { tx, ty, state: 0=solid, 1=shaking, 2=gone, timer }
-  vines: [],             // { ax, ay, chain }
-  flags: []              // { ax, ay, chain, col }
-};
-
-game.p.scarf = createVerletChain(5, game.p.x, game.p.y, 2.3);
-game.p.cloak = createVerletChain(4, game.p.x, game.p.y, 2.8);
-
-// Input state (Keyboard + Gamepad + window.__game.input() injection)
-const keysDown = Object.create(null);
-const keysPrev = Object.create(null);
-const virtualKeys = Object.create(null);
-
-function isKeyDown(name) {
-  return !!(keysDown[name] || virtualKeys[name]);
-}
-function isKeyPressed(name) {
-  return isKeyDown(name) && !keysPrev[name];
-}
-
-function getControls() {
-  let left  = isKeyDown('ArrowLeft') || isKeyDown('KeyA') || isKeyDown('left');
-  let right = isKeyDown('ArrowRight') || isKeyDown('KeyD') || isKeyDown('right');
-  let up    = isKeyDown('ArrowUp') || isKeyDown('KeyW') || isKeyDown('up');
-  let down  = isKeyDown('ArrowDown') || isKeyDown('KeyS') || isKeyDown('down');
-  let jump  = isKeyDown('Space') || isKeyDown('KeyW') || isKeyDown('ArrowUp') || isKeyDown('jump');
-  let jumpP = isKeyPressed('Space') || isKeyPressed('KeyW') || isKeyPressed('ArrowUp') || isKeyPressed('jump');
-  let atkP  = isKeyPressed('KeyJ') || isKeyPressed('KeyZ') || isKeyPressed('attack');
-  let grp   = isKeyDown('KeyK') || isKeyDown('KeyX') || isKeyDown('grapple');
-  let grpP  = isKeyPressed('KeyK') || isKeyPressed('KeyX') || isKeyPressed('grapple');
-  let interactP = isKeyPressed('KeyE') || isKeyPressed('ArrowUp') || isKeyPressed('KeyW');
-
-  // Gamepad API support
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const gp = pads && pads[0];
-  if (gp) {
-    if (gp.axes[0] < -0.35 || gp.buttons[14]?.pressed) left = true;
-    if (gp.axes[0] > 0.35 || gp.buttons[15]?.pressed) right = true;
-    if (gp.axes[1] < -0.35 || gp.buttons[12]?.pressed) up = true;
-    if (gp.axes[1] > 0.35 || gp.buttons[13]?.pressed) down = true;
-    if (gp.buttons[0]?.pressed) jump = true;
-    if (gp.buttons[0]?.pressed && !gp._prevJump) jumpP = true;
-    if ((gp.buttons[2]?.pressed || gp.buttons[1]?.pressed) && !gp._prevAtk) atkP = true;
-    if (gp.buttons[5]?.pressed || gp.buttons[3]?.pressed) grp = true;
-    if ((gp.buttons[5]?.pressed || gp.buttons[3]?.pressed) && !gp._prevGrp) grpP = true;
-    gp._prevJump = !!gp.buttons[0]?.pressed;
-    gp._prevAtk = !!(gp.buttons[2]?.pressed || gp.buttons[1]?.pressed);
-    gp._prevGrp = !!(gp.buttons[5]?.pressed || gp.buttons[3]?.pressed);
-  }
-  return { left, right, up, down, jump, jumpP, atkP, grp, grpP, interactP };
-}
-
-function startPlayMode() {
-  AudioEngine.init();
-  if (game.mode === 'attract') {
-    game.mode = 'play';
-    game.gameOver = false;
-    game.controlCardTimer = 8 * FPS; // 8 seconds or until keypress
-    resetGameToStart();
-  } else if (game.gameOver) {
-    game.gameOver = false;
-    respawnAtCheckpoint();
-  }
-}
-
-window.addEventListener('keydown', (e) => {
-  AudioEngine.init();
-  if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-  if (game.mode === 'attract') {
-    startPlayMode();
-    return;
-  }
-  if (game.gameOver && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR')) {
-    game.gameOver = false;
-    respawnAtCheckpoint();
-    return;
-  }
-  if (game.controlCardTimer > 0 && !e.repeat) {
-    game.controlCardTimer = 0;
-  }
-  if (e.code === 'Tab' && !e.repeat) {
-    game.showMap = !game.showMap;
-    return;
-  }
-  if (e.code === 'KeyM' && !e.repeat) {
-    AudioEngine.toggleMute();
-    return;
-  }
-  keysDown[e.code] = true;
-});
-
-window.addEventListener('keyup', (e) => {
-  keysDown[e.code] = false;
-});
-
-window.addEventListener('pointerdown', () => {
-  AudioEngine.init();
-  if (game.mode === 'attract') startPlayMode();
-  else if (game.controlCardTimer > 0) game.controlCardTimer = 0;
-});
-
-// ============================================================================
-// 13. PARTICLE SYSTEM (Verified Physics Signs! Screen Y increases DOWNWARD)
-//     - Rain, leaves, splashes, droplets: vy > 0 (fall DOWN under gravity > 0)
-//     - Mist: slow sideways drift (vy ~ 0)
-//     - Sparks, steam, fireflies: vy < 0 (rise UP!)
-// ============================================================================
-function spawnParticle(p) {
-  if (game.particles.length >= 240) game.particles.shift();
-  game.particles.push(p);
-}
-
-function burstParticles(x, y, count, col1, col2, speed = 2.2, grav = 0.14, life = 22) {
-  for (let i = 0; i < count; i++) {
-    const a = randRange(0, Math.PI * 2);
-    const sp = randRange(speed * 0.35, speed);
-    spawnParticle({
-      kind: 'spark',
-      x, y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp - (grav > 0 ? 0.9 : 0.4),
-      g: grav,
-      col: (i & 1) ? col1 : col2,
-      life: randInt(Math.floor(life * 0.6), life),
-      maxLife: life
-    });
-  }
-}
-
-function updateParticles(room) {
-  // Ambient biome particles
-  const camX = game.camX, camY = game.camY;
-  if (room.biome === 'canopy' && game.isRaining) {
-    // Rain streaks falling DOWNWARD (vy > 0, slight wind slant)
-    for (let i = 0; i < 3; i++) {
-      spawnParticle({
-        kind: 'rain',
-        x: camX + randRange(-20, INTERNAL_W + 40),
-        y: camY - 4,
-        vx: -1.1 - windGust * 0.9,
-        vy: 5.2 + randRange(0, 1.4), // POSITIVE vy => falls DOWN
-        g: 0,
-        col: 17,
-        life: 62,
-        maxLife: 62
+  const GAMES = [
+    { id: 'hollowcore', num: '01', featured: true, title: 'HOLLOWCORE', cat: 'action', catLabel: '弹幕地牢射击', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '90s 赛博动漫风 9 层多房间双摇杆射击。4 把枪械、6 大区域机关（列车/导电水/低温舱）、无线电与 3 大 Boss。',
+      url: './hollowcore/index.html', doc: './hollowcore/README.md', art: ART.hollowcore },
+    { id: 'inside', num: '02', featured: true, title: 'INSIDE · 暗影逃亡', cat: 'action', catLabel: '暗黑潜行追逐', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '致敬 Playdead《INSIDE》的 2.5D 暴雨电影逃亡。体积光锥、2-Bone IK、屏息窒息声景与恶犬/探照灯/闸门 4 幕长镜头。',
+      url: './inside-chase/index.html', doc: './inside-chase/README.md', art: ART.inside },
+    { id: 'tang', num: '03', featured: true, title: '唐诗宇宙 RPG · 浔阳狱', cat: 'strategy', catLabel: '历史叙事 RPG', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '盛唐转衰的抄诗手艺人叙事竖切片。抄诗交付决策、史料脚注层与生纸朱印木刻视觉小样。',
+      url: './tang-poem-universe/index.html', doc: './tang-poem-universe/README.md', extraLabel: '视觉小样', extraUrl: './tang-poem-universe/prototype/浔阳狱_风格小样.html', art: ART.tang },
+    { id: 'overgrown', num: '04', featured: true, title: 'THE OVERGROWN CITY', cat: 'action', catLabel: '像素 Metroidvania', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '480×270 严格像素画横版动作冒险。20 间连通密室、钩爪摆荡、昼夜 LUT 调色板与纯代码合成原声。',
+      url: './overgrown-city/index.html', doc: './TUTORIAL.md', art: ART.overgrown },
+    { id: 'monument', num: '05', title: '纪念碑谷 · 错觉圣殿', cat: 'strategy', catLabel: '视错觉解谜', plat: 'mobile', platLabel: 'MOBILE 9:16',
+      desc: '10 章等距视错觉建筑解谜：转轮、三轴珊瑚滑块、乌鸦人、折跃拱门与埃舍尔不可能通路。',
+      url: './monument-valley/index.html', doc: './monument-valley/TUTORIAL.md', art: ART.monument },
+    { id: 'hairoute', num: '06', title: '海路 · 东海航簿', cat: 'strategy', catLabel: '古典航海贸易', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '零依赖古典东海大航海贸易、航线经营与实时舷侧炮击海战。',
+      url: './hai-route/index.html', doc: './hai-route/TUTORIAL.md', art: ART.hairoute },
+    { id: 'underrun', num: '07', title: 'UNDERRUN', cat: 'action', catLabel: 'WebGL2 双摇杆', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: 'js13kGames 2018 经典纯原生 WebGL2 2.5D 动态 24 点光源暗黑设施射击。',
+      url: './underrun/index.html', doc: './underrun/TUTORIAL.md', art: ART.underrun },
+    { id: 'offtheline', num: '08', title: 'OFF THE LINE', cat: 'action', catLabel: '极简单键动作', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: 'js13kGames 2018 总冠军复刻，极简单键几何轨道脱离与硬币收集挑战。',
+      url: './off-the-line/index.html', doc: './off-the-line/TUTORIAL.md', art: ART.offtheline },
+    { id: 'swipe', num: '09', title: 'SWIPE CRYPT', cat: 'mobile', catLabel: '单指滑动肉鸽', plat: 'mobile', platLabel: 'MOBILE 9:16',
+      desc: '移动端优先 9:16 竖屏单指滑动战术地牢，步步为营的网格肉鸽。',
+      url: './swipe-crypt/index.html', doc: './swipe-crypt/TUTORIAL.md', art: ART.swipe },
+    { id: 'sling', num: '10', title: 'SLING BOUNCE', cat: 'mobile', catLabel: '单指弹射肉鸽', plat: 'mobile', platLabel: 'MOBILE 9:16',
+      desc: '移动端优先 9:16 单指拖拽蓄力弹射碰撞地牢。',
+      url: './sling-bounce/index.html', doc: './sling-bounce/TUTORIAL.md', art: ART.sling },
+    { id: 'fjord', num: '11', title: 'Fjord Flight', cat: 'sim3d', catLabel: '3D 峡湾飞行', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: 'Three.js + GLSL 无限程序化挪威峡湾 3D 飞行模拟。',
+      url: './fjord-flight/index.html', doc: './fjord-flight/TUTORIAL.md', art: ART.fjord },
+    { id: 'elevated', num: '12', title: 'ELEVATED', cat: 'sim3d', catLabel: '4KB GLSL 演示', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: 'Demoscene 4KB 传奇复刻：单三角形纯 GLSL 光线步进阿尔卑斯雪山日出。',
+      url: './elevated/index.html', doc: './elevated/TUTORIAL.md', art: ART.elevated },
+    { id: 'slottd', num: '13', title: 'Slot TD', cat: 'strategy', catLabel: '转盘策略塔防', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '老虎机随机转盘与波次防线构筑结合的轻策略塔防。',
+      url: './ai-game-gallery/slot-td.html', art: ART.slottd },
+    { id: 'farm3d', num: '14', title: '农场故事 3D', cat: 'sim3d', catLabel: '3D 农场经营', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '3D 温馨小镇农场种植、收获与扩建模拟。',
+      url: './ai-game-gallery/农场故事3D.html', doc: './ai-game-gallery/农场故事3D-小镇教程.md', art: ART.farm3d },
+    { id: 'qqspeed', num: '15', title: 'QQ 飞车 3D', cat: 'sim3d', catLabel: '3D 漂移竞速', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '3D 氮气喷射、过弯漂移与高速赛道竞速。',
+      url: './ai-game-gallery/QQ飞车3D.html', art: ART.racing },
+    { id: 'kart', num: '16', title: '卡丁车比赛', cat: 'sim3d', catLabel: '3D 卡丁车', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '多对手同场竞技的 3D 卡丁车绕圈竞速赛。',
+      url: './ai-game-gallery/卡丁车比赛.html', doc: './ai-game-gallery/TurboTails卡丁车-拆解与教案.md', art: ART.kart },
+    { id: 'coast', num: '17', title: '海岸骑行', cat: 'sim3d', catLabel: '3D 海岸兜风', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '阳光海岸公路 3D 自行车漫游体验。',
+      url: './ai-game-gallery/海岸骑行.html', art: ART.coast },
+    { id: 'star', num: '18', title: '星园（复刻版）', cat: 'strategy', catLabel: '星空治愈收集', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '静谧星轨与微光星尘培育的治愈系互动小品。',
+      url: './ai-game-gallery/星园-复刻.html', doc: './ai-game-gallery/星园-教程.md', art: ART.star },
+    { id: 'brick', num: '19', title: '我是搬砖王', cat: 'mobile', catLabel: '单手节奏挑战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '极速节拍叠砖搬运，考验反应与手感的小游戏。',
+      url: './ai-game-gallery/我是搬砖王-复刻.html', doc: './ai-game-gallery/我是搬砖王-教程.md', art: ART.brick },
+    { id: 'pelican', num: '20', title: 'Pelican Bicycle', cat: 'sim3d', catLabel: '单车物理小品', plat: 'desktop', platLabel: 'DESKTOP',
+      desc: '鹈鹕骑单车的趣味平衡与物理交互实验。',
+      url: './ai-game-gallery/pelican-bicycle.html', art: ART.pelican },
+  ];
+
+  const CATS = [
+    { id: 'all', label: '全部' },
+    { id: 'action', label: '动作射击' },
+    { id: 'strategy', label: '叙事策略' },
+    { id: 'mobile', label: '竖屏休闲' },
+    { id: 'sim3d', label: '3D 与着色器' },
+  ];
+
+  const state = { cat: 'all', plat: 'all', q: '', featuredIdx: 0 };
+  const featuredList = GAMES.filter(g => g.featured);
+
+  function renderHero() {
+    const g = featuredList[state.featuredIdx] || featuredList[0];
+    const hero = document.getElementById('heroSection');
+    hero.innerHTML = `
+      <a class="hero-visual" href="${g.url}">
+        ${g.art}
+        <span class="hero-index">FEATURED // ${g.num}</span>
+      </a>
+      <div class="hero-body">
+        <div>
+          <div class="hero-meta">
+            <span>${g.catLabel}</span>
+            <span class="sep">/</span>
+            <span class="plat">${g.platLabel}</span>
+          </div>
+          <h2 class="hero-title">${g.title}</h2>
+          <p class="hero-desc">${g.desc}</p>
+          <div class="hero-actions">
+            <a class="btn-play" href="${g.url}">开始游玩 →</a>
+            ${g.doc ? `<a class="btn-ghost" href="${g.doc}">文档</a>` : ''}
+            ${g.extraUrl ? `<a class="btn-ghost" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
+          </div>
+        </div>
+        <div class="hero-switcher">
+          ${featuredList.map((item, i) => `
+            <button class="hero-tab ${i === state.featuredIdx ? 'active' : ''}" data-fi="${i}">
+              ${item.num}
+              <strong>${item.title}</strong>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    hero.querySelectorAll('.hero-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.featuredIdx = Number(btn.dataset.fi);
+        renderHero();
       });
-    }
-  }
-  if (room.biome === 'canopy' && (game.tick % 16 === 0)) {
-    // Falling leaves (vy > 0 downward with gentle horizontal sway)
-    spawnParticle({
-      kind: 'leaf',
-      x: camX + randRange(0, INTERNAL_W),
-      y: camY - 2,
-      vx: -0.35 - windGust * 0.6,
-      vy: 0.45 + randRange(0, 0.25), // POSITIVE vy => falls DOWN
-      g: 0,
-      col: (game.tick & 16) ? 11 : 10,
-      life: 180,
-      maxLife: 180,
-      phase: randRange(0, 6.28)
     });
   }
-  if ((room.biome === 'flooded' || room.biome === 'terraces') && (game.tick % 24 === 0)) {
-    // Slow sideways drifting mist
-    spawnParticle({
-      kind: 'mist',
-      x: camX + INTERNAL_W + 8,
-      y: camY + randRange(VIEW_H * 0.45, VIEW_H - 18),
-      vx: -0.22 - randRange(0, 0.14),
-      vy: 0,
-      g: 0,
-      col: 2,
-      life: 240,
-      maxLife: 240
-    });
-  }
-  if ((room.biome === 'roots' || room.biome === 'crystal' || room.biome === 'temple') && (game.tick % 14 === 0)) {
-    // Rising fireflies / glowing motes (vy < 0 => RISES UP)
-    spawnParticle({
-      kind: 'firefly',
-      x: camX + randRange(10, INTERNAL_W - 10),
-      y: camY + randRange(VIEW_H * 0.4, VIEW_H - 12),
-      vx: randRange(-0.18, 0.18),
-      vy: -0.22 - randRange(0, 0.18), // NEGATIVE vy => rises UP
-      g: 0,
-      col: room.biome === 'crystal' ? 28 : 25,
-      life: 110,
-      maxLife: 110,
-      phase: randRange(0, 6.28)
-    });
-  }
-  // Torch rising sparks & smoke (vy < 0 => RISES UP)
-  for (const tc of room.torches) {
-    if ((game.tick + tc.tx * 7) % 12 === 0) {
-      spawnParticle({
-        kind: 'ember',
-        x: tc.tx * TILE + 8 + randRange(-2, 2),
-        y: tc.ty * TILE + 3,
-        vx: randRange(-0.12, 0.12) + windGust * 0.15,
-        vy: -0.45 - randRange(0, 0.25), // NEGATIVE vy => rises UP
-        g: 0,
-        col: tc.color === 'cyan' ? 28 : 24,
-        life: 32,
-        maxLife: 32
+
+  function renderFilters() {
+    const el = document.getElementById('catFilters');
+    el.innerHTML = CATS.map(c => {
+      const cnt = c.id === 'all' ? GAMES.length : GAMES.filter(g => g.cat === c.id).length;
+      return `<button class="filter-btn ${state.cat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}<span>${cnt}</span></button>`;
+    }).join('');
+    el.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.cat = btn.dataset.cat;
+        renderFilters();
+        renderGrid();
       });
-    }
-  }
-  // Waterfall bottom splashes
-  for (const wf of room.waterfalls) {
-    if ((game.tick + wf.tx * 5) % 4 === 0) {
-      spawnParticle({
-        kind: 'splash',
-        x: wf.tx * TILE + randRange(0, TILE * 2),
-        y: (wf.ty + wf.h) * TILE - 4,
-        vx: randRange(-0.9, 0.9),
-        vy: -randRange(0.8, 1.9), // arcs up briefly...
-        g: 0.14,                  // ...then falls DOWN under positive gravity!
-        col: 17,
-        life: 22,
-        maxLife: 22
-      });
-    }
+    });
   }
 
-  for (let i = game.particles.length - 1; i >= 0; i--) {
-    const pt = game.particles[i];
-    pt.life--;
-    if (pt.life <= 0) { game.particles.splice(i, 1); continue; }
-    if (pt.kind === 'leaf') {
-      pt.x += pt.vx + Math.sin(game.tick * 0.08 + pt.phase) * 0.45;
-      pt.y += pt.vy; // strictly downward
-    } else if (pt.kind === 'firefly') {
-      pt.x += pt.vx + Math.sin(game.tick * 0.07 + pt.phase) * 0.25;
-      pt.y += pt.vy; // strictly upward
-    } else {
-      pt.vy += pt.g;
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-    }
-    // Rain hits solid tile -> tiny upward splash droplet that falls back down
-    if (pt.kind === 'rain') {
-      const tx = Math.floor(pt.x / TILE), ty = Math.floor(pt.y / TILE);
-      if (isSolidTile(room.get(tx, ty)) || (room.waterY > 0 && ty >= room.waterY)) {
-        if (simRng() < 0.35) {
-          spawnParticle({
-            kind: 'splash', x: pt.x, y: ty * TILE - 1,
-            vx: randRange(-0.6, 0.6), vy: -randRange(0.7, 1.3), g: 0.16,
-            col: 17, life: 11, maxLife: 11
-          });
-        }
-        game.particles.splice(i, 1);
-      }
-    }
-  }
-}
+  function renderGrid() {
+    const q = state.q.trim().toLowerCase();
+    const list = GAMES.filter(g => {
+      if (state.cat !== 'all' && g.cat !== state.cat) return false;
+      if (state.plat === 'desktop' && g.plat === 'mobile') return false;
+      if (state.plat === 'mobile' && g.plat === 'desktop') return false;
+      if (q && !(g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.catLabel.toLowerCase().includes(q))) return false;
+      return true;
+    });
 
-// ============================================================================
-// 14. ROOM LOADING, ENEMIES & INTERACTIVE OBJECTS
-// ============================================================================
-function loadRoom(roomId, spawnX, spawnY) {
-  game.roomId = roomId;
-  game.visitedRooms.add(roomId);
-  const r = WORLD_ROOMS[roomId];
-
-  // Apply persistent broken walls
-  for (let y = 0; y < r.h; y++) {
-    for (let x = 0; x < r.w; x++) {
-      if (r.get(x, y) === 7 && game.brokenWalls.has(`${roomId}:${x},${y}`)) {
-        r.set(x, y, 0);
-      }
-    }
-  }
-
-  // Reset player position & grapple
-  if (spawnX !== undefined && spawnY !== undefined) {
-    game.p.x = spawnX;
-    game.p.y = spawnY;
-  }
-  game.p.grappleState = 0;
-  game.p.onVine = false;
-  // Reset Verlet scarf & cloak to avoid snapping across rooms
-  game.p.scarf = createVerletChain(5, game.p.x + 5, game.p.y + 6, 2.3);
-  game.p.cloak = createVerletChain(4, game.p.x + 5, game.p.y + 8, 2.8);
-
-  // Build room enemies
-  game.enemies = [];
-  for (let i = 0; i < r.spawns.length; i++) {
-    const sp = r.spawns[i];
-    if (sp.type === 'boss' && game.bossDefeated) continue;
-    const isBoss = sp.type === 'boss';
-    const isGuard = sp.type === 'guardian';
-    const w = isBoss ? 28 : (isGuard ? 16 : (sp.type === 'beetle' ? 14 : 12));
-    const h = isBoss ? 30 : (isGuard ? 24 : (sp.type === 'beetle' ? 10 : 12));
-    const hp = isBoss ? 14 : (isGuard ? 5 : (sp.type === 'snake' ? 3 : 2));
-    const ex = sp.tx * TILE;
-    const ey = sp.ty * TILE + TILE - h;
-    const e = {
-      id: `${roomId}_e${i}`,
-      type: sp.type,
-      x: ex, y: ey, vx: 0, vy: 0, w, h,
-      homeX: ex, homeY: ey, patrolW: (sp.patrolW || 5) * TILE,
-      hp, maxHp: hp,
-      dir: 1,
-      state: 'patrol',
-      timer: randInt(20, 80),
-      flash: 0,
-      kbTimer: 0,
-      kbVx: 0,
-      walkPhase: 0,
-      chain: sp.type === 'snake' ? createVerletChain(6, ex, ey, 3.2) : null
-    };
-    game.enemies.push(e);
-  }
-
-  // Build crumbling floor states
-  game.crumbles = r.crumbles.map(c => ({ tx: c.tx, ty: c.ty, state: 0, timer: 0 }));
-
-  // Build swinging Verlet vines & banners
-  game.vines = r.vines.map(v => ({
-    ax: v.tx * TILE + 8, ay: v.ty * TILE,
-    chain: createVerletChain(v.len, v.tx * TILE + 8, v.ty * TILE, 7)
-  }));
-  game.flags = r.flags.map(fl => ({
-    ax: fl.tx * TILE + 8, ay: fl.ty * TILE, col: fl.col,
-    chain: createVerletChain(fl.len, fl.tx * TILE + 8, fl.ty * TILE, 4)
-  }));
-
-  game.projectiles = [];
-  game.particles = [];
-  game.lightFlashes = [];
-
-  // Snap camera cleanly into room bounds
-  snapCameraToRoom(r, true);
-}
-
-function snapCameraToRoom(r, instant = false) {
-  const maxCamX = Math.max(0, r.w * TILE - INTERNAL_W);
-  const maxCamY = Math.max(0, r.h * TILE - VIEW_H);
-  const targetX = Math.max(0, Math.min(maxCamX, game.p.x + PLAYER_W * 0.5 - INTERNAL_W * 0.5 + game.p.facing * 24));
-  const targetY = Math.max(0, Math.min(maxCamY, game.p.y + PLAYER_H * 0.5 - VIEW_H * 0.5));
-  if (instant) {
-    game.camX = targetX;
-    game.camY = targetY;
-  } else {
-    game.camX += (targetX - game.camX) * 0.14;
-    game.camY += (targetY - game.camY) * 0.14;
-  }
-}
-
-function resetGameToStart() {
-  game.visitedRooms = new Set([0]);
-  game.openedGates = new Set();
-  game.brokenWalls = new Set();
-  game.collectedItems = new Set();
-  game.bossDefeated = false;
-  game.showMap = false;
-  buildWorld();
-  const p = game.p;
-  p.hp = 5; p.maxHp = 5;
-  p.hasGrapple = false;
-  p.hasDoubleJump = false;
-  p.shards = 0; p.treasures = 0;
-  p.vx = 0; p.vy = 0; p.facing = 1;
-  p.invuln = 0; p.flash = 0; p.kbTimer = 0;
-  game.checkpoint = { room: 0, x: 6 * TILE, y: 12 * TILE - PLAYER_H };
-  loadRoom(0, 4 * TILE, 12 * TILE - PLAYER_H);
-}
-
-function respawnAtCheckpoint() {
-  game.bayerTrans = 22;
-  game.bayerTransDir = -1;
-  const p = game.p;
-  p.hp = p.maxHp;
-  p.vx = 0; p.vy = 0; p.invuln = 60; p.kbTimer = 0; p.grappleState = 0;
-  loadRoom(game.checkpoint.room, game.checkpoint.x, game.checkpoint.y);
-}
-
-function triggerShake(mag, frames) {
-  if (mag >= game.shakeMag || game.shakeFrames <= 0) {
-    game.shakeMag = mag;
-    game.shakeFrames = frames;
-    game.shakeMaxFrames = frames;
-  }
-}
-
-function showToast(text, frames = 160) {
-  game.toastText = text;
-  game.toastTimer = frames;
-}
-
-// Check if a tile at (tx, ty) is solid considering dynamic gates & crumbling floors
-function isSolidAt(room, tx, ty) {
-  if (tx < 0 || tx >= room.w || ty < 0 || ty >= room.h) return false;
-  const t = room.get(tx, ty);
-  if (isSolidTile(t)) return true;
-  // Crumbling floor (solid when state 0 or 1)
-  for (const c of game.crumbles) {
-    if (c.tx === tx && c.ty === ty && c.state < 2) return true;
-  }
-  // Closed gates
-  for (const g of room.gates) {
-    if (game.openedGates.has(g.id)) continue;
-    if (g.horiz) {
-      if (ty === g.ty && tx >= g.tx && tx < g.tx + g.w) return true;
-    } else {
-      if (tx === g.tx && ty >= g.ty && ty < g.ty + g.h) return true;
-    }
-  }
-  return false;
-}
-
-function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
-  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-}
-
-// ============================================================================
-// 15. FIXED 60 HZ SIMULATION STEP
-// ============================================================================
-function getAttractControls() {
-  // Autonomous explorer AI in attract mode: walks, jumps gaps, climbs, swings!
-  const p = game.p;
-  const r = WORLD_ROOMS[game.roomId];
-  const dir = (Math.floor(game.tick / 260) % 2 === 0) ? 1 : -1;
-  const aheadX = Math.floor((p.x + (dir > 0 ? PLAYER_W + 10 : -10)) / TILE);
-  const footY = Math.floor((p.y + PLAYER_H + 4) / TILE);
-  const bodyY = Math.floor((p.y + 8) / TILE);
-  const wallAhead = isSolidAt(r, aheadX, bodyY);
-  const pitAhead = !isSolidAt(r, aheadX, footY) && !isOneWayTile(r.get(aheadX, footY));
-  const shouldJump = p.grounded && (wallAhead || pitAhead || (game.tick % 95 === 0));
-  return {
-    left: dir < 0, right: dir > 0, up: false, down: false,
-    jump: shouldJump || p.vy < -1.2,
-    jumpP: shouldJump,
-    atkP: (game.tick % 110 === 50),
-    grp: false, grpP: false, interactP: false
-  };
-}
-
-function hitEnemy(e, dmg, fromX, heavy = false) {
-  e.hp -= dmg;
-  e.flash = FLASH_FRAMES;
-  const dir = (e.x + e.w * 0.5 >= fromX) ? 1 : -1;
-  e.kbTimer = KNOCKBACK_FRAMES;
-  e.kbVx = dir * (KNOCKBACK_DIST / KNOCKBACK_FRAMES) * (e.type === 'boss' ? 0.5 : 1.55);
-
-  const killed = e.hp <= 0;
-  game.hitstop = killed ? HITSTOP_KILL : HITSTOP_NORMAL;
-  triggerShake(heavy || killed ? (e.type === 'boss' ? SHAKE_HEAVY_PX : SHAKE_HIT_PX + 1) : SHAKE_HIT_PX,
-               heavy || killed ? SHAKE_HIT_FRAMES + 3 : SHAKE_HIT_FRAMES);
-  AudioEngine.playHit(killed, heavy || (killed && e.type === 'boss'));
-
-  const cx = e.x + e.w * 0.5, cy = e.y + e.h * 0.5;
-  game.lightFlashes.push({ x: cx, y: cy, r: killed ? 36 : 22, ttl: 5, maxTtl: 5, mode: e.type === 'boss' ? 'cyan' : 'warm' });
-  burstParticles(cx, cy, killed ? 18 : 9, 31, e.type === 'boss' ? 27 : 30, killed ? 3.0 : 2.1, 0.14, 24);
-
-  if (killed) {
-    if (e.type === 'boss') {
-      game.bossDefeated = true;
-      triggerShake(SHAKE_HEAVY_PX, SHAKE_HEAVY_FRAMES);
-      burstParticles(cx, cy, 36, 28, 27, 3.6, 0.12, 38);
-      showToast('CRYSTAL COLOSSUS VANQUISHED!', 220);
-      AudioEngine.playRelicFanfare(true);
-    }
-    const idx = game.enemies.indexOf(e);
-    if (idx >= 0) game.enemies.splice(idx, 1);
-  }
-}
-
-function hurtPlayer(dmg, fromX) {
-  const p = game.p;
-  if (p.invuln > 0 || game.mode === 'attract' || game.gameOver) return;
-  p.hp = Math.max(0, p.hp - dmg);
-  p.invuln = INVULN_FRAMES;
-  p.flash = FLASH_FRAMES;
-  const dir = (p.x + PLAYER_W * 0.5 >= fromX) ? 1 : -1;
-  p.kbTimer = KNOCKBACK_FRAMES;
-  p.kbVx = dir * (KNOCKBACK_DIST / KNOCKBACK_FRAMES) * 1.6;
-  p.vy = -2.8;
-  p.grappleState = 0;
-  game.hitstop = HITSTOP_NORMAL;
-  triggerShake(SHAKE_HIT_PX + 1, SHAKE_HIT_FRAMES);
-  AudioEngine.playHit(false, false);
-  burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H * 0.5, 10, 31, 21, 2.2, 0.14, 20);
-  if (p.hp <= 0) {
-    game.gameOver = true;
-    triggerShake(SHAKE_HEAVY_PX, SHAKE_HEAVY_FRAMES);
-  }
-}
-
-function updatePlayer(r, ctrl) {
-  const p = game.p;
-
-  if (p.invuln > 0) p.invuln--;
-  if (p.flash > 0) p.flash--;
-  if (p.attackCD > 0) p.attackCD--;
-  if (p.attackTimer > 0) p.attackTimer--;
-
-  // Coyote time & jump buffer (6 frames each)
-  if (p.grounded) {
-    p.coyote = COYOTE_FRAMES;
-    p.doubleJumpLeft = p.hasDoubleJump ? 1 : 0;
-  } else if (p.coyote > 0) {
-    p.coyote--;
-  }
-  if (ctrl.jumpP) p.jumpBuf = JUMP_BUFFER_FRAMES;
-  else if (p.jumpBuf > 0) p.jumpBuf--;
-
-  // --- GRAPPLING HOOK (Found in Sunken Temple R19) ---
-  if (p.hasGrapple && ctrl.grpP && p.grappleState === 0) {
-    // Aim with movement keys (default diagonal up-forward)
-    let ax = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
-    let ay = (ctrl.down ? 1 : 0) - (ctrl.up ? 1 : 0);
-    if (ax === 0 && ay === 0) { ax = p.facing * 0.72; ay = -0.7; }
-    // Smart-assist toward nearest grapple ring/root within 128px in aim hemisphere
-    const pcx = p.x + PLAYER_W * 0.5, pcy = p.y + 7;
-    let bestRing = null, bestScore = 1e9;
-    for (const rg of r.rings) {
-      const rx = rg.tx * TILE + 8, ry = rg.ty * TILE + 8;
-      const dx = rx - pcx, dy = ry - pcy;
-      const d = Math.hypot(dx, dy);
-      if (d > GRAPPLE_MAX_LEN || d < 12) continue;
-      const dot = (dx * ax + dy * ay) / (d * Math.hypot(ax, ay));
-      if (dot > 0.25 && d * (1.4 - dot) < bestScore) {
-        bestScore = d * (1.4 - dot);
-        bestRing = { rx, ry };
-      }
-    }
-    if (bestRing) {
-      const dx = bestRing.rx - pcx, dy = bestRing.ry - pcy;
-      const d = Math.hypot(dx, dy) || 1;
-      ax = dx / d; ay = dy / d;
-    } else {
-      const d = Math.hypot(ax, ay) || 1;
-      ax /= d; ay /= d;
-    }
-    p.grappleState = 1;
-    p.gx = pcx; p.gy = pcy;
-    p.gvx = ax * GRAPPLE_SPEED; p.gvy = ay * GRAPPLE_SPEED;
-    AudioEngine.playGrapple(false);
-  }
-  if (!ctrl.grp && p.grappleState === 2) {
-    // Release grapple with pendulum tangential momentum!
-    p.grappleState = 0;
-    p.vx *= GRAPPLE_LAUNCH_BOOST;
-    p.vy = Math.min(p.vy, -2.0);
-  }
-
-  if (p.grappleState === 1) {
-    // Advance hook tip
-    p.gx += p.gvx; p.gy += p.gvy;
-    const pcx = p.x + PLAYER_W * 0.5, pcy = p.y + 7;
-    const dist = Math.hypot(p.gx - pcx, p.gy - pcy);
-    let latched = false;
-    for (const rg of r.rings) {
-      const rx = rg.tx * TILE + 8, ry = rg.ty * TILE + 8;
-      if (Math.hypot(p.gx - rx, p.gy - ry) <= 13) {
-        p.gx = rx; p.gy = ry;
-        latched = true; break;
-      }
-    }
-    if (latched) {
-      p.grappleState = 2;
-      p.gLen = Math.max(GRAPPLE_MIN_LEN, Math.min(GRAPPLE_MAX_LEN, Math.hypot(pcx - p.gx, pcy - p.gy)));
-      p.gAngle = Math.atan2(pcx - p.gx, pcy - p.gy); // 0 = straight down
-      // Convert linear velocity into angular velocity
-      const tangVx = Math.cos(p.gAngle) * p.vx - Math.sin(p.gAngle) * p.vy;
-      p.gAngVel = tangVx / Math.max(20, p.gLen);
-      p.doubleJumpLeft = p.hasDoubleJump ? 1 : 0;
-      AudioEngine.playGrapple(true);
-      burstParticles(p.gx, p.gy, 7, 28, 25, 1.8, 0.1, 14);
-    } else if (dist > GRAPPLE_MAX_LEN || isSolidAt(r, Math.floor(p.gx / TILE), Math.floor(p.gy / TILE))) {
-      p.grappleState = 0;
-    }
-  }
-
-  if (p.grappleState === 2) {
-    // True pendulum swing physics!
-    const gravTorque = -(GRAVITY / Math.max(24, p.gLen)) * Math.sin(p.gAngle);
-    const pump = ((ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0)) * GRAPPLE_PUMP_ACCEL;
-    p.gAngVel = (p.gAngVel + gravTorque + pump) * 0.992;
-    p.gAngle += p.gAngVel;
-    if (ctrl.up && p.gLen > GRAPPLE_MIN_LEN) p.gLen -= 1.6;
-    if (ctrl.down && p.gLen < GRAPPLE_MAX_LEN) p.gLen += 1.4;
-
-    const nx = p.gx + Math.sin(p.gAngle) * p.gLen - PLAYER_W * 0.5;
-    const ny = p.gy + Math.cos(p.gAngle) * p.gLen - 7;
-    p.vx = nx - p.x;
-    p.vy = ny - p.y;
-    if (Math.abs(p.vx) > 0.15) p.facing = p.vx > 0 ? 1 : -1;
-
-    // Jump out of swing with momentum boost!
-    if (ctrl.jumpP) {
-      p.grappleState = 0;
-      p.vx = p.vx * 1.25;
-      p.vy = Math.min(JUMP_VEL * 0.92, p.vy - 2.6);
-      AudioEngine.playJump(false);
-    }
-  } else {
-    // --- STANDARD PLATFORMING / WALL-SLIDE / VINE CLIMB ---
-    // Check climbable vine
-    const pTileX = Math.floor((p.x + PLAYER_W * 0.5) / TILE);
-    const pTileY = Math.floor((p.y + PLAYER_H * 0.5) / TILE);
-    const touchingVine = (r.get(pTileX, pTileY) === 14);
-    if (touchingVine && (ctrl.up || ctrl.down)) p.onVine = true;
-    if (!touchingVine) p.onVine = false;
-
-    if (p.onVine) {
-      p.vx = ((ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0)) * 1.1;
-      p.vy = ((ctrl.down ? 1 : 0) - (ctrl.up ? 1 : 0)) * VINE_CLIMB_SPEED;
-      if (ctrl.jumpP) {
-        p.onVine = false;
-        p.vy = JUMP_VEL * 0.92;
-        AudioEngine.playJump(false);
-      }
-    } else {
-      // Horizontal movement (or knockback ease-out over 8 frames)
-      if (p.kbTimer > 0) {
-        const ease = p.kbTimer / KNOCKBACK_FRAMES;
-        p.vx = p.kbVx * ease;
-        p.kbTimer--;
-      } else {
-        const move = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
-        if (move !== 0) {
-          p.facing = move;
-          const acc = p.grounded ? RUN_ACCEL : AIR_ACCEL;
-          p.vx += move * acc;
-          if (Math.abs(p.vx) > RUN_SPEED) p.vx = move * RUN_SPEED;
-        } else {
-          const dec = p.grounded ? RUN_DECEL : AIR_DECEL;
-          if (Math.abs(p.vx) <= dec) p.vx = 0;
-          else p.vx -= Math.sign(p.vx) * dec;
-        }
-      }
-
-      // Gravity (lighter going up, snappier falling)
-      const g = (p.vy < 0) ? GRAVITY : FALL_GRAVITY;
-      p.vy = Math.min(MAX_FALL, p.vy + g);
-
-      // Variable jump height (cut upward velocity when jump released early)
-      if (!ctrl.jump && p.vy < -1.5) {
-        p.vy *= JUMP_CUT_MULT;
-      }
-
-      // Wall-slide check
-      p.wallSlide = 0;
-      if (!p.grounded && p.vy > 0) {
-        const leftWall = isSolidAt(r, Math.floor((p.x - 1) / TILE), Math.floor((p.y + 4) / TILE)) &&
-                         isSolidAt(r, Math.floor((p.x - 1) / TILE), Math.floor((p.y + PLAYER_H - 4) / TILE));
-        const rightWall = isSolidAt(r, Math.floor((p.x + PLAYER_W + 1) / TILE), Math.floor((p.y + 4) / TILE)) &&
-                          isSolidAt(r, Math.floor((p.x + PLAYER_W + 1) / TILE), Math.floor((p.y + PLAYER_H - 4) / TILE));
-        if (leftWall && ctrl.left) p.wallSlide = -1;
-        else if (rightWall && ctrl.right) p.wallSlide = 1;
-        if (p.wallSlide !== 0 && p.vy > WALL_SLIDE_SPEED) {
-          p.vy = WALL_SLIDE_SPEED;
-          if (game.tick % 5 === 0) {
-            spawnParticle({ kind: 'dust', x: p.wallSlide < 0 ? p.x : p.x + PLAYER_W, y: p.y + 10,
-              vx: -p.wallSlide * 0.3, vy: -0.2, g: 0.05, col: 7, life: 12, maxLife: 12 });
-          }
-        }
-      }
-
-      // Jump execution: Ground/Coyote -> Wall-Jump -> Double Jump
-      if (p.jumpBuf > 0) {
-        if (p.coyote > 0) {
-          p.vy = JUMP_VEL;
-          p.grounded = false;
-          p.coyote = 0;
-          p.jumpBuf = 0;
-          AudioEngine.playJump(false);
-          burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 5, 7, 10, 1.1, 0.08, 12);
-        } else if (p.wallSlide !== 0) {
-          p.vx = -p.wallSlide * WALL_JUMP_VX;
-          p.vy = WALL_JUMP_VY;
-          p.facing = -p.wallSlide;
-          p.wallSlide = 0;
-          p.jumpBuf = 0;
-          AudioEngine.playJump(false);
-          burstParticles(p.x + PLAYER_W * 0.5, p.y + 10, 6, 7, 31, 1.3, 0.08, 12);
-        } else if (p.doubleJumpLeft > 0) {
-          p.doubleJumpLeft--;
-          p.vy = DOUBLE_JUMP_VEL;
-          p.jumpBuf = 0;
-          AudioEngine.playJump(true);
-          burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 9, 28, 27, 1.7, 0.05, 16);
-        }
-      }
-    }
-  }
-
-  // --- COLLISION RESOLUTION WITH 4px LEDGE NUDGE FORGIVENESS ---
-  // Horizontal move
-  p.x += p.vx;
-  const topT = Math.floor((p.y + 1) / TILE);
-  const botT = Math.floor((p.y + PLAYER_H - 1) / TILE);
-  if (p.vx > 0) {
-    const rx = Math.floor((p.x + PLAYER_W) / TILE);
-    let hit = false;
-    for (let ty = topT; ty <= botT; ty++) if (isSolidAt(r, rx, ty)) hit = true;
-    if (hit) {
-      // 4px Ledge nudge: if only bottom <= 4px hits a step, smoothly step up!
-      const stepY = botT * TILE;
-      if (p.y + PLAYER_H - stepY <= LEDGE_NUDGE_PX && !isSolidAt(r, rx, botT - 1) && !isSolidAt(r, rx, topT)) {
-        p.y = stepY - PLAYER_H;
-      } else {
-        p.x = rx * TILE - PLAYER_W - 0.01;
-        p.vx = 0;
-        if (p.grappleState === 2) p.gAngVel *= -0.35;
-      }
-    }
-  } else if (p.vx < 0) {
-    const lx = Math.floor(p.x / TILE);
-    let hit = false;
-    for (let ty = topT; ty <= botT; ty++) if (isSolidAt(r, lx, ty)) hit = true;
-    if (hit) {
-      const stepY = botT * TILE;
-      if (p.y + PLAYER_H - stepY <= LEDGE_NUDGE_PX && !isSolidAt(r, lx, botT - 1) && !isSolidAt(r, lx, topT)) {
-        p.y = stepY - PLAYER_H;
-      } else {
-        p.x = (lx + 1) * TILE + 0.01;
-        p.vx = 0;
-        if (p.grappleState === 2) p.gAngVel *= -0.35;
-      }
-    }
-  }
-
-  // Vertical move
-  const prevBot = p.y + PLAYER_H;
-  p.y += p.vy;
-  const wasGrounded = p.grounded;
-  p.grounded = false;
-  const lT = Math.floor((p.x + 1) / TILE);
-  const rT = Math.floor((p.x + PLAYER_W - 1) / TILE);
-  if (p.vy >= 0) {
-    const by = Math.floor((p.y + PLAYER_H) / TILE);
-    let landed = false;
-    for (let tx = lT; tx <= rT; tx++) {
-      if (isSolidAt(r, tx, by)) landed = true;
-      else if (isOneWayTile(r.get(tx, by)) && prevBot <= by * TILE + 4 && !ctrl.down) landed = true;
-    }
-    if (landed) {
-      p.y = by * TILE - PLAYER_H;
-      if (!wasGrounded && p.vy > 2.2) {
-        const surf = (r.waterY > 0 && by >= r.waterY) ? 'water' : (r.get(lT, by) === 1 ? 'moss' : 'stone');
-        AudioEngine.playStep(surf);
-        burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 5, surf === 'water' ? 17 : 7, 10, 1.0, 0.1, 11);
-      }
-      p.vy = 0;
-      p.grounded = true;
-      // Trigger crumbling floor under feet
-      for (const c of game.crumbles) {
-        if (c.state === 0 && c.ty === by && c.tx >= lT && c.tx <= rT) {
-          c.state = 1; c.timer = 28;
-        }
-      }
-    }
-  } else {
-    const ty = Math.floor(p.y / TILE);
-    let bonk = false;
-    for (let tx = lT; tx <= rT; tx++) if (isSolidAt(r, tx, ty)) bonk = true;
-    if (bonk) {
-      p.y = (ty + 1) * TILE + 0.01;
-      p.vy = 0;
-    }
-  }
-
-  // Footstep audio & walk cycle
-  if (p.grounded && Math.abs(p.vx) > 0.35) {
-    p.walkPhase += Math.abs(p.vx) * 0.24;
-    p.stepTimer++;
-    if (p.stepTimer >= 14) {
-      p.stepTimer = 0;
-      const by = Math.floor((p.y + PLAYER_H + 1) / TILE);
-      const bx = Math.floor((p.x + PLAYER_W * 0.5) / TILE);
-      const inWater = (r.waterY > 0 && p.y + PLAYER_H >= r.waterY * TILE);
-      const surf = inWater ? 'water' : (r.get(bx, by) === 1 ? 'moss' : 'stone');
-      AudioEngine.playStep(surf);
-      if (inWater) {
-        burstParticles(p.x + PLAYER_W * 0.5, r.waterY * TILE, 4, 17, 31, 1.0, 0.14, 12);
-      }
-    }
-  } else {
-    p.stepTimer = 10;
-  }
-
-  // Update Verlet scarf & short cloak
-  const windForceX = -p.vx * 0.18 - p.facing * 0.14 - windGust * 0.32;
-  updateVerletChain(p.scarf, p.x + PLAYER_W * 0.5 - p.facing * 1, p.y + 6, windForceX, 0.14, 0.84, 3);
-  updateVerletChain(p.cloak, p.x + PLAYER_W * 0.5 - p.facing * 2, p.y + 8, windForceX * 0.8, 0.22, 0.82, 3);
-
-  // --- STAFF MELEE ATTACK (J) ---
-  if (ctrl.atkP && p.attackCD === 0) {
-    p.attackTimer = STAFF_DURATION;
-    p.attackCD = STAFF_COOLDOWN;
-    AudioEngine.playStaffSwing();
-    const hx = p.facing > 0 ? p.x + PLAYER_W : p.x - STAFF_REACH;
-    const hy = p.y - 2;
-    const hw = STAFF_REACH, hh = PLAYER_H + 4;
-
-    // Hit enemies
-    for (let i = game.enemies.length - 1; i >= 0; i--) {
-      const e = game.enemies[i];
-      if (rectsOverlap(hx, hy, hw, hh, e.x, e.y, e.w, e.h)) {
-        hitEnemy(e, STAFF_DAMAGE, p.x + PLAYER_W * 0.5);
-      }
-    }
-    // Hit breakable cracked walls (Tile 7)
-    const tx0 = Math.max(0, Math.floor(hx / TILE)), tx1 = Math.min(r.w - 1, Math.floor((hx + hw) / TILE));
-    const ty0 = Math.max(0, Math.floor(hy / TILE)), ty1 = Math.min(r.h - 1, Math.floor((hy + hh) / TILE));
-    let brokeAny = false;
-    for (let ty = ty0; ty <= ty1; ty++) {
-      for (let tx = tx0; tx <= tx1; tx++) {
-        if (r.get(tx, ty) === 7) {
-          r.set(tx, ty, 0);
-          game.brokenWalls.add(`${r.id}:${tx},${ty}`);
-          brokeAny = true;
-          burstParticles(tx * TILE + 8, ty * TILE + 8, 12, 6, 7, 2.2, 0.16, 24);
-        }
-      }
-    }
-    if (brokeAny) {
-      game.hitstop = HITSTOP_NORMAL;
-      triggerShake(SHAKE_HIT_PX + 1, SHAKE_HIT_FRAMES);
-      AudioEngine.playHit(true, false);
-      showToast('SECRET PASSAGE REVEALED!', 130);
-    }
-    // Hit levers
-    for (const lv of r.levers) {
-      const lx = lv.tx * TILE, ly = lv.ty * TILE;
-      if (!game.openedGates.has(lv.gateId) && rectsOverlap(hx, hy, hw, hh, lx, ly, TILE, TILE)) {
-        game.openedGates.add(lv.gateId);
-        triggerShake(SHAKE_HIT_PX + 2, SHAKE_HIT_FRAMES + 4);
-        AudioEngine.playRelicFanfare(false);
-        burstParticles(lx + 8, ly + 8, 12, 24, 25, 2.0, 0.12, 22);
-        showToast('ANCIENT GATE OPENED!', 150);
-      }
-    }
-  }
-
-  // --- SAVE SHRINES (Auto-heal or interact UP/E with Bayer dither transition) ---
-  for (const sh of r.shrines) {
-    const sx = sh.tx * TILE, sy = sh.ty * TILE;
-    if (rectsOverlap(p.x, p.y, PLAYER_W, PLAYER_H, sx - 6, sy - 8, TILE + 12, TILE + 8)) {
-      if (ctrl.interactP || (game.checkpoint.room !== r.id && game.mode === 'play')) {
-        game.checkpoint = { room: r.id, x: sx + 3, y: sy + TILE - PLAYER_H };
-        p.hp = p.maxHp;
-        game.bayerTrans = 22;
-        game.bayerTransDir = -1;
-        AudioEngine.playRelicFanfare(false);
-        burstParticles(sx + 8, sy + 6, 16, 25, 24, 1.8, -0.04, 28);
-        showToast('PROGRESS SAVED AT SHRINE', 140);
-      }
-    }
-  }
-
-  // --- COLLECTIBLE RELICS, SHARDS & TREASURES ---
-  for (const it of r.items) {
-    if (game.collectedItems.has(it.id)) continue;
-    if (it.bossLocked && !game.bossDefeated) continue;
-    const ix = it.tx * TILE, iy = it.ty * TILE;
-    if (rectsOverlap(p.x, p.y, PLAYER_W, PLAYER_H, ix - 2, iy - 4, TILE + 4, TILE + 6)) {
-      game.collectedItems.add(it.id);
-      AudioEngine.playRelicFanfare(true);
-      burstParticles(ix + 8, iy + 8, 26, 28, 25, 2.6, -0.02, 34);
-      game.lightFlashes.push({ x: ix + 8, y: iy + 8, r: 64, ttl: 14, maxTtl: 14, mode: 'cyan' });
-      triggerShake(SHAKE_HIT_PX + 1, 14);
-      if (it.kind === 'grapple') {
-        p.hasGrapple = true;
-        showToast('FOUND AMULET! PRESS K TO GRAPPLE RINGS & ROOTS', 280);
-      } else if (it.kind === 'doubleJump') {
-        p.hasDoubleJump = true;
-        showToast('FOUND WIND TALISMAN! DOUBLE JUMP UNLOCKED', 260);
-      } else if (it.kind === 'shard') {
-        p.shards++;
-        p.maxHp++;
-        p.hp = p.maxHp;
-        showToast(`RELIC SHARD FOUND! MAX HP +1 (${p.shards}/5)`, 200);
-      } else if (it.kind === 'treasure') {
-        p.treasures++;
-        showToast(`ANCIENT TREASURE: ${it.label}!`, 200);
-      }
-    }
-  }
-
-  // --- ROOM EXITS & PIT FALL RECOVERY ---
-  for (const ex of r.exits) {
-    let hit = false;
-    if (ex.dir === 'L' && p.x < 4 && p.y + PLAYER_H > ex.ty * TILE && p.y < (ex.ty + ex.span) * TILE) hit = true;
-    if (ex.dir === 'R' && p.x + PLAYER_W > r.w * TILE - 4 && p.y + PLAYER_H > ex.ty * TILE && p.y < (ex.ty + ex.span) * TILE) hit = true;
-    if (ex.dir === 'U' && p.y < 4 && p.x + PLAYER_W > ex.tx * TILE && p.x < (ex.tx + ex.span) * TILE) hit = true;
-    if (ex.dir === 'D' && p.y + PLAYER_H > r.h * TILE - 4 && p.x + PLAYER_W > ex.tx * TILE && p.x < (ex.tx + ex.span) * TILE) hit = true;
-    if (hit) {
-      if (game.mode === 'attract') {
-        // Keep attract mode roaming smoothly inside starting rooms 0..2
-        if (ex.toRoom <= 2) loadRoom(ex.toRoom, ex.toX * TILE, ex.toY * TILE - PLAYER_H);
-        else { p.x = Math.max(16, Math.min(r.w * TILE - 28, p.x)); p.vx = -p.vx; }
-      } else {
-        loadRoom(ex.toRoom, ex.toX * TILE, ex.toY * TILE - PLAYER_H);
-      }
+    const grid = document.getElementById('gameGrid');
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="empty">NO MATCHING TITLES</div>`;
       return;
     }
+
+    grid.innerHTML = list.map(g => `
+      <article class="card">
+        <a class="card-cover" href="${g.url}">
+          ${g.art}
+          <span class="card-num">${g.num}</span>
+          <span class="card-plat">${g.plat === 'mobile' ? '9:16' : (g.plat === 'both' ? 'ALL' : 'PC')}</span>
+        </a>
+        <div class="card-body">
+          <div class="card-cat">${g.catLabel}</div>
+          <h3 class="card-title"><a href="${g.url}">${g.title}</a></h3>
+          <p class="card-desc">${g.desc}</p>
+          <div class="card-foot">
+            <a class="card-play" href="${g.url}">PLAY →</a>
+            <div class="card-links">
+              ${g.extraUrl ? `<a class="card-doc" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
+              ${g.doc ? `<a class="card-doc" href="${g.doc}">DOC</a>` : ''}
+              <a class="card-doc" href="${g.url}" target="_blank" rel="noopener" title="新窗口打开">↗</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    `).join('');
   }
 
-  // Bottomless pit safety (if fallen below room without an exit)
-  if (p.y > r.h * TILE + 24) {
-    hurtPlayer(1, p.x);
-    if (!game.gameOver) {
-      p.x = r.safeSpawn.tx * TILE;
-      p.y = r.safeSpawn.ty * TILE - PLAYER_H;
-      p.vx = 0; p.vy = 0;
-    }
-  }
-}
-
-function updateEnemies(r) {
-  const p = game.p;
-  for (let i = game.enemies.length - 1; i >= 0; i--) {
-    const e = game.enemies[i];
-    if (e.flash > 0) e.flash--;
-    if (e.kbTimer > 0) {
-      const ease = e.kbTimer / KNOCKBACK_FRAMES;
-      const nx = e.x + e.kbVx * ease;
-      const checkX = Math.floor((nx + (e.kbVx > 0 ? e.w : 0)) / TILE);
-      if (!isSolidAt(r, checkX, Math.floor((e.y + e.h * 0.5) / TILE))) e.x = nx;
-      e.kbTimer--;
-    } else {
-      const sp = ENEMY_SPEEDS[e.type] || 0.7;
-      const dxToP = (p.x + PLAYER_W * 0.5) - (e.x + e.w * 0.5);
-      const dyToP = (p.y + PLAYER_H * 0.5) - (e.y + e.h * 0.5);
-      const distP = Math.hypot(dxToP, dyToP);
-
-      if (e.type === 'beetle') {
-        e.vx = e.dir * sp;
-        const aheadX = Math.floor((e.x + (e.dir > 0 ? e.w + 2 : -2)) / TILE);
-        const footY = Math.floor((e.y + e.h + 2) / TILE);
-        const bodyY = Math.floor((e.y + 4) / TILE);
-        if (isSolidAt(r, aheadX, bodyY) || !isSolidAt(r, aheadX, footY) || Math.abs(e.x - e.homeX) > e.patrolW) {
-          e.dir = -e.dir;
-        }
-        e.x += e.vx;
-        e.walkPhase += Math.abs(e.vx) * 0.35;
-        if (game.tick % 240 === (i * 37) % 240 && distP < 160) AudioEngine.playEnemySound('beetle');
-      } else if (e.type === 'bat') {
-        if (distP < 150) {
-          e.state = 'chase';
-          e.vx += Math.sign(dxToP) * 0.08;
-          e.vy += Math.sign(dyToP) * 0.08;
-          const mag = Math.hypot(e.vx, e.vy) || 1;
-          if (mag > sp) { e.vx = (e.vx / mag) * sp; e.vy = (e.vy / mag) * sp; }
-        } else {
-          e.state = 'patrol';
-          e.vx = Math.cos(game.tick * 0.04 + i) * 0.7;
-          e.vy = Math.sin(game.tick * 0.07 + i) * 0.5;
-        }
-        const nx = e.x + e.vx, ny = e.y + e.vy;
-        if (!isSolidAt(r, Math.floor((nx + e.w * 0.5) / TILE), Math.floor((ny + e.h * 0.5) / TILE))) {
-          e.x = nx; e.y = ny;
-        }
-        if (game.tick % 190 === (i * 41) % 190 && distP < 160) AudioEngine.playEnemySound('bat');
-      } else if (e.type === 'snake') {
-        e.vx = e.dir * sp;
-        const aheadX = Math.floor((e.x + (e.dir > 0 ? e.w + 2 : -2)) / TILE);
-        const footY = Math.floor((e.y + e.h + 2) / TILE);
-        if (isSolidAt(r, aheadX, Math.floor((e.y + 4) / TILE)) || !isSolidAt(r, aheadX, footY) || Math.abs(e.x - e.homeX) > e.patrolW) {
-          e.dir = -e.dir;
-        }
-        e.x += e.vx;
-        if (e.chain) updateVerletChain(e.chain, e.x + e.w * 0.5, e.y + 6, -e.dir * 0.35, 0.12, 0.8, 3);
-        if (game.tick % 210 === (i * 53) % 210 && distP < 140) AudioEngine.playEnemySound('snake');
-      } else if (e.type === 'guardian') {
-        // Awakened Stone Guardian Statue: sleeps until player approaches, then stomps & fires stone shard
-        if (distP < 150) {
-          e.state = 'awake';
-          e.dir = dxToP >= 0 ? 1 : -1;
-          const aheadX = Math.floor((e.x + (e.dir > 0 ? e.w + 2 : -2)) / TILE);
-          const footY = Math.floor((e.y + e.h + 2) / TILE);
-          if (!isSolidAt(r, aheadX, Math.floor((e.y + 8) / TILE)) && isSolidAt(r, aheadX, footY) && Math.abs(dxToP) > 28) {
-            e.x += e.dir * sp;
-            e.walkPhase += sp * 0.25;
-          }
-          e.timer--;
-          if (e.timer <= 0) {
-            e.timer = 95;
-            AudioEngine.playEnemySound('guardian');
-            game.projectiles.push({
-              x: e.x + e.w * 0.5, y: e.y + 8,
-              vx: e.dir * PROJ_SPEED, vy: -0.4, g: 0.04, col: 24, life: 95
-            });
-          }
-        } else {
-          e.state = 'statue';
-        }
-      } else if (e.type === 'boss') {
-        // MINI-BOSS: Crystal Colossus (stomps, telegraphed crystal slam shockwave, radial crystal shards)
-        e.dir = dxToP >= 0 ? 1 : -1;
-        e.timer--;
-        if (e.state === 'patrol') {
-          const nx = e.x + e.dir * sp;
-          if (nx > 2 * TILE && nx + e.w < (r.w - 2) * TILE) { e.x = nx; e.walkPhase += 0.16; }
-          if (e.timer <= 0) { e.state = 'telegraph'; e.timer = 34; AudioEngine.playEnemySound('boss'); }
-        } else if (e.state === 'telegraph') {
-          // Glow & rumble before slam
-          if (e.timer <= 0) {
-            e.state = 'slam'; e.timer = 26;
-            triggerShake(SHAKE_HEAVY_PX, SHAKE_HEAVY_FRAMES);
-            AudioEngine.playHit(true, true);
-            const cx = e.x + e.w * 0.5, cy = e.y + e.h;
-            game.lightFlashes.push({ x: cx, y: cy - 10, r: 58, ttl: 10, maxTtl: 10, mode: 'cyan' });
-            burstParticles(cx, cy, 20, 28, 27, 2.8, 0.12, 26);
-            // Spawn ground shockwave projectiles left & right + arcing crystal shards
-            for (const sd of [-1, 1]) {
-              game.projectiles.push({ x: cx, y: cy - 6, vx: sd * (PROJ_SPEED * 1.15), vy: 0, g: 0, col: 28, life: 90 });
-              game.projectiles.push({ x: cx, y: e.y + 6, vx: sd * 1.9, vy: -3.2, g: 0.12, col: 27, life: 80 });
-            }
-          }
-        } else {
-          if (e.timer <= 0) { e.state = 'patrol'; e.timer = 75; }
-        }
-      }
-    }
-
-    // Contact damage with player
-    if (rectsOverlap(p.x + 1, p.y + 1, PLAYER_W - 2, PLAYER_H - 2, e.x + 1, e.y + 1, e.w - 2, e.h - 2)) {
-      hurtPlayer(1, e.x + e.w * 0.5);
-    }
-  }
-
-  // Update projectiles
-  for (let i = game.projectiles.length - 1; i >= 0; i--) {
-    const pr = game.projectiles[i];
-    pr.life--;
-    pr.vy += pr.g;
-    pr.x += pr.vx; pr.y += pr.vy;
-    if (pr.life <= 0 || isSolidAt(r, Math.floor(pr.x / TILE), Math.floor(pr.y / TILE))) {
-      burstParticles(pr.x, pr.y, 5, pr.col, 31, 1.4, 0.1, 12);
-      game.projectiles.splice(i, 1);
-      continue;
-    }
-    if (rectsOverlap(p.x, p.y, PLAYER_W, PLAYER_H, pr.x - 3, pr.y - 3, 6, 6)) {
-      hurtPlayer(1, pr.x);
-      game.projectiles.splice(i, 1);
-    }
-  }
-}
-
-function stepSimulation() {
-  game.tick++;
-  updateWind(game.tick);
-
-  // Slow continuous Time-of-Day cycle (Day -> Dusk -> Night -> Dawn)
-  game.timeOfDay = (game.timeOfDay + 0.00022) % 4;
-
-  // Periodic canopy rain showers
-  game.rainTimer--;
-  if (game.rainTimer <= 0) {
-    game.isRaining = !game.isRaining;
-    game.rainTimer = game.isRaining ? randInt(480, 900) : randInt(280, 560);
-  }
-
-  if (game.controlCardTimer > 0) game.controlCardTimer--;
-  if (game.toastTimer > 0) game.toastTimer--;
-  if (game.bayerTrans > 0) game.bayerTrans--;
-  if (game.shakeFrames > 0) game.shakeFrames--;
-
-  const r = WORLD_ROOMS[game.roomId];
-  AudioEngine.tickAudio(r.biome, r.biome === 'canopy' && game.isRaining,
-    game.enemies.some(e => e.type === 'boss'));
-
-  // Update light flashes
-  for (let i = game.lightFlashes.length - 1; i >= 0; i--) {
-    if (--game.lightFlashes[i].ttl <= 0) game.lightFlashes.splice(i, 1);
-  }
-
-  // Hitstop freeze (freezes player & enemies for 5 or 9 frames on impact!)
-  if (game.hitstop > 0) {
-    game.hitstop--;
-    return;
-  }
-
-  if (game.showMap || game.gameOver) return;
-
-  // Update crumbling floors
-  for (const c of game.crumbles) {
-    if (c.state === 1) {
-      if (--c.timer <= 0) {
-        c.state = 2; c.timer = 150;
-        burstParticles(c.tx * TILE + 8, c.ty * TILE + 8, 8, 6, 5, 1.5, 0.16, 20);
-      }
-    } else if (c.state === 2) {
-      if (--c.timer <= 0) c.state = 0;
-    }
-  }
-
-  // Update swinging Verlet vines & banners
-  const windX = 0.04 + windGust * 0.16 + Math.sin(game.tick * 0.05) * 0.05;
-  for (const v of game.vines) updateVerletChain(v.chain, v.ax, v.ay, windX, 0.22, 0.94, 3);
-  for (const fl of game.flags) updateVerletChain(fl.chain, fl.ax, fl.ay, windX * 1.4, 0.14, 0.88, 3);
-
-  const ctrl = (game.mode === 'attract') ? getAttractControls() : getControls();
-  updatePlayer(r, ctrl);
-  updateEnemies(WORLD_ROOMS[game.roomId]);
-  updateParticles(WORLD_ROOMS[game.roomId]);
-  snapCameraToRoom(WORLD_ROOMS[game.roomId], false);
-
-  // Snapshot previous keys for edge-triggered presses
-  for (const k in keysDown) keysPrev[k] = keysDown[k];
-  for (const k in virtualKeys) keysPrev[k] = virtualKeys[k];
-}
-
-// ============================================================================
-// 16. FULL PIXEL-PERFECT RENDERER (480x270 Software Framebuffer)
-// ============================================================================
-function drawExplorer(cx, cy) {
-  const p = game.p;
-  if (p.invuln > 0 && ((p.invuln >> 1) & 1) && p.flash === 0) return; // blink when invulnerable
-  const fw = p.flash > 0;
-  const sx = Math.round(p.x - cx);
-  const sy = Math.round(p.y - cy);
-  const dir = p.facing;
-  const pxCol = (c) => fw ? 31 : c;
-
-  // 1. Short Cloak (Verlet chain behind body)
-  const cl = p.cloak.nodes;
-  for (let i = 0; i < cl.length - 1; i++) {
-    const x0 = Math.round(cl[i].x - cx), y0 = Math.round(cl[i].y - cy);
-    const x1 = Math.round(cl[i + 1].x - cx), y1 = Math.round(cl[i + 1].y - cy);
-    drawLinePx(x0, y0, x1, y1, pxCol(18));
-    drawLinePx(x0 + 1, y0, x1 + 1, y1, pxCol(19));
-    drawLinePx(x0, y0 + 1, x1, y1 + 1, pxCol(19));
-  }
-
-  // 2. Simple 2-Bone IK Legs planting onto ground
-  const hipX = sx + 5, hipY = sy + 13;
-  const stride = p.grounded && Math.abs(p.vx) > 0.3 ? Math.sin(p.walkPhase) * 4.5 : (p.grounded ? 0 : 2.5);
-  const lift1 = p.grounded ? Math.max(0, -Math.cos(p.walkPhase) * 2.5) : 1;
-  const lift2 = p.grounded ? Math.max(0, Math.cos(p.walkPhase) * 2.5) : 2;
-  const leg1 = solve2BoneIK(hipX, hipY, hipX + stride, sy + PLAYER_H - 1 - lift1, 4.2, 4.2, dir);
-  const leg2 = solve2BoneIK(hipX, hipY, hipX - stride, sy + PLAYER_H - 1 - lift2, 4.2, 4.2, dir);
-  // Back leg
-  drawLinePx(hipX, hipY, leg2.kx, leg2.ky, pxCol(18));
-  drawLinePx(leg2.kx, leg2.ky, leg2.fx, leg2.fy, pxCol(18));
-  // Front leg
-  drawLinePx(hipX, hipY, leg1.kx, leg1.ky, pxCol(19));
-  drawLinePx(leg1.kx, leg1.ky, leg1.fx, leg1.fy, pxCol(18));
-
-  // 3. Torso + Satchel/Crossbody Bag (total height ~24px including hat/hood)
-  const bob = p.grounded && Math.abs(p.vx) > 0.3 ? (Math.sin(p.walkPhase * 2) > 0 ? -1 : 0) : 0;
-  const by = sy + bob;
-  // Outline + tunic
-  fillRectPx(sx + 2, by + 6, 6, 8, pxCol(18), palMain, VIEW_H);
-  fillRectPx(sx + 3, by + 7, 4, 6, pxCol(19), palMain, VIEW_H);
-  // Satchel bag on hip & strap
-  const bagX = dir > 0 ? sx + 1 : sx + 7;
-  fillRectPx(bagX, by + 10, 3, 4, pxCol(14), palMain, VIEW_H);
-  setPxClipped(bagX + 1, by + 10, pxCol(24)); // brass buckle
-  drawLinePx(sx + 3, by + 7, bagX + 1, by + 11, pxCol(13));
-
-  // 4. Head + Explorer Hat (~24px tall total: from by-4 to sy+20)
-  fillRectPx(sx + 2, by, 6, 6, pxCol(18), palMain, VIEW_H);
-  fillRectPx(sx + 3, by + 1, 4, 4, pxCol(22), palMain, VIEW_H);
-  // Crisp pixel eye
-  setPxClipped(dir > 0 ? sx + 6 : sx + 3, by + 2, pxCol(18));
-  // Adventurer brimmed hat / hood
-  fillRectPx(sx, by - 1, 10, 2, pxCol(13), palMain, VIEW_H);
-  fillRectPx(sx + 2, by - 4, 6, 3, pxCol(14), palMain, VIEW_H);
-  fillRectPx(sx + 3, by - 4, 4, 1, pxCol(22), palMain, VIEW_H); // warm sunlit highlight
-
-  // 5. Scarf (Verlet chain fluttering from neck)
-  const sc = p.scarf.nodes;
-  for (let i = 0; i < sc.length - 1; i++) {
-    const x0 = Math.round(sc[i].x - cx), y0 = Math.round(sc[i].y - cy);
-    const x1 = Math.round(sc[i + 1].x - cx), y1 = Math.round(sc[i + 1].y - cy);
-    drawLinePx(x0, y0, x1, y1, pxCol(i < 2 ? 21 : 20));
-    drawLinePx(x0, y0 + 1, x1, y1 + 1, pxCol(20));
-  }
-  fillRectPx(sx + 2, by + 5, 6, 2, pxCol(21), palMain, VIEW_H);
-
-  // 6. Short Staff (carried or swinging in crisp arc!)
-  if (p.attackTimer > 0) {
-    const t = 1 - p.attackTimer / STAFF_DURATION;
-    const ax = sx + 5 + dir * Math.round(6 + Math.sin(t * Math.PI) * 16);
-    const ay = by + 9 + Math.round((t - 0.5) * 16);
-    drawLinePx(sx + 5, by + 9, ax, ay, 14);
-    drawLinePx(sx + 5, by + 8, ax, ay - 1, 25);
-    // Crisp stepped crescent slash arc
-    for (let k = -4; k <= 4; k++) {
-      const arcX = sx + 5 + dir * (15 + Math.round(Math.cos(k * 0.35) * 6));
-      const arcY = by + 9 + k * 2;
-      setPxClipped(arcX, arcY, 31);
-      setPxClipped(arcX - dir, arcY, 25);
-    }
-  } else {
-    // Staff angled behind back
-    drawLinePx(sx + 5 - dir * 3, by + 13, sx + 5 + dir * 4, by + 3, pxCol(14));
-    setPxClipped(sx + 5 + dir * 4, by + 3, pxCol(27)); // glowing tip
-  }
-
-  // 7. Grappling Hook Rope & Glowing Amulet Anchor
-  if (p.grappleState > 0) {
-    const gx = Math.round(p.gx - cx), gy = Math.round(p.gy - cy);
-    drawLinePx(sx + 5, by + 7, gx, gy, 27);
-    drawLinePx(sx + 5, by + 8, gx, gy + 1, 28);
-    fillRectPx(gx - 2, gy - 2, 4, 4, 28, palMain, VIEW_H);
-  }
-}
-
-function drawEnemies(cx, cy) {
-  for (const e of game.enemies) {
-    const fw = e.flash > 0;
-    const c = (idx) => fw ? 31 : idx;
-    const sx = Math.round(e.x - cx), sy = Math.round(e.y - cy);
-    if (sx + e.w < -16 || sx > INTERNAL_W + 16 || sy + e.h < -16 || sy > VIEW_H + 16) continue;
-
-    if (e.type === 'beetle') {
-      // Jungle Beetle with simple IK scuttling legs + glossy carapace
-      for (let l = 0; l < 3; l++) {
-        const hx = sx + 3 + l * 4, hy = sy + 6;
-        const step = Math.sin(e.walkPhase + l * 2.1) * 2.2;
-        const ik = solve2BoneIK(hx, hy, hx + step, sy + e.h, 2.5, 2.5, e.dir);
-        drawLinePx(hx, hy, ik.kx, ik.ky, c(18));
-        drawLinePx(ik.kx, ik.ky, ik.fx, ik.fy, c(18));
-      }
-      fillRectPx(sx + 1, sy + 2, 12, 6, c(18), palMain, VIEW_H);
-      fillRectPx(sx + 2, sy + 1, 10, 5, c(29), palMain, VIEW_H);
-      fillRectPx(sx + 3, sy + 2, 8, 2, c(30), palMain, VIEW_H);
-      setPxClipped(sx + 4, sy + 2, c(25)); // carapace specular
-      setPxClipped(e.dir > 0 ? sx + 11 : sx + 2, sy + 4, c(25)); // eye
-    } else if (e.type === 'bat') {
-      // Tunnel Bat with flapping pixel wings
-      const flap = ((game.tick >> 2) & 1) ? -3 : 2;
-      fillRectPx(sx + 4, sy + 4, 4, 5, c(29), palMain, VIEW_H);
-      drawLinePx(sx + 4, sy + 5, sx - 2, sy + 4 + flap, c(18));
-      drawLinePx(sx + 4, sy + 6, sx, sy + 5 + flap, c(29));
-      drawLinePx(sx + 8, sy + 5, sx + 14, sy + 4 + flap, c(18));
-      drawLinePx(sx + 8, sy + 6, sx + 12, sy + 5 + flap, c(29));
-      setPxClipped(sx + 5, sy + 5, c(30)); setPxClipped(sx + 7, sy + 5, c(30)); // glowing eyes
-    } else if (e.type === 'snake') {
-      // Vine Snake with Verlet body chain
-      if (e.chain) {
-        const ns = e.chain.nodes;
-        for (let k = ns.length - 1; k >= 1; k--) {
-          const x0 = Math.round(ns[k].x - cx), y0 = Math.round(ns[k].y - cy);
-          const x1 = Math.round(ns[k - 1].x - cx), y1 = Math.round(ns[k - 1].y - cy);
-          drawLinePx(x0, y0, x1, y1, c(k & 1 ? 10 : 9));
-          drawLinePx(x0, y0 + 1, x1, y1 + 1, c(8));
-        }
-      }
-      fillRectPx(sx + 3, sy + 3, 6, 5, c(10), palMain, VIEW_H);
-      fillRectPx(sx + 4, sy + 4, 4, 2, c(11), palMain, VIEW_H);
-      setPxClipped(e.dir > 0 ? sx + 8 : sx + 3, sy + 4, c(30)); // eye
-      if ((game.tick & 16)) drawLinePx(e.dir > 0 ? sx + 9 : sx + 2, sy + 6, e.dir > 0 ? sx + 12 : sx - 1, sy + 6, c(30));
-    } else if (e.type === 'guardian') {
-      // Awakened Stone Guardian Statue with IK legs + glowing core
-      const hipY = sy + 16;
-      const st = e.state === 'awake' ? Math.sin(e.walkPhase) * 4 : 0;
-      const l1 = solve2BoneIK(sx + 5, hipY, sx + 5 + st, sy + e.h, 5, 5, e.dir);
-      const l2 = solve2BoneIK(sx + 11, hipY, sx + 11 - st, sy + e.h, 5, 5, e.dir);
-      drawLinePx(sx + 5, hipY, l1.kx, l1.ky, c(5)); drawLinePx(l1.kx, l1.ky, l1.fx, l1.fy, c(4));
-      drawLinePx(sx + 11, hipY, l2.kx, l2.ky, c(5)); drawLinePx(l2.kx, l2.ky, l2.fx, l2.fy, c(4));
-      fillRectPx(sx + 1, sy + 2, 14, 15, c(4), palMain, VIEW_H);
-      fillRectPx(sx + 2, sy + 3, 12, 13, c(6), palMain, VIEW_H);
-      fillRectPx(sx + 2, sy + 3, 12, 2, c(7), palMain, VIEW_H);
-      // Glowing rune-free core slit
-      fillRectPx(sx + 6, sy + 7, 4, 4, c(e.state === 'awake' ? 24 : 5), palMain, VIEW_H);
-      if (e.state === 'awake') setPxClipped(sx + 7, sy + 8, c(25));
-    } else if (e.type === 'boss') {
-      // CRYSTAL COLOSSUS MINI-BOSS
-      const hipY = sy + 20;
-      const st = Math.sin(e.walkPhase) * 5;
-      const l1 = solve2BoneIK(sx + 8, hipY, sx + 8 + st, sy + e.h, 6, 6, e.dir);
-      const l2 = solve2BoneIK(sx + 20, hipY, sx + 20 - st, sy + e.h, 6, 6, e.dir);
-      drawLinePx(sx + 8, hipY, l1.kx, l1.ky, c(5)); drawLinePx(l1.kx, l1.ky, l1.fx, l1.fy, c(4));
-      drawLinePx(sx + 20, hipY, l2.kx, l2.ky, c(5)); drawLinePx(l2.kx, l2.ky, l2.fx, l2.fy, c(4));
-      // Massive stone & crystal torso
-      fillRectPx(sx, sy + 4, 28, 18, c(4), palMain, VIEW_H);
-      fillRectPx(sx + 2, sy + 5, 24, 16, c(5), palMain, VIEW_H);
-      fillRectPx(sx + 3, sy + 5, 22, 3, c(6), palMain, VIEW_H);
-      // Crystal spikes on shoulders
-      fillRectPx(sx + 4, sy - 2, 4, 8, c(27), palMain, VIEW_H);
-      fillRectPx(sx + 5, sy - 4, 2, 5, c(28), palMain, VIEW_H);
-      fillRectPx(sx + 20, sy - 2, 4, 8, c(27), palMain, VIEW_H);
-      fillRectPx(sx + 21, sy - 4, 2, 5, c(28), palMain, VIEW_H);
-      // Pulsing crystal core
-      const coreCol = (e.state === 'telegraph' && (game.tick & 4)) ? 31 : 28;
-      fillRectPx(sx + 10, sy + 9, 8, 7, c(26), palMain, VIEW_H);
-      fillRectPx(sx + 12, sy + 10, 4, 5, c(coreCol), palMain, VIEW_H);
-      // Boss HP bar cleanly centered above boss
-      const bw = 32;
-      const bx = sx - 2, by = sy - 10;
-      fillRectPx(bx, by, bw, 4, 4, palMain, VIEW_H);
-      const fillW = Math.max(0, Math.round((e.hp / e.maxHp) * (bw - 2)));
-      fillRectPx(bx + 1, by + 1, fillW, 2, 27, palMain, VIEW_H);
-    }
-  }
-}
-
-// Reflective Water Renderer (darker far from shore, brighter near shore reflecting sky,
-// vertically squashed reflections with integer per-row wave offset, shallow rim & lapping dashes)
-function renderFloodedWater(r, cx, cy) {
-  if (r.waterY < 0) return;
-  const wy = Math.round(r.waterY * TILE - cy);
-  if (wy >= VIEW_H) return;
-  const startY = Math.max(0, wy);
-
-  // Snapshot pixels above waterline before drawing water so we can reflect them!
-  const waterH = VIEW_H - startY;
-  for (let row = 0; row < waterH; row++) {
-    const py = startY + row;
-    // Vertically squashed reflection source row (1.6x squash)
-    const srcY = Math.max(0, Math.min(VIEW_H - 1, wy - 1 - Math.floor(row * 1.55)));
-    // Integer per-row wave offset!
-    const waveOff = Math.round(Math.sin(game.tick * 0.08 + row * 0.42) * (1 + Math.min(2, row >> 4)));
-    const depth01 = Math.min(1, row / 42);
-    const by = (py & 3) << 2;
-
-    for (let px = 0; px < INTERNAL_W; px++) {
-      // Check if this pixel is inside solid stone tile (wet stone stays solid, just darkened at rim)
-      const wtx = Math.floor((px + cx) / TILE);
-      const wty = Math.floor((py + cy) / TILE);
-      if (isSolidAt(r, wtx, wty)) continue;
-
-      const off = py * INTERNAL_W + px;
-      if (row === 0) {
-        // Bright shallow surface rim & animated shoreline lapping dashes
-        const lap = ((px + ((game.tick >> 2) * (row & 1 ? 1 : -1))) & 15) < 5;
-        fb[off] = palMain[lap ? 17 : 16];
-        fbIdx[off] = lap ? 17 : 16;
-      } else {
-        const rx = Math.max(0, Math.min(INTERNAL_W - 1, px + waveOff));
-        const reflectedIdx = fbIdx[srcY * INTERNAL_W + rx];
-        // Blend reflection toward deep water with Bayer dither (brighter near shore, darker deep)
-        let outIdx = depth01 > 0.55 ? 15 : 16;
-        if (reflectedIdx === 24 || reflectedIdx === 25 || reflectedIdx === 27 || reflectedIdx === 28) {
-          // Bright torch/crystal/sky reflections shimmer across water!
-          outIdx = bayerPass(px, py, 0.7 - depth01 * 0.4) ? reflectedIdx : 16;
-        } else if (reflectedIdx <= 3) {
-          // Sky reflection near shore
-          outIdx = bayerPass(px, py, 0.65 - depth01 * 0.55) ? 17 : 16;
-        } else if (bayerPass(px, py, 0.42 - depth01 * 0.35)) {
-          outIdx = (depth01 < 0.3) ? 16 : 15;
-        }
-        fb[off] = palMain[outIdx];
-        fbIdx[off] = outIdx;
-      }
-    }
-  }
-}
-
-function renderWorld() {
-  const r = WORLD_ROOMS[game.roomId];
-  updatePaletteLUT(game.timeOfDay, r.biome);
-
-  // Integer-snapped camera + screen shake (strictly integer pixels)
-  let shakeX = 0, shakeY = 0;
-  if (game.shakeFrames > 0) {
-    const decay = game.shakeFrames / Math.max(1, game.shakeMaxFrames);
-    const amp = game.shakeMag * decay;
-    shakeX = Math.round(Math.sin(game.tick * 2.7) * amp);
-    shakeY = Math.round(Math.cos(game.tick * 3.3) * amp);
-  }
-  const cx = Math.round(game.camX) + shakeX;
-  const cy = Math.round(game.camY) + shakeY;
-
-  // 1. Parallax Layers 1..4 (Sky, Far Ridges 80%, Mid Hills 30%, Near Ruins & Swaying Trees 4%)
-  renderParallaxBack(cx, cy, r.biome, game.tick, game.timeOfDay);
-
-  // 2. Room Background Tiles (Pillars & Carved Relief Walls) + Waterfalls
-  const tx0 = Math.max(0, Math.floor(cx / TILE) - 1);
-  const tx1 = Math.min(r.w - 1, Math.floor((cx + INTERNAL_W) / TILE) + 1);
-  const ty0 = Math.max(0, Math.floor(cy / TILE) - 1);
-  const ty1 = Math.min(r.h - 1, Math.floor((cy + VIEW_H) / TILE) + 1);
-
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const b = r.bg[ty * r.w + tx];
-      if (b > 0) blitTile(b, tx * TILE - cx, ty * TILE - cy, palNear);
-    }
-  }
-
-  // Animated pixel waterfalls (scrolling downward!)
-  for (const wf of r.waterfalls) {
-    const wx = wf.tx * TILE - cx;
-    const wy = wf.ty * TILE - cy;
-    const wh = wf.h * TILE;
-    if (wx + 32 < 0 || wx > INTERNAL_W) continue;
-    fillRectPx(wx + 2, wy, 20, wh, 16, palMain, VIEW_H);
-    const scroll = (game.tick * 2) & 15;
-    for (let y = 0; y < wh; y++) {
-      const py = wy + y;
-      if (py < 0 || py >= VIEW_H) continue;
-      if (((y - scroll) & 7) < 3) {
-        setPxClipped(wx + 5, py, 17); setPxClipped(wx + 12, py, 31); setPxClipped(wx + 18, py, 17);
-      }
-      if (((y - scroll + 4) & 7) < 2) {
-        setPxClipped(wx + 8, py, 17); setPxClipped(wx + 15, py, 17);
-      }
-    }
-  }
-
-  // 3. Action Layer Solid Tiles, Climbable Vines, Crumbling Blocks, Gates
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const t = r.get(tx, ty);
-      const dx = tx * TILE - cx, dy = ty * TILE - cy;
-      if (t === 14) {
-        // Climbable vine with traveling-wave leaves
-        const sway = getLeafOffsetPx(tx * TILE);
-        fillRectPx(dx + 7, dy, 2, TILE, 9, palMain, VIEW_H);
-        setPxClipped(dx + 7, dy + 4, 10);
-        fillRectPx(dx + 4 + sway, dy + 3, 3, 2, 11, palMain, VIEW_H);
-        fillRectPx(dx + 9 + sway, dy + 10, 3, 2, 10, palMain, VIEW_H);
-      } else if (t > 0 && t !== 11 && t !== 12) {
-        blitTile(t, dx, dy, palMain);
-        // Wet darkened stone rim right above water!
-        if (r.waterY > 0 && ty === r.waterY - 1 && isSolidTile(t)) {
-          fillRectDither(dx, dy + 12, TILE, 4, 4, 0.5, palMain, VIEW_H);
-        }
-      }
-    }
-  }
-
-  // Crumbling floor blocks
-  for (const c of game.crumbles) {
-    if (c.state === 2) continue;
-    const jx = (c.state === 1) ? (((game.tick & 2) ? 1 : -1)) : 0;
-    const dx = c.tx * TILE - cx + jx, dy = c.ty * TILE - cy;
-    blitTile(7, dx, dy, palMain);
-  }
-
-  // Gates & Levers
-  for (const g of r.gates) {
-    if (game.openedGates.has(g.id)) continue;
-    const gx = g.tx * TILE - cx, gy = g.ty * TILE - cy;
-    const gw = (g.horiz ? g.w : 1) * TILE, gh = (g.horiz ? 1 : g.h) * TILE;
-    fillRectPx(gx, gy, gw, gh, 4, palMain, VIEW_H);
-    for (let px = 2; px < gw - 2; px += 4) fillRectPx(gx + px, gy + 1, 2, gh - 2, 6, palMain, VIEW_H);
-    drawRectOutline(gx, gy, gw, gh, 7);
-  }
-  for (const lv of r.levers) {
-    const open = game.openedGates.has(lv.gateId);
-    const lx = lv.tx * TILE - cx, ly = lv.ty * TILE - cy;
-    fillRectPx(lx + 4, ly + 12, 8, 4, 5, palMain, VIEW_H);
-    drawLinePx(lx + 8, ly + 12, lx + (open ? 13 : 3), ly + 4, 14);
-    fillRectPx(lx + (open ? 12 : 2), ly + 3, 3, 3, open ? 27 : 24, palMain, VIEW_H);
-  }
-
-  // Grapple Rings & Hanging Roots
-  for (const rg of r.rings) {
-    const rx = rg.tx * TILE + 8 - cx, ry = rg.ty * TILE + 8 - cy;
-    if (rg.kind === 'ring') {
-      drawRectOutline(rx - 4, ry - 4, 9, 9, 24);
-      drawRectOutline(rx - 3, ry - 3, 7, 7, 25);
-      setPxClipped(rx, ry, 28);
-    } else {
-      fillRectPx(rx - 3, ry - 8, 6, 9, 13, palMain, VIEW_H);
-      drawRectOutline(rx - 4, ry - 2, 9, 7, 14);
-      setPxClipped(rx, ry + 1, 11);
-    }
-  }
-
-  // Swinging Verlet Vines & Banners
-  for (const v of game.vines) {
-    const ns = v.chain.nodes;
-    for (let i = 0; i < ns.length - 1; i++) {
-      const x0 = Math.round(ns[i].x - cx), y0 = Math.round(ns[i].y - cy);
-      const x1 = Math.round(ns[i + 1].x - cx), y1 = Math.round(ns[i + 1].y - cy);
-      drawLinePx(x0, y0, x1, y1, 9);
-      if (i > 0) setPxClipped(x0 + 1, y0, 10);
-    }
-  }
-  for (const fl of game.flags) {
-    const ns = fl.chain.nodes;
-    for (let i = 0; i < ns.length - 1; i++) {
-      const x0 = Math.round(ns[i].x - cx), y0 = Math.round(ns[i].y - cy);
-      const x1 = Math.round(ns[i + 1].x - cx), y1 = Math.round(ns[i + 1].y - cy);
-      drawLinePx(x0 - 1, y0, x1 - 1, y1, fl.col);
-      drawLinePx(x0, y0, x1, y1, fl.col + 1);
-      drawLinePx(x0 + 1, y0, x1 + 1, y1, fl.col);
-    }
-  }
-
-  // Save Shrines
-  for (const sh of r.shrines) {
-    const sx = sh.tx * TILE - cx, sy = sh.ty * TILE - cy;
-    fillRectPx(sx + 2, sy + 12, 12, 4, 5, palMain, VIEW_H);
-    fillRectPx(sx + 4, sy + 4, 8, 8, 6, palMain, VIEW_H);
-    fillRectPx(sx + 5, sy + 2, 6, 2, 7, palMain, VIEW_H);
-    const active = game.checkpoint.room === r.id;
-    const glow = active ? ((game.tick & 16) ? 25 : 24) : 26;
-    fillRectPx(sx + 6, sy + 6, 4, 4, glow, palMain, VIEW_H);
-  }
-
-  // Collectible Relics, Shards, Treasures
-  for (const it of r.items) {
-    if (game.collectedItems.has(it.id)) continue;
-    if (it.bossLocked && !game.bossDefeated) continue;
-    const bob = Math.round(Math.sin(game.tick * 0.08 + it.tx) * 2);
-    const ix = it.tx * TILE + 8 - cx, iy = it.ty * TILE + 6 - cy + bob;
-    const col1 = (it.kind === 'grapple' || it.kind === 'doubleJump') ? 27 : 24;
-    const col2 = (it.kind === 'grapple' || it.kind === 'doubleJump') ? 28 : 25;
-    fillRectPx(ix - 3, iy - 4, 7, 8, 4, palMain, VIEW_H);
-    fillRectPx(ix - 2, iy - 3, 5, 6, col1, palMain, VIEW_H);
-    fillRectPx(ix - 1, iy - 2, 3, 4, col2, palMain, VIEW_H);
-    setPxClipped(ix, iy - 1, 31);
-  }
-
-  // Torches / Lanterns
-  for (const tc of r.torches) {
-    const tx = tc.tx * TILE + 8 - cx, ty = tc.ty * TILE + 6 - cy;
-    fillRectPx(tx - 1, ty, 3, 10, 12, palMain, VIEW_H);
-    const flk = ((game.tick + tc.tx * 5) >> 2) & 1;
-    fillRectPx(tx - 2, ty - 3 - flk, 5, 4 + flk, tc.color === 'cyan' ? 27 : 24, palMain, VIEW_H);
-    fillRectPx(tx - 1, ty - 2 - flk, 3, 2, tc.color === 'cyan' ? 28 : 25, palMain, VIEW_H);
-  }
-
-  // 4. Enemies, Projectiles & Explorer
-  drawEnemies(cx, cy);
-  for (const pr of game.projectiles) {
-    const px = Math.round(pr.x - cx), py = Math.round(pr.y - cy);
-    fillRectPx(px - 2, py - 2, 5, 5, pr.col, palMain, VIEW_H);
-    setPxClipped(px, py, 31);
-  }
-  drawExplorer(cx, cy);
-
-  // 5. Flooded Reflective Water (drawn AFTER world & entities so it reflects them!)
-  renderFloodedWater(r, cx, cy);
-
-  // 6. Stepped Pixel Light Pools & Flickering Halos (No blur, Bayer dithered!)
-  const flicker = ((game.tick >> 3) & 1) ? 2 : -1;
-  for (const tc of r.torches) {
-    const lx = tc.tx * TILE + 8 - cx, ly = tc.ty * TILE + 4 - cy;
-    if (lx > -48 && lx < INTERNAL_W + 48) {
-      drawLightPool(lx, ly, 30 + flicker, tc.color, tc.color === 'cyan' ? 28 : 25);
-    }
-  }
-  for (const it of r.items) {
-    if (game.collectedItems.has(it.id) || (it.bossLocked && !game.bossDefeated)) continue;
-    drawLightPool(it.tx * TILE + 8 - cx, it.ty * TILE + 6 - cy, 26 + flicker, 'cyan', 28);
-  }
-  for (const lf of game.lightFlashes) {
-    const rad = Math.round(lf.r * (lf.ttl / lf.maxTtl));
-    drawLightPool(lf.x - cx, lf.y - cy, rad, lf.mode, 31);
-  }
-
-  // 7. Particles strictly snapped to integer pixel grid
-  for (const pt of game.particles) {
-    const px = Math.round(pt.x - cx), py = Math.round(pt.y - cy);
-    if (px < -4 || px >= INTERNAL_W + 4 || py < -4 || py >= VIEW_H + 4) continue;
-    if (pt.kind === 'rain') {
-      // Short diagonal pixel rain streak falling DOWN
-      drawLinePx(px, py, px - 1, py + 4, pt.col);
-    } else if (pt.kind === 'mist') {
-      fillRectDither(px - 8, py - 2, 16, 4, pt.col, 0.35, palMain, VIEW_H);
-    } else if (pt.kind === 'leaf') {
-      setPxClipped(px, py, pt.col);
-      setPxClipped(px + 1, py + ((game.tick >> 3) & 1), pt.col);
-    } else {
-      setPxClipped(px, py, pt.col);
-    }
-  }
-
-  // 8. Parallax Layer 5: Foreground Silhouettes passing IN FRONT of action layer
-  renderParallaxForeground(cx, r.biome);
-
-  // 9. Bayer Dither Screen Transition (Save Shrine / Respawn)
-  if (game.bayerTrans > 0) {
-    const amt = Math.sin((game.bayerTrans / 22) * Math.PI) * 0.85;
-    fillRectDither(0, 0, INTERNAL_W, VIEW_H, 4, amt, palMain, VIEW_H);
-  }
-
-  // 10. UI: Minimal Pixel Hearts (top-center-left? Wait: prompt says "角落不放标题、说明或文字" -> NO text/titles in corners!)
-  // So we place tiny pixel heart & relic ICONS cleanly (no corner text!), and center all overlays/toasts!
-  if (game.mode === 'play') {
-    for (let i = 0; i < game.p.maxHp; i++) {
-      const hx = 10 + i * 9, hy = 8;
-      const full = i < game.p.hp;
-      fillRectPx(hx, hy + 1, 7, 4, 4);
-      fillRectPx(hx + 1, hy, 2, 2, full ? 30 : 5);
-      fillRectPx(hx + 4, hy, 2, 2, full ? 30 : 5);
-      fillRectPx(hx + 1, hy + 1, 5, 3, full ? 30 : 5);
-      fillRectPx(hx + 2, hy + 4, 3, 1, full ? 29 : 4);
-      setPx(hx + 3, hy + 5, full ? 29 : 4);
-      if (full) setPx(hx + 2, hy + 1, 31);
-    }
-    // Ability icons (Amulet & Wind Talisman) next to hearts — pure pixel icons, zero corner text!
-    if (game.p.hasGrapple) {
-      const ax = 14 + game.p.maxHp * 9, ay = 7;
-      drawRectOutline(ax, ay, 7, 7, 27);
-      fillRectPx(ax + 2, ay + 2, 3, 3, 28);
-    }
-    if (game.p.hasDoubleJump) {
-      const wx = 24 + game.p.maxHp * 9, wy = 7;
-      drawLinePx(wx, wy + 5, wx + 3, wy + 1, 25);
-      drawLinePx(wx + 3, wy + 1, wx + 6, wy + 5, 25);
-      setPx(wx + 3, wy + 3, 31);
-    }
-  }
-
-  // Toast banner (centered near top, never in corners)
-  if (game.toastTimer > 0) {
-    const tw = measureTextPx(game.toastText) + 12;
-    const tx = ((INTERNAL_W - tw) >> 1);
-    fillRectDither(tx, 18, tw, 13, 4, 0.85);
-    drawRectOutline(tx, 18, tw, 13, 24);
-    drawTextPx(game.toastText, tx + 6, 22, 25, 4);
-  }
-
-  // Attract Mode Centered Title
-  if (game.mode === 'attract') {
-    const title = 'THE OVERGROWN CITY';
-    const sub = 'PRESS ANY KEY OR CLICK TO EXPLORE';
-    const tw = measureTextPx(title) + 28;
-    const tx = (INTERNAL_W - tw) >> 1;
-    fillRectDither(tx, 74, tw, 36, 4, 0.78);
-    drawRectOutline(tx, 74, tw, 36, 24);
-    drawRectOutline(tx + 2, 76, tw - 4, 32, 6);
-    drawTextPx(title, (INTERNAL_W - measureTextPx(title)) >> 1, 84, 25, 4);
-    if ((game.tick >> 4) & 1) {
-      drawTextPx(sub, (INTERNAL_W - measureTextPx(sub)) >> 1, 98, 28, 4);
-    }
-  }
-
-  // Initial On-Screen Control Card (when play starts, ~6 lines, until keypress or 8s)
-  if (game.mode === 'play' && game.controlCardTimer > 0) {
-    const lines = [
-      'DELVE INTO THE RUINS. FIND THE ANCIENT RELIC.',
-      'MOVE: A/D OR ARROWS   JUMP/WALL-JUMP: SPACE OR W',
-      'STAFF ATTACK: J       GRAPPLE (WHEN FOUND): K + DIR',
-      'MAP: TAB              MUTE AUDIO: M',
-      'CLIMB VINES WITH W/S. REST AT SHRINES WITH W OR E.',
-      'PRESS ANY KEY TO BEGIN...'
-    ];
-    const bw = 276, bh = 68;
-    const bx = (INTERNAL_W - bw) >> 1, by = 82;
-    fillRectDither(bx, by, bw, bh, 4, 0.90);
-    drawRectOutline(bx, by, bw, bh, 24);
-    drawRectOutline(bx + 2, by + 2, bw - 4, bh - 4, 6);
-    for (let i = 0; i < lines.length; i++) {
-      const col = i === 0 ? 25 : (i === 5 ? 28 : 7);
-      drawTextPx(lines[i], bx + 10, by + 9 + i * 9, col, 4);
-    }
-  }
-
-  // Game Over Card
-  if (game.gameOver) {
-    const bw = 180, bh = 42;
-    const bx = (INTERNAL_W - bw) >> 1, by = 104;
-    fillRectDither(bx, by, bw, bh, 4, 0.9);
-    drawRectOutline(bx, by, bw, bh, 30);
-    const t1 = 'FALLEN IN THE RUINS';
-    const t2 = 'PRESS SPACE OR R FOR SHRINE';
-    drawTextPx(t1, (INTERNAL_W - measureTextPx(t1)) >> 1, by + 12, 30, 4);
-    drawTextPx(t2, (INTERNAL_W - measureTextPx(t2)) >> 1, by + 25, 25, 4);
-  }
-
-  // Explorable Room-by-Room Map Overlay (TAB)
-  if (game.showMap) {
-    const mw = 230, mh = 152;
-    const mx = (INTERNAL_W - mw) >> 1, my = 50;
-    fillRectDither(mx, my, mw, mh, 4, 0.92);
-    drawRectOutline(mx, my, mw, mh, 24);
-    const title = `MAP - ${WORLD_ROOMS[game.roomId].name}`;
-    drawTextPx(title, (INTERNAL_W - measureTextPx(title)) >> 1, my + 8, 25, 4);
-
-    const cellW = 28, cellH = 16;
-    const ox = mx + 26, oy = my + 24;
-    const biomeCol = { canopy: 10, terraces: 6, flooded: 16, roots: 13, crystal: 27, temple: 23 };
-
-    for (const rm of WORLD_ROOMS) {
-      if (!game.visitedRooms.has(rm.id)) continue;
-      const rx = ox + rm.mapX * (cellW + 4);
-      const ry = oy + rm.mapY * (cellH + 4);
-      fillRectPx(rx, ry, cellW, cellH, biomeCol[rm.biome] || 6);
-      drawRectOutline(rx, ry, cellW, cellH, rm.id === game.roomId ? 31 : 7);
-      // Current room blinking player dot
-      if (rm.id === game.roomId && ((game.tick >> 3) & 1)) {
-        fillRectPx(rx + 12, ry + 6, 4, 4, 25);
-      }
-      // Shrine icon
-      if (rm.shrines.length > 0) fillRectPx(rx + 3, ry + 3, 3, 3, 24);
-      // Item / Relic icon
-      if (rm.items.some(it => !game.collectedItems.has(it.id))) {
-        fillRectPx(rx + cellW - 6, ry + 3, 3, 3, 28);
-      }
-      // Boss icon
-      if (rm.id === 17 && !game.bossDefeated) fillRectPx(rx + 12, ry + 6, 4, 4, 30);
-    }
-    const leg = `ROOMS:${game.visitedRooms.size}/20  SHARDS:${game.p.shards}/5  RELICS:${(game.p.hasGrapple?1:0)+(game.p.hasDoubleJump?1:0)}/2`;
-    drawTextPx(leg, (INTERNAL_W - measureTextPx(leg)) >> 1, my + mh - 14, 7, 4);
-  }
-
-  // Tiny "CLICK FOR SOUND" prompt (fades out once AudioContext is running)
-  if (AudioEngine.promptAlpha > 0.05) {
-    const msg = 'CLICK OR PRESS KEY FOR SOUND';
-    const mw = measureTextPx(msg) + 8;
-    const mx = (INTERNAL_W - mw) >> 1;
-    const my = VIEW_H - 13;
-    if (bayerPass(mx, my, AudioEngine.promptAlpha)) {
-      fillRectDither(mx, my, mw, 9, 4, 0.7 * AudioEngine.promptAlpha);
-      drawTextPx(msg, mx + 4, my + 2, 25, 4);
-    }
-  }
-
-  // 11. Persistent 1-Line Bottom Control Bar (always visible in attract & play)
-  fillRectPx(0, VIEW_H, INTERNAL_W, INTERNAL_H - VIEW_H, 4);
-  fillRectPx(0, VIEW_H, INTERNAL_W, 1, 5);
-  const bar = game.p.hasGrapple
-    ? 'A/D:MOVE  SPACE/W:JUMP  J:STAFF  K:GRAPPLE  TAB:MAP  M:MUTE'
-    : 'A/D:MOVE  SPACE/W:JUMP  J:STAFF  W/E:SHRINE  TAB:MAP  M:MUTE';
-  const muteTag = AudioEngine.muted ? ' [MUTED]' : '';
-  const fullBar = bar + muteTag;
-  drawTextPx(fullBar, (INTERNAL_W - measureTextPx(fullBar)) >> 1, VIEW_H + 3, 7, -1);
-
-  // Blit entire 480x270 software framebuffer to canvas in a single pixel-exact call
-  ctx.putImageData(imgData, 0, 0);
-}
-
-// ============================================================================
-// 17. TEST HOOKS (window.__game) & FIXED 60 HZ MAIN LOOP
-// ============================================================================
-function syncWindowGame() {
-  const r = WORLD_ROOMS[game.roomId];
-  const p = game.p;
-  window.__game.player = {
-    x: Number(p.x.toFixed(2)),
-    y: Number(p.y.toFixed(2)),
-    vx: Number(p.vx.toFixed(2)),
-    vy: Number(p.vy.toFixed(2)),
-    facing: p.facing,
-    grounded: p.grounded,
-    wallSlide: p.wallSlide,
-    grappling: p.grappleState === 2,
-    hasGrapple: p.hasGrapple,
-    hasDoubleJump: p.hasDoubleJump
-  };
-  window.__game.hp = p.hp;
-  window.__game.maxHp = p.maxHp;
-  window.__game.collectibles = {
-    grapple: p.hasGrapple,
-    doubleJump: p.hasDoubleJump,
-    shards: p.shards,
-    totalShards: 5,
-    treasures: p.treasures,
-    visitedRooms: game.visitedRooms.size,
-    totalRooms: WORLD_ROOMS.length
-  };
-  window.__game.checkpoint = { ...game.checkpoint };
-  window.__game.segment = { id: r.id, name: r.name, biome: r.biome };
-  window.__game.enemies = game.enemies.map(e => ({
-    id: e.id, type: e.type, x: Math.round(e.x), y: Math.round(e.y), hp: e.hp, state: e.state
-  }));
-  window.__game.mode = game.mode;
-  window.__game.gameOver = game.gameOver;
-  window.__game.tick = game.tick;
-  window.__game.seed = INITIAL_SEED;
-  window.__game.validation = VALIDATION_LOG;
-}
-
-window.__game = {
-  player: null,
-  hp: 5,
-  maxHp: 5,
-  collectibles: null,
-  checkpoint: null,
-  segment: null,
-  enemies: [],
-  mode: 'attract',
-  gameOver: false,
-  tick: 0,
-  seed: INITIAL_SEED,
-  validation: VALIDATION_LOG,
-  step(n = 1) {
-    const steps = Math.max(0, n | 0);
-    for (let i = 0; i < steps; i++) stepSimulation();
-    renderWorld();
-    syncWindowGame();
-    return window.__game;
-  },
-  input(keys = {}) {
-    for (const k in virtualKeys) delete virtualKeys[k];
-    if (keys && typeof keys === 'object') {
-      for (const k of Object.keys(keys)) {
-        if (keys[k]) virtualKeys[k] = true;
-      }
-      if (keys.startPlay) startPlayMode();
-    }
-    return window.__game;
-  }
-};
-
-// Boot into living attract mode
-loadRoom(0, 4 * TILE, 12 * TILE - PLAYER_H);
-renderWorld();
-syncWindowGame();
-
-let lastTime = performance.now();
-let acc = 0;
-function mainLoop(now) {
-  const delta = Math.min(0.1, (now - lastTime) / 1000);
-  lastTime = now;
-  acc += delta;
-  while (acc >= DT) {
-    stepSimulation();
-    acc -= DT;
-  }
-  renderWorld();
-  syncWindowGame();
-  requestAnimationFrame(mainLoop);
-}
-requestAnimationFrame(mainLoop);
+  document.querySelectorAll('.plat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.plat = btn.dataset.plat;
+      document.querySelectorAll('.plat-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderGrid();
+    });
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    state.q = e.target.value;
+    renderGrid();
+  });
+
+  renderHero();
+  renderFilters();
+  renderGrid();
+})();
 </script>
 </body>
 </html>

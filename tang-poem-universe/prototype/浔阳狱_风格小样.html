@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>浔阳狱 · 风格小样 v0.1</title>
+<style>
+  :root {
+    --sheng: #e8e1cf;      /* 生纸 */
+    --ma: #ddd2b8;         /* 麻纸 */
+    --bei: #1a1712;        /* 碑拓黑 */
+    --ink: #171512;
+    --ink-70: #474037;
+    --ink-40: #7d7466;
+    --zhu: #8d2f22;        /* 朱 */
+    --zhu-fade: #a8564a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 44px 32px 120px;
+    background: #cfc7b4;
+    color: var(--ink);
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-size: 16px; line-height: 1.9;
+  }
+  .sheet {
+    max-width: 980px; margin: 0 auto 40px; padding: 40px 44px 48px;
+    background-color: var(--sheng);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(60,45,20,.05) 0 1px, transparent 1px 3px),
+      radial-gradient(circle at 22% 18%, rgba(80,60,30,.10) 0 1px, transparent 1px),
+      radial-gradient(circle at 71% 66%, rgba(80,60,30,.08) 0 1px, transparent 1px);
+    box-shadow: 0 2px 0 rgba(0,0,0,.18), 0 18px 40px rgba(60,45,20,.22);
+  }
+  .h { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 28px; }
+  .h b { font-size: 17px; letter-spacing: 5px; font-weight: 600; }
+  .h span { font-size: 12px; letter-spacing: 2px; color: var(--ink-40); }
+  .note { font-size: 12.5px; color: var(--ink-40); letter-spacing: 1px; margin: 0 0 18px; }
+
+  /* 木刻边框：SVG 位移滤镜只作用在 ::before 的边框上，正文不受影响 */
+  .carve-box { position: relative; padding: 18px 22px; margin: 0 0 22px; }
+  .carve-box::before {
+    content: ''; position: absolute; inset: 0;
+    border: 2.5px solid var(--ink); filter: url(#rough); pointer-events: none;
+  }
+  .carve-box.dense::before { border-width: 4px; }
+  .hatch {
+    background-image: repeating-linear-gradient(45deg, rgba(20,18,14,.55) 0 1.5px, transparent 1.5px 5px);
+  }
+
+  /* 字级 */
+  .lv { display: grid; grid-template-columns: 132px 1fr; gap: 10px 24px; align-items: baseline; }
+  .lv .k { font-size: 11.5px; letter-spacing: 1.5px; color: var(--ink-40); }
+  .t-title { font-size: 26px; letter-spacing: 12px; font-weight: 600; }
+  .t-scene { font-size: 12px; letter-spacing: 4px; color: var(--ink-40); }
+  .t-narr  { font-size: 16px; line-height: 2.05; text-indent: 2em; }
+  .t-line  { font-size: 16px; line-height: 1.95; }
+  .t-who   { font-size: 12.5px; letter-spacing: 1px; color: var(--zhu); margin-right: 10px; }
+  .t-verse { font-size: 16px; letter-spacing: 3px; line-height: 2.2; }
+  .t-doc   { font-size: 15px; letter-spacing: 1.2px; line-height: 2; }
+  .t-sub   { font-size: 18px; letter-spacing: 6px; text-align: center; }
+
+  /* 朱印三种用法 */
+  .seal-row { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 26px; }
+  .seal { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-40); letter-spacing: 1px; }
+  .stamp {
+    color: var(--zhu); border: 1.5px solid var(--zhu); padding: 2px 7px;
+    font-size: 11.5px; letter-spacing: 2px; transform: rotate(-4deg);
+  }
+  .stamp.soft { border-style: dashed; opacity: .75; }
+  .ring { border: 2.5px solid var(--zhu); border-radius: 50%; padding: 0 3px; color: var(--zhu); }
+  .wavy { border-bottom: 2px dotted var(--zhu); }
+
+  /* 时辰 HUD 三态 */
+  .hud { display: flex; gap: 36px; flex-wrap: wrap; }
+  .hud .s { font-size: 11.5px; letter-spacing: 1px; color: var(--ink-40); margin-bottom: 8px; }
+  .clock { display: inline-block; border: 1.5px solid var(--ink); padding: 3px 12px; font-size: 13px; letter-spacing: 2px; }
+  .clock.low { border-color: var(--zhu); color: var(--zhu); }
+  .clock.owe { border-color: var(--zhu); color: var(--sheng); background: var(--zhu); }
+
+  /* 碑拓版 */
+  .bei { position: relative; background: var(--bei); color: #ded4bd; padding: 26px 30px; }
+  .bei::before {
+    content: ''; position: absolute; inset: 8px;
+    border: 0.5px solid rgba(222,212,189,.28); filter: url(#rough); pointer-events: none;
+  }
+  .bei .t-who { color: #c07a68; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="rough">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="4" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="sheet">
+  <div class="h"><b>浔阳狱 · 风格小样</b><span>v0.1 ｜ 只定版面与墨色,不含插画</span></div>
+  <p class="note">这张页面的作用是给后续每场截图一个对照基准(E1 盲审)。它定义三件事:纸的地、墨的边、字的级。它<b>不</b>定义画面里画什么——木刻插画需要另请人做,程序化做不到。</p>
+
+  <div class="carve-box">
+    <div class="lv">
+      <div class="k">标题</div><div class="t-title">浔阳狱</div>
+      <div class="k">场景标</div><div class="t-scene">场一 · 廊下</div>
+    </div>
+  </div>
+
+  <div class="lv" style="margin-bottom:26px">
+    <div class="k">旁白 · 行距 2.05</div>
+    <div class="t-narr">乾元元年正月，午后。雨。矮案一张，笔两支，墨一锭。</div>
+    <div class="k">对白 · 姓名朱色</div>
+    <div class="t-line"><span class="t-who">老周</span>一张十文。今天七张。</div>
+    <div class="k">诗句 · 字距 3</div>
+    <div class="t-verse">南风一扫胡尘静，西入长安到日边。</div>
+    <div class="k">公文 · 字距 1.2</div>
+    <div class="t-doc">遭逢多难，流离江介，不敢自陈。伏惟明主哀怜。</div>
+    <div class="k">字幕 · 居中</div>
+    <div class="t-sub">开元十三年，他也是从这条江出去的。</div>
+  </div>
+
+  <p class="note" style="margin-top:34px">三种标记必须区分。混用一次,玩家就会以为它们是同一个系统。</p>
+  <div class="seal-row">
+    <span class="seal"><span class="ring">泝</span>错字圈 · 场一,朱色实圈,不带说明</span>
+    <span class="seal"><span class="wavy">不敢自陈</span>可改处 · 场四,虚线底标,可动</span>
+    <span class="seal"><span class="stamp">待核</span>未核底本 · 上线前必须消失</span>
+    <span class="seal"><span class="stamp soft">虚构</span>非史实 · 家书一类</span>
+  </div>
+
+  <p class="note" style="margin-top:34px">时辰三态。不弹窗,不解释,靠边框本身说话。</p>
+  <div class="hud">
+    <div><div class="s">有余</div><span class="clock">时辰 3</span></div>
+    <div><div class="s">将尽(&lt;3)</div><span class="clock low">时辰 2</span></div>
+    <div><div class="s">欠账(debt&gt;0)</div><span class="clock owe">欠 1</span></div>
+  </div>
+</div>
+
+<div class="sheet">
+  <div class="h"><b>同句三种处理</b><span>用来判断"冷"到什么程度</span></div>
+  <p class="note">同一句台词,三种排版的气质完全不同。左边最像课本,右边最像碑。这一场的定调应落在中间偏右。</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px">
+    <div class="carve-box" style="margin:0">
+      <div class="t-scene" style="margin-bottom:10px">A · 疏(留白多)</div>
+      <div class="t-line" style="margin-bottom:26px"><span class="t-who">李白</span>我写得慢。你别催。</div>
+      <div class="t-narr">他提笔，停了很久。</div>
+    </div>
+    <div class="carve-box dense" style="margin:0;border-width:4px">
+      <div class="t-scene" style="margin-bottom:10px">B · 密(框重)</div>
+      <div class="t-line" style="margin-bottom:8px"><span class="t-who">李白</span>我写得慢。你别催。</div>
+      <div class="t-narr" style="margin-bottom:0">他提笔，停了很久。</div>
+    </div>
+  </div>
+
+  <div class="bei" style="margin-top:22px">
+    <div class="t-scene" style="color:#8b8371;margin-bottom:12px">C · 碑拓(反白,用于场五)</div>
+    <div class="t-line"><span class="t-who">李白</span>我那些纸——</div>
+    <div class="t-narr">差役又推他。他没说完。</div>
+  </div>
+</div>
+
+<div class="sheet">
+  <div class="h"><b>这套东西做得到 / 做不到</b><span>诚实清单</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+    <div>
+      <p class="note" style="color:var(--ink-70)">做得到(CSS + SVG 滤镜)</p>
+      <div class="t-line" style="font-size:15px">
+        · 纸纹、纤维颗粒、边缘不齐<br>
+        · 边框的手刻抖动(位移滤镜)<br>
+        · 朱印、错字圈、虚线底标<br>
+        · 字级、字距、行距、反白<br>
+        · 排线阴影(刻痕质感)
+      </div>
+    </div>
+    <div>
+      <p class="note" style="color:var(--zhu)">做不到(必须外购或手绘)</p>
+      <div class="t-line" style="font-size:15px">
+        · 任何人物与场景的插画<br>
+        · 真正的木刻刀痕笔触<br>
+        · 手写墨迹的运笔与枯笔<br>
+        · 纸张的纤维起伏与透光<br>
+        · 雨、雾、水的动态质感
+      </div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:20px">结论:这套小样能定"版面",定不了"画面"。要把画面定下来,只有两条路:请版画作者出 3-5 张场景稿,或用图像模型生成后人工修。</p>
+</div>
+
+</body>
+</html>

@@ -9,7 +9,8 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 
 ## Documentation & More Games in This Repo
 
-- **[THE OVERGROWN CITY](./index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
+- **[ARCADE ARCHIVE 统一游戏展厅（20 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
+- **[THE OVERGROWN CITY](./overgrown-city/index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
 - **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
 - **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
 - **[UNDERRUN 复刻版](./underrun/index.html)** — js13kGames 2018 经典纯原生 WebGL2 2.5D 动态 24 点光源双摇杆射击 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/underrun/) · [教程](./underrun/TUTORIAL.md))
@@ -18,6 +19,9 @@ A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero externa
 - **[SWIPE CRYPT（手机竖屏单指）](./swipe-crypt/index.html)** — 移动端优先 9:16 单指滑动战术肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/swipe-crypt/) · [教程](./swipe-crypt/TUTORIAL.md))
 - **[SLING BOUNCE（手机竖屏单指）](./sling-bounce/index.html)** — 移动端优先 9:16 单指拖拽弹射肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/sling-bounce/) · [教程](./sling-bounce/TUTORIAL.md))
 - **[纪念碑谷 · 错觉圣殿（手机竖屏单指）](./monument-valley/index.html)** — 10 章等距视错觉建筑解谜（转轮 + 三轴珊瑚滑块 + 乌鸦人 + 折跃拱门 + 埃舍尔不可能通路） ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/monument-valley/) · [教程](./monument-valley/TUTORIAL.md))
+- **[INSIDE · 暗影逃亡](./inside-chase/index.html)** — 致敬 Playdead《INSIDE》的 2.5D 暗黑电影氛围潜行追逐逃亡（体积光锥 + 2-Bone IK + 屏息窒息声景 + 恶犬/探照灯/闭合闸门 4 幕追逐） ([说明](./inside-chase/README.md))
+- **[HOLLOWCORE 复刻版](./hollowcore/index.html)** — 致敬 Kevin Ngo 的 90s 赛博动漫风 9 层双摇杆弹幕地牢射击（无敌翻滚 + Arc 导电电弧 + Flare 烈焰 + Overdrive 清弹 + 3 大核心守卫 Boss + 层间植入体三选一） ([说明](./hollowcore/README.md))
+- **[唐诗宇宙 RPG · 李白流放段「浔阳狱」](./tang-poem-universe/index.html)** — 历史叙事 RPG 竖切片可玩原型（抄诗交付决策 + 史料脚注 + 木刻生纸朱印视觉小样） ([可玩原型](./tang-poem-universe/prototype/李白_流放段_第一幕_原型.html) · [视觉小样](./tang-poem-universe/prototype/浔阳狱_风格小样.html) · [文档](./tang-poem-universe/README.md))
 - **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
 
 Optional URL query parameter:

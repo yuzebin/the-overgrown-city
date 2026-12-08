@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "rigs": {
+    "boy_rig": {
+      "footAnchor": [
+        0,
+        0
+      ],
+      "thighLen": 13.5,
+      "shinLen": 13.5,
+      "torsoLen": 18.0,
+      "headRadius": 5.5,
+      "states": {
+        "idle": {
+          "hipY": -25.5,
+          "lean": 0.04,
+          "strideX": 0.0,
+          "stepH": 0.0
+        },
+        "run": {
+          "hipY": -24.5,
+          "lean": 0.34,
+          "strideX": 12.0,
+          "stepH": 6.5
+        },
+        "crouch": {
+          "hipY": -13.0,
+          "lean": 0.55,
+          "strideX": 6.0,
+          "stepH": 2.5
+        },
+        "slide": {
+          "hipY": -7.5,
+          "lean": -0.95,
+          "strideX": 14.0,
+          "stepH": 0.0
+        },
+        "air": {
+          "hipY": -26.0,
+          "lean": 0.18,
+          "strideX": 9.0,
+          "stepH": 4.0
+        }
+      }
+    },
+    "hound_rig": {
+      "footAnchor": [
+        0,
+        0
+      ],
+      "bodyLen": 34.0,
+      "legLen": 15.0,
+      "states": {
+        "prowl": {
+          "hipY": -15.0,
+          "strideX": 10.0,
+          "stepH": 4.0
+        },
+        "sprint": {
+          "hipY": -14.5,
+          "strideX": 18.0,
+          "stepH": 9.5
+        },
+        "lunge": {
+          "hipY": -19.0,
+          "strideX": 20.0,
+          "stepH": 12.0
+        }
+      }
+    },
+    "guard_rig": {
+      "footAnchor": [
+        0,
+        0
+      ],
+      "thighLen": 18.0,
+      "shinLen": 18.0,
+      "torsoLen": 24.0,
+      "headRadius": 6.5,
+      "states": {
+        "patrol": {
+          "hipY": -35.0,
+          "lean": 0.06,
+          "strideX": 9.0,
+          "stepH": 4.5
+        },
+        "chase": {
+          "hipY": -33.5,
+          "lean": 0.24,
+          "strideX": 14.0,
+          "stepH": 6.5
+        }
+      }
+    }
+  }
+}

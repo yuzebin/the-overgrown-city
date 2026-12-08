@@ -1,0 +1,525 @@
+{
+  "title": "HOLLOWCORE",
+  "version": 2,
+  "room": {
+    "w": 880,
+    "h": 560,
+    "tile": 40
+  },
+  "zones": [
+    {
+      "key": "market",
+      "name": "DROWNED MARKET",
+      "cn": "淹没集市",
+      "floorCol": "#101b1e",
+      "gridCol": "#1b3035",
+      "wallCol": "#1e3338",
+      "accent": "#40f2d9",
+      "hazard": "water"
+    },
+    {
+      "key": "transit",
+      "name": "RIVERGATE STATION",
+      "cn": "河门车站",
+      "floorCol": "#13171e",
+      "gridCol": "#212936",
+      "wallCol": "#273140",
+      "accent": "#4cbfff",
+      "hazard": "train"
+    },
+    {
+      "key": "servers",
+      "name": "SERVER CATACOMBS",
+      "cn": "服务器地下墓穴",
+      "floorCol": "#12131c",
+      "gridCol": "#232538",
+      "wallCol": "#2a2d44",
+      "accent": "#ff409e",
+      "hazard": "rack"
+    },
+    {
+      "key": "hydro",
+      "name": "HYDROPONIC VAULT",
+      "cn": "水培穹顶",
+      "floorCol": "#0f1c18",
+      "gridCol": "#1c362c",
+      "wallCol": "#214034",
+      "accent": "#59f28c",
+      "hazard": "nutrient"
+    },
+    {
+      "key": "labs",
+      "name": "RESEARCH WARD B",
+      "cn": "B号研究区",
+      "floorCol": "#0e1a24",
+      "gridCol": "#1a3245",
+      "wallCol": "#213f57",
+      "accent": "#6cecff",
+      "hazard": "cryo"
+    },
+    {
+      "key": "core",
+      "name": "THE CORE",
+      "cn": "虚空核心",
+      "floorCol": "#1f0e13",
+      "gridCol": "#381922",
+      "wallCol": "#451e29",
+      "accent": "#ff3858",
+      "hazard": "vent"
+    }
+  ],
+  "guns": {
+    "hornet": {
+      "id": "hornet",
+      "name": "HORNET",
+      "mag": 12,
+      "rate": 0.24,
+      "damage": 18,
+      "pellets": 1,
+      "spread": 0.01,
+      "reload": 0.95,
+      "pierce": false,
+      "color": "#ffc880",
+      "maxReserve": -1
+    },
+    "kestrel": {
+      "id": "kestrel",
+      "name": "KESTREL",
+      "mag": 40,
+      "rate": 0.078,
+      "damage": 10,
+      "pellets": 1,
+      "spread": 0.035,
+      "reload": 1.35,
+      "pierce": false,
+      "color": "#ffd185",
+      "maxReserve": 320
+    },
+    "breaker": {
+      "id": "breaker",
+      "name": "BREAKER",
+      "mag": 6,
+      "rate": 0.78,
+      "damage": 11,
+      "pellets": 9,
+      "spread": 0.14,
+      "reload": 1.7,
+      "pierce": false,
+      "color": "#ffb873",
+      "maxReserve": 60
+    },
+    "lance": {
+      "id": "lance",
+      "name": "LANCE",
+      "mag": 4,
+      "rate": 0.98,
+      "damage": 150,
+      "pellets": 1,
+      "spread": 0.0,
+      "reload": 1.55,
+      "pierce": true,
+      "color": "#99fffa",
+      "maxReserve": 40
+    }
+  },
+  "implants": [
+    {
+      "id": "reflex",
+      "name": "REFLEX BOOSTER",
+      "cn": "反射神经增幅",
+      "text": "翻滚冷却缩短 35%"
+    },
+    {
+      "id": "frame",
+      "name": "TITANIUM FRAME",
+      "cn": "钛合金骨架",
+      "text": "最大生命 +25 并立即回复 25 HP"
+    },
+    {
+      "id": "weave",
+      "name": "WEAVE PLATING",
+      "cn": "织网护甲层",
+      "text": "护甲吸收率 60%→80%，并获得 +30 护甲"
+    },
+    {
+      "id": "target",
+      "name": "TARGETING SUITE",
+      "cn": "火控瞄准套件",
+      "text": "所有枪械伤害提升 18%"
+    },
+    {
+      "id": "cycler",
+      "name": "RAPID CYCLER",
+      "cn": "高速循环机构",
+      "text": "射速 +15%，换弹 +20%，ARC/FLARE 冷却 -15%"
+    },
+    {
+      "id": "mags",
+      "name": "EXTENDED MAGS",
+      "cn": "扩容弹匣模组",
+      "text": "所有武器弹匣容量 +40%"
+    },
+    {
+      "id": "nanite",
+      "name": "NANITE MESH",
+      "cn": "纳米修复网格",
+      "text": "脱战/战斗中缓慢修复生命至半血"
+    },
+    {
+      "id": "leech",
+      "name": "LEECH ROUTINE",
+      "cn": "汲取回收协议",
+      "text": "每次击杀回复 4 点生命"
+    },
+    {
+      "id": "servo",
+      "name": "KINETIC SERVOS",
+      "cn": "动能伺服关节",
+      "text": "移速 +12%，翻滚距离更远"
+    },
+    {
+      "id": "scav",
+      "name": "SCAVENGER",
+      "cn": "拾荒者芯片",
+      "text": "弹药与医疗补给收益 +50%"
+    }
+  ],
+  "floors": [
+    {
+      "floor": 1,
+      "zone": "market",
+      "objective": "lift",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "STANDARD"
+        },
+        {
+          "id": 2,
+          "gx": 1,
+          "gy": 0,
+          "role": "safe"
+        },
+        {
+          "id": 3,
+          "gx": 2,
+          "gy": 1,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 2,
+      "zone": "transit",
+      "objective": "keycard",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "BLITZ"
+        },
+        {
+          "id": 2,
+          "gx": 1,
+          "gy": 0,
+          "role": "courier"
+        },
+        {
+          "id": 3,
+          "gx": 1,
+          "gy": 2,
+          "role": "safe"
+        },
+        {
+          "id": 4,
+          "gx": 2,
+          "gy": 1,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 3,
+      "zone": "servers",
+      "objective": "boss",
+      "boss": "OX",
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "SWARM"
+        },
+        {
+          "id": 2,
+          "gx": 1,
+          "gy": 0,
+          "role": "safe"
+        },
+        {
+          "id": 3,
+          "gx": 2,
+          "gy": 1,
+          "role": "boss"
+        }
+      ]
+    },
+    {
+      "floor": 4,
+      "zone": "hydro",
+      "objective": "generators",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 1,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 0,
+          "gy": 1,
+          "role": "generator"
+        },
+        {
+          "id": 2,
+          "gx": 2,
+          "gy": 1,
+          "role": "generator"
+        },
+        {
+          "id": 3,
+          "gx": 1,
+          "gy": 2,
+          "role": "safe"
+        },
+        {
+          "id": 4,
+          "gx": 1,
+          "gy": 0,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 5,
+      "zone": "hydro",
+      "objective": "keycard",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "STORM CELL"
+        },
+        {
+          "id": 2,
+          "gx": 1,
+          "gy": 0,
+          "role": "vault"
+        },
+        {
+          "id": 3,
+          "gx": 2,
+          "gy": 1,
+          "role": "courier"
+        },
+        {
+          "id": 4,
+          "gx": 2,
+          "gy": 2,
+          "role": "safe"
+        },
+        {
+          "id": 5,
+          "gx": 3,
+          "gy": 1,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 6,
+      "zone": "labs",
+      "objective": "boss",
+      "boss": "SPINDLE",
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "CHAMPION"
+        },
+        {
+          "id": 2,
+          "gx": 1,
+          "gy": 2,
+          "role": "safe"
+        },
+        {
+          "id": 3,
+          "gx": 2,
+          "gy": 1,
+          "role": "boss"
+        }
+      ]
+    },
+    {
+      "floor": 7,
+      "zone": "labs",
+      "objective": "generators",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 1,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 0,
+          "gy": 1,
+          "role": "generator"
+        },
+        {
+          "id": 2,
+          "gx": 2,
+          "gy": 1,
+          "role": "generator"
+        },
+        {
+          "id": 3,
+          "gx": 1,
+          "gy": 2,
+          "role": "vault"
+        },
+        {
+          "id": 4,
+          "gx": 0,
+          "gy": 2,
+          "role": "safe"
+        },
+        {
+          "id": 5,
+          "gx": 1,
+          "gy": 0,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 8,
+      "zone": "core",
+      "objective": "keycard",
+      "boss": null,
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "combat",
+          "variant": "STORM CELL"
+        },
+        {
+          "id": 2,
+          "gx": 2,
+          "gy": 1,
+          "role": "courier"
+        },
+        {
+          "id": 3,
+          "gx": 1,
+          "gy": 0,
+          "role": "safe"
+        },
+        {
+          "id": 4,
+          "gx": 2,
+          "gy": 0,
+          "role": "vault"
+        },
+        {
+          "id": 5,
+          "gx": 3,
+          "gy": 1,
+          "role": "lift"
+        }
+      ]
+    },
+    {
+      "floor": 9,
+      "zone": "core",
+      "objective": "boss",
+      "boss": "MATRIARCH",
+      "rooms": [
+        {
+          "id": 0,
+          "gx": 0,
+          "gy": 1,
+          "role": "start"
+        },
+        {
+          "id": 1,
+          "gx": 1,
+          "gy": 1,
+          "role": "safe"
+        },
+        {
+          "id": 2,
+          "gx": 2,
+          "gy": 1,
+          "role": "boss"
+        }
+      ]
+    }
+  ]
+}

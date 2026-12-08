@@ -1,0 +1,407 @@
+{
+  "title": "INSIDE · 暗影逃亡",
+  "version": 1,
+  "physics": {
+    "worldWidth": 5200,
+    "canvasW": 960,
+    "canvasH": 540,
+    "baseGroundY": 432,
+    "gravity": 1520,
+    "runSpeed": 262,
+    "waterSpeed": 205,
+    "crouchSpeed": 110,
+    "slideSpeed": 345,
+    "slideDuration": 0.44,
+    "jumpVel": -530,
+    "coyoteTime": 0.13,
+    "jumpBuffer": 0.13,
+    "playerW": 20,
+    "playerStandH": 52,
+    "playerCrouchH": 26,
+    "playerSlideH": 22,
+    "maxBreath": 6.5,
+    "spotlightLockTime": 1.15
+  },
+  "derivedMetrics": {
+    "maxJumpHeight": 92.4,
+    "airTimeSec": 0.697,
+    "maxJumpSpan": 182.71,
+    "act4SprintDist": 680,
+    "act4MinSprintSec": 2.6
+  },
+  "terrainPoints": [
+    [
+      0,
+      432
+    ],
+    [
+      320,
+      432
+    ],
+    [
+      480,
+      424
+    ],
+    [
+      760,
+      426
+    ],
+    [
+      980,
+      436
+    ],
+    [
+      1350,
+      432
+    ],
+    [
+      1640,
+      444
+    ],
+    [
+      1940,
+      444
+    ],
+    [
+      2060,
+      430
+    ],
+    [
+      2480,
+      432
+    ],
+    [
+      2750,
+      428
+    ],
+    [
+      3400,
+      428
+    ],
+    [
+      3820,
+      434
+    ],
+    [
+      4150,
+      432
+    ],
+    [
+      4520,
+      438
+    ],
+    [
+      4860,
+      432
+    ],
+    [
+      5200,
+      432
+    ]
+  ],
+  "acts": [
+    {
+      "id": 1,
+      "name": "迷雾林地",
+      "en": "MISTY WOODS",
+      "startX": 0,
+      "endX": 1350,
+      "checkpointX": 90
+    },
+    {
+      "id": 2,
+      "name": "恶犬泥沼",
+      "en": "HOUND MARSH",
+      "startX": 1350,
+      "endX": 2750,
+      "checkpointX": 1410
+    },
+    {
+      "id": 3,
+      "name": "探照警戒区",
+      "en": "SEARCHLIGHT YARD",
+      "startX": 2750,
+      "endX": 4150,
+      "checkpointX": 2810
+    },
+    {
+      "id": 4,
+      "name": "绝命闸门",
+      "en": "CLOSING FLOODGATE",
+      "startX": 4150,
+      "endX": 5200,
+      "checkpointX": 4210
+    }
+  ],
+  "surfaces": [
+    {
+      "x1": 0,
+      "x2": 1350,
+      "type": "mud"
+    },
+    {
+      "x1": 1350,
+      "x2": 1610,
+      "type": "mud"
+    },
+    {
+      "x1": 1610,
+      "x2": 1970,
+      "type": "water",
+      "depth": 18
+    },
+    {
+      "x1": 1970,
+      "x2": 2750,
+      "type": "mud"
+    },
+    {
+      "x1": 2750,
+      "x2": 4150,
+      "type": "concrete"
+    },
+    {
+      "x1": 4150,
+      "x2": 4650,
+      "type": "metal"
+    },
+    {
+      "x1": 4650,
+      "x2": 5200,
+      "type": "concrete"
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "log_1",
+      "kind": "vault",
+      "x": 420,
+      "w": 42,
+      "h": 34,
+      "label": "倒木"
+    },
+    {
+      "id": "wire_1",
+      "kind": "overhead",
+      "x": 740,
+      "w": 78,
+      "clearance": 32,
+      "h": 95,
+      "label": "低垂铁网"
+    },
+    {
+      "id": "wall_1",
+      "kind": "wall",
+      "x": 1245,
+      "w": 36,
+      "h": 92,
+      "needsCrate": true,
+      "label": "围墙"
+    },
+    {
+      "id": "log_2",
+      "kind": "vault",
+      "x": 1550,
+      "w": 38,
+      "h": 32,
+      "label": "腐木"
+    },
+    {
+      "id": "wire_2",
+      "kind": "overhead",
+      "x": 2090,
+      "w": 86,
+      "clearance": 30,
+      "h": 110,
+      "label": "铁丝网豁口"
+    },
+    {
+      "id": "crate_static_1",
+      "kind": "vault",
+      "x": 2330,
+      "w": 48,
+      "h": 42,
+      "label": "废弃木箱"
+    },
+    {
+      "id": "wire_3",
+      "kind": "overhead",
+      "x": 2540,
+      "w": 74,
+      "clearance": 30,
+      "h": 110,
+      "label": "锈蚀铁栅"
+    },
+    {
+      "id": "block_1",
+      "kind": "vault",
+      "x": 3210,
+      "w": 46,
+      "h": 40,
+      "label": "混凝土墩"
+    },
+    {
+      "id": "wire_4",
+      "kind": "overhead",
+      "x": 3690,
+      "w": 84,
+      "clearance": 32,
+      "h": 120,
+      "label": "通风管道"
+    },
+    {
+      "id": "pipe_1",
+      "kind": "vault",
+      "x": 4420,
+      "w": 40,
+      "h": 34,
+      "label": "金属管"
+    },
+    {
+      "id": "wire_5",
+      "kind": "overhead",
+      "x": 4630,
+      "w": 72,
+      "clearance": 30,
+      "h": 115,
+      "label": "垂落钢梁"
+    }
+  ],
+  "crates": [
+    {
+      "id": "crate_act1",
+      "x": 1140,
+      "w": 44,
+      "h": 44,
+      "minX": 1030,
+      "maxX": 1201,
+      "purpose": "climb_wall_1"
+    },
+    {
+      "id": "crate_act3",
+      "x": 3440,
+      "w": 52,
+      "h": 54,
+      "minX": 3300,
+      "maxX": 3630,
+      "purpose": "mobile_cover"
+    }
+  ],
+  "covers": [
+    {
+      "id": "bush_1",
+      "kind": "bush",
+      "x": 580,
+      "w": 86,
+      "h": 38
+    },
+    {
+      "id": "bush_2",
+      "kind": "bush",
+      "x": 930,
+      "w": 92,
+      "h": 40
+    },
+    {
+      "id": "barrier_1",
+      "kind": "concrete",
+      "x": 2970,
+      "w": 96,
+      "h": 46
+    },
+    {
+      "id": "barrier_2",
+      "kind": "container",
+      "x": 3310,
+      "w": 102,
+      "h": 48
+    },
+    {
+      "id": "barrier_3",
+      "kind": "concrete",
+      "x": 3870,
+      "w": 108,
+      "h": 46
+    }
+  ],
+  "searchlights": [
+    {
+      "id": "tower_1",
+      "act": 3,
+      "pivotX": 3140,
+      "pivotY": 75,
+      "centerAngle": 1.57,
+      "sweepAmp": 0.62,
+      "period": 6.4,
+      "phase": 0.2,
+      "halfSpread": 0.115,
+      "range": 480
+    },
+    {
+      "id": "tower_2",
+      "act": 3,
+      "pivotX": 3660,
+      "pivotY": 65,
+      "centerAngle": 1.57,
+      "sweepAmp": 0.68,
+      "period": 5.8,
+      "phase": 2.4,
+      "halfSpread": 0.115,
+      "range": 490
+    },
+    {
+      "id": "tower_3",
+      "act": 4,
+      "pivotX": 4560,
+      "pivotY": 70,
+      "centerAngle": 1.57,
+      "sweepAmp": 0.56,
+      "period": 4.8,
+      "phase": 1.1,
+      "halfSpread": 0.1,
+      "range": 470
+    }
+  ],
+  "events": {
+    "act1GuardSpawnX": -90,
+    "act1TruckStopX": 230,
+    "act2HoundTriggerX": 1490,
+    "act2GateX": 2720,
+    "act3GuardTriggerX": 2920,
+    "act4AlarmTriggerX": 4240,
+    "floodgateX": 4920,
+    "floodgateOpenClearance": 120,
+    "floodgateCloseDuration": 8.5,
+    "escapeGoalX": 5060
+  },
+  "hints": [
+    {
+      "x": 120,
+      "text": "A / D 奔跑 · SPACE 跳跃"
+    },
+    {
+      "x": 565,
+      "text": "按住 S 蹲下屏息躲避光束"
+    },
+    {
+      "x": 720,
+      "text": "奔跑中按 S 滑铲钻过铁网"
+    },
+    {
+      "x": 1120,
+      "text": "贴近木箱推动它垫脚翻墙"
+    },
+    {
+      "x": 1460,
+      "text": "恶犬出笼 —— 别停下！"
+    },
+    {
+      "x": 2940,
+      "text": "利用掩体与推箱避开探照灯"
+    },
+    {
+      "x": 4260,
+      "text": "闸门正在闭合 —— 全速滑铲冲出去！"
+    }
+  ]
+}
