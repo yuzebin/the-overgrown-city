@@ -109,15 +109,115 @@
   }
   .best-pill {
     display: inline-block;
-    margin-top: 16px;
+    margin-top: 14px;
     padding: 6px 16px;
     border-radius: 999px;
-    background: rgba(16, 24, 48, 0.5);
+    background: rgba(16, 24, 48, 0.52);
     border: 1px solid rgba(255, 215, 110, 0.45);
     color: #ffe082;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.5px;
+  }
+  .title-top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .ach-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 224, 130, 0.48);
+    background: rgba(20, 28, 52, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff2be;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  .ach-trigger-btn:active { transform: scale(0.94); }
+  .ach-trigger-btn:hover {
+    background: rgba(34, 46, 80, 0.72);
+    border-color: rgba(255, 234, 160, 0.75);
+  }
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 344px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(10, 16, 34, 0.54);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .mode-pill {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: rgba(226, 236, 255, 0.78);
+    border-radius: 999px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .mode-pill:active { transform: scale(0.95); }
+  .mode-pill.active {
+    background: linear-gradient(180deg, rgba(126, 252, 224, 0.94) 0%, rgba(16, 185, 129, 0.94) 100%);
+    color: #032219;
+    box-shadow: 0 3px 12px rgba(16, 185, 129, 0.42);
+  }
+  .mode-pill[data-mode="blitz"].active {
+    background: linear-gradient(180deg, rgba(255, 198, 92, 0.96) 0%, rgba(249, 115, 22, 0.95) 100%);
+    color: #2c1000;
+    box-shadow: 0 3px 14px rgba(249, 115, 22, 0.45);
+  }
+  .skin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 344px;
+    margin-bottom: 4px;
+  }
+  .skin-pill {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(14, 22, 42, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: rgba(235, 242, 255, 0.86);
+    border-radius: 999px;
+    padding: 7px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .skin-pill:active { transform: scale(0.94); }
+  .skin-pill.active {
+    background: linear-gradient(180deg, rgba(255, 222, 118, 0.94) 0%, rgba(242, 158, 42, 0.94) 100%);
+    border-color: #fff3b8;
+    color: #261402;
+    box-shadow: 0 4px 14px rgba(245, 166, 35, 0.42);
   }
   .cta-wrap {
     display: flex;
@@ -164,15 +264,65 @@
   }
   .over-card {
     width: 100%;
-    max-width: 320px;
-    padding: 28px 24px 24px;
+    max-width: 332px;
+    padding: 22px 20px 20px;
     border-radius: 24px;
-    background: linear-gradient(180deg, rgba(28, 38, 66, 0.94) 0%, rgba(16, 23, 42, 0.96) 100%);
+    background: linear-gradient(180deg, rgba(28, 38, 66, 0.95) 0%, rgba(14, 20, 38, 0.97) 100%);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
     display: flex;
     flex-direction: column;
     align-items: center;
+  }
+  .over-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .rank-badge {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+  .rank-badge.rank-S {
+    background: linear-gradient(135deg, #fff1a8 0%, #f5a623 55%, #d96b00 100%);
+    color: #351800;
+    border-color: #fff6c4;
+    box-shadow: 0 0 22px rgba(255, 204, 72, 0.55);
+  }
+  .rank-badge.rank-A {
+    background: linear-gradient(135deg, #a7f3d0 0%, #10b981 55%, #047857 100%);
+    color: #03281d;
+    border-color: #d1fae5;
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.42);
+  }
+  .rank-badge.rank-B {
+    background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 55%, #0284c7 100%);
+    color: #06213a;
+    border-color: #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.38);
+  }
+  .rank-badge.rank-C {
+    background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 60%, #475569 100%);
+    color: #0f172a;
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+  .over-score-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
   .record-tag {
     display: none;
@@ -186,29 +336,48 @@
     margin-bottom: 10px;
   }
   .record-tag.show { display: inline-block; }
+  .over-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .skin-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(125, 211, 252, 0.14);
+    border: 1px solid rgba(125, 211, 252, 0.38);
+    color: #cceeff;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
   .landmark-tag {
     display: none;
-    padding: 4px 12px;
+    padding: 4px 10px;
     border-radius: 999px;
     background: rgba(255, 218, 102, 0.16);
     border: 1px solid rgba(255, 218, 102, 0.45);
     color: #ffe380;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .landmark-tag.show { display: inline-flex; align-items: center; gap: 4px; }
+  .over-title {
     font-size: 12px;
     font-weight: 700;
-    margin-bottom: 14px;
-  }
-  .landmark-tag.show { display: inline-block; }
-  .over-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: rgba(210, 224, 255, 0.75);
-    letter-spacing: 2px;
+    color: rgba(210, 224, 255, 0.72);
+    letter-spacing: 1.5px;
   }
   .over-score {
-    font-size: 56px;
+    font-size: 46px;
     font-weight: 900;
-    line-height: 1.08;
-    margin: 6px 0 18px;
+    line-height: 1.05;
+    margin-top: 2px;
     background: linear-gradient(180deg, #ffffff 10%, #ffd875 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -216,25 +385,288 @@
   .stat-grid {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
   .stat-box {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
-    padding: 10px 6px;
+    padding: 9px 8px;
   }
   .stat-val {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 800;
     color: #fff;
   }
+  .stat-val.accent {
+    color: #7efce0;
+  }
   .stat-lbl {
-    margin-top: 3px;
+    margin-top: 2px;
     font-size: 11px;
     color: rgba(205, 218, 245, 0.65);
+  }
+  .over-quick-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .quick-btn {
+    flex: 1;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6f0ff;
+    border-radius: 999px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  .quick-btn:active { transform: scale(0.95); }
+  .quick-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 224, 130, 0.45);
+  }
+  .mode-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(126, 252, 224, 0.14);
+    border: 1px solid rgba(126, 252, 224, 0.4);
+    color: #a7f3d0;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .mode-tag.blitz {
+    background: rgba(251, 146, 60, 0.18);
+    border-color: rgba(251, 146, 60, 0.48);
+    color: #fed7aa;
+  }
+
+  /* 顶部金色成就解锁实时 Toast */
+  #achToast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translate(-50%, -115px);
+    z-index: 35;
+    width: calc(100% - 48px);
+    max-width: 318px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(66, 42, 6, 0.96) 0%, rgba(126, 84, 14, 0.96) 52%, rgba(58, 36, 6, 0.96) 100%);
+    border: 1.5px solid rgba(255, 234, 138, 0.92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 206, 72, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  }
+  #achToast.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+  .ach-toast-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(255, 240, 175, 0.18);
+    border: 1px solid rgba(255, 232, 138, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .ach-toast-body {
+    text-align: left;
+    min-width: 0;
+    flex: 1;
+  }
+  .ach-toast-kicker {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffe88f;
+  }
+  .ach-toast-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+  .ach-toast-desc {
+    font-size: 11px;
+    color: rgba(255, 244, 212, 0.86);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 建筑大师成就墙弹窗 */
+  #achModal {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: rgba(6, 10, 22, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 1;
+    transition: opacity 0.22s ease;
+  }
+  #achModal.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ach-card {
+    width: 100%;
+    max-width: 350px;
+    max-height: 82%;
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(24, 34, 60, 0.97) 0%, rgba(12, 18, 34, 0.98) 100%);
+    border: 1px solid rgba(255, 226, 132, 0.28);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    padding: 18px 16px 16px;
+  }
+  .ach-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ach-head-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #fff4c8;
+    letter-spacing: 0.5px;
+  }
+  .ach-close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2ecff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ach-close-btn:active { transform: scale(0.92); }
+  .ach-progress-wrap {
+    margin-bottom: 12px;
+  }
+  .ach-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: rgba(226, 236, 255, 0.8);
+    margin-bottom: 5px;
+  }
+  .ach-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .ach-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #7efce0 100%);
+    transition: width 0.3s ease;
+  }
+  .ach-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+  .ach-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+  }
+  .ach-item.unlocked {
+    background: linear-gradient(135deg, rgba(255, 214, 102, 0.15) 0%, rgba(245, 158, 11, 0.07) 100%);
+    border-color: rgba(255, 224, 128, 0.42);
+  }
+  .ach-item-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    filter: grayscale(1) opacity(0.5);
+  }
+  .ach-item.unlocked .ach-item-icon {
+    background: rgba(255, 224, 115, 0.22);
+    border: 1px solid rgba(255, 232, 148, 0.45);
+    filter: none;
+  }
+  .ach-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .ach-item-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: rgba(210, 222, 245, 0.65);
+  }
+  .ach-item.unlocked .ach-item-name {
+    color: #fff4c4;
+  }
+  .ach-item-desc {
+    font-size: 11px;
+    color: rgba(190, 206, 235, 0.56);
+    margin-top: 2px;
+  }
+  .ach-item.unlocked .ach-item-desc {
+    color: rgba(235, 242, 255, 0.84);
+  }
+  .ach-item-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    color: rgba(190, 206, 235, 0.5);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .ach-item.unlocked .ach-item-badge {
+    color: #2b1600;
+    background: linear-gradient(180deg, #ffe584 0%, #f59e2d 100%);
   }
 </style>
 </head>
@@ -243,15 +675,37 @@
   <canvas id="cv"></canvas>
   <button id="muteBtn" aria-label="切换音效" title="切换音效">🔊</button>
 
+  <div id="achToast" aria-live="polite">
+    <div id="achToastIcon" class="ach-toast-icon">🏆</div>
+    <div class="ach-toast-body">
+      <div class="ach-toast-kicker">✨ 成就解锁</div>
+      <div id="achToastTitle" class="ach-toast-title">初试身手</div>
+      <div id="achToastDesc" class="ach-toast-desc">单局连续 3 次完美对齐</div>
+    </div>
+  </div>
+
   <div id="titleOverlay" class="overlay">
     <div>
       <div class="title-badge">高空节奏叠砖</div>
       <h1 class="game-title">我是搬砖王</h1>
       <p class="game-sub">精准对齐 · 连击拓宽 · 直上星空</p>
-      <div id="titleBest" class="best-pill" style="display:none;">最高纪录 0</div>
+      <div class="title-top-actions">
+        <div id="titleBest" class="best-pill" style="display:none;margin-top:0;">最高纪录 0</div>
+        <button id="achOpenBtn" class="ach-trigger-btn" type="button">🏆 成就 (0/8)</button>
+      </div>
     </div>
     <div class="cta-wrap">
-      <button id="startBtn" class="primary-btn">开始叠砖</button>
+      <div id="modeBar" class="mode-bar" role="group" aria-label="选择游戏模式">
+        <button class="mode-pill active" data-mode="endless" type="button">🏔️ 无尽攀登</button>
+        <button class="mode-pill" data-mode="blitz" type="button">⚡ 60s 极速冲刺</button>
+      </div>
+      <div id="skinBar" class="skin-bar" role="group" aria-label="选择工地主题皮肤">
+        <button class="skin-pill active" data-skin="classic" type="button">🏗️ 经典</button>
+        <button class="skin-pill" data-skin="pagoda" type="button">🏯 古塔</button>
+        <button class="skin-pill" data-skin="cyber" type="button">🌆 赛博</button>
+        <button class="skin-pill" data-skin="space" type="button">🚀 星际</button>
+      </div>
+      <button id="startBtn" class="primary-btn" type="button">开始叠砖</button>
       <div class="hint-line">单手点击屏幕 或 按 空格键 落砖</div>
     </div>
   </div>
@@ -259,13 +713,26 @@
   <div id="overOverlay" class="overlay hidden">
     <div class="over-card">
       <div id="recordTag" class="record-tag">✨ 新纪录</div>
-      <div class="over-title">本局得分</div>
-      <div id="overScore" class="over-score">0</div>
-      <div id="overLandmark" class="landmark-tag"></div>
+      <div class="over-head">
+        <div id="overRank" class="rank-badge rank-C">C</div>
+        <div class="over-score-wrap">
+          <div id="overTitle" class="over-title">本局得分</div>
+          <div id="overScore" class="over-score">0</div>
+        </div>
+      </div>
+      <div class="over-meta-row">
+        <div id="overMode" class="mode-tag">🏔️ 无尽攀登</div>
+        <div id="overSkin" class="skin-tag">🏗️ 经典工地</div>
+        <div id="overLandmark" class="landmark-tag"></div>
+      </div>
       <div class="stat-grid">
         <div class="stat-box">
-          <div id="statFloors" class="stat-val">0</div>
+          <div id="statFloors" class="stat-val">0层</div>
           <div class="stat-lbl">堆叠层数</div>
+        </div>
+        <div class="stat-box">
+          <div id="statPerfectRate" class="stat-val accent">0%</div>
+          <div class="stat-lbl">本局完美率</div>
         </div>
         <div class="stat-box">
           <div id="statCombo" class="stat-val">0</div>
@@ -273,11 +740,34 @@
         </div>
         <div class="stat-box">
           <div id="statBest" class="stat-val">0</div>
-          <div class="stat-lbl">历史最高</div>
+          <div class="stat-lbl">模式最高</div>
         </div>
       </div>
-      <button id="restartBtn" class="primary-btn">再来一局</button>
-      <div class="hint-line" style="margin-top:12px;">点击按钮或按 空格键 立即重开</div>
+      <button id="restartBtn" class="primary-btn" type="button">再来一局</button>
+      <div class="over-quick-row">
+        <button id="quickSkinBtn" class="quick-btn" type="button">🎨 切换皮肤</button>
+        <button id="quickModeBtn" class="quick-btn" type="button">⚡ 切60s冲刺</button>
+      </div>
+      <div class="hint-line" style="margin-top:10px;">点击按钮或按 空格键 立即重开</div>
+    </div>
+  </div>
+
+  <div id="achModal" class="hidden" role="dialog" aria-modal="true" aria-label="建筑大师成就墙">
+    <div class="ach-card">
+      <div class="ach-head">
+        <div class="ach-head-title">🏆 建筑大师成就墙</div>
+        <button id="achCloseBtn" class="ach-close-btn" type="button" aria-label="关闭成就墙">✕</button>
+      </div>
+      <div class="ach-progress-wrap">
+        <div class="ach-progress-meta">
+          <span>已达成进度</span>
+          <span id="achProgressText">0 / 8</span>
+        </div>
+        <div class="ach-progress-track">
+          <div id="achProgressFill" class="ach-progress-fill"></div>
+        </div>
+      </div>
+      <div id="achList" class="ach-list"></div>
     </div>
   </div>
 </div>
@@ -305,6 +795,8 @@
   const GOLDEN_SCORE_BONUS = 150;
   const GOLDEN_WIDEN_PX = 12;
   const MAX_GOLDEN_W = INITIAL_W + 24;
+  const SHIELD_INTERVAL = 10;
+  const SHIELD_PERFECT_BONUS = 100;
   const METERS_PER_FLOOR = 3;
   const WIND_START_FLOOR = 15;
   const WIND_SPEED_MULT = 1.12;
@@ -312,7 +804,35 @@
   const DROP_DURATION = 0.055;
   const GRAVITY = 1220;
   const STORAGE_KEY_BEST = 'brick_king_best_v2';
+  const STORAGE_KEY_BEST_BLITZ = 'brick_king_best_blitz_v4';
   const STORAGE_KEY_MUTE = 'brick_king_mute_v2';
+  const STORAGE_KEY_SKIN = 'brick_king_skin_v3';
+  const STORAGE_KEY_MODE = 'brick_king_mode_v4';
+  const STORAGE_KEY_ACHIEVEMENTS = 'brick_king_achievements_v4';
+
+  const BLITZ_DURATION = 60;
+  const BLITZ_PERFECT_BONUS_SEC = 1.5;
+  const BLITZ_MAX_TIME = 90;
+  const BLITZ_WARN_SEC = 10;
+
+  /* 双游戏模式配置 */
+  const MODES = {
+    endless: { id: 'endless', name: '无尽攀登', short: '无尽模式', icon: '🏔️', cta: '开始叠砖' },
+    blitz:   { id: 'blitz',   name: '60s 极速冲刺', short: '60s冲刺', icon: '⚡', cta: '60秒冲刺' },
+  };
+  const MODE_ORDER = ['endless', 'blitz'];
+
+  /* 8 枚建筑大师成就定义 */
+  const ACHIEVEMENTS = [
+    { id: 'combo3',         name: '初试身手',   icon: '🎯', desc: '单局连续 3 次完美对齐' },
+    { id: 'fever',          name: '狂热建筑师', icon: '⚡', desc: '连续 5 次完美进入 FEVER 狂热' },
+    { id: 'shield_save',    name: '护盾救主',   icon: '🛡️', desc: '触发稳砖护盾防坠光幕救场' },
+    { id: 'golden_perfect', name: '黄金工匠',   icon: '👑', desc: '完美对齐接住黄金奖励砖' },
+    { id: 'alt90',          name: '摩天先锋',   icon: '🏙️', desc: '建筑高度突破 90m（30层）' },
+    { id: 'alt150',         name: '云端筑梦',   icon: '🗼', desc: '建筑高度突破 150m（50层）' },
+    { id: 'alt240',         name: '星际电梯',   icon: '🚀', desc: '建筑高度突破 240m（80层）' },
+    { id: 'sharpshooter',   name: '百发百中',   icon: '💎', desc: '叠满≥15层且完美率≥80%' },
+  ];
 
   /* 世界地标高度里程碑（每层 3m） */
   const LANDMARKS = [
@@ -334,6 +854,17 @@
     sheen: 'rgba(255, 255, 235, 0.56)',
   };
 
+  /* 稳砖护盾幸运砖专属天蓝发光材质 */
+  const SHIELD_THEME = {
+    name: '稳砖护盾砖',
+    base: '#1fa2e8',
+    top: '#b8f0ff',
+    bottom: '#0b4f8c',
+    side: '#1273b5',
+    mortar: 'rgba(10, 56, 102, 0.36)',
+    sheen: 'rgba(220, 250, 255, 0.52)',
+  };
+
   /* 随高度演进的天空配色关键帧：清晨暖霞 → 晴朗蓝天 → 黄金日落 → 深蓝星空 */
   const SKY_STAGES = [
     { floor: 0,  name: '清晨暖霞', top: [72, 108, 162], mid: [218, 140, 134], bot: [252, 206, 152], cloud: [255, 236, 218] },
@@ -342,7 +873,7 @@
     { floor: 40, name: '深蓝星空', top: [8, 13, 30],    mid: [18, 30, 66],    bot: [38, 62, 112],   cloud: [120, 148, 198] },
   ];
 
-  /* 随高度演进的砖块材质主题：青砖 → 红砖 → 金砖 → 玉砖 → 星曜砖 */
+  /* 随高度演进的砖块材质主题：青砖 → 红砖 → 金砖 → 玉砖 → 星曜砖（经典工地） */
   const BRICK_THEMES = [
     { minFloor: 0,  name: '青砖', base: '#5f7386', top: '#94acc2', bottom: '#364554', side: '#465869', mortar: 'rgba(26,34,44,0.42)',   sheen: 'rgba(220,240,255,0.18)' },
     { minFloor: 10, name: '红砖', base: '#c75941', top: '#eb8d74', bottom: '#7d2d1d', side: '#a1412d', mortar: 'rgba(72,22,12,0.38)',   sheen: 'rgba(255,220,195,0.18)' },
@@ -350,6 +881,61 @@
     { minFloor: 34, name: '玉砖', base: '#3ba68c', top: '#93f2d7', bottom: '#1a6151', side: '#2a806b', mortar: 'rgba(16,66,54,0.30)',   sheen: 'rgba(210,255,244,0.32)' },
     { minFloor: 48, name: '星曜砖', base: '#4b5599', top: '#9aa7f5', bottom: '#232854', side: '#363e78', mortar: 'rgba(16,18,46,0.42)', sheen: 'rgba(215,225,255,0.34)' },
   ];
+
+  /* 4 款可切换工地主题皮肤 */
+  const SKINS = {
+    classic: {
+      id: 'classic',
+      name: '经典工地',
+      short: '经典',
+      icon: '🏗️',
+      ambient: 'none',
+      themes: BRICK_THEMES,
+    },
+    pagoda: {
+      id: 'pagoda',
+      name: '江南古塔',
+      short: '古塔',
+      icon: '🏯',
+      ambient: 'petals',
+      themes: [
+        { minFloor: 0,  name: '青瓦檐', base: '#496370', top: '#83a4b3', bottom: '#243640', side: '#364d59', mortar: 'rgba(24,36,44,0.45)',  sheen: 'rgba(225,245,255,0.16)', eave: '#2d3f4a' },
+        { minFloor: 10, name: '朱漆木', base: '#a9342b', top: '#e26a5b', bottom: '#5e1410', side: '#802019', mortar: 'rgba(60,12,8,0.44)',   sheen: 'rgba(255,226,188,0.22)', eave: '#3c4c57' },
+        { minFloor: 22, name: '琉璃金', base: '#c98e27', top: '#ffe082', bottom: '#784b06', side: '#9e6b14', mortar: 'rgba(92,54,4,0.38)',   sheen: 'rgba(255,248,200,0.36)', eave: '#8c2a22' },
+        { minFloor: 34, name: '翡翠瓦', base: '#2c8a72', top: '#7ae8c8', bottom: '#124a3c', side: '#1f6856', mortar: 'rgba(12,52,42,0.36)',  sheen: 'rgba(210,255,240,0.30)', eave: '#184239' },
+        { minFloor: 48, name: '紫檀阁', base: '#623a6b', top: '#b888c4', bottom: '#321838', side: '#4a2952', mortar: 'rgba(34,14,40,0.46)',  sheen: 'rgba(245,215,255,0.28)', eave: '#d6a43e' },
+      ],
+    },
+    cyber: {
+      id: 'cyber',
+      name: '赛博摩天',
+      short: '赛博',
+      icon: '🌆',
+      ambient: 'cyber_dots',
+      themes: [
+        { minFloor: 0,  name: '霓虹蓝', base: '#122b52', top: '#38e8ff', bottom: '#071329', side: '#0b1d3b', mortar: 'rgba(56,232,255,0.38)', sheen: 'rgba(120,245,255,0.28)', neon: '#38e8ff' },
+        { minFloor: 10, name: '骇客青', base: '#0e3c4a', top: '#4ef7c8', bottom: '#061c24', side: '#0a2b36', mortar: 'rgba(78,247,200,0.38)', sheen: 'rgba(150,255,228,0.28)', neon: '#4ef7c8' },
+        { minFloor: 22, name: '赛博紫', base: '#2d1b57', top: '#e879f9', bottom: '#14092b', side: '#1f1040', mortar: 'rgba(232,121,249,0.42)', sheen: 'rgba(245,180,255,0.30)', neon: '#e879f9' },
+        { minFloor: 34, name: '琥珀光', base: '#3d2514', top: '#fbbf24', bottom: '#1c0f06', side: '#2b190c', mortar: 'rgba(251,191,36,0.42)', sheen: 'rgba(255,232,150,0.32)', neon: '#fbbf24' },
+        { minFloor: 48, name: '极光核', base: '#183459', top: '#a5f3fc', bottom: '#081426', side: '#102440', mortar: 'rgba(165,243,252,0.50)', sheen: 'rgba(230,252,255,0.38)', neon: '#7dd3fc' },
+      ],
+    },
+    space: {
+      id: 'space',
+      name: '星际基地',
+      short: '星际',
+      icon: '🚀',
+      ambient: 'starlight',
+      themes: [
+        { minFloor: 0,  name: '钛银舱', base: '#8c99ab', top: '#dce5f2', bottom: '#4c5766', side: '#6b7788', mortar: 'rgba(32,42,56,0.40)',  sheen: 'rgba(255,255,255,0.34)', glow: '#60a5fa' },
+        { minFloor: 10, name: '钴蓝甲', base: '#4b6c94', top: '#9cc4f0', bottom: '#233852', side: '#365173', mortar: 'rgba(18,32,52,0.42)',  sheen: 'rgba(215,236,255,0.32)', glow: '#38bdf8' },
+        { minFloor: 22, name: '琥珀核', base: '#a68246', top: '#f5d99a', bottom: '#57401a', side: '#7d602f', mortar: 'rgba(54,38,12,0.40)',  sheen: 'rgba(255,244,210,0.35)', glow: '#fbbf24' },
+        { minFloor: 34, name: '等离子', base: '#4a558c', top: '#a5b4fc', bottom: '#20264a', side: '#343c6b', mortar: 'rgba(24,28,64,0.44)',  sheen: 'rgba(220,230,255,0.36)', glow: '#c084fc' },
+        { minFloor: 48, name: '曲率金', base: '#b89f68', top: '#fff2cc', bottom: '#615028', side: '#8c7644', mortar: 'rgba(66,52,18,0.38)',  sheen: 'rgba(255,252,235,0.42)', glow: '#67e8f9' },
+      ],
+    },
+  };
+  const SKIN_ORDER = ['classic', 'pagoda', 'cyber', 'space'];
 
   /* 五声音阶频率表（C5 起两倍八度递增，清脆悦耳） */
   const PENTATONIC = [
@@ -399,12 +985,33 @@
     return { top: 'rgb(8,13,30)', mid: 'rgb(18,30,66)', bot: 'rgb(38,62,112)', cloud: 'rgb(120,148,198)', starAlpha: 1 };
   }
 
+  function getActiveSkin() {
+    return SKINS[state.skin] || SKINS.classic;
+  }
+
+  function getSkinThemes() {
+    return getActiveSkin().themes;
+  }
+
   function getThemeIndex(floor) {
+    const themes = getSkinThemes();
     let idx = 0;
-    for (let i = 0; i < BRICK_THEMES.length; i++) {
-      if (floor >= BRICK_THEMES[i].minFloor) idx = i;
+    for (let i = 0; i < themes.length; i++) {
+      if (floor >= themes[i].minFloor) idx = i;
     }
     return idx;
+  }
+
+  function computePerfectRate(perfectCount = state.perfectCount, floor = state.floor) {
+    if (!floor || floor <= 0) return 0;
+    return clamp(Math.round((perfectCount / floor) * 100), 0, 100);
+  }
+
+  function computeRank(floor = state.floor, perfectRate = computePerfectRate(), score = state.score) {
+    if ((floor >= 25 && perfectRate >= 60) || score >= 1200) return 'S';
+    if ((floor >= 15 && perfectRate >= 45) || score >= 600) return 'A';
+    if (floor >= 8 || score >= 220) return 'B';
+    return 'C';
   }
 
   function getWindForFloor(floor) {
@@ -423,10 +1030,29 @@
   }
 
   /* =====================================================================
-   * Web Audio 合成引擎（零外部音频文件）
+   * Web Audio 合成引擎（零外部音频文件 + 3 声部轻快节奏 BGM）
    * ===================================================================== */
+  // 32 步轻快 C 大调五声木琴主旋律（0 表示休止）
+  const BGM_MELODY = [
+    523.25, 0, 659.25, 783.99, 880.00, 0, 783.99, 659.25,
+    587.33, 0, 659.25, 783.99, 1046.50, 0, 880.00, 0,
+    783.99, 0, 880.00, 1046.50, 880.00, 0, 783.99, 659.25,
+    587.33, 659.25, 523.25, 0, 392.00, 0, 523.25, 0,
+  ];
+  // 32 步柔和低音贝斯线（C3 / A2 / F2 / G2 温暖律动）
+  const BGM_BASS = [
+    130.81, 0, 0, 0, 196.00, 0, 0, 0,
+    110.00, 0, 0, 0, 164.81, 0, 0, 0,
+    174.61, 0, 0, 0, 130.81, 0, 0, 0,
+    146.83, 0, 196.00, 0, 130.81, 0, 0, 0,
+  ];
+
   const AudioEngine = {
     ctx: null,
+    bgmGain: null,
+    bgmTimer: null,
+    bgmStep: 0,
+    bgmPlaying: false,
     muted: false,
     init() {
       try {
@@ -437,7 +1063,14 @@
       if (this.muted) return null;
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) {
+          this.ctx = new AC();
+          if (typeof this.ctx.createGain === 'function') {
+            this.bgmGain = this.ctx.createGain();
+            this.bgmGain.gain.setValueAtTime(0.95, this.ctx.currentTime || 0);
+            this.bgmGain.connect(this.ctx.destination);
+          }
+        }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -447,9 +1080,14 @@
     toggleMute() {
       this.muted = !this.muted;
       try { localStorage.setItem(STORAGE_KEY_MUTE, this.muted ? '1' : '0'); } catch (_) {}
+      if (this.muted) {
+        this.stopBgm();
+      } else if (state.scene === 'play') {
+        this.startBgm();
+      }
       return this.muted;
     },
-    playTone(freq, dur, type, vol, delay = 0, slideTo = null) {
+    playTone(freq, dur, type, vol, delay = 0, slideTo = null, dest = null) {
       const ctx = this.ensure();
       if (!ctx) return;
       const t0 = ctx.currentTime + delay;
@@ -464,9 +1102,88 @@
       gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest || ctx.destination);
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
+    },
+    startBgm() {
+      if (this.muted) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      if (this.bgmGain) {
+        try {
+          this.bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+          this.bgmGain.gain.setValueAtTime(0.95, ctx.currentTime);
+        } catch (_) {}
+      }
+      if (this.bgmTimer) return;
+      this.bgmPlaying = true;
+      this.bgmStep = 0;
+      const stepMs = 238; // ~126 BPM 八分音符轻快节奏
+      this.stepBgm();
+      this.bgmTimer = setInterval(() => this.stepBgm(), stepMs);
+    },
+    stopBgm() {
+      this.bgmPlaying = false;
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      if (this.ctx && this.bgmGain) {
+        try {
+          this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.bgmGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        } catch (_) {}
+      }
+    },
+    stepBgm() {
+      if (this.muted || state.scene !== 'play') {
+        this.stopBgm();
+        return;
+      }
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const out = this.bgmGain || ctx.destination;
+      const step = this.bgmStep % 32;
+      const isFever = !!state.fever;
+
+      // 声部 1：轻快木琴主旋律（清脆短促三角波 + 微量高八度泛音）
+      const melFreq = BGM_MELODY[step];
+      if (melFreq > 0) {
+        const pitchMult = isFever ? 1.0 : 1.0;
+        this.playTone(melFreq * pitchMult, 0.14, 'triangle', isFever ? 0.055 : 0.045, 0, null, out);
+        this.playTone(melFreq * 2 * pitchMult, 0.06, 'sine', 0.015, 0, null, out);
+      }
+
+      // 声部 2：柔和低音贝斯（温润正弦波托底）
+      const bassFreq = BGM_BASS[step];
+      if (bassFreq > 0) {
+        this.playTone(bassFreq, 0.28, 'sine', isFever ? 0.075 : 0.058, 0, bassFreq * 0.99, out);
+      }
+
+      // 声部 3：律动鼓点（平时轻柔木鱼/沙锤点缀，FEVER 激活完整底鼓 + 闭镲 + 反拍拍击）
+      if (isFever) {
+        if (step % 4 === 0) {
+          // 强劲 FEVER 底鼓
+          this.playTone(138, 0.11, 'sine', 0.11, 0, 44, out);
+        }
+        if (step % 4 === 2) {
+          // 反拍轻脆拍击
+          this.playTone(760, 0.055, 'triangle', 0.036, 0, 340, out);
+        }
+        // 连续八分闭镲律动
+        this.playTone(step % 2 === 0 ? 1950 : 2550, 0.028, 'square', step % 2 === 0 ? 0.014 : 0.022, 0, 1100, out);
+      } else {
+        if (step % 4 === 0) {
+          // 轻柔木鱼脉冲
+          this.playTone(210, 0.05, 'sine', 0.024, 0, 95, out);
+        } else if (step % 4 === 2) {
+          // 轻柔高音节拍点缀
+          this.playTone(1320, 0.022, 'triangle', 0.012, 0, 880, out);
+        }
+      }
+
+      this.bgmStep = (this.bgmStep + 1) % 32;
     },
     playPerfect(combo) {
       const idx = Math.min(combo - 1, PENTATONIC.length - 1);
@@ -498,6 +1215,10 @@
       this.playTone(659.25, 0.16, 'triangle', 0.11, 0.07);
       this.playTone(783.99, 0.22, 'triangle', 0.12, 0.14);
     },
+    playSkinSwitch() {
+      this.playTone(659.25, 0.08, 'triangle', 0.08, 0);
+      this.playTone(987.77, 0.11, 'sine', 0.07, 0.04);
+    },
     playMilestone() {
       // 金色地标突破号角和弦
       this.playTone(523.25, 0.18, 'triangle', 0.13, 0);
@@ -525,6 +1246,38 @@
       this.playTone(1567.98, 0.24, 'triangle', 0.12, 0.10);
       this.playTone(2093.00, 0.32, 'sine', 0.10, 0.15);
     },
+    playShieldGain() {
+      // 稳砖护盾充能天蓝清澈和弦
+      this.playTone(587.33, 0.16, 'sine', 0.11, 0);
+      this.playTone(880.00, 0.20, 'triangle', 0.11, 0.05);
+      this.playTone(1174.66, 0.30, 'sine', 0.12, 0.10);
+    },
+    playShieldSave() {
+      // 金色防坠光幕保命救场宏亮和弦
+      this.playTone(392.00, 0.18, 'triangle', 0.15, 0, 587.33);
+      this.playTone(523.25, 0.24, 'sine', 0.14, 0.04, 783.99);
+      this.playTone(783.99, 0.32, 'triangle', 0.13, 0.08, 1046.50);
+      this.playTone(1567.98, 0.40, 'sine', 0.10, 0.14);
+    },
+    playCountdownTick(sec) {
+      // 60秒冲刺最后10秒清脆节拍提醒（最后3秒音高上扬更紧迫）
+      const urgent = sec <= 3;
+      this.playTone(urgent ? 1046.5 : 880, 0.075, 'triangle', urgent ? 0.14 : 0.10, 0);
+      this.playTone(urgent ? 1567.98 : 1318.5, 0.055, 'sine', 0.06, 0.015);
+    },
+    playTimeUp() {
+      // 60秒极速冲刺时间到钟声和弦
+      this.playTone(783.99, 0.16, 'triangle', 0.14, 0);
+      this.playTone(659.25, 0.18, 'triangle', 0.14, 0.10);
+      this.playTone(523.25, 0.38, 'sine', 0.16, 0.20);
+    },
+    playAchievement() {
+      // 金色建筑大师成就解锁清脆号角琶音
+      this.playTone(659.25, 0.12, 'triangle', 0.11, 0);
+      this.playTone(880.00, 0.14, 'triangle', 0.12, 0.06);
+      this.playTone(1174.66, 0.18, 'sine', 0.12, 0.12);
+      this.playTone(1567.98, 0.32, 'sine', 0.11, 0.18);
+    },
   };
 
   /* =====================================================================
@@ -532,12 +1285,30 @@
    * ===================================================================== */
   const state = {
     scene: 'title', // 'title' | 'play' | 'gameover'
+    skin: 'classic', // 'classic' | 'pagoda' | 'cyber' | 'space'
+    mode: 'endless', // 'endless' | 'blitz'
     score: 0,
     best: 0,
+    bestByMode: { endless: 0, blitz: 0 },
     isNewRecord: false,
+    gameOverReason: 'miss', // 'miss' | 'timeout'
+    // 60秒极速冲刺状态
+    blitzTime: BLITZ_DURATION,
+    blitzLastWholeSec: BLITZ_DURATION,
+    blitzBonusFx: 0,
+    // 建筑大师成就系统
+    achievements: {},
+    achievementQueue: [],
+    achievementToast: null, // { id, name, icon, desc }
+    achModalOpen: false,
     floor: 0,
     combo: 0,
     maxCombo: 0,
+    perfectCount: 0,
+    shields: 0,
+    shieldSaveFx: 0, // 金色防坠光幕保命特效衰减计时 (1 -> 0)
+    shieldSaveY: 0,  // 保命救场时的塔顶世界 Y 坐标
+    comboGlowAlpha: 0, // 连续完美四周柔和暖金呼吸微光
     scorePop: 0,
     camY: 0,
     camTargetY: 0,
@@ -561,9 +1332,10 @@
     windDir: 0,
     windAlpha: 0,
     windStreaks: [],
+    ambientParticles: [], // 皮肤专属微粒（樱花红叶 / 赛博光点 / 星空微光）
     bricks: [],
-    active: null,   // { x, y, w, h, dir, speed, themeIdx, isGolden, dropping, dropT, dropStartY, dropTargetY }
-    debris: [],     // { x, y, w, h, vx, vy, angle, angVel, themeIdx, isGolden, alpha }
+    active: null,   // { x, y, w, h, dir, speed, themeIdx, isGolden, isShield, dropping, dropT, dropStartY, dropTargetY }
+    debris: [],     // { x, y, w, h, vx, vy, angle, angVel, themeIdx, isGolden, isShield, alpha }
     particles: [],  // { x, y, vx, vy, size, color, life, maxLife, gravity, shape, rot, rotSpd }
     rings: [],      // { x, y, w, h, life, maxLife, color }
     floats: [],     // { x, y, text, sub, color, life, maxLife, scale }
@@ -572,18 +1344,170 @@
     skyline: [],
   };
 
-  function loadBest() {
-    try {
-      const saved = parseInt(localStorage.getItem(STORAGE_KEY_BEST) || '0', 10);
-      state.best = Number.isFinite(saved) && saved > 0 ? saved : 0;
-    } catch (_) {
-      state.best = 0;
-    }
+  function getActiveMode() {
+    return MODES[state.mode] || MODES.endless;
   }
 
-  function saveBest(val) {
-    state.best = val;
-    try { localStorage.setItem(STORAGE_KEY_BEST, String(val)); } catch (_) {}
+  function loadBest() {
+    let endlessBest = 0;
+    let blitzBest = 0;
+    try {
+      const savedE = parseInt(localStorage.getItem(STORAGE_KEY_BEST) || '0', 10);
+      if (Number.isFinite(savedE) && savedE > 0) endlessBest = savedE;
+    } catch (_) {}
+    try {
+      const savedB = parseInt(localStorage.getItem(STORAGE_KEY_BEST_BLITZ) || '0', 10);
+      if (Number.isFinite(savedB) && savedB > 0) blitzBest = savedB;
+    } catch (_) {}
+    state.bestByMode = { endless: endlessBest, blitz: blitzBest };
+    state.best = state.bestByMode[state.mode] || 0;
+  }
+
+  function saveBest(val, mode = state.mode) {
+    const key = mode === 'blitz' ? STORAGE_KEY_BEST_BLITZ : STORAGE_KEY_BEST;
+    state.bestByMode[mode] = val;
+    if (mode === state.mode) state.best = val;
+    try { localStorage.setItem(key, String(val)); } catch (_) {}
+  }
+
+  function loadMode() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_MODE);
+      if (saved && MODES[saved]) state.mode = saved;
+    } catch (_) {}
+    state.best = state.bestByMode[state.mode] || 0;
+  }
+
+  function setMode(modeId, silent = false) {
+    if (!MODES[modeId]) return state.mode;
+    state.mode = modeId;
+    state.best = state.bestByMode[modeId] || 0;
+    try { localStorage.setItem(STORAGE_KEY_MODE, modeId); } catch (_) {}
+    if (!silent) AudioEngine.playSkinSwitch();
+    syncOverlays();
+    return state.mode;
+  }
+
+  function loadAchievements() {
+    state.achievements = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ACHIEVEMENTS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const item of ACHIEVEMENTS) {
+            if (parsed[item.id]) state.achievements[item.id] = parsed[item.id];
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveAchievements() {
+    try {
+      localStorage.setItem(STORAGE_KEY_ACHIEVEMENTS, JSON.stringify(state.achievements));
+    } catch (_) {}
+  }
+
+  function getUnlockedAchievementCount() {
+    let count = 0;
+    for (const item of ACHIEVEMENTS) {
+      if (state.achievements[item.id]) count += 1;
+    }
+    return count;
+  }
+
+  let achToastTimer = null;
+  let achToastNextTimer = null;
+
+  function showNextAchievementToast() {
+    if (state.achievementToast || !state.achievementQueue.length) return;
+    const item = state.achievementQueue.shift();
+    state.achievementToast = item;
+    if (achToastEl) {
+      achToastIconEl.textContent = item.icon;
+      achToastTitleEl.textContent = item.name;
+      achToastDescEl.textContent = item.desc;
+      achToastEl.classList.add('show');
+    }
+    if (achToastTimer) clearTimeout(achToastTimer);
+    if (achToastNextTimer) clearTimeout(achToastNextTimer);
+    achToastTimer = setTimeout(() => {
+      if (achToastEl) achToastEl.classList.remove('show');
+      achToastNextTimer = setTimeout(() => {
+        state.achievementToast = null;
+        showNextAchievementToast();
+      }, 340);
+    }, 2600);
+  }
+
+  function unlockAchievement(id) {
+    if (state.achievements[id]) return false;
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!def) return false;
+    state.achievements[id] = Date.now();
+    saveAchievements();
+    state.achievementQueue.push(def);
+    AudioEngine.playAchievement();
+    showNextAchievementToast();
+    syncAchievementUI();
+    return true;
+  }
+
+  function checkAchievements(ctx = {}) {
+    const unlockedNow = [];
+    const tryUnlock = (id, cond) => {
+      if (cond && unlockAchievement(id)) unlockedNow.push(id);
+    };
+    const altitude = getAltitude(state.floor);
+    const rate = computePerfectRate();
+    tryUnlock('combo3', state.combo >= 3);
+    tryUnlock('fever', !!state.fever);
+    tryUnlock('shield_save', !!ctx.shieldSaved);
+    tryUnlock('golden_perfect', !!ctx.goldenPerfect);
+    tryUnlock('alt90', altitude >= 90);
+    tryUnlock('alt150', altitude >= 150);
+    tryUnlock('alt240', altitude >= 240);
+    tryUnlock('sharpshooter', state.floor >= 15 && rate >= 80);
+    return unlockedNow;
+  }
+
+  function loadSkin() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_SKIN);
+      if (saved && SKINS[saved]) state.skin = saved;
+    } catch (_) {}
+  }
+
+  function setSkin(skinId, silent = false) {
+    if (!SKINS[skinId]) return state.skin;
+    state.skin = skinId;
+    try { localStorage.setItem(STORAGE_KEY_SKIN, skinId); } catch (_) {}
+    initAmbientParticles();
+    if (!silent) AudioEngine.playSkinSwitch();
+    syncSkinUI();
+    if (state.scene === 'gameover') syncOverlays();
+    return state.skin;
+  }
+
+  function initAmbientParticles() {
+    state.ambientParticles = [];
+    const kind = getActiveSkin().ambient;
+    if (kind === 'none') return;
+    const count = kind === 'petals' ? 22 : kind === 'cyber_dots' ? 28 : 30;
+    for (let i = 0; i < count; i++) {
+      state.ambientParticles.push({
+        x: rnd(0, VIEW_W),
+        y: rnd(0, VIEW_H),
+        vx: kind === 'petals' ? rnd(-24, 18) : kind === 'cyber_dots' ? rnd(-10, 10) : rnd(-6, 6),
+        vy: kind === 'petals' ? rnd(26, 56) : kind === 'cyber_dots' ? rnd(-44, -18) : rnd(8, 22),
+        size: kind === 'petals' ? rnd(4.5, 8.0) : kind === 'cyber_dots' ? rnd(2.0, 4.2) : rnd(1.5, 3.6),
+        phase: rnd(0, Math.PI * 2),
+        rot: rnd(0, Math.PI * 2),
+        rotSpd: rnd(-2.4, 2.4),
+        hueIdx: i % 3,
+      });
+    }
   }
 
   function initEnvironment() {
@@ -634,13 +1558,15 @@
         width: rnd(1.2, 2.4),
       });
     }
+    initAmbientParticles();
   }
 
   function spawnNextBrick() {
     const prev = state.bricks[state.bricks.length - 1];
     const nextFloor = state.floor + 1;
     const themeIdx = getThemeIndex(nextFloor);
-    const isGolden = nextFloor % GOLDEN_INTERVAL === 0;
+    const isShield = nextFloor % SHIELD_INTERVAL === 0;
+    const isGolden = !isShield && (nextFloor % GOLDEN_INTERVAL === 0);
     const wind = getWindForFloor(nextFloor);
     state.windActive = wind.active;
     state.windDir = wind.dir;
@@ -665,6 +1591,7 @@
       speed,
       themeIdx,
       isGolden,
+      isShield,
       dropping: false,
       dropT: 0,
       dropStartY: hoverY,
@@ -675,9 +1602,18 @@
   function resetWorld(forTitle = false) {
     state.score = 0;
     state.isNewRecord = false;
+    state.gameOverReason = 'miss';
+    state.blitzTime = BLITZ_DURATION;
+    state.blitzLastWholeSec = BLITZ_DURATION;
+    state.blitzBonusFx = 0;
     state.floor = 0;
     state.combo = 0;
     state.maxCombo = 0;
+    state.perfectCount = 0;
+    state.shields = 0;
+    state.shieldSaveFx = 0;
+    state.shieldSaveY = 0;
+    state.comboGlowAlpha = 0;
     state.scorePop = 0;
     state.camY = 0;
     state.camTargetY = 0;
@@ -709,6 +1645,7 @@
       themeIdx: 0,
       isBase: true,
       isGolden: false,
+      isShield: false,
       squashT: 0,
       flash: 0,
       perfect: false,
@@ -787,8 +1724,9 @@
     }
   }
 
-  function spawnBrickChips(cutX, worldY, themeIdx, sideDir, isGolden = false) {
-    const theme = isGolden ? GOLDEN_THEME : BRICK_THEMES[themeIdx];
+  function spawnBrickChips(cutX, worldY, themeIdx, sideDir, isGolden = false, isShield = false) {
+    const themes = getSkinThemes();
+    const theme = isShield ? SHIELD_THEME : isGolden ? GOLDEN_THEME : (themes[themeIdx] || themes[0]);
     for (let i = 0; i < 10; i++) {
       state.particles.push({
         x: cutX + rnd(-4, 4),
@@ -814,6 +1752,7 @@
     // 1. 完美对齐判定 (PERFECT)
     if (Math.abs(delta) <= tolerance) {
       state.combo += 1;
+      state.perfectCount += 1;
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
       state.floor += 1;
 
@@ -851,6 +1790,12 @@
         widenPx = diff;
       }
 
+      let shieldGained = false;
+      if (act.isShield) {
+        state.shields += 1;
+        shieldGained = true;
+      }
+
       const brick = {
         x: placedX,
         y: landY,
@@ -859,8 +1804,9 @@
         themeIdx: act.themeIdx,
         isBase: false,
         isGolden: !!act.isGolden,
+        isShield: !!act.isShield,
         squashT: 1.0,
-        flash: act.isGolden ? 1.35 : 1.0,
+        flash: act.isGolden || act.isShield ? 1.35 : 1.0,
         perfect: true,
       };
       state.bricks.push(brick);
@@ -868,26 +1814,31 @@
       const baseGain = 10 + state.combo * 5;
       const feverMult = state.fever ? 2 : 1;
       const goldenBonus = act.isGolden ? GOLDEN_SCORE_BONUS : 0;
-      const gain = baseGain * feverMult + goldenBonus;
+      const shieldBonus = act.isShield ? SHIELD_PERFECT_BONUS : 0;
+      const gain = baseGain * feverMult + goldenBonus + shieldBonus;
       state.score += gain;
-      state.scorePop = state.fever || act.isGolden ? 1.25 : 1.0;
-      state.shake = Math.min(2.2 + state.combo * 0.35 + (act.isGolden ? 1.4 : 0), 5.8);
+      state.scorePop = state.fever || act.isGolden || act.isShield ? 1.25 : 1.0;
+      state.shake = Math.min(2.2 + state.combo * 0.35 + (act.isGolden || act.isShield ? 1.4 : 0), 5.8);
 
-      // 金色/极光扩散光环 + 闪光粒子 + 礼花 + 边缘灰尘
+      // 金色/天蓝/极光扩散光环 + 闪光粒子 + 礼花 + 边缘灰尘
       state.rings.push({
         x: placedX,
         y: landY,
         w: placedW,
         h: BRICK_H,
         life: 0,
-        maxLife: act.isGolden || state.fever ? 0.68 : 0.56,
-        color: act.isGolden ? '#fff07c' : state.fever ? '#67f3d5' : '#ffe57a',
+        maxLife: act.isGolden || act.isShield || state.fever ? 0.68 : 0.56,
+        color: act.isShield ? '#7dd3fc' : act.isGolden ? '#fff07c' : state.fever ? '#67f3d5' : '#ffe57a',
       });
       spawnSparks(
         placedX + placedW / 2,
         landY + BRICK_H / 2,
-        14 + Math.min(state.combo * 2, 14) + (act.isGolden ? 12 : 0),
-        act.isGolden ? ['#fff49c', '#ffd026', '#ffffff'] : null
+        14 + Math.min(state.combo * 2, 14) + (act.isGolden || act.isShield ? 12 : 0),
+        act.isShield
+          ? ['#bae6fd', '#38bdf8', '#ffffff']
+          : act.isGolden
+            ? ['#fff49c', '#ffd026', '#ffffff']
+            : null
       );
       if (state.fever) {
         spawnFireworks(placedX + placedW / 2, landY + BRICK_H, wasFever ? 16 : 30);
@@ -896,13 +1847,26 @@
       spawnDust(placedX + placedW - 6, landY, 5);
 
       let label = state.combo > 1 ? `PERFECT ×${state.combo}` : 'PERFECT!';
-      if (act.isGolden) {
+      if (act.isShield) {
+        label = `🛡 完美获盾 +${SHIELD_PERFECT_BONUS}`;
+      } else if (act.isGolden) {
         label = `★ 黄金完美 +${GOLDEN_SCORE_BONUS}`;
       } else if (!wasFever && state.fever) {
         label = '⚡ FEVER 狂热开启!';
       }
 
+      let timeBonus = 0;
+      if (state.mode === 'blitz') {
+        const beforeT = state.blitzTime;
+        state.blitzTime = Math.min(BLITZ_MAX_TIME, state.blitzTime + BLITZ_PERFECT_BONUS_SEC);
+        timeBonus = Math.max(0, Number((state.blitzTime - beforeT).toFixed(2)));
+        state.blitzLastWholeSec = Math.ceil(state.blitzTime);
+        state.blitzBonusFx = 1.0;
+      }
+
       const subParts = [`+${gain}`];
+      if (timeBonus > 0) subParts.push(`+${BLITZ_PERFECT_BONUS_SEC}s`);
+      if (shieldGained) subParts.push(`护盾×${state.shields}`);
       if (state.fever) subParts.push('狂热×2');
       if (widened) subParts.push(act.isGolden ? `加宽+${Math.round(widenPx)}px!` : '砖块拓宽!');
       const sub = subParts.join(' · ');
@@ -912,9 +1876,9 @@
         y: landY + BRICK_H + 14,
         text: label,
         sub,
-        color: act.isGolden ? '#fff078' : state.fever ? '#7efce0' : '#ffe374',
+        color: act.isShield ? '#7dd3fc' : act.isGolden ? '#fff078' : state.fever ? '#7efce0' : '#ffe374',
         life: 0,
-        maxLife: act.isGolden || !wasFever && state.fever ? 1.15 : 0.95,
+        maxLife: act.isGolden || act.isShield || (!wasFever && state.fever) ? 1.15 : 0.95,
         scale: 1 + Math.min(state.combo, 8) * 0.045,
       });
 
@@ -923,12 +1887,15 @@
         if (!wasFever) AudioEngine.playFeverStart();
         AudioEngine.playFeverKick();
       }
-      if (act.isGolden) {
+      if (act.isShield) {
+        AudioEngine.playShieldGain();
+      } else if (act.isGolden) {
         AudioEngine.playGoldenBonus();
       } else if (widened) {
         AudioEngine.playWiden();
       }
 
+      checkAchievements({ goldenPerfect: !!act.isGolden });
       onBrickPlaced(brick);
       return {
         result: 'perfect',
@@ -937,7 +1904,10 @@
         gain,
         fever: state.fever,
         goldenBonus,
+        shieldBonus,
+        shieldGained,
         widenPx,
+        timeBonus,
       };
     }
 
@@ -947,7 +1917,77 @@
     const overlapW = overlapRight - overlapLeft;
 
     if (overlapW < MIN_SURVIVE_W) {
-      // 完全错位：整块砖带着重力与角速度坠落，退出狂热模式
+      // 2a. 拥有稳砖护盾：自动消耗护盾，触发金色防坠光幕将砖块强行扶正居中接住并保命继续！
+      if (state.shields > 0) {
+        state.shields -= 1;
+        state.combo = 0;
+        state.fever = false;
+        state.floor += 1;
+        state.shieldSaveFx = 1.0;
+        state.shieldSaveY = landY;
+
+        const savedBrick = {
+          x: prev.x,
+          y: landY,
+          w: prev.w,
+          h: BRICK_H,
+          themeIdx: act.themeIdx,
+          isBase: false,
+          isGolden: !!act.isGolden,
+          isShield: !!act.isShield,
+          squashT: 1.0,
+          flash: 1.4,
+          perfect: false,
+        };
+        state.bricks.push(savedBrick);
+        state.score += 10;
+        state.scorePop = 1.1;
+        state.shake = 5.2;
+
+        // 金色防坠光幕双扩散环 + 护盾碎裂星辉
+        state.rings.push({
+          x: prev.x,
+          y: landY,
+          w: prev.w,
+          h: BRICK_H,
+          life: 0,
+          maxLife: 0.78,
+          color: '#ffd866',
+        });
+        state.rings.push({
+          x: prev.x - 10,
+          y: landY - 4,
+          w: prev.w + 20,
+          h: BRICK_H + 8,
+          life: 0,
+          maxLife: 0.62,
+          color: '#7dd3fc',
+        });
+        spawnSparks(prev.x + prev.w / 2, landY + BRICK_H / 2, 26, ['#ffe97a', '#7dd3fc', '#ffffff']);
+
+        state.floats.push({
+          x: prev.x + prev.w / 2,
+          y: landY + BRICK_H + 18,
+          text: '🛡 护盾救场!',
+          sub: '金色防坠光幕已扶正砖块',
+          color: '#ffe57a',
+          life: 0,
+          maxLife: 1.25,
+          scale: 1.12,
+        });
+
+        AudioEngine.playShieldSave();
+        checkAchievements({ shieldSaved: true });
+        onBrickPlaced(savedBrick);
+        return {
+          result: 'shield_save',
+          placed: savedBrick,
+          cut: null,
+          shieldsLeft: state.shields,
+        };
+      }
+
+      // 2b. 无护盾完全错位：整块砖带着重力与角速度坠落，退出狂热模式
       state.fever = false;
       const sideDir = delta >= 0 ? 1 : -1;
       const fallen = {
@@ -961,6 +2001,7 @@
         angVel: sideDir * rnd(2.2, 3.8),
         themeIdx: act.themeIdx,
         isGolden: !!act.isGolden,
+        isShield: !!act.isShield,
         alpha: 1,
       };
       state.debris.push(fallen);
@@ -976,6 +2017,12 @@
     state.fever = false;
     state.floor += 1;
 
+    let shieldGained = false;
+    if (act.isShield) {
+      state.shields += 1;
+      shieldGained = true;
+    }
+
     const kept = {
       x: overlapLeft,
       y: landY,
@@ -984,8 +2031,9 @@
       themeIdx: act.themeIdx,
       isBase: false,
       isGolden: !!act.isGolden,
+      isShield: !!act.isShield,
       squashT: 0.85,
-      flash: 0,
+      flash: shieldGained ? 0.9 : 0,
       perfect: false,
     };
     state.bricks.push(kept);
@@ -1006,39 +2054,65 @@
       angVel: sideDir * rnd(2.6, 5.0),
       themeIdx: act.themeIdx,
       isGolden: !!act.isGolden,
+      isShield: !!act.isShield,
       alpha: 1,
     };
     state.debris.push(cutPiece);
 
     state.score += 10;
-    state.scorePop = 0.7;
+    state.scorePop = shieldGained ? 1.0 : 0.7;
     state.shake = 2.4;
 
     const seamX = overhangRight ? overlapRight : overlapLeft;
-    spawnBrickChips(seamX, landY, act.themeIdx, sideDir, !!act.isGolden);
+    spawnBrickChips(seamX, landY, act.themeIdx, sideDir, !!act.isGolden, !!act.isShield);
     spawnDust(overlapLeft + overlapW * 0.5, landY, 6);
 
-    state.floats.push({
-      x: overlapLeft + overlapW / 2,
-      y: landY + BRICK_H + 10,
-      text: '+10',
-      sub: '',
-      color: '#ffffff',
-      life: 0,
-      maxLife: 0.65,
-      scale: 0.92,
-    });
+    if (shieldGained) {
+      state.rings.push({
+        x: overlapLeft,
+        y: landY,
+        w: overlapW,
+        h: BRICK_H,
+        life: 0,
+        maxLife: 0.58,
+        color: '#7dd3fc',
+      });
+      spawnSparks(overlapLeft + overlapW / 2, landY + BRICK_H / 2, 14, ['#bae6fd', '#38bdf8', '#ffffff']);
+      state.floats.push({
+        x: overlapLeft + overlapW / 2,
+        y: landY + BRICK_H + 14,
+        text: '🛡 获得稳砖护盾!',
+        sub: `+10 · 护盾×${state.shields}`,
+        color: '#7dd3fc',
+        life: 0,
+        maxLife: 1.05,
+        scale: 1.0,
+      });
+      AudioEngine.playShieldGain();
+    } else {
+      state.floats.push({
+        x: overlapLeft + overlapW / 2,
+        y: landY + BRICK_H + 10,
+        text: '+10',
+        sub: '',
+        color: '#ffffff',
+        life: 0,
+        maxLife: 0.65,
+        scale: 0.92,
+      });
+    }
 
     AudioEngine.playPlaceSlice();
     onBrickPlaced(kept);
-    return { result: 'slice', placed: kept, cut: cutPiece };
+    return { result: 'slice', placed: kept, cut: cutPiece, shieldGained };
   }
 
   function onBrickPlaced(brick) {
     // 材质进阶提示
     if (brick.themeIdx > state.lastThemeIdx) {
       state.lastThemeIdx = brick.themeIdx;
-      const tName = BRICK_THEMES[brick.themeIdx].name;
+      const themes = getSkinThemes();
+      const tName = (themes[brick.themeIdx] || themes[0]).name;
       state.bannerText = `进阶 · ${tName}层`;
       state.bannerAlpha = 1.6;
     }
@@ -1064,9 +2138,12 @@
       }
     }
 
-    // 实时刷新最高分
+    // 检测建筑高度/完美率等通用成就
+    checkAchievements();
+
+    // 实时刷新当前模式最高分
     if (state.score > state.best) {
-      saveBest(state.score);
+      saveBest(state.score, state.mode);
       state.isNewRecord = true;
     }
 
@@ -1079,11 +2156,13 @@
     spawnNextBrick();
   }
 
-  function enterGameOver() {
+  function enterGameOver(reason = 'miss') {
     state.scene = 'gameover';
+    state.gameOverReason = reason;
     state.overLockUntil = performance.now() + 340;
+    AudioEngine.stopBgm();
     if (state.score > state.best) {
-      saveBest(state.score);
+      saveBest(state.score, state.mode);
       state.isNewRecord = true;
     }
     syncOverlays();
@@ -1105,6 +2184,58 @@
     state.scorePop = Math.max(0, state.scorePop - dt * 4.2);
     state.bannerAlpha = Math.max(0, state.bannerAlpha - dt * 0.72);
     state.feverPulse = Math.max(0, state.feverPulse - dt * 3.2);
+    state.shieldSaveFx = Math.max(0, state.shieldSaveFx - dt * 1.15);
+    state.blitzBonusFx = Math.max(0, state.blitzBonusFx - dt * 2.4);
+
+    // 连续完美四周柔和暖金呼吸微光平滑过渡
+    const comboGlowTarget = state.scene === 'play' && state.combo >= 2
+      ? clamp(0.28 + (state.combo - 2) * 0.18, 0.28, 1.0)
+      : 0;
+    state.comboGlowAlpha += (comboGlowTarget - state.comboGlowAlpha) * (1 - Math.exp(-4.5 * dt));
+    if (state.comboGlowAlpha < 0.002 && comboGlowTarget === 0) state.comboGlowAlpha = 0;
+
+    // 60秒极速冲刺倒计时与最后10秒节拍提醒
+    if (state.scene === 'play' && state.mode === 'blitz') {
+      state.blitzTime = Math.max(0, state.blitzTime - dt);
+      const wholeSec = Math.ceil(state.blitzTime);
+      if (wholeSec <= BLITZ_WARN_SEC && wholeSec > 0 && wholeSec < state.blitzLastWholeSec) {
+        AudioEngine.playCountdownTick(wholeSec);
+      }
+      state.blitzLastWholeSec = wholeSec;
+      if (state.blitzTime <= 0) {
+        state.active = null;
+        state.fever = false;
+        AudioEngine.playTimeUp();
+        enterGameOver('timeout');
+      }
+    }
+
+    // 皮肤专属氛围微粒更新（樱花/红叶、赛博光点、星空微光）
+    const ambKind = getActiveSkin().ambient;
+    if (ambKind !== 'none' && state.ambientParticles.length) {
+      for (const p of state.ambientParticles) {
+        if (ambKind === 'petals') {
+          p.x += (p.vx + Math.sin(state.time * 1.8 + p.phase) * 22) * dt;
+          p.y += p.vy * dt;
+          p.rot += p.rotSpd * dt;
+          if (p.y > VIEW_H + 16) { p.y = -14; p.x = rnd(0, VIEW_W); }
+          if (p.x < -16) p.x = VIEW_W + 14;
+          if (p.x > VIEW_W + 16) p.x = -14;
+        } else if (ambKind === 'cyber_dots') {
+          p.x += (p.vx + Math.cos(state.time * 2.2 + p.phase) * 6) * dt;
+          p.y += p.vy * dt;
+          if (p.y < -12) { p.y = VIEW_H + 12; p.x = rnd(0, VIEW_W); }
+          if (p.x < -10) p.x = VIEW_W + 10;
+          if (p.x > VIEW_W + 10) p.x = -10;
+        } else {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.y > VIEW_H + 12) { p.y = -12; p.x = rnd(0, VIEW_W); }
+          if (p.x < -10) p.x = VIEW_W + 10;
+          if (p.x > VIEW_W + 10) p.x = -10;
+        }
+      }
+    }
 
     // FEVER 狂热极光平滑淡入/淡出
     const feverTarget = state.fever ? 1 : 0;
@@ -1349,10 +2480,61 @@
     // 6. 近景云朵（Layer 1）
     drawClouds(1, pal.cloud);
 
+    // 6.5 主题皮肤专属氛围微粒（樱花红叶 / 赛博光点 / 星空微光）
+    drawSkinAmbient();
+
     // 7. 高空微风柔和白色风痕粒子
     if (state.windAlpha > 0.01) {
       drawWindStreaks(state.windAlpha);
     }
+  }
+
+  function drawSkinAmbient() {
+    const kind = getActiveSkin().ambient;
+    if (kind === 'none' || !state.ambientParticles.length) return;
+    ctx.save();
+    if (kind === 'petals') {
+      const colors = ['#ffb7c5', '#ff8fa3', '#e85d3f'];
+      for (const p of state.ambientParticles) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = 0.78;
+        ctx.fillStyle = colors[p.hueIdx];
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 0.72, p.size * 0.36, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (kind === 'cyber_dots') {
+      const colors = ['#38e8ff', '#e879f9', '#4ef7c8'];
+      for (const p of state.ambientParticles) {
+        const pulse = 0.45 + 0.55 * Math.sin(state.time * 4.2 + p.phase);
+        ctx.globalAlpha = pulse * 0.78;
+        ctx.fillStyle = colors[p.hueIdx];
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size * 2.2);
+      }
+    } else if (kind === 'starlight') {
+      const colors = ['#e0f2fe', '#c4b5fd', '#fef08a'];
+      for (const p of state.ambientParticles) {
+        const tw = 0.35 + 0.65 * Math.sin(state.time * 3.4 + p.phase);
+        ctx.globalAlpha = tw * 0.85;
+        ctx.fillStyle = colors[p.hueIdx];
+        const r = p.size;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - r * 1.7);
+        ctx.lineTo(p.x + r * 0.45, p.y - r * 0.45);
+        ctx.lineTo(p.x + r * 1.7, p.y);
+        ctx.lineTo(p.x + r * 0.45, p.y + r * 0.45);
+        ctx.lineTo(p.x, p.y + r * 1.7);
+        ctx.lineTo(p.x - r * 0.45, p.y + r * 0.45);
+        ctx.lineTo(p.x - r * 1.7, p.y);
+        ctx.lineTo(p.x - r * 0.45, p.y - r * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function drawFeverAurora(alpha) {
@@ -1444,47 +2626,278 @@
     const gy = worldToScreenY(0);
     if (gy > VIEW_H + 40) return;
 
-    // 地面混凝土基台
+    const skinId = state.skin;
     const gGrad = ctx.createLinearGradient(0, gy, 0, VIEW_H);
-    gGrad.addColorStop(0, '#2a3447');
-    gGrad.addColorStop(1, '#141a26');
+    if (skinId === 'pagoda') {
+      gGrad.addColorStop(0, '#3a464f');
+      gGrad.addColorStop(1, '#1b2228');
+    } else if (skinId === 'cyber') {
+      gGrad.addColorStop(0, '#0d1b36');
+      gGrad.addColorStop(1, '#050b18');
+    } else if (skinId === 'space') {
+      gGrad.addColorStop(0, '#2e3a4d');
+      gGrad.addColorStop(1, '#101622');
+    } else {
+      gGrad.addColorStop(0, '#2a3447');
+      gGrad.addColorStop(1, '#141a26');
+    }
     ctx.fillStyle = gGrad;
     ctx.fillRect(0, gy, VIEW_W, VIEW_H - gy + 20);
 
-    // 顶部混凝土沿边
-    ctx.fillStyle = '#47556e';
-    ctx.fillRect(0, gy, VIEW_W, 5);
-
-    // 工地黄黑警示条纹
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, gy + 5, VIEW_W, 9);
-    ctx.clip();
-    ctx.fillStyle = '#e8b32e';
-    ctx.fillRect(0, gy + 5, VIEW_W, 9);
-    ctx.fillStyle = '#1d222e';
-    for (let x = -18; x < VIEW_W + 24; x += 22) {
+    if (skinId === 'pagoda') {
+      // 青石台基沿边 + 朱漆栏杆装饰条
+      ctx.fillStyle = '#6c7c85';
+      ctx.fillRect(0, gy, VIEW_W, 5);
+      ctx.fillStyle = '#a9342b';
+      ctx.fillRect(0, gy + 5, VIEW_W, 8);
+      ctx.fillStyle = '#f2c76e';
+      for (let x = 10; x < VIEW_W; x += 28) {
+        ctx.fillRect(x, gy + 7, 12, 3);
+      }
+    } else if (skinId === 'cyber') {
+      // 赛博霓虹导轨
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillRect(0, gy, VIEW_W, 3);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.55)';
+      ctx.fillRect(0, gy + 6, VIEW_W, 4);
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.45)';
+      for (let x = 12; x < VIEW_W; x += 34) {
+        ctx.fillRect(x, gy + 14, 18, 2);
+      }
+    } else if (skinId === 'space') {
+      // 星际基地金属发射甲板 + 等离子导引灯
+      ctx.fillStyle = '#9aa8bd';
+      ctx.fillRect(0, gy, VIEW_W, 4);
+      ctx.fillStyle = '#1c2638';
+      ctx.fillRect(0, gy + 4, VIEW_W, 10);
+      ctx.fillStyle = '#60a5fa';
+      for (let x = 14; x < VIEW_W; x += 36) {
+        ctx.fillRect(x, gy + 7, 16, 4);
+      }
+    } else {
+      // 经典工地：混凝土沿边 + 黄黑警示条纹
+      ctx.fillStyle = '#47556e';
+      ctx.fillRect(0, gy, VIEW_W, 5);
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(x, gy + 14);
-      ctx.lineTo(x + 9, gy + 5);
-      ctx.lineTo(x + 18, gy + 5);
-      ctx.lineTo(x + 9, gy + 14);
-      ctx.closePath();
-      ctx.fill();
+      ctx.rect(0, gy + 5, VIEW_W, 9);
+      ctx.clip();
+      ctx.fillStyle = '#e8b32e';
+      ctx.fillRect(0, gy + 5, VIEW_W, 9);
+      ctx.fillStyle = '#1d222e';
+      for (let x = -18; x < VIEW_W + 24; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, gy + 14);
+        ctx.lineTo(x + 9, gy + 5);
+        ctx.lineTo(x + 18, gy + 5);
+        ctx.lineTo(x + 9, gy + 14);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawShieldEmblem(cx, cy, size) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.85);
+    ctx.lineTo(size * 0.72, -size * 0.45);
+    ctx.lineTo(size * 0.62, size * 0.28);
+    ctx.quadraticCurveTo(0, size * 0.95, 0, size * 0.95);
+    ctx.quadraticCurveTo(0, size * 0.95, -size * 0.62, size * 0.28);
+    ctx.lineTo(-size * 0.72, -size * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(224, 248, 255, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // 盾牌中央十字星辉
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.42);
+    ctx.lineTo(0, size * 0.42);
+    ctx.moveTo(-size * 0.32, -size * 0.05);
+    ctx.lineTo(size * 0.32, -size * 0.05);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function getFacadeNightGlow() {
+    // 清晨/蓝天柔和微亮，日落(22层+)与深蓝星空(34层+)亮度自然增强至万家灯火盛景
+    return clamp(0.30 + ((state.floor - 6) / 28) * 0.70, 0.30, 1.0);
+  }
+
+  function drawBrickFacadeLights(x, topY, w, h, skinId, theme, rowSeed) {
+    if (w < 22) return;
+    const glow = getFacadeNightGlow();
+    const seed = Math.max(1, rowSeed || 1);
+    const pad = 8;
+    const usableW = w - pad * 2;
+    if (usableW < 10) return;
+
+    ctx.save();
+    if (skinId === 'pagoda') {
+      // 江南古塔：檐下暖红灯笼 + 金色灯芯 + 呼吸微光
+      const step = 28;
+      const count = Math.max(1, Math.floor(usableW / step));
+      const actualStep = usableW / count;
+      const cy = topY + h * 0.56;
+      for (let i = 0; i < count; i++) {
+        const hash = ((seed * 31 + i * 17) % 100);
+        if (count > 2 && hash < 18) continue;
+        const lx = x + pad + (i + 0.5) * actualStep;
+        const sway = Math.sin(state.time * 2.6 + seed * 0.7 + i) * 1.1;
+        const pulse = 0.78 + 0.22 * Math.sin(state.time * 3.8 + seed + i * 1.3);
+        const alpha = clamp(glow * pulse, 0.28, 1);
+
+        // 夜间柔和红金晕染
+        if (glow > 0.42) {
+          ctx.fillStyle = `rgba(255, 118, 72, ${(glow - 0.35) * 0.32 * pulse})`;
+          ctx.beginPath();
+          ctx.arc(lx + sway, cy, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // 灯笼提绳
+        ctx.fillStyle = 'rgba(245, 203, 108, 0.75)';
+        ctx.fillRect(lx - 0.6, topY + 6, 1.2, cy - topY - 10);
+        // 朱红灯笼体
+        ctx.fillStyle = `rgba(255, 86, 62, ${0.65 + alpha * 0.35})`;
+        ctx.beginPath();
+        ctx.ellipse(lx + sway, cy, 3.8, 5.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 暖金灯芯高光
+        ctx.fillStyle = `rgba(255, 236, 158, ${0.55 + alpha * 0.45})`;
+        ctx.beginPath();
+        ctx.ellipse(lx + sway, cy, 1.8, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (skinId === 'cyber') {
+      // 赛博摩天：霓虹灯带 + 呼吸脉冲数据窗格
+      const neon = theme.neon || '#38e8ff';
+      const pulse = 0.72 + 0.28 * Math.sin(state.time * 4.5 + seed * 0.9);
+      // 底部发光灯带
+      ctx.globalAlpha = clamp(glow * 0.78 * pulse, 0.25, 0.92);
+      ctx.fillStyle = neon;
+      ctx.fillRect(x + 6, topY + h - 9, Math.max(0, w - 12), 2.4);
+      // 霓虹矩阵小窗
+      const step = 16;
+      const count = Math.max(1, Math.floor(usableW / step));
+      const actualStep = usableW / count;
+      for (let i = 0; i < count; i++) {
+        const hash = ((seed * 43 + i * 29) % 100);
+        if (hash < 32) continue;
+        const wx = x + pad + i * actualStep + (actualStep - 8) * 0.5;
+        const wy = topY + 9;
+        const cellPulse = 0.62 + 0.38 * Math.sin(state.time * 3.4 + seed + i * 1.7);
+        ctx.globalAlpha = clamp(glow * cellPulse, 0.24, 0.95);
+        ctx.fillStyle = hash % 3 === 0 ? '#ffffff' : neon;
+        ctx.fillRect(wx, wy, 7.5, 5);
+      }
+      ctx.globalAlpha = 1;
+    } else if (skinId === 'space') {
+      // 星际基地：太空舷窗微光增强 + 导航灯点
+      const glowColor = theme.glow || '#60a5fa';
+      const step = 28;
+      const count = Math.max(1, Math.floor(usableW / step));
+      const actualStep = usableW / count;
+      for (let i = 0; i < count; i++) {
+        const wx = x + pad + (i + 0.5) * actualStep - 5.5;
+        const wy = topY + h * 0.36;
+        const pulse = 0.76 + 0.24 * Math.sin(state.time * 3.2 + seed * 0.8 + i * 1.4);
+        if (glow > 0.4) {
+          ctx.fillStyle = `rgba(147, 197, 253, ${(glow - 0.32) * 0.32 * pulse})`;
+          roundRectPath(ctx, wx - 3, wy - 2.5, 17, 11, 5);
+          ctx.fill();
+        }
+        ctx.globalAlpha = clamp(0.48 + glow * 0.52 * pulse, 0.45, 1);
+        ctx.fillStyle = glowColor;
+        roundRectPath(ctx, wx, wy, 11, 6, 3);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(240, 250, 255, 0.85)';
+        roundRectPath(ctx, wx + 2, wy + 1.4, 7, 2.2, 1.1);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      // 经典工地：万家灯火温暖发光小窗
+      const step = 18;
+      const count = Math.max(1, Math.floor(usableW / step));
+      const actualStep = usableW / count;
+      const warmColors = ['#ffe999', '#ffd166', '#fff6d6'];
+      for (let i = 0; i < count; i++) {
+        const hash = ((seed * 37 + i * 23) % 100);
+        if (hash < 28) continue; // 自然留暗窗，形成真实居住楼宇韵律
+        const wx = x + pad + (i + 0.5) * actualStep - 4;
+        const wy = topY + 10;
+        const flicker = 0.86 + 0.14 * Math.sin(state.time * 2.2 + seed * 1.3 + i * 2.1);
+        const alpha = clamp((0.36 + glow * 0.64) * flicker, 0.30, 1);
+
+        // 夜间窗户柔和暖晕
+        if (glow > 0.45) {
+          ctx.fillStyle = `rgba(255, 224, 130, ${(glow - 0.40) * 0.28 * flicker})`;
+          ctx.fillRect(wx - 2.5, wy - 2.5, 13, 16);
+        }
+        // 窗框微暗底边
+        ctx.fillStyle = 'rgba(20, 26, 38, 0.42)';
+        ctx.fillRect(wx - 0.8, wy - 0.8, 9.6, 12.6);
+        // 温暖发光窗面
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = warmColors[hash % warmColors.length];
+        ctx.fillRect(wx, wy, 8, 11);
+        // 细十字窗棂
+        ctx.fillStyle = 'rgba(110, 72, 24, 0.28)';
+        ctx.fillRect(wx + 3.6, wy, 0.8, 11);
+        ctx.fillRect(wx, wy + 5.2, 8, 0.8);
+      }
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
 
   function drawBrickBody(x, topY, w, h, themeIdx, opts = {}) {
     const isGolden = !!opts.isGolden;
-    const theme = isGolden ? GOLDEN_THEME : (BRICK_THEMES[themeIdx] || BRICK_THEMES[0]);
-    const r = opts.isBase ? 4 : 3.5;
+    const isShield = !!opts.isShield;
+    const skinId = state.skin;
+    const themes = getSkinThemes();
+    const theme = isShield ? SHIELD_THEME : isGolden ? GOLDEN_THEME : (themes[themeIdx] || themes[0]);
+    const r = opts.isBase ? 4 : skinId === 'cyber' ? 2.5 : 3.5;
 
     ctx.save();
-    // 黄金奖励砖外围柔和金辉
-    if (isGolden) {
+    // 江南古塔飞檐翘角（在非底层砖块两侧画出微翘青瓦/朱红檐角）
+    if (skinId === 'pagoda' && !opts.isBase && w > 24) {
+      const eaveColor = isShield ? '#0c6ca8' : isGolden ? '#b87200' : (theme.eave || '#2d3f4a');
+      const tip = Math.min(9, w * 0.12);
+      ctx.fillStyle = eaveColor;
+      ctx.beginPath();
+      ctx.moveTo(x - tip, topY - 2);
+      ctx.quadraticCurveTo(x + 2, topY + 2, x + 6, topY + 6);
+      ctx.lineTo(x + 2, topY + 8);
+      ctx.lineTo(x - tip + 1, topY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + w + tip, topY - 2);
+      ctx.quadraticCurveTo(x + w - 2, topY + 2, x + w - 6, topY + 6);
+      ctx.lineTo(x + w - 2, topY + 8);
+      ctx.lineTo(x + w + tip - 1, topY + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 黄金奖励砖 / 护盾砖 / 赛博砖外围柔和光辉
+    if (isShield) {
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.82)';
+      ctx.shadowBlur = opts.isActive ? 16 : 9;
+    } else if (isGolden) {
       ctx.shadowColor = 'rgba(255, 224, 90, 0.72)';
       ctx.shadowBlur = opts.isActive ? 14 : 8;
+    } else if (skinId === 'cyber' && theme.neon) {
+      ctx.shadowColor = theme.neon;
+      ctx.shadowBlur = opts.isActive ? 10 : 5;
     }
 
     // 底部柔和投影
@@ -1499,12 +2912,12 @@
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    // 裁剪内部绘制立体斜面、砖缝与高光
+    // 裁剪内部绘制立体斜面、主题肌理与高光
     ctx.clip();
 
     // 上斜面高光
     ctx.fillStyle = theme.top;
-    ctx.fillRect(x, topY, w, 5);
+    ctx.fillRect(x, topY, w, skinId === 'cyber' ? 3 : 5);
     // 左侧微亮边
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.fillRect(x, topY, 4, h);
@@ -1515,31 +2928,93 @@
     ctx.fillStyle = theme.side;
     ctx.fillRect(x + w - 5, topY, 5, h);
 
-    // 砖缝肌理（按固定步距排版，切割后仍保持真实砖墙比例）
-    ctx.strokeStyle = theme.mortar;
-    ctx.lineWidth = 1.2;
-    const midY = topY + Math.floor(h * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(x, midY);
-    ctx.lineTo(x + w, midY);
-    const brickPitch = 36;
-    const offsetA = (opts.rowSeed || 0) * 17 % brickPitch;
-    for (let sx = Math.floor(x / brickPitch) * brickPitch + offsetA; sx < x + w; sx += brickPitch) {
-      if (sx > x + 3 && sx < x + w - 3) {
-        ctx.moveTo(sx, topY + 4);
-        ctx.lineTo(sx, midY);
+    // 按主题绘制差异化砖体肌理
+    if (skinId === 'pagoda' && !isGolden && !isShield) {
+      // 古塔青瓦楞 + 朱漆斗拱木构纹
+      ctx.fillStyle = 'rgba(255, 232, 175, 0.22)';
+      ctx.fillRect(x, topY + 6, w, 2);
+      ctx.strokeStyle = theme.mortar;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let sx = Math.floor(x / 18) * 18; sx < x + w; sx += 18) {
+        if (sx > x + 3 && sx < x + w - 3) {
+          ctx.moveTo(sx, topY + 4);
+          ctx.lineTo(sx, topY + h - 5);
+        }
       }
-      const sx2 = sx + brickPitch * 0.5;
-      if (sx2 > x + 3 && sx2 < x + w - 3) {
-        ctx.moveTo(sx2, midY);
-        ctx.lineTo(sx2, topY + h - 5);
+      ctx.stroke();
+    } else if (skinId === 'cyber' && !isGolden && !isShield) {
+      // 赛博霓虹玻璃幕墙竖格 + 发光横条
+      ctx.strokeStyle = theme.mortar;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let sx = Math.floor(x / 22) * 22; sx < x + w; sx += 22) {
+        if (sx > x + 4 && sx < x + w - 4) {
+          ctx.moveTo(sx, topY + 3);
+          ctx.lineTo(sx, topY + h - 4);
+        }
       }
+      ctx.stroke();
+      ctx.fillStyle = theme.top;
+      ctx.globalAlpha = 0.42;
+      ctx.fillRect(x + 4, topY + h * 0.52, Math.max(0, w - 8), 2);
+      ctx.globalAlpha = 1;
+    } else if (skinId === 'space' && !isGolden && !isShield) {
+      // 星际基地钛银合金舱段：面板接缝 + 发光舷窗 + 铆钉
+      ctx.strokeStyle = theme.mortar;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      const panelStep = 44;
+      for (let sx = Math.floor(x / panelStep) * panelStep; sx < x + w; sx += panelStep) {
+        if (sx > x + 6 && sx < x + w - 6) {
+          ctx.moveTo(sx, topY + 4);
+          ctx.lineTo(sx, topY + h - 5);
+        }
+      }
+      ctx.stroke();
+      // 舷窗亮灯（空中待落块用简洁静态舷窗，落稳后由万家灯火立面增强微光接管）
+      if (!opts.settled) {
+        const glowColor = theme.glow || '#60a5fa';
+        ctx.fillStyle = glowColor;
+        for (let wx = Math.floor(x / 28) * 28 + 10; wx < x + w - 12; wx += 28) {
+          if (wx > x + 8) {
+            roundRectPath(ctx, wx, topY + h * 0.38, 10, 5, 2.5);
+            ctx.fill();
+          }
+        }
+      }
+    } else {
+      // 经典工地 / 特殊砖：真实砖缝肌理
+      ctx.strokeStyle = theme.mortar;
+      ctx.lineWidth = 1.2;
+      const midY = topY + Math.floor(h * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x, midY);
+      ctx.lineTo(x + w, midY);
+      const brickPitch = 36;
+      const offsetA = (opts.rowSeed || 0) * 17 % brickPitch;
+      for (let sx = Math.floor(x / brickPitch) * brickPitch + offsetA; sx < x + w; sx += brickPitch) {
+        if (sx > x + 3 && sx < x + w - 3) {
+          ctx.moveTo(sx, topY + 4);
+          ctx.lineTo(sx, midY);
+        }
+        const sx2 = sx + brickPitch * 0.5;
+        if (sx2 > x + 3 && sx2 < x + w - 3) {
+          ctx.moveTo(sx2, midY);
+          ctx.lineTo(sx2, topY + h - 5);
+        }
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
 
-    // 斜向光泽条纹（黄金奖励砖带动态流光扫过）
+    // 已落稳砖块万家灯火立面细节（温暖小窗 / 古塔红灯笼 / 赛博霓虹灯带 / 太空舷窗微光）
+    if (opts.settled && !opts.isBase && !isGolden && !isShield) {
+      drawBrickFacadeLights(x, topY, w, h, skinId, theme, opts.rowSeed);
+    }
+
+    // 斜向光泽条纹（黄金砖 / 护盾砖带动态流光扫过）
     ctx.fillStyle = theme.sheen;
-    const sweep = isGolden ? ((state.time * 0.85) % 1.6) - 0.3 : 0.14;
+    const sweep = isGolden || isShield ? ((state.time * 0.85) % 1.6) - 0.3 : 0.14;
     ctx.beginPath();
     ctx.moveTo(x + w * sweep, topY);
     ctx.lineTo(x + w * (sweep + 0.16), topY);
@@ -1548,8 +3023,12 @@
     ctx.closePath();
     ctx.fill();
 
-    // 黄金砖星芒装饰
-    if (isGolden && w > 28) {
+    // 稳砖护盾砖天蓝发光盾牌徽记
+    if (isShield && w > 24) {
+      const pulse = 1 + 0.08 * Math.sin(state.time * 6.5 + (opts.rowSeed || 0));
+      drawShieldEmblem(x + w * 0.5, topY + h * 0.5, 9 * pulse);
+    } else if (isGolden && w > 28) {
+      // 黄金砖星芒装饰
       const glint = 0.55 + 0.45 * Math.sin(state.time * 7.5 + (opts.rowSeed || 0));
       ctx.fillStyle = `rgba(255, 255, 240, ${glint})`;
       const gx = x + w * 0.5;
@@ -1569,13 +3048,21 @@
 
     // PERFECT 闪金光反馈
     if (opts.flash && opts.flash > 0) {
-      ctx.fillStyle = `rgba(255, 240, 150, ${Math.min(1, opts.flash) * 0.72})`;
+      ctx.fillStyle = isShield
+        ? `rgba(186, 230, 253, ${Math.min(1, opts.flash) * 0.72})`
+        : `rgba(255, 240, 150, ${Math.min(1, opts.flash) * 0.72})`;
       ctx.fillRect(x, topY, w, h);
     }
 
     // 外轮廓细边
-    ctx.strokeStyle = isGolden ? 'rgba(255, 245, 170, 0.72)' : 'rgba(0, 0, 0, 0.22)';
-    ctx.lineWidth = isGolden ? 1.4 : 1;
+    ctx.strokeStyle = isShield
+      ? 'rgba(186, 230, 253, 0.9)'
+      : isGolden
+        ? 'rgba(255, 245, 170, 0.72)'
+        : skinId === 'cyber' && theme.neon
+          ? theme.neon
+          : 'rgba(0, 0, 0, 0.22)';
+    ctx.lineWidth = isShield || isGolden ? 1.5 : 1;
     roundRectPath(ctx, x + 0.5, topY + 0.5, w - 1, h - 1, r);
     ctx.stroke();
 
@@ -1605,6 +3092,8 @@
       drawBrickBody(-b.w / 2, -b.h, b.w, b.h, b.themeIdx, {
         isBase: b.isBase,
         isGolden: b.isGolden,
+        isShield: b.isShield,
+        settled: !b.isBase,
         rowSeed: i,
         flash: b.flash,
       });
@@ -1616,112 +3105,282 @@
     const act = state.active;
     const jibY = 48;
     const trolleyX = act ? clamp(act.x + act.w / 2, 36, VIEW_W - 36) : VIEW_W / 2;
+    const skinId = state.skin;
 
     ctx.save();
-    // 1. 顶部塔吊黄色钢桁架吊臂
-    ctx.fillStyle = '#e7a926';
-    ctx.fillRect(0, jibY - 12, VIEW_W, 4);
-    ctx.fillRect(0, jibY + 8, VIEW_W, 4);
-
-    // 桁架斜撑
-    ctx.strokeStyle = '#d38e15';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    for (let x = 0; x < VIEW_W + 24; x += 24) {
-      ctx.moveTo(x, jibY - 10);
-      ctx.lineTo(x + 12, jibY + 9);
-      ctx.lineTo(x + 24, jibY - 10);
+    // 1. 顶部主题吊臂（4 款皮肤差异化造型）
+    if (skinId === 'pagoda') {
+      // 江南古塔：朱红挑檐木吊臂 + 金色斗拱花纹 + 红灯笼
+      ctx.fillStyle = '#9e2a22';
+      ctx.fillRect(0, jibY - 11, VIEW_W, 18);
+      ctx.fillStyle = '#5c1410';
+      ctx.fillRect(0, jibY + 5, VIEW_W, 4);
+      ctx.fillStyle = '#f2c76e';
+      ctx.fillRect(0, jibY - 12, VIEW_W, 2.5);
+      for (let x = 10; x < VIEW_W; x += 30) {
+        ctx.fillRect(x, jibY - 6, 12, 6);
+      }
+      // 两侧飞檐挑角 + 暖红灯笼
+      const lanternGlow = 0.72 + 0.28 * Math.sin(state.time * 4.0);
+      ctx.fillStyle = `rgba(255, 110, 72, ${lanternGlow})`;
+      ctx.beginPath();
+      ctx.ellipse(22, jibY + 18, 6, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe28a';
+      ctx.fillRect(19, jibY + 9, 6, 2);
+      ctx.fillRect(19, jibY + 25, 6, 2);
+      // 木构滑车
+      ctx.fillStyle = '#6e1b16';
+      roundRectPath(ctx, trolleyX - 22, jibY + 6, 44, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = '#f5cb6c';
+      ctx.fillRect(trolleyX - 15, jibY + 10, 30, 3);
+    } else if (skinId === 'cyber') {
+      // 赛博摩天：暗黑合金轨道 + 霓虹青激光导轨
+      ctx.fillStyle = '#0c1830';
+      ctx.fillRect(0, jibY - 12, VIEW_W, 22);
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillRect(0, jibY - 12, VIEW_W, 2.5);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(0, jibY + 8, VIEW_W, 2.5);
+      ctx.fillStyle = 'rgba(56, 232, 255, 0.25)';
+      for (let x = 8; x < VIEW_W; x += 28) {
+        ctx.fillRect(x, jibY - 6, 14, 10);
+      }
+      // 激光发射滑车
+      ctx.fillStyle = '#13274a';
+      roundRectPath(ctx, trolleyX - 22, jibY + 6, 44, 13, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#38e8ff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillRect(trolleyX - 10, jibY + 11, 20, 3);
+    } else if (skinId === 'space') {
+      // 星际基地：钛银轨道梁 + 等离子能量发生器
+      ctx.fillStyle = '#4c596b';
+      ctx.fillRect(0, jibY - 11, VIEW_W, 20);
+      ctx.fillStyle = '#dce6f5';
+      ctx.fillRect(0, jibY - 11, VIEW_W, 3);
+      ctx.fillStyle = '#253042';
+      ctx.fillRect(0, jibY + 6, VIEW_W, 4);
+      const pulse = 0.55 + 0.45 * Math.sin(state.time * 5.0);
+      ctx.fillStyle = `rgba(96, 165, 250, ${pulse})`;
+      for (let x = 16; x < VIEW_W; x += 44) {
+        ctx.fillRect(x, jibY - 3, 18, 4);
+      }
+      // 等离子牵引发射环滑车
+      ctx.fillStyle = '#6c7c94';
+      roundRectPath(ctx, trolleyX - 23, jibY + 6, 46, 13, 6);
+      ctx.fill();
+      ctx.fillStyle = '#7dd3fc';
+      roundRectPath(ctx, trolleyX - 13, jibY + 11, 26, 4, 2);
+      ctx.fill();
+    } else {
+      // 经典工地：黄色钢桁架吊臂 + 红色警示闪烁灯 + 工业滑车
+      ctx.fillStyle = '#e7a926';
+      ctx.fillRect(0, jibY - 12, VIEW_W, 4);
+      ctx.fillRect(0, jibY + 8, VIEW_W, 4);
+      ctx.strokeStyle = '#d38e15';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let x = 0; x < VIEW_W + 24; x += 24) {
+        ctx.moveTo(x, jibY - 10);
+        ctx.lineTo(x + 12, jibY + 9);
+        ctx.lineTo(x + 24, jibY - 10);
+      }
+      ctx.stroke();
+      const blink = 0.45 + 0.55 * Math.sin(state.time * 5.2);
+      ctx.fillStyle = `rgba(255, 78, 66, ${blink})`;
+      ctx.beginPath();
+      ctx.arc(20, jibY - 16, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2d3748';
+      roundRectPath(ctx, trolleyX - 20, jibY + 7, 40, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ffd15c';
+      ctx.fillRect(trolleyX - 14, jibY + 10, 28, 3);
     }
-    ctx.stroke();
 
-    // 吊臂左侧红色警示闪烁灯
-    const blink = 0.45 + 0.55 * Math.sin(state.time * 5.2);
-    ctx.fillStyle = `rgba(255, 78, 66, ${blink})`;
-    ctx.beginPath();
-    ctx.arc(20, jibY - 16, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 2. 吊臂滑行小车（Trolley）
-    ctx.fillStyle = '#2d3748';
-    roundRectPath(ctx, trolleyX - 20, jibY + 7, 40, 12, 3);
-    ctx.fill();
-    ctx.fillStyle = '#ffd15c';
-    ctx.fillRect(trolleyX - 14, jibY + 10, 28, 3);
-
-    // 3. 钢缆与挂钩（连接小车与当前砖块）
+    // 2. 钢缆 / 激光束 / 等离子牵引束（连接滑车与当前砖块）
     if (act) {
       const brickTopY = worldToScreenY(act.y + act.h);
       const hookY = act.dropping
         ? Math.max(jibY + 34, worldToScreenY(act.dropStartY + act.h) - 18 - state.craneRecoil * 16)
         : Math.max(jibY + 32, brickTopY - 16);
-
       const cableTopY = jibY + 19;
 
-      // 双股钢缆
-      ctx.strokeStyle = 'rgba(226, 234, 246, 0.85)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(trolleyX - 5, cableTopY);
-      ctx.lineTo(trolleyX - 4, hookY - 8);
-      ctx.moveTo(trolleyX + 5, cableTopY);
-      ctx.lineTo(trolleyX + 4, hookY - 8);
-      ctx.stroke();
+      if (skinId === 'cyber') {
+        // 赛博激光牵引束
+        if (!act.dropping) {
+          const beamG = ctx.createLinearGradient(trolleyX, cableTopY, trolleyX, brickTopY);
+          beamG.addColorStop(0, 'rgba(56, 232, 255, 0.72)');
+          beamG.addColorStop(0.55, 'rgba(232, 121, 249, 0.32)');
+          beamG.addColorStop(1, 'rgba(56, 232, 255, 0.08)');
+          ctx.fillStyle = beamG;
+          ctx.beginPath();
+          ctx.moveTo(trolleyX - 6, cableTopY);
+          ctx.lineTo(trolleyX + 6, cableTopY);
+          ctx.lineTo(trolleyX + Math.min(act.w * 0.42, 46), brickTopY);
+          ctx.lineTo(trolleyX - Math.min(act.w * 0.42, 46), brickTopY);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(120, 245, 255, 0.92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(trolleyX, cableTopY);
+        ctx.lineTo(trolleyX, act.dropping ? hookY : brickTopY);
+        ctx.stroke();
+      } else if (skinId === 'space') {
+        // 星际等离子能量牵引束 + 脉冲能量环
+        if (!act.dropping) {
+          const pGrad = ctx.createLinearGradient(trolleyX, cableTopY, trolleyX, brickTopY);
+          pGrad.addColorStop(0, 'rgba(125, 211, 252, 0.65)');
+          pGrad.addColorStop(0.5, 'rgba(167, 139, 250, 0.34)');
+          pGrad.addColorStop(1, 'rgba(96, 165, 250, 0.08)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.moveTo(trolleyX - 8, cableTopY);
+          ctx.lineTo(trolleyX + 8, cableTopY);
+          ctx.lineTo(trolleyX + Math.min(act.w * 0.46, 52), brickTopY);
+          ctx.lineTo(trolleyX - Math.min(act.w * 0.46, 52), brickTopY);
+          ctx.closePath();
+          ctx.fill();
 
-      // 工业滑轮挂钩块
-      ctx.save();
-      ctx.translate(trolleyX, hookY - 4);
-      ctx.rotate(state.hookAngle);
-      ctx.fillStyle = '#f2b82e';
-      roundRectPath(ctx, -12, -8, 24, 15, 3);
-      ctx.fill();
-      ctx.fillStyle = '#222a38';
-      ctx.fillRect(-10, -2, 20, 3);
-      ctx.fillRect(-10, 3, 20, 2);
+          const span = Math.max(20, brickTopY - cableTopY);
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+          ctx.lineWidth = 1.6;
+          for (let k = 0; k < 3; k++) {
+            const p = ((state.time * 1.4 + k / 3) % 1);
+            const ry = cableTopY + p * span;
+            const rw = lerp(9, Math.min(act.w * 0.38, 42), p);
+            ctx.globalAlpha = (1 - p) * 0.85;
+            ctx.beginPath();
+            ctx.ellipse(trolleyX, ry, rw, 3.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        // 经典工地（钢缆+工业挂钩） / 江南古塔（麻绳+鎏金木构挂钩）
+        ctx.strokeStyle = skinId === 'pagoda' ? 'rgba(232, 200, 140, 0.88)' : 'rgba(226, 234, 246, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(trolleyX - 5, cableTopY);
+        ctx.lineTo(trolleyX - 4, hookY - 8);
+        ctx.moveTo(trolleyX + 5, cableTopY);
+        ctx.lineTo(trolleyX + 4, hookY - 8);
+        ctx.stroke();
 
-      // 两侧钢爪（下落瞬间张开）
-      const spread = act.dropping ? 10 + state.craneRecoil * 6 : 0;
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-6, 7);
-      ctx.lineTo(-14 - spread, 16);
-      ctx.lineTo(-9 - spread, 20);
-      ctx.moveTo(6, 7);
-      ctx.lineTo(14 + spread, 16);
-      ctx.lineTo(9 + spread, 20);
-      ctx.stroke();
-      ctx.restore();
+        ctx.save();
+        ctx.translate(trolleyX, hookY - 4);
+        ctx.rotate(state.hookAngle);
+        ctx.fillStyle = skinId === 'pagoda' ? '#b83228' : '#f2b82e';
+        roundRectPath(ctx, -12, -8, 24, 15, 3);
+        ctx.fill();
+        ctx.fillStyle = skinId === 'pagoda' ? '#f5cb6c' : '#222a38';
+        ctx.fillRect(-10, -2, 20, 3);
+        ctx.fillRect(-10, 3, 20, 2);
 
-      // 4. 当前待落砖块本体
+        const spread = act.dropping ? 10 + state.craneRecoil * 6 : 0;
+        ctx.strokeStyle = skinId === 'pagoda' ? '#f2c76e' : '#cbd5e1';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, 7);
+        ctx.lineTo(-14 - spread, 16);
+        ctx.lineTo(-9 - spread, 20);
+        ctx.moveTo(6, 7);
+        ctx.lineTo(14 + spread, 16);
+        ctx.lineTo(9 + spread, 20);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. 当前待落砖块本体
       drawBrickBody(act.x, brickTopY, act.w, act.h, act.themeIdx, {
         isGolden: act.isGolden,
+        isShield: act.isShield,
         isActive: true,
         rowSeed: state.floor + 1,
         noShadow: true,
       });
 
-      // 黄金奖励砖悬浮提示微标
-      if (act.isGolden && !act.dropping && state.scene === 'play') {
+      // 4. 黄金奖励砖 / 稳砖护盾砖悬浮提示微标
+      if ((act.isGolden || act.isShield) && !act.dropping && state.scene === 'play') {
         const tagX = clamp(act.x + act.w / 2, 74, VIEW_W - 74);
         const tagY = brickTopY - 26;
         ctx.save();
         ctx.font = '800 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(42, 24, 0, 0.72)';
-        roundRectPath(ctx, tagX - 46, tagY - 12, 92, 18, 9);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 230, 110, 0.85)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = '#ffe97a';
-        ctx.fillText('★ 黄金奖励砖', tagX, tagY + 1);
+        if (act.isShield) {
+          ctx.fillStyle = 'rgba(6, 36, 66, 0.78)';
+          roundRectPath(ctx, tagX - 48, tagY - 12, 96, 18, 9);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.92)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillText('🛡 稳砖护盾砖', tagX, tagY + 1);
+        } else {
+          ctx.fillStyle = 'rgba(42, 24, 0, 0.72)';
+          roundRectPath(ctx, tagX - 46, tagY - 12, 92, 18, 9);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 230, 110, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#ffe97a';
+          ctx.fillText('★ 黄金奖励砖', tagX, tagY + 1);
+        }
         ctx.restore();
       }
     }
     ctx.restore();
   }
 
+  function drawShieldSaveCurtain() {
+    if (state.shieldSaveFx <= 0.01) return;
+    const alpha = clamp(state.shieldSaveFx, 0, 1);
+    const sy = worldToScreenY(state.shieldSaveY);
+    ctx.save();
+    // 两侧金色防坠光幕竖向屏障
+    const leftG = ctx.createLinearGradient(0, 0, 90, 0);
+    leftG.addColorStop(0, `rgba(255, 218, 102, ${alpha * 0.45})`);
+    leftG.addColorStop(1, 'rgba(255, 218, 102, 0)');
+    ctx.fillStyle = leftG;
+    ctx.fillRect(0, 0, 90, VIEW_H);
+
+    const rightG = ctx.createLinearGradient(VIEW_W, 0, VIEW_W - 90, 0);
+    rightG.addColorStop(0, `rgba(255, 218, 102, ${alpha * 0.45})`);
+    rightG.addColorStop(1, 'rgba(255, 218, 102, 0)');
+    ctx.fillStyle = rightG;
+    ctx.fillRect(VIEW_W - 90, 0, 90, VIEW_H);
+
+    // 塔顶金色弧形护盾光罩
+    const domeG = ctx.createRadialGradient(VIEW_W / 2, sy, 20, VIEW_W / 2, sy, 190);
+    domeG.addColorStop(0, `rgba(255, 245, 180, ${alpha * 0.36})`);
+    domeG.addColorStop(0.6, `rgba(255, 205, 70, ${alpha * 0.24})`);
+    domeG.addColorStop(1, 'rgba(255, 205, 70, 0)');
+    ctx.fillStyle = domeG;
+    ctx.beginPath();
+    ctx.arc(VIEW_W / 2, sy, 190, Math.PI, 0);
+    ctx.lineTo(VIEW_W / 2 + 190, sy + 40);
+    ctx.lineTo(VIEW_W / 2 - 190, sy + 40);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(255, 236, 140, ${alpha * 0.88})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(VIEW_W / 2, sy + 6, 152 + (1 - alpha) * 28, Math.PI * 1.05, -Math.PI * 0.05);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawDebrisAndFX() {
+    // 0. 稳砖护盾金色防坠光幕
+    drawShieldSaveCurtain();
+
     // 1. 切割坠落的砖块边角
     for (const d of state.debris) {
       const cy = worldToScreenY(d.y + d.h / 2);
@@ -1729,7 +3388,11 @@
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(d.angle);
-      drawBrickBody(-d.w / 2, -d.h / 2, d.w, d.h, d.themeIdx, { isGolden: d.isGolden, noShadow: true });
+      drawBrickBody(-d.w / 2, -d.h / 2, d.w, d.h, d.themeIdx, {
+        isGolden: d.isGolden,
+        isShield: d.isShield,
+        noShadow: true,
+      });
       ctx.restore();
     }
 
@@ -1945,11 +3608,133 @@
     ctx.restore();
   }
 
+  function drawComboVignette() {
+    if (state.comboGlowAlpha <= 0.01) return;
+    const breath = 0.72 + 0.28 * Math.sin(state.time * 4.4);
+    const alpha = clamp(state.comboGlowAlpha * breath * 0.34, 0, 0.38);
+    const rgb = state.fever ? '110, 248, 218' : '255, 214, 102';
+    const edge = 46;
+
+    ctx.save();
+    const topG = ctx.createLinearGradient(0, 0, 0, edge);
+    topG.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    topG.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = topG;
+    ctx.fillRect(0, 0, VIEW_W, edge);
+
+    const botG = ctx.createLinearGradient(0, VIEW_H, 0, VIEW_H - edge);
+    botG.addColorStop(0, `rgba(${rgb}, ${alpha * 0.95})`);
+    botG.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = botG;
+    ctx.fillRect(0, VIEW_H - edge, VIEW_W, edge);
+
+    const leftG = ctx.createLinearGradient(0, 0, edge, 0);
+    leftG.addColorStop(0, `rgba(${rgb}, ${alpha * 0.88})`);
+    leftG.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = leftG;
+    ctx.fillRect(0, 0, edge, VIEW_H);
+
+    const rightG = ctx.createLinearGradient(VIEW_W, 0, VIEW_W - edge, 0);
+    rightG.addColorStop(0, `rgba(${rgb}, ${alpha * 0.88})`);
+    rightG.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = rightG;
+    ctx.fillRect(VIEW_W - edge, 0, edge, VIEW_H);
+    ctx.restore();
+  }
+
+  function drawBlitzTimerBar() {
+    if (state.mode !== 'blitz') return;
+    const t = clamp(state.blitzTime, 0, BLITZ_MAX_TIME);
+    const ratio = clamp(t / BLITZ_DURATION, 0, 1);
+    const warn = t <= BLITZ_WARN_SEC;
+    const pulse = warn ? (1 + 0.045 * Math.sin(state.time * 13)) : (1 + state.blitzBonusFx * 0.04);
+
+    const bw = 232;
+    const bh = 22;
+    const cx = VIEW_W / 2;
+    const cy = 76;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+
+    // 背板毛玻璃胶囊
+    roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, 11);
+    ctx.fillStyle = warn ? 'rgba(68, 12, 20, 0.78)' : 'rgba(10, 18, 36, 0.62)';
+    ctx.fill();
+
+    // 进度条内槽
+    const trackX = -bw / 2 + 28;
+    const trackW = bw - 88;
+    const trackY = -4.5;
+    const trackH = 9;
+    roundRectPath(ctx, trackX, trackY, trackW, trackH, 4.5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fill();
+
+    if (ratio > 0.005) {
+      const fillW = Math.max(6, trackW * ratio);
+      const fg = ctx.createLinearGradient(trackX, 0, trackX + trackW, 0);
+      if (warn) {
+        fg.addColorStop(0, '#ef4444');
+        fg.addColorStop(1, '#fb7185');
+      } else {
+        fg.addColorStop(0, '#f59e0b');
+        fg.addColorStop(0.55, '#fde047');
+        fg.addColorStop(1, '#5ef2d6');
+      }
+      roundRectPath(ctx, trackX, trackY, fillW, trackH, 4.5);
+      ctx.fillStyle = fg;
+      ctx.fill();
+    }
+
+    // 边框（最后10秒红色脉动 / 加时闪亮）
+    roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, 11);
+    ctx.strokeStyle = state.blitzBonusFx > 0.1
+      ? `rgba(126, 252, 224, ${0.55 + state.blitzBonusFx * 0.45})`
+      : warn
+        ? `rgba(255, 110, 124, ${0.65 + 0.35 * Math.sin(state.time * 14)})`
+        : 'rgba(255, 224, 132, 0.55)';
+    ctx.lineWidth = warn || state.blitzBonusFx > 0.1 ? 1.8 : 1.2;
+    ctx.stroke();
+
+    // 左侧闪电图标
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillStyle = warn ? '#fda4af' : '#ffe380';
+    ctx.fillText('⚡', -bw / 2 + 14, 0.5);
+
+    // 右侧精确倒计时读数
+    ctx.textAlign = 'right';
+    ctx.font = '900 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillStyle = warn ? '#fecdd3' : '#fff7d6';
+    ctx.fillText(`${t.toFixed(1)}s`, bw / 2 - 10, 0.5);
+
+    // 完美加时 +1.5s 微光提示
+    if (state.blitzBonusFx > 0.05) {
+      ctx.globalAlpha = clamp(state.blitzBonusFx, 0, 1);
+      ctx.textAlign = 'left';
+      ctx.font = '900 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillStyle = '#7efce0';
+      ctx.fillText(`+${BLITZ_PERFECT_BONUS_SEC}s`, bw / 2 + 6, 0.5);
+    }
+    ctx.restore();
+  }
+
   function drawHUD() {
     if (state.scene !== 'play') return;
 
     // 左侧极简海拔高度尺
     drawAltitudeRuler();
+
+    // 60秒极速冲刺顶部倒计时条
+    drawBlitzTimerBar();
+
+    const isBlitz = state.mode === 'blitz';
+    const scoreY = isBlitz ? 132 : 118;
+    const pillY = isBlitz ? 148 : 134;
+    const feverY = isBlitz ? 191 : 177;
 
     ctx.save();
     ctx.textAlign = 'center';
@@ -1957,7 +3742,7 @@
     // 主大字分数（带弹跳缩放，FEVER 时带炫彩金青光晕）
     const scale = 1 + state.scorePop * 0.22;
     ctx.save();
-    ctx.translate(VIEW_W / 2, 118);
+    ctx.translate(VIEW_W / 2, scoreY);
     ctx.scale(scale, scale);
     ctx.font = '900 58px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.lineWidth = 6;
@@ -1972,21 +3757,43 @@
     ctx.restore();
 
     // 副信息胶囊：材质层数 + 海拔 + 最高分
-    const themeName = BRICK_THEMES[getThemeIndex(state.floor)].name;
+    const skinThemes = getSkinThemes();
+    const themeName = (skinThemes[getThemeIndex(state.floor)] || skinThemes[0]).name;
     const pillText = `${themeName} · ${state.floor}层 (${getAltitude()}m)  |  最高 ${state.best}`;
     ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     const tw = ctx.measureText(pillText).width + 26;
     ctx.fillStyle = 'rgba(10, 16, 32, 0.36)';
-    roundRectPath(ctx, VIEW_W / 2 - tw / 2, 134, tw, 24, 12);
+    roundRectPath(ctx, VIEW_W / 2 - tw / 2, pillY, tw, 24, 12);
     ctx.fill();
     ctx.fillStyle = 'rgba(255, 248, 228, 0.92)';
-    ctx.fillText(pillText, VIEW_W / 2, 150);
+    ctx.fillText(pillText, VIEW_W / 2, pillY + 16);
+
+    // 稳砖护盾 HUD 胶囊（有护盾时在右上角塔吊下方清晰显示 🛡×N）
+    if (state.shields > 0) {
+      ctx.save();
+      const sText = `🛡×${state.shields}`;
+      ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const sw = Math.max(58, ctx.measureText(sText).width + 20);
+      const sx = VIEW_W - 14 - sw;
+      const sy = 72;
+      const sGlow = 0.72 + 0.28 * Math.sin(state.time * 5.2);
+      ctx.fillStyle = 'rgba(8, 38, 68, 0.68)';
+      roundRectPath(ctx, sx, sy, sw, 26, 13);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${sGlow})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f6ff';
+      ctx.fillText(sText, sx + sw / 2, sy + 17);
+      ctx.restore();
+    }
 
     // FEVER 狂热状态徽标 / 连击常驻提示
     if (state.fever) {
       const pulse = 1 + Math.sin(state.time * 9) * 0.04;
       ctx.save();
-      ctx.translate(VIEW_W / 2, 177);
+      ctx.translate(VIEW_W / 2, feverY);
       ctx.scale(pulse, pulse);
       const fw = 186;
       const fg = ctx.createLinearGradient(-fw / 2, 0, fw / 2, 0);
@@ -2012,7 +3819,7 @@
       const bonusNote = state.combo >= COMBO_WIDEN_START
         ? ` · 拓宽中 (再${remain}连狂热)`
         : '';
-      ctx.fillText(`🔥 完美连击 ×${state.combo}${bonusNote}`, VIEW_W / 2, 178);
+      ctx.fillText(`🔥 完美连击 ×${state.combo}${bonusNote}`, VIEW_W / 2, feverY + 1);
       ctx.shadowBlur = 0;
     }
 
@@ -2024,7 +3831,7 @@
       const windText = `🌬 高空侧风 ${arrow} 提速 12%`;
       ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       const ww = ctx.measureText(windText).width + 24;
-      const wy = state.combo >= 2 || state.fever ? 196 : 168;
+      const wy = state.combo >= 2 || state.fever ? (feverY + 19) : (pillY + 34);
       ctx.fillStyle = 'rgba(18, 36, 66, 0.56)';
       roundRectPath(ctx, VIEW_W / 2 - ww / 2, wy, ww, 22, 11);
       ctx.fill();
@@ -2040,14 +3847,14 @@
     if (state.bannerAlpha > 0.01) {
       ctx.globalAlpha = clamp(state.bannerAlpha, 0, 1);
       ctx.fillStyle = 'rgba(16, 22, 42, 0.66)';
-      roundRectPath(ctx, VIEW_W / 2 - 96, 226, 192, 34, 17);
+      roundRectPath(ctx, VIEW_W / 2 - 96, isBlitz ? 236 : 226, 192, 34, 17);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 224, 120, 0.65)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.fillStyle = '#ffe588';
       ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillText(state.bannerText, VIEW_W / 2, 248);
+      ctx.fillText(state.bannerText, VIEW_W / 2, isBlitz ? 258 : 248);
     }
 
     ctx.restore();
@@ -2067,6 +3874,7 @@
     drawTower();
     drawCraneAndActiveBrick();
     drawDebrisAndFX();
+    drawComboVignette();
     drawHUD();
     ctx.restore();
   }
@@ -2077,29 +3885,150 @@
   const titleOverlay = document.getElementById('titleOverlay');
   const overOverlay = document.getElementById('overOverlay');
   const titleBestEl = document.getElementById('titleBest');
+  const overTitleEl = document.getElementById('overTitle');
   const overScoreEl = document.getElementById('overScore');
+  const overRankEl = document.getElementById('overRank');
+  const overModeEl = document.getElementById('overMode');
+  const overSkinEl = document.getElementById('overSkin');
   const overLandmarkEl = document.getElementById('overLandmark');
   const statFloorsEl = document.getElementById('statFloors');
+  const statPerfectRateEl = document.getElementById('statPerfectRate');
   const statComboEl = document.getElementById('statCombo');
   const statBestEl = document.getElementById('statBest');
   const recordTagEl = document.getElementById('recordTag');
+  const modeBarEl = document.getElementById('modeBar');
+  const skinBarEl = document.getElementById('skinBar');
   const muteBtn = document.getElementById('muteBtn');
   const startBtn = document.getElementById('startBtn');
   const restartBtn = document.getElementById('restartBtn');
+  const quickSkinBtn = document.getElementById('quickSkinBtn');
+  const quickModeBtn = document.getElementById('quickModeBtn');
+  const achOpenBtn = document.getElementById('achOpenBtn');
+  const achModalEl = document.getElementById('achModal');
+  const achCloseBtn = document.getElementById('achCloseBtn');
+  const achListEl = document.getElementById('achList');
+  const achProgressTextEl = document.getElementById('achProgressText');
+  const achProgressFillEl = document.getElementById('achProgressFill');
+  const achToastEl = document.getElementById('achToast');
+  const achToastIconEl = document.getElementById('achToastIcon');
+  const achToastTitleEl = document.getElementById('achToastTitle');
+  const achToastDescEl = document.getElementById('achToastDesc');
+
+  function syncSkinUI() {
+    if (!skinBarEl) return;
+    const btns = skinBarEl.querySelectorAll('.skin-pill');
+    for (const btn of btns) {
+      const id = btn.getAttribute('data-skin');
+      btn.classList.toggle('active', id === state.skin);
+    }
+  }
+
+  function syncModeUI() {
+    if (modeBarEl) {
+      const btns = modeBarEl.querySelectorAll('.mode-pill');
+      for (const btn of btns) {
+        const id = btn.getAttribute('data-mode');
+        btn.classList.toggle('active', id === state.mode);
+      }
+    }
+    if (startBtn) {
+      startBtn.textContent = getActiveMode().cta;
+    }
+  }
+
+  function syncAchievementUI() {
+    const unlocked = getUnlockedAchievementCount();
+    const total = ACHIEVEMENTS.length;
+    if (achOpenBtn) {
+      achOpenBtn.textContent = `🏆 成就 (${unlocked}/${total})`;
+    }
+    if (achProgressTextEl) {
+      achProgressTextEl.textContent = `${unlocked} / ${total}`;
+    }
+    if (achProgressFillEl) {
+      achProgressFillEl.style.width = `${Math.round((unlocked / total) * 100)}%`;
+    }
+    if (achListEl) {
+      achListEl.innerHTML = ACHIEVEMENTS.map((item) => {
+        const isDone = !!state.achievements[item.id];
+        return `<div class="ach-item${isDone ? ' unlocked' : ''}">
+          <div class="ach-item-icon">${item.icon}</div>
+          <div class="ach-item-info">
+            <div class="ach-item-name">${item.name}</div>
+            <div class="ach-item-desc">${item.desc}</div>
+          </div>
+          <div class="ach-item-badge">${isDone ? '已达成' : '未解锁'}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  function setAchModalOpen(open) {
+    state.achModalOpen = !!open;
+    if (achModalEl) {
+      achModalEl.classList.toggle('hidden', !state.achModalOpen);
+    }
+    if (state.achModalOpen) syncAchievementUI();
+  }
+
+  function cycleSkin() {
+    const idx = SKIN_ORDER.indexOf(state.skin);
+    const nextId = SKIN_ORDER[(idx + 1) % SKIN_ORDER.length];
+    return setSkin(nextId, false);
+  }
+
+  function toggleMode() {
+    const nextMode = state.mode === 'endless' ? 'blitz' : 'endless';
+    return setMode(nextMode, false);
+  }
 
   function syncOverlays() {
     if (!titleOverlay) return;
     titleOverlay.classList.toggle('hidden', state.scene !== 'title');
     overOverlay.classList.toggle('hidden', state.scene !== 'gameover');
+    syncSkinUI();
+    syncModeUI();
+    syncAchievementUI();
+    const modeInfo = getActiveMode();
     if (state.best > 0) {
       titleBestEl.style.display = 'inline-block';
-      titleBestEl.textContent = `最高纪录 ${state.best}`;
+      titleBestEl.textContent = `${modeInfo.short}最高 ${state.best}`;
     } else {
       titleBestEl.style.display = 'none';
     }
     if (state.scene === 'gameover') {
+      const perfectRate = computePerfectRate();
+      const rank = computeRank(state.floor, perfectRate, state.score);
+      const skin = getActiveSkin();
+      if (overTitleEl) {
+        overTitleEl.textContent = state.gameOverReason === 'timeout'
+          ? '⚡ 60秒冲刺 · 时间到'
+          : state.mode === 'blitz'
+            ? '⚡ 60秒冲刺 · 本局得分'
+            : '本局得分';
+      }
       overScoreEl.textContent = String(state.score);
+      if (overRankEl) {
+        overRankEl.textContent = rank;
+        overRankEl.className = `rank-badge rank-${rank}`;
+      }
+      if (overModeEl) {
+        overModeEl.textContent = `${modeInfo.icon} ${modeInfo.name}`;
+        overModeEl.className = `mode-tag${state.mode === 'blitz' ? ' blitz' : ''}`;
+      }
+      if (overSkinEl) {
+        overSkinEl.textContent = `${skin.icon} ${skin.name}`;
+      }
+      if (quickModeBtn) {
+        quickModeBtn.textContent = state.mode === 'endless' ? '⚡ 切60s冲刺' : '🏔️ 切无尽模式';
+      }
+      if (quickSkinBtn) {
+        quickSkinBtn.textContent = `🎨 换皮肤 (${skin.short})`;
+      }
       statFloorsEl.textContent = `${state.floor}层`;
+      if (statPerfectRateEl) {
+        statPerfectRateEl.textContent = `${perfectRate}%`;
+      }
       statComboEl.textContent = String(state.maxCombo);
       statBestEl.textContent = String(state.best);
       recordTagEl.classList.toggle('show', state.isNewRecord && state.score > 0);
@@ -2109,16 +4038,19 @@
           overLandmarkEl.textContent = `${lm.icon} 突破地标 · ${lm.name} (${getAltitude()}m)`;
           overLandmarkEl.classList.add('show');
         } else {
-          overLandmarkEl.classList.remove('show');
+          overLandmarkEl.textContent = `📏 攀升海拔 ${getAltitude()}m`;
+          overLandmarkEl.classList.add('show');
         }
       }
     }
   }
 
   function startGame() {
+    setAchModalOpen(false);
     AudioEngine.ensure();
     AudioEngine.playStart();
     resetWorld(false);
+    AudioEngine.startBgm();
     syncOverlays();
   }
 
@@ -2139,6 +4071,73 @@
       muteBtn.textContent = muted ? '🔇' : '🔊';
     });
 
+    if (modeBarEl) {
+      const pills = modeBarEl.querySelectorAll('.mode-pill');
+      for (const pill of pills) {
+        pill.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const modeId = pill.getAttribute('data-mode');
+          if (modeId) {
+            AudioEngine.ensure();
+            setMode(modeId, false);
+          }
+        });
+      }
+    }
+
+    if (skinBarEl) {
+      const pills = skinBarEl.querySelectorAll('.skin-pill');
+      for (const pill of pills) {
+        pill.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const skinId = pill.getAttribute('data-skin');
+          if (skinId) {
+            AudioEngine.ensure();
+            setSkin(skinId, false);
+          }
+        });
+      }
+    }
+
+    if (achOpenBtn) {
+      achOpenBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        AudioEngine.ensure();
+        AudioEngine.playSkinSwitch();
+        setAchModalOpen(true);
+      });
+    }
+
+    if (achCloseBtn) {
+      achCloseBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        setAchModalOpen(false);
+      });
+    }
+
+    if (achModalEl) {
+      achModalEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (e.target === achModalEl) setAchModalOpen(false);
+      });
+    }
+
+    if (quickSkinBtn) {
+      quickSkinBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        AudioEngine.ensure();
+        cycleSkin();
+      });
+    }
+
+    if (quickModeBtn) {
+      quickModeBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        AudioEngine.ensure();
+        toggleMode();
+      });
+    }
+
     startBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (state.scene === 'title') startGame();
@@ -2153,6 +4152,7 @@
 
     cv.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (state.achModalOpen) return;
       if (state.scene === 'play') {
         AudioEngine.ensure();
         triggerDrop();
@@ -2164,6 +4164,12 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && state.achModalOpen) {
+        e.preventDefault();
+        setAchModalOpen(false);
+        return;
+      }
+      if (state.achModalOpen) return;
       if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
         e.preventDefault();
         if (e.repeat) return;
@@ -2202,6 +4208,12 @@
     window.__BRICK_KING_API__ = {
       state,
       LANDMARKS,
+      SKINS,
+      SKIN_ORDER,
+      MODES,
+      MODE_ORDER,
+      ACHIEVEMENTS,
+      AudioEngine,
       constants: {
         PERFECT_TOLERANCE,
         FEVER_COMBO_THRESHOLD,
@@ -2210,15 +4222,37 @@
         GOLDEN_SCORE_BONUS,
         GOLDEN_WIDEN_PX,
         MAX_GOLDEN_W,
+        SHIELD_INTERVAL,
+        SHIELD_PERFECT_BONUS,
         METERS_PER_FLOOR,
         WIND_START_FLOOR,
         WIND_SPEED_MULT,
+        BLITZ_DURATION,
+        BLITZ_PERFECT_BONUS_SEC,
+        BLITZ_MAX_TIME,
+        BLITZ_WARN_SEC,
       },
       resetWorld,
       startGame,
+      setSkin,
+      cycleSkin,
+      getActiveSkin,
+      setMode,
+      toggleMode,
+      getActiveMode,
+      loadBest,
+      saveBest,
+      loadAchievements,
+      unlockAchievement,
+      checkAchievements,
+      getUnlockedAchievementCount,
+      setAchModalOpen,
+      getFacadeNightGlow,
       spawnNextBrick,
       triggerDrop,
       resolveLanding,
+      computePerfectRate,
+      computeRank,
       update,
       render,
       getWindForFloor,
@@ -2229,6 +4263,9 @@
   // 启动入口
   AudioEngine.init();
   loadBest();
+  loadMode();
+  loadSkin();
+  loadAchievements();
   initEnvironment();
   resetWorld(true);
   resizeCanvas();
