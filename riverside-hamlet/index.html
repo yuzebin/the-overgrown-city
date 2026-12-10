@@ -6,175 +6,445 @@
 <title>河畔村落 · Riverside Hamlet</title>
 <style>
   :root {
-    --panel: rgba(24, 29, 25, 0.84);
-    --panel-solid: #1a211c;
-    --line: rgba(236, 224, 198, 0.16);
-    --ink: #f4eedf;
-    --muted: #b5b0a2;
-    --amber: #f4a246;
-    --green: #69c97b;
-    --water: #58c4d6;
-    --red: #e0604f;
+    --cream-top: #FFFDF5;
+    --cream-bot: #FAF0D7;
+    --cream-slot: #F7E8C7;
+    --wood-light: #A9774A;
+    --wood-mid: #8A5B34;
+    --wood-dark: #6D4322;
+    --wood-edge: #593518;
+    --line-brown: #8A603B;
+    --stitch: rgba(154, 114, 68, 0.42);
+    --ink: #4A3018;
+    --muted: #84694C;
+    --amber: #F4A92B;
+    --green: #69C543;
+    --water: #4BAEE2;
+    --red: #DF5A44;
+    --card-shadow: 0 4px 0 rgba(94, 59, 30, 0.34), 0 12px 26px rgba(48, 30, 12, 0.24);
+    --font: "Yuanti SC", "YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     background: #1b2824;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    font-family: var(--font);
     color: var(--ink);
   }
   #canvasWrap { position: fixed; inset: 0; }
   canvas { display: block; width: 100%; height: 100%; }
 
-  /* Top Resource & Buff HUD */
+  /* 奶油手账纸卡片 + 缝线虚线内框 */
+  .paper-card {
+    position: relative;
+    background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-bot) 100%);
+    border: 2px solid var(--line-brown);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    color: var(--ink);
+  }
+  .paper-card::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 11px;
+    border: 1px dashed var(--stitch);
+    pointer-events: none;
+  }
+
+  /* 顶部三分角 HUD：左上村庄、中上标题胶囊、右上资源与增益 */
   .hud-top {
     position: fixed; top: 14px; left: 16px; right: 16px;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    pointer-events: none; z-index: 10; flex-wrap: wrap;
+    pointer-events: none; z-index: 10;
   }
-  .pill-bar {
-    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    background: var(--panel); border: 1px solid var(--line);
-    backdrop-filter: blur(8px); padding: 9px 16px; border-radius: 12px;
+  .hud-card {
     pointer-events: auto;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
   }
-  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
-  .stat .lbl { color: var(--muted); font-weight: 500; font-size: 11px; }
-  .stat .val { font-variant-numeric: tabular-nums; }
-  .granary-mini {
-    display: flex; align-items: center; gap: 8px;
-    border-left: 1px solid var(--line); padding-left: 12px;
+  .hud-left { gap: 12px; }
+  .hud-sun-badge {
+    width: 38px; height: 38px; flex: none;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #FFF8DE, #FBE3A4);
+    border: 1.5px solid #D7A652;
+    display: grid; place-items: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
   }
-  .bar-track { width: 84px; height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.25s; }
+  .hud-sun-badge svg { width: 24px; height: 24px; }
+  .hud-left-meta { display: flex; flex-direction: column; gap: 3px; }
+  .hud-left-top { display: flex; align-items: center; gap: 8px; }
+  .lv-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 999px;
+    background: linear-gradient(180deg, var(--wood-light), var(--wood-dark));
+    border: 1.5px solid var(--wood-edge);
+    color: #FFF9EC; font-size: 12px; font-weight: 800;
+    box-shadow: 0 1.5px 0 #4A2B12;
+  }
+  .hud-left-sub { display: flex; align-items: center; gap: 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .hud-left-sub .val { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
 
-  .buff-stack { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
-  .buff-chip {
-    background: rgba(244, 162, 70, 0.2); border: 1px solid rgba(244, 162, 70, 0.65);
-    color: #ffe2b3; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
-    backdrop-filter: blur(6px);
-  }
-  .buff-chip.growth { background: rgba(105, 201, 123, 0.2); border-color: rgba(105, 201, 123, 0.65); color: #cef7d5; }
-
-  /* Floating Interaction Prompt */
-  #interactHint {
-    position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
-    background: rgba(20, 26, 22, 0.9); border: 1px solid var(--amber);
-    color: #fff2d6; padding: 8px 18px; border-radius: 99px;
-    font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
-    display: none; z-index: 12; cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  }
-  #interactHint.show { display: block; }
-
-  /* Bottom Action Dock */
-  .dock {
-    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 8px; padding: 8px;
-    background: var(--panel); border: 1px solid var(--line);
-    backdrop-filter: blur(8px); border-radius: 14px; z-index: 10;
-  }
-  .dock-btn {
-    background: rgba(255,255,255,0.06); border: 1px solid transparent;
-    color: var(--ink); padding: 9px 14px; border-radius: 9px;
-    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.14s;
+  .hud-title-pill {
+    pointer-events: none;
+    align-self: flex-start;
+    padding: 8px 22px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--cream-top) 0%, var(--cream-bot) 100%);
+    border: 2px solid var(--line-brown);
+    box-shadow: 0 3px 0 rgba(94, 59, 30, 0.3), 0 8px 18px rgba(48, 30, 12, 0.2);
+    font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: var(--ink);
     white-space: nowrap;
   }
-  .dock-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--line); }
-  .dock-btn.active { background: var(--amber); color: #1a1610; }
-  .dock-btn.ready { border-color: var(--green); color: #b9f5c4; }
 
-  /* Toast Feed */
+  .hud-right-col {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: none;
+  }
+  .hud-right { flex-direction: column; align-items: stretch; gap: 7px; min-width: 248px; padding: 10px 15px; }
+  .res-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .stat { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; }
+  .stat svg { width: 16px; height: 16px; flex: none; }
+  .stat .lbl { color: var(--muted); font-weight: 700; font-size: 11.5px; }
+  .stat .val { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 14px; }
+
+  .granary-mini {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 6px; border-top: 1px dashed var(--stitch);
+  }
+  .granary-mini .lbl { font-size: 11.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .bar-track {
+    flex: 1; height: 11px; border-radius: 999px; overflow: hidden;
+    background: #E6D9BE; border: 1px solid #C5AD82;
+    box-shadow: inset 0 1.5px 2px rgba(90, 60, 25, 0.22);
+  }
+  .bar-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(180deg, #98E36C 0%, #5EB93B 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55);
+    transition: width 0.25s ease;
+  }
+  .granary-mini .val { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+  .buff-stack { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; max-width: 340px; }
+  .buff-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #FFFFFF; border: 2px solid #E59B28;
+    color: #8A4D09; padding: 4px 11px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800;
+    box-shadow: 0 2px 0 rgba(168, 102, 16, 0.26), 0 6px 14px rgba(48, 30, 12, 0.16);
+  }
+  .buff-chip.growth { border-color: #5EB93B; color: #2D6E18; }
+
+  /* 白底绿边胶囊 Toast：位于左上卡片正下方 */
   #toastFeed {
-    position: fixed; right: 16px; bottom: 86px;
-    display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
-    pointer-events: none; z-index: 14;
+    position: fixed; left: 16px; top: 96px;
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+    pointer-events: none; z-index: 14; max-width: min(360px, calc(100vw - 32px));
   }
   .toast {
-    background: rgba(20, 26, 22, 0.9); border-left: 3px solid var(--amber);
-    padding: 7px 12px; border-radius: 6px; font-size: 12px; color: #f4eedf;
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #FFFFFF; border: 2px solid #5EB93B;
+    color: #2E5E1D; padding: 7px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 800; line-height: 1.35;
+    box-shadow: 0 3px 0 rgba(62, 130, 34, 0.22), 0 8px 18px rgba(48, 30, 12, 0.16);
     animation: fadeToast 3.2s ease forwards;
   }
+  .toast::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none;
+    background: #69C543; box-shadow: 0 0 0 2px rgba(105, 197, 67, 0.28);
+  }
   @keyframes fadeToast {
-    0% { opacity: 0; transform: translateY(8px); }
-    12%, 82% { opacity: 1; transform: translateY(0); }
+    0% { opacity: 0; transform: translateX(-10px) scale(0.96); }
+    10%, 82% { opacity: 1; transform: translateX(0) scale(1); }
     100% { opacity: 0; transform: translateY(-6px); }
   }
 
-  /* Fishing Minigame Bar */
+  /* 左下角键帽操作速查卡 */
+  .help-card {
+    position: fixed; left: 16px; bottom: 16px; z-index: 9;
+    padding: 10px 13px 11px; width: 256px;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .help-card.is-hidden { opacity: 0; transform: translateY(10px); }
+  .help-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 900; color: var(--muted);
+    margin-bottom: 7px; padding-bottom: 4px; border-bottom: 1px dashed var(--stitch);
+  }
+  .help-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 8px;
+  }
+  .help-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap;
+  }
+  .kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; padding: 2px 6px; border-radius: 6px;
+    background: linear-gradient(180deg, #9B6C43, #7D512C);
+    border: 1px solid #593518;
+    box-shadow: 0 2px 0 #4D2C12;
+    color: #FFF9EC; font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  /* 交互提示胶囊：浮在底部木槽托盘正上方 */
+  #interactHint {
+    position: fixed; left: 50%; bottom: 114px; transform: translateX(-50%);
+    background: linear-gradient(180deg, var(--cream-top), var(--cream-bot));
+    border: 2px solid var(--line-brown);
+    color: var(--ink); padding: 7px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 900; letter-spacing: 0.03em;
+    display: none; z-index: 12; cursor: pointer;
+    box-shadow: 0 3px 0 rgba(94, 59, 30, 0.32), 0 8px 20px rgba(48, 30, 12, 0.24);
+    white-space: nowrap;
+  }
+  #interactHint.show { display: inline-flex; align-items: center; gap: 6px; }
+  #interactHint:hover { filter: brightness(1.03); }
+
+  /* 底部棕木槽工具栏 */
+  .dock {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 9px 11px 10px;
+    background: linear-gradient(180deg, #B38253 0%, #8E5F36 100%);
+    border: 2.5px solid #653E1E;
+    box-shadow: 0 5px 0 #4D2D13, 0 14px 28px rgba(40, 24, 10, 0.35), inset 0 1.5px 0 rgba(255, 232, 198, 0.35);
+    border-radius: 20px; z-index: 10;
+  }
+  .dock-btn {
+    position: relative;
+    width: 78px; height: 70px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: linear-gradient(180deg, #FFFDF5 0%, #F1E0BA 100%);
+    border: 2px solid #966B42;
+    border-radius: 13px;
+    box-shadow: 0 3px 0 #704A28, inset 0 1.5px 0 rgba(255,255,255,0.85);
+    color: var(--ink); font-size: 11.5px; font-weight: 900;
+    cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .dock-btn svg { width: 26px; height: 26px; flex: none; }
+  .dock-btn .slot-num {
+    position: absolute; top: -6px; left: -6px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(180deg, #986A42, #734A26);
+    border: 1.5px solid #4E2F14;
+    color: #FFF8E8; font-size: 10.5px; font-weight: 900;
+    display: grid; place-items: center;
+    box-shadow: 0 1.5px 0 rgba(0,0,0,0.28);
+  }
+  .dock-btn:hover { transform: translateY(-2px); filter: brightness(1.03); }
+  .dock-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #704A28; }
+  .dock-btn.ready {
+    border: 2.5px solid #F2B438;
+    background: linear-gradient(180deg, #FFFDF2 0%, #FDE7A2 100%);
+    box-shadow: 0 3px 0 #B67414, 0 0 0 3px rgba(255, 211, 94, 0.38), inset 0 1.5px 0 #fff;
+    transform: translateY(-3px);
+  }
+  .dock-btn.is-muted { opacity: 0.78; filter: saturate(0.45); }
+
+  /* 垂钓弹窗：奶油手账卡 + 顶挂木牌 + 水域条 */
   #fishOverlay {
-    position: fixed; left: 50%; bottom: 145px; transform: translateX(-50%);
-    width: 300px; padding: 14px 16px; border-radius: 12px;
-    background: rgba(18, 26, 28, 0.94); border: 1px solid var(--water);
+    position: fixed; left: 50%; bottom: 138px; transform: translateX(-50%);
+    width: min(340px, calc(100vw - 24px));
+    padding: 24px 18px 16px;
     display: none; z-index: 18; text-align: center;
   }
   #fishOverlay.show { display: block; }
-  .fish-title { font-size: 12px; color: #b9ecf5; margin-bottom: 10px; font-weight: 600; }
+  .fish-badge {
+    position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+    padding: 4px 18px; border-radius: 10px;
+    background: linear-gradient(180deg, var(--wood-light), var(--wood-dark));
+    border: 2px solid var(--wood-edge);
+    box-shadow: 0 3px 0 #4B2C14, inset 0 1.5px 0 rgba(255,232,198,0.42);
+    color: #FFF9EC; font-size: 13px; font-weight: 900; letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .fish-title { font-size: 12.5px; color: var(--ink); margin-bottom: 11px; font-weight: 800; }
   .fish-track {
-    position: relative; height: 16px; border-radius: 99px;
-    background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 10px;
+    position: relative; height: 20px; border-radius: 999px;
+    background: linear-gradient(180deg, #B8E5F8, #8CCEEE);
+    border: 2px solid #5B99BA;
+    box-shadow: inset 0 2px 4px rgba(25, 76, 108, 0.25);
+    overflow: hidden; margin-bottom: 12px;
   }
   .fish-zone {
-    position: absolute; top: 0; bottom: 0; background: rgba(105, 201, 123, 0.65);
-    border-left: 2px solid #b9f7c6; border-right: 2px solid #b9f7c6;
+    position: absolute; top: 0; bottom: 0;
+    background: linear-gradient(180deg, rgba(134, 214, 94, 0.92), rgba(94, 185, 59, 0.92));
+    border-left: 2.5px solid #FFFDF0; border-right: 2.5px solid #FFFDF0;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.6);
   }
   .fish-cursor {
-    position: absolute; top: -1px; bottom: -1px; width: 6px; background: #fff;
-    border-radius: 3px; box-shadow: 0 0 8px #fff;
+    position: absolute; top: 1px; bottom: 1px; width: 8px;
+    background: linear-gradient(180deg, #FFF7C2, #F4A92B);
+    border: 1.5px solid #7A4714;
+    border-radius: 4px; box-shadow: 0 0 6px rgba(255, 220, 120, 0.9);
   }
   .fish-btn {
-    background: var(--water); color: #0c1c20; border: none; border-radius: 8px;
-    padding: 7px 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(180deg, #86D65E, #5EB93B);
+    border: 1.5px solid #458F28;
+    box-shadow: 0 3px 0 #3E8222, inset 0 1.5px 0 rgba(255,255,255,0.45);
+    color: #FFFFFF; text-shadow: 0 1px 1px rgba(34, 82, 16, 0.45);
+    border-radius: 10px; padding: 8px 24px;
+    font-size: 13px; font-weight: 900; cursor: pointer;
   }
+  .fish-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3E8222; }
 
-  /* Drawer Modal (Cook / Fish Codex / Village Upgrade) */
+  /* 顶挂棕木铭牌弹窗 */
   #modal {
-    position: fixed; inset: 0; background: rgba(10, 14, 12, 0.65);
-    backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
-    z-index: 25; padding: 16px;
+    position: fixed; inset: 0;
+    background: rgba(34, 24, 14, 0.44);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 25; padding: 28px 16px 16px;
   }
   #modal.show { display: flex; }
   .modal-card {
-    width: min(560px, 100%); max-height: 82vh; overflow-y: auto;
-    background: var(--panel-solid); border: 1px solid var(--line);
-    border-radius: 16px; padding: 20px 22px;
+    width: min(600px, 100%);
+    padding: 30px 22px 16px;
+    overflow: visible;
   }
   .modal-head {
-    display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+    position: relative;
+    height: 0;
   }
-  .modal-head h2 { font-size: 16px; letter-spacing: 0.06em; }
+  .modal-head h2 {
+    position: absolute; left: 50%; top: -48px; transform: translateX(-50%);
+    padding: 7px 28px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--wood-light) 0%, #865732 58%, #704524 100%);
+    border: 2px solid var(--wood-edge);
+    box-shadow: 0 3.5px 0 #4B2C14, inset 0 1.5px 0 rgba(255, 232, 198, 0.44);
+    color: #FFF9EC; font-size: 16px; font-weight: 900; letter-spacing: 0.14em;
+    white-space: nowrap;
+  }
   .close-btn {
-    background: none; border: 1px solid var(--line); color: var(--muted);
-    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    position: absolute; right: -34px; top: -42px;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(180deg, #FFFDF5, #F1DFB9);
+    border: 2px solid #7C5330;
+    box-shadow: 0 2.5px 0 #59361A, 0 4px 10px rgba(40,24,10,0.22);
+    color: var(--ink); cursor: pointer; font-size: 18px; font-weight: 900;
+    display: grid; place-items: center; line-height: 1;
+  }
+  .close-btn:hover { filter: brightness(1.04); }
+  .close-btn:active { transform: translateY(1.5px); box-shadow: 0 1px 0 #59361A; }
+  .modal-scroll {
+    max-height: 64vh; overflow-y: auto; padding-right: 4px;
+    scrollbar-width: thin; scrollbar-color: rgba(138, 96, 59, 0.45) transparent;
+  }
+  .modal-scroll::-webkit-scrollbar { width: 7px; }
+  .modal-scroll::-webkit-scrollbar-thumb { background: rgba(138, 96, 59, 0.4); border-radius: 99px; }
+  .modal-subbar {
+    background: #F6E9C8; border: 1px solid #DFC89B; border-radius: 10px;
+    padding: 7px 12px; margin-bottom: 12px;
+    font-size: 12px; font-weight: 800; color: var(--muted); text-align: center;
+  }
+  .modal-foot {
+    margin-top: 12px; padding-top: 9px;
+    border-top: 1px dashed var(--stitch);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 12px; font-weight: 700; color: var(--muted);
   }
   .list { display: flex; flex-direction: column; gap: 10px; }
   .row-item {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
-    padding: 12px 14px; border-radius: 10px;
+    display: flex; align-items: center; gap: 12px;
+    background: #FFFDF7; border: 1.5px solid #DEC89F;
+    padding: 11px 13px; border-radius: 14px;
+    box-shadow: 0 2px 0 rgba(162, 126, 76, 0.16);
   }
-  .row-item h3 { font-size: 14px; margin-bottom: 3px; }
-  .row-item p { font-size: 12px; color: var(--muted); }
+  .row-ico {
+    width: 46px; height: 46px; flex: none; border-radius: 12px;
+    background: linear-gradient(180deg, #FBF0D3, #F1DDA9);
+    border: 1.5px solid #D4B581;
+    display: grid; place-items: center;
+  }
+  .row-ico svg { width: 28px; height: 28px; }
+  .row-main { flex: 1; min-width: 0; }
+  .row-item h3 { font-size: 14.5px; font-weight: 900; color: var(--ink); margin-bottom: 3px; }
+  .row-item p { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+  .cost-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+  .cost-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: #F4E8CA; border: 1px solid #D4BA8A; color: var(--ink);
+  }
+  .cost-tag.ok { background: #EAF8E2; border-color: #82C963; color: #2D6A18; }
+  .cost-tag.bad { background: #FCECE8; border-color: #E28E7D; color: #9C3321; }
+
   .act-btn {
-    background: var(--amber); color: #1a150e; border: none; border-radius: 8px;
-    padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(180deg, #86D65E, #5EB93B);
+    border: 1.5px solid #458F28;
+    box-shadow: 0 3px 0 #3E8222, inset 0 1.5px 0 rgba(255,255,255,0.45);
+    color: #FFFFFF; text-shadow: 0 1px 1px rgba(34, 82, 16, 0.4);
+    border-radius: 10px; padding: 9px 16px;
+    font-size: 12.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
   }
-  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .codex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .act-btn:hover:not(:disabled) { filter: brightness(1.05); }
+  .act-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #3E8222; }
+  .act-btn:disabled {
+    background: linear-gradient(180deg, #D5CFC2, #BEB6A6);
+    border-color: #9E9686; box-shadow: 0 2px 0 #8A8273;
+    color: #6B6458; text-shadow: none; cursor: not-allowed;
+  }
+
+  /* 背包/图鉴风柔和杏色凹槽格子 */
+  .codex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .codex-item {
-    background: rgba(255,255,255,0.04); border: 1px solid var(--line);
-    padding: 11px 12px; border-radius: 10px;
+    position: relative;
+    background: linear-gradient(180deg, #FBF0D3 0%, #F4E1B5 100%);
+    border: 2px solid #D5B886;
+    border-radius: 14px; padding: 12px 10px 10px;
+    text-align: center;
+    box-shadow: inset 0 2px 4px rgba(130, 92, 42, 0.14);
   }
-  .codex-item.locked { opacity: 0.45; }
-  .codex-tag { font-size: 10px; color: var(--water); letter-spacing: 0.08em; }
-  .help-mini {
-    position: fixed; left: 16px; bottom: 82px; font-size: 11px; color: rgba(244, 238, 223, 0.58);
-    pointer-events: none; z-index: 9;
+  .codex-item.locked {
+    background: linear-gradient(180deg, #F3E9D2 0%, #EADBC0 100%);
+    border-color: #D7C6A6; opacity: 0.78;
   }
-  @media (max-width: 640px) {
-    .help-mini { display: none; }
-    .codex-grid { grid-template-columns: 1fr; }
+  .codex-fish-art {
+    width: 44px; height: 44px; margin: 0 auto 6px;
+    border-radius: 12px; background: rgba(255, 253, 245, 0.72);
+    border: 1px solid #DEC89F;
+    display: grid; place-items: center;
+  }
+  .codex-fish-art svg { width: 30px; height: 30px; }
+  .codex-tag {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    padding: 1px 7px; border-radius: 999px;
+    background: #FFFDF5; border: 1px solid #D1B88B; color: var(--muted);
+  }
+  .codex-count {
+    position: absolute; right: 7px; top: 7px;
+    min-width: 22px; padding: 1px 6px; border-radius: 999px;
+    background: #FFFFFF; border: 1.5px solid #8A603B;
+    font-size: 10.5px; font-weight: 900; color: var(--ink);
+  }
+
+  @media (max-width: 820px) {
+    .hud-title-pill { display: none; }
+  }
+  @media (max-width: 680px) {
+    .hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; flex-wrap: wrap; }
+    .hud-card { padding: 7px 10px; border-radius: 13px; }
+    .hud-sun-badge { width: 32px; height: 32px; }
+    .hud-right { min-width: 0; width: 100%; }
+    .hud-right-col { width: 100%; align-items: stretch; }
+    .help-card { display: none; }
+    #toastFeed { left: 8px; top: auto; bottom: 124px; }
+    .dock {
+      bottom: 8px; padding: 10px 8px 8px; gap: 5px; border-radius: 16px;
+      max-width: calc(100vw - 12px); overflow-x: auto;
+    }
+    .dock-btn { width: 56px; height: 56px; font-size: 10px; flex: none; }
+    .dock-btn svg { width: 20px; height: 20px; }
+    .dock-btn .slot-num { width: 16px; height: 16px; font-size: 9px; top: -4px; left: -4px; }
+    #interactHint { bottom: 82px; font-size: 12px; padding: 6px 14px; }
+    .codex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .close-btn { right: -10px; top: -40px; }
   }
 </style>
 <script type="importmap">
@@ -190,26 +460,69 @@
 <div id="canvasWrap"></div>
 
 <div class="hud-top">
-  <div class="pill-bar">
-    <div class="stat"><span class="lbl">村落</span><span class="val" id="vLevel">Lv.1</span></div>
-    <div class="stat"><span class="lbl">村民</span><span class="val" id="vVillagers">2</span></div>
-    <div class="stat"><span class="lbl">木材</span><span class="val" id="vWood">0</span></div>
-    <div class="stat"><span class="lbl">鲜鱼</span><span class="val" id="vFish">0</span></div>
-    <div class="stat"><span class="lbl">果蔬</span><span class="val" id="vCrops">0</span></div>
-    <div class="stat"><span class="lbl">图鉴</span><span class="val" id="vCodex">0/6</span></div>
-    <div class="granary-mini">
-      <span class="lbl" style="font-size:11px;color:var(--muted)">粮仓</span>
-      <div class="bar-track"><div class="bar-fill" id="granaryBar"></div></div>
-      <span class="val" style="font-size:12px" id="vGranary">0/12</span>
+  <div class="paper-card hud-card hud-left">
+    <div class="hud-sun-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="5" fill="#F7B32B" stroke="#C97912" stroke-width="1.5"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="#E08B1A" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="hud-left-meta">
+      <div class="hud-left-top">
+        <span class="lv-badge" id="vLevel">Lv.1</span>
+        <span style="font-size:13px;font-weight:900;color:var(--ink)">河畔村落</span>
+      </div>
+      <div class="hud-left-sub">
+        <span>村民 <span class="val" id="vVillagers">2</span></span>
+        <span>图鉴 <span class="val" id="vCodex">0/6</span></span>
+      </div>
     </div>
   </div>
-  <div class="buff-stack" id="buffStack"></div>
+
+  <div class="hud-title-pill">河畔村落 · 乡村物语</div>
+
+  <div class="hud-right-col">
+    <div class="paper-card hud-card hud-right">
+      <div class="res-row">
+        <div class="stat">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="6" rx="2.5" fill="#B5753F" stroke="#6E411C" stroke-width="1.6"/><circle cx="7.5" cy="12" r="1.4" fill="#E8C38E"/><path d="M10 10.5h7M11 13.2h5" stroke="#7A4820" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span class="lbl">木材</span><span class="val" id="vWood">0</span>
+        </div>
+        <div class="stat">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M19 12c-3 4-7.5 5-11 2.4L4 16l1.3-4L4 8l4 1.6C11.5 7 16 8 19 12Z" fill="#67C3E4" stroke="#2D7696" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15" cy="11.5" r="1.1" fill="#1F4B60"/></svg>
+          <span class="lbl">鲜鱼</span><span class="val" id="vFish">0</span>
+        </div>
+        <div class="stat">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 7c3.5 0 6 2.5 6 6.2 0 3.6-2.5 6.3-6 6.3s-6-2.7-6-6.3C6 9.5 8.5 7 12 7Z" fill="#EA5F48" stroke="#9B2E1C" stroke-width="1.6"/><path d="M12 7c0-2 1.6-3.2 3.5-3.2-.2 1.9-1.4 3.2-3.5 3.2Z" fill="#67BF45" stroke="#3F7E26" stroke-width="1.2"/></svg>
+          <span class="lbl">果蔬</span><span class="val" id="vCrops">0</span>
+        </div>
+      </div>
+      <div class="granary-mini">
+        <span class="lbl">粮仓</span>
+        <div class="bar-track"><div class="bar-fill" id="granaryBar"></div></div>
+        <span class="val" id="vGranary">0/12</span>
+      </div>
+    </div>
+    <div class="buff-stack" id="buffStack"></div>
+  </div>
 </div>
 
-<div class="help-mini">WASD 移动 · 点击地面漫步 · E 互动 · Q/R 旋转镜头 · 滚轮缩放</div>
+<div class="paper-card help-card" id="helpCard">
+  <div class="help-head"><span>操作</span><span>H 隐藏提示</span></div>
+  <div class="help-grid">
+    <div class="help-item"><span class="kbd">WASD</span><span>移动</span></div>
+    <div class="help-item"><span class="kbd">点击</span><span>漫步</span></div>
+    <div class="help-item"><span class="kbd">E</span><span>互动</span></div>
+    <div class="help-item"><span class="kbd">Q</span><span class="kbd">R</span><span>转镜头</span></div>
+    <div class="help-item"><span class="kbd">滚轮</span><span>缩放</span></div>
+    <div class="help-item"><span class="kbd">Esc</span><span>关弹窗</span></div>
+  </div>
+</div>
+
 <button id="interactHint">[E] 互动</button>
 
-<div id="fishOverlay">
+<div class="paper-card" id="fishOverlay">
+  <div class="fish-badge">河畔垂钓</div>
   <div class="fish-title" id="fishPrompt">浮漂抖动中！在绿区按下 SPACE 或点击拉竿</div>
   <div class="fish-track">
     <div class="fish-zone" id="fishZone"></div>
@@ -221,21 +534,40 @@
 <div id="toastFeed"></div>
 
 <div class="dock">
-  <button class="dock-btn" id="btnFish">河边甩竿</button>
-  <button class="dock-btn" id="btnFarm">一键耕作</button>
-  <button class="dock-btn" id="btnCook">篝火烹饪</button>
-  <button class="dock-btn" id="btnCodex">鱼类图鉴</button>
-  <button class="dock-btn" id="btnBuild">村落扩建</button>
-  <button class="dock-btn" id="btnMute">音效: 开</button>
+  <button class="dock-btn" id="btnFish"><span class="slot-num">1</span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M5 19L16 5c2.2 1.4 3 3.4 3 6.5" stroke="#7A4C24" stroke-width="2" stroke-linecap="round"/><path d="M19 11.5v4.5a2 2 0 0 1-4 0" stroke="#4B8DB5" stroke-width="1.8" stroke-linecap="round"/><circle cx="19" cy="11.5" r="1.5" fill="#E95A42"/></svg>
+    <span>甩竿</span>
+  </button>
+  <button class="dock-btn" id="btnFarm"><span class="slot-num">2</span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M7 10.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2Z" fill="#54B6E5" stroke="#2D6E92" stroke-width="1.6"/><path d="M9 10.5V8a2.5 2.5 0 0 1 5 0v2.5M16 13l4-2.5" stroke="#2D6E92" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span>耕作</span>
+  </button>
+  <button class="dock-btn" id="btnCook"><span class="slot-num">3</span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 4c2.8 2.6 4.2 5 4.2 7.5a4.2 4.2 0 1 1-8.4 0c0-1.6.7-3 1.8-4.3.2 1.3 1 2 1.8 2 .2-2 .1-3.6.6-5.2Z" fill="#F79B2D" stroke="#B65314" stroke-width="1.4"/><path d="M6 19.5l12-2.2M6 17.3l12 2.2" stroke="#7A4B24" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>烹饪</span>
+  </button>
+  <button class="dock-btn" id="btnCodex"><span class="slot-num">4</span>
+    <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="4" width="14" height="16" rx="2.5" fill="#FBE5AC" stroke="#7A4B24" stroke-width="1.6"/><path d="M8.5 4v16M11.5 9.5h4.5M11.5 13h4.5" stroke="#7A4B24" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <span>图鉴</span>
+  </button>
+  <button class="dock-btn" id="btnBuild"><span class="slot-num">5</span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4 11l8-6 8 6" stroke="#C94B38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V19h11v-8.5" fill="#F6D8A4" stroke="#7A4B24" stroke-width="1.6"/><rect x="10.2" y="13.5" width="3.6" height="5.5" rx="0.8" fill="#8C582E"/></svg>
+    <span>扩建</span>
+  </button>
+  <button class="dock-btn" id="btnMute"><span class="slot-num">6</span>
+    <svg viewBox="0 0 24 24" fill="none"><path d="M5 10v4h3.5l4.5 3.5V6.5L8.5 10H5Z" fill="#F4A92B" stroke="#7A4B24" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6M18.2 7a7 7 0 0 1 0 10" stroke="#7A4B24" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span id="muteLabel">音效 开</span>
+  </button>
 </div>
 
 <div id="modal">
-  <div class="modal-card">
+  <div class="paper-card modal-card">
     <div class="modal-head">
       <h2 id="modalTitle">面板</h2>
-      <button class="close-btn" id="closeModal">×</button>
+      <button class="close-btn" id="closeModal" aria-label="关闭">×</button>
     </div>
-    <div id="modalBody"></div>
+    <div class="modal-scroll" id="modalBody"></div>
+    <div class="modal-foot"><span>河畔村落手账</span><span>Esc / 点击空白关闭</span></div>
   </div>
 </div>
 
@@ -1343,6 +1675,13 @@ syncVillageVisuals();
 // =========================================================================
 // 5. UI MODALS, INPUT & MAIN LOOP
 // =========================================================================
+const UI_ICONS = {
+  cook: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4c2.8 2.6 4.2 5 4.2 7.5a4.2 4.2 0 1 1-8.4 0c0-1.6.7-3 1.8-4.3.2 1.3 1 2 1.8 2 .2-2 .1-3.6.6-5.2Z" fill="#F79B2D" stroke="#B65314" stroke-width="1.4"/><path d="M6 19.5l12-2.2M6 17.3l12 2.2" stroke="#7A4B24" stroke-width="2" stroke-linecap="round"/></svg>',
+  build: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 11l8-6 8 6" stroke="#C94B38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V19h11v-8.5" fill="#F6D8A4" stroke="#7A4B24" stroke-width="1.6"/><rect x="10.2" y="13.5" width="3.6" height="5.5" rx="0.8" fill="#8C582E"/></svg>',
+  fish: (color) => `<svg viewBox="0 0 24 24" fill="none"><path d="M20 12c-3.2 4.4-8.2 5.4-12 2.6L3.5 16.5l1.5-4.5L3.5 7.5 8 9.4C11.8 6.6 16.8 7.6 20 12Z" fill="${color}" stroke="#5C442B" stroke-width="1.5" stroke-linejoin="round"/><circle cx="15.8" cy="11.5" r="1.2" fill="#3B2714"/></svg>`,
+  fishLocked: '<svg viewBox="0 0 24 24" fill="none"><path d="M20 12c-3.2 4.4-8.2 5.4-12 2.6L3.5 16.5l1.5-4.5L3.5 7.5 8 9.4C11.8 6.6 16.8 7.6 20 12Z" fill="#C9BA9B" stroke="#9B8968" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+};
+
 function renderModal(kind) {
   state.activeModal = kind;
   const m = document.getElementById('modal');
@@ -1351,37 +1690,61 @@ function renderModal(kind) {
   m.classList.add('show');
 
   if (kind === 'cook') {
-    title.textContent = '篝火烹饪（做完直接给全村村民提速！）';
-    body.innerHTML = `<div class="list">${RECIPES.map(r => {
-      const ok = state.fish >= r.cost.fish && state.crops >= r.cost.crops;
-      return `<div class="row-item">
-        <div><h3>${r.name}</h3><p>${r.desc}</p></div>
-        <button class="act-btn" data-cook="${r.id}" ${ok ? '' : 'disabled'}>烹饪</button>
-      </div>`;
-    }).join('')}</div>`;
+    title.textContent = '篝火烹饪';
+    body.innerHTML = `<div class="modal-subbar">做完直接给全村村民加速 · 当前鲜鱼 ${state.fish} · 果蔬 ${state.crops}</div>
+      <div class="list">${RECIPES.map(r => {
+        const ok = state.fish >= r.cost.fish && state.crops >= r.cost.crops;
+        const fishTag = r.cost.fish ? `<span class="cost-tag ${state.fish >= r.cost.fish ? 'ok' : 'bad'}">鲜鱼 ${state.fish}/${r.cost.fish}</span>` : '';
+        const cropTag = r.cost.crops ? `<span class="cost-tag ${state.crops >= r.cost.crops ? 'ok' : 'bad'}">果蔬 ${state.crops}/${r.cost.crops}</span>` : '';
+        return `<div class="row-item">
+          <div class="row-ico">${UI_ICONS.cook}</div>
+          <div class="row-main">
+            <h3>${r.name}</h3>
+            <p>${r.desc}</p>
+            <div class="cost-chips">${fishTag}${cropTag}</div>
+          </div>
+          <button class="act-btn" data-cook="${r.id}" ${ok ? '' : 'disabled'}>烹饪</button>
+        </div>`;
+      }).join('')}</div>`;
     body.querySelectorAll('[data-cook]').forEach(b => b.addEventListener('click', () => cookRecipe(b.dataset.cook)));
   } else if (kind === 'codex') {
     const count = Object.keys(state.codex).length;
-    title.textContent = `河畔鱼类图鉴 (${count}/${FISH_SPECIES.length} · 永久伐木 +${count * 4}%)`;
-    body.innerHTML = `<div class="codex-grid">${FISH_SPECIES.map(sp => {
-      const c = state.codex[sp.id] || 0;
-      return `<div class="codex-item ${c ? '' : 'locked'}">
-        <div class="codex-tag">${sp.rarity} · 已钓 ${c} 条</div>
-        <h3 style="margin:4px 0">${c ? sp.name : '???'}</h3>
-        <p style="font-size:12px;color:var(--muted)">${c ? sp.desc : '在东侧木栈桥甩竿以解锁图鉴'}</p>
-      </div>`;
-    }).join('')}</div>`;
+    title.textContent = '鱼类图鉴';
+    body.innerHTML = `<div class="modal-subbar">已收录 ${count}/${FISH_SPECIES.length} 种河鱼 · 全村永久伐木 +${count * 4}%</div>
+      <div class="codex-grid">${FISH_SPECIES.map(sp => {
+        const c = state.codex[sp.id] || 0;
+        return `<div class="codex-item ${c ? '' : 'locked'}">
+          <span class="codex-count">${c ? '×' + c : '?'}</span>
+          <div class="codex-fish-art">${c ? UI_ICONS.fish(sp.color) : UI_ICONS.fishLocked}</div>
+          <div class="codex-tag">${sp.rarity}</div>
+          <h3 style="margin:5px 0 3px;font-size:13.5px;font-weight:900">${c ? sp.name : '未知河鱼'}</h3>
+          <p style="font-size:11px;color:var(--muted);line-height:1.4">${c ? sp.desc : '在东侧木栈桥甩竿解锁'}</p>
+        </div>`;
+      }).join('')}</div>`;
   } else if (kind === 'build') {
-    title.textContent = `村落建设与粮仓 (当前 Lv.${state.level})`;
+    title.textContent = '村落建设';
     const next = UPGRADES.find(u => u.level === state.level + 1);
     if (!next) {
-      body.innerHTML = `<div class="row-item"><div><h3>繁荣河畔小镇已全部建成！</h3><p>全村 ${state.villagers.length} 位村民正为你持续生产，你可以继续集齐鱼类图鉴或开庆典宴。</p></div></div>`;
+      body.innerHTML = `<div class="modal-subbar">当前村落 Lv.${state.level} · 已建成全部建筑</div>
+        <div class="row-item">
+          <div class="row-ico">${UI_ICONS.build}</div>
+          <div class="row-main"><h3>繁荣河畔小镇已全部建成！</h3><p>全村 ${state.villagers.length} 位村民正为你持续生产，你可以继续集齐鱼类图鉴或开庆典宴。</p></div>
+        </div>`;
     } else {
       const ok = state.wood >= next.wood && state.granary >= next.granary;
-      body.innerHTML = `<div class="list"><div class="row-item">
-        <div><h3>Lv.${next.level} · ${next.name}</h3><p>${next.desc}<br>需要：木材 ${state.wood}/${next.wood} · 粮仓 ${state.granary}/${next.granary}</p></div>
-        <button class="act-btn" id="doUpgrade" ${ok ? '' : 'disabled'}>扩建升级</button>
-      </div></div>`;
+      body.innerHTML = `<div class="modal-subbar">当前村落 Lv.${state.level} · 粮仓容量 ${state.granaryCap}</div>
+        <div class="list"><div class="row-item">
+          <div class="row-ico">${UI_ICONS.build}</div>
+          <div class="row-main">
+            <h3>Lv.${next.level} · ${next.name}</h3>
+            <p>${next.desc}</p>
+            <div class="cost-chips">
+              <span class="cost-tag ${state.wood >= next.wood ? 'ok' : 'bad'}">木材 ${state.wood}/${next.wood}</span>
+              <span class="cost-tag ${state.granary >= next.granary ? 'ok' : 'bad'}">粮仓 ${state.granary}/${next.granary}</span>
+            </div>
+          </div>
+          <button class="act-btn" id="doUpgrade" ${ok ? '' : 'disabled'}>扩建升级</button>
+        </div></div>`;
       const btn = document.getElementById('doUpgrade');
       if (btn) btn.addEventListener('click', upgradeVillage);
     }
@@ -1397,7 +1760,12 @@ document.getElementById('btnFarm').addEventListener('click', batchFarm);
 document.getElementById('btnCook').addEventListener('click', () => renderModal('cook'));
 document.getElementById('btnCodex').addEventListener('click', () => renderModal('codex'));
 document.getElementById('btnBuild').addEventListener('click', () => renderModal('build'));
-document.getElementById('btnMute').addEventListener('click', e => { state.muted = !state.muted; e.target.textContent = `音效: ${state.muted ? '关' : '开'}`; });
+document.getElementById('btnMute').addEventListener('click', () => {
+  state.muted = !state.muted;
+  const lbl = document.getElementById('muteLabel');
+  if (lbl) lbl.textContent = `音效 ${state.muted ? '关' : '开'}`;
+  document.getElementById('btnMute').classList.toggle('is-muted', state.muted);
+});
 document.getElementById('reelBtn').addEventListener('click', () => reelFish(false));
 
 const moveKeys = { w: false, s: false, a: false, d: false, q: false, r: false };
@@ -1406,6 +1774,7 @@ window.addEventListener('keydown', e => {
   if (k in moveKeys) moveKeys[k] = true;
   if (e.code === 'Space' && state.fishing.active) { e.preventDefault(); reelFish(false); }
   if (k === 'e') triggerNearestInteract();
+  if (k === 'h') { const hc = document.getElementById('helpCard'); if (hc) hc.classList.toggle('is-hidden'); }
   if (k === 'escape') closeModal();
 });
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k in moveKeys) moveKeys[k] = false; });
