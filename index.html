@@ -436,7 +436,7 @@
     <div class="brand">
       <span class="brand-mark"></span>
       <h1>ARCADE ARCHIVE</h1>
-      <span class="brand-count" id="totalCount">28 TITLES</span>
+      <span class="brand-count" id="totalCount">29 TITLES</span>
     </div>
     <div class="header-right">
       <div class="search-box">
@@ -504,6 +504,7 @@
     star: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#10131e"/><circle cx="200" cy="125" r="56" fill="none" stroke="#313954" stroke-width="1.5"/><circle cx="200" cy="125" r="96" fill="none" stroke="#23293d" stroke-width="1.5"/><polygon points="200,82 210,114 244,114 216,134 226,166 200,146 174,166 184,134 156,114 190,114" fill="#e8c868"/></svg>`,
     brick: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#161412"/><g fill="#b84b39" stroke="#0b0c0e" stroke-width="2"><rect x="130" y="176" width="140" height="24"/><rect x="138" y="150" width="124" height="24" fill="#c95b45"/><rect x="148" y="124" width="104" height="24" fill="#d96e52"/><rect x="160" y="98" width="80" height="24" fill="#e8b84b"/></g></svg>`,
     pelican: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141a1e"/><line x1="0" y1="196" x2="400" y2="196" stroke="#2d3840" stroke-width="2"/><circle cx="154" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="246" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M154 176L194 142L246 176" fill="none" stroke="#46b89c" stroke-width="3"/><polygon points="184,112 222,124 192,136" fill="#e8b84b"/><circle cx="182" cy="118" r="12" fill="#ece9e2"/></svg>`,
+    shinjuku: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sjk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c1134"/><stop offset="65%" stop-color="#4e2e6d"/><stop offset="100%" stop-color="#1b2b1f"/></linearGradient></defs><rect width="400" height="250" fill="url(#sjk)"/><circle cx="205" cy="105" r="76" fill="none" stroke="#b86dff" stroke-width="2" opacity=".36"/><circle cx="205" cy="105" r="108" fill="none" stroke="#b86dff" stroke-width="1.5" opacity=".22"/><rect x="193" y="0" width="24" height="175" fill="#f6e9ff" opacity=".92"/><rect x="183" y="0" width="44" height="175" fill="#b86dff" opacity=".32"/><path d="M0 176 Q105 144 210 172 T400 156 V250 H0 Z" fill="#4f7c3a"/><rect x="118" y="128" width="26" height="44" fill="#7c756c"/><circle cx="72" cy="196" r="3" fill="#ff3b3b"/><circle cx="148" cy="206" r="3" fill="#ff3b3b"/><circle cx="310" cy="186" r="3" fill="#ff3b3b"/><g fill="#1b1d29" stroke="#f1d9a4" stroke-width="2"><rect x="64" y="182" width="42" height="32" rx="8"/><rect x="294" y="182" width="42" height="32" rx="8"/></g><circle cx="104" cy="196" r="10" fill="#ff3448" opacity=".88"/><circle cx="296" cy="196" r="10" fill="#32a8ff" opacity=".88"/></svg>`,
   };
 
   const GAMES = [
@@ -591,6 +592,9 @@
     { id: 'pelican', num: '28', title: 'Pelican Bicycle', cat: 'sim3d', catLabel: '单车物理小品', plat: 'desktop', platLabel: 'DESKTOP',
       desc: '鹈鹕骑单车的趣味平衡与物理交互实验。',
       url: './ai-game-gallery/pelican-bicycle.html', art: ART.pelican },
+    { id: 'shinjuku', num: '29', featured: true, title: '新宿决战 · Shinjuku Showdown', cat: 'action', catLabel: '3D 连续出拳咒术沙盒', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: 'Three.js 连续出拳咒术动作沙盒：摄像头或键鼠左右交替挥拳，积攒黑闪节奏并施放解、伏魔御厨子、苍、赫、茈、无量空处，切开并摧毁野花村庄。',
+      url: './shinjuku-showdown/index.html', doc: './shinjuku-showdown/README.md', art: ART.shinjuku },
   ];
 
   const CATS = [
