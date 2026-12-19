@@ -284,6 +284,10 @@
     }
 
     #combo-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
       font-size: 26px;
       font-weight: 900;
       font-style: italic;
@@ -291,12 +295,86 @@
       text-shadow: 0 0 16px rgba(255, 196, 54, 0.75);
       opacity: 0;
       transform: scale(0.9);
-      transition: opacity 0.15s, transform 0.12s;
+      transform-origin: right center;
+      transition: opacity 0.15s, transform 0.12s cubic-bezier(0.22, 1.35, 0.36, 1);
     }
 
     #combo-box.visible {
       opacity: 1;
       transform: scale(1);
+    }
+
+    #combo-box.pop {
+      transform: scale(1.26);
+    }
+
+    .combo-track {
+      width: 112px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    #combo-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff6b2b, #ffc436, #fff07c);
+      transition: width 0.05s linear;
+    }
+
+    #float-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+    }
+
+    .float-num {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 2px 0 #070b16, 0 0 10px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      will-change: transform, opacity;
+      animation: floatUpPop 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .float-num.heavy {
+      font-size: 27px;
+      color: #ffd166;
+      text-shadow: 0 2px 0 #260d00, 0 0 16px rgba(255, 196, 54, 0.85);
+    }
+
+    .float-num.beam {
+      font-size: 22px;
+      color: #5cf5ff;
+      text-shadow: 0 2px 0 #041d2e, 0 0 14px rgba(51, 242, 255, 0.85);
+    }
+
+    .float-num.hurt {
+      font-size: 22px;
+      color: #ff4764;
+      text-shadow: 0 2px 0 #29030b, 0 0 14px rgba(255, 59, 92, 0.85);
+    }
+
+    @keyframes floatUpPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -30%) scale(0.6);
+      }
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -65%) scale(1.18);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.92);
+      }
     }
 
     #mute-btn {
@@ -318,14 +396,19 @@
     /* 中央大字播报（波次 / STUN!） */
     #banner {
       position: fixed;
-      top: 24%;
+      top: 15%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.85);
-      font-size: clamp(28px, 4.2vw, 48px);
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(9, 14, 28, 0.82);
+      border: 1px solid rgba(51, 242, 255, 0.45);
+      backdrop-filter: blur(6px);
+      font-size: clamp(18px, 2.2vw, 26px);
       font-weight: 900;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.1em;
       color: var(--gold);
-      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8), 0 0 24px rgba(255, 196, 54, 0.7);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 14px rgba(51, 242, 255, 0.45);
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.18s, transform 0.2s;
@@ -376,8 +459,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, rgba(11, 18, 38, 0.45), rgba(6, 10, 22, 0.84));
-      backdrop-filter: blur(4px);
+      background: radial-gradient(circle at center, rgba(11, 18, 38, 0.28), rgba(6, 10, 22, 0.72));
+      backdrop-filter: blur(2.5px);
     }
 
     .overlay.hidden {
@@ -493,6 +576,7 @@
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <div id="float-layer"></div>
   <div id="screen-flash"></div>
   <div id="banner">WAVE 1</div>
 
@@ -554,7 +638,10 @@
           </div>
           <button id="mute-btn" type="button">🔊 BGM</button>
         </div>
-        <div id="combo-box">0 HIT!</div>
+        <div id="combo-box">
+          <span id="combo-text">0 HIT!</span>
+          <div class="combo-track"><div id="combo-timer-fill"></div></div>
+        </div>
       </div>
     </div>
 
@@ -610,8 +697,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
       }
     }
   </script>
@@ -621,6 +708,7 @@
     import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
     import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
     // =========================================================================
     // 1. 纯逻辑战斗仿真引擎（零 DOM/WebGL 依赖，支持无头测试）
@@ -696,6 +784,7 @@
       resetGame(initialPhase = 'playing') {
         this.events = [];
         this.nextId = 1;
+        this.actionBuffer = null;
         this.state = {
           phase: initialPhase,
           wave: 1,
@@ -733,6 +822,8 @@
             beamTickTimer: 0,
             hurtTimer: 0,
             walkPhase: 0,
+            moveVx: 0,
+            moveVz: 0,
           },
           rocket: {
             active: false,
@@ -899,8 +990,15 @@
         const s = this.state;
         if (s.phase !== 'playing') return { ok: false, reason: 'not_playing' };
         const p = s.player;
-        if (p.beamState !== 'idle') return { ok: false, reason: 'beam_active' };
-        if (p.meleeCooldown > 0) return { ok: false, reason: 'cooldown' };
+        if (p.beamState !== 'idle') {
+          this.actionBuffer = { action: 'melee', timer: 0.14 };
+          return { ok: false, reason: 'beam_active' };
+        }
+        if (p.meleeCooldown > 0) {
+          this.actionBuffer = { action: 'melee', timer: 0.14 };
+          return { ok: false, reason: 'cooldown' };
+        }
+        this.actionBuffer = null;
 
         const step = p.meleeComboWindow > 0 ? (p.meleeStep % 3) + 1 : 1;
         p.meleeStep = step;
@@ -965,10 +1063,15 @@
         const s = this.state;
         if (s.phase !== 'playing') return { ok: false, reason: 'not_playing' };
         const p = s.player;
-        if (p.beamState !== 'idle') return { ok: false, reason: 'beam_active' };
+        if (p.beamState !== 'idle') {
+          this.actionBuffer = { action: 'rocket', timer: 0.14 };
+          return { ok: false, reason: 'beam_active' };
+        }
         if (p.rocketCooldown > 0 || p.rocketState !== 'attached') {
+          this.actionBuffer = { action: 'rocket', timer: 0.14 };
           return { ok: false, reason: 'cooldown_or_flying' };
         }
+        this.actionBuffer = null;
 
         const target = this._nearestAliveKaiju(p.x, p.z);
         if (target && !this.input.useMouseAim) {
@@ -1002,8 +1105,15 @@
         const s = this.state;
         if (s.phase !== 'playing') return { ok: false, reason: 'not_playing' };
         const p = s.player;
-        if (p.beamState !== 'idle') return { ok: false, reason: 'beam_active' };
-        if (p.dashCooldown > 0) return { ok: false, reason: 'cooldown' };
+        if (p.beamState !== 'idle') {
+          this.actionBuffer = { action: 'dash', timer: 0.14 };
+          return { ok: false, reason: 'beam_active' };
+        }
+        if (p.dashCooldown > 0) {
+          this.actionBuffer = { action: 'dash', timer: 0.14 };
+          return { ok: false, reason: 'cooldown' };
+        }
+        this.actionBuffer = null;
 
         let mx = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
         let mz = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
@@ -1100,24 +1210,54 @@
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
         p.hurtTimer = Math.max(0, p.hurtTimer - dt);
 
+        if (this.actionBuffer) {
+          this.actionBuffer.timer -= dt;
+          if (this.actionBuffer.timer <= 0) {
+            this.actionBuffer = null;
+          } else {
+            const act = this.actionBuffer.action;
+            if (act === 'melee' && p.beamState === 'idle' && p.meleeCooldown <= 0) {
+              this.meleeAttack();
+            } else if (act === 'rocket' && p.beamState === 'idle' && p.rocketCooldown <= 0 && p.rocketState === 'attached') {
+              this.fireRocketPunch();
+            } else if (act === 'dash' && p.beamState === 'idle' && p.dashCooldown <= 0) {
+              this.dash();
+            }
+          }
+        }
+
         // 1. 玩家移动与朝向
         if (p.beamState === 'idle') {
           if (p.dashTimer > 0) {
             p.dashTimer = Math.max(0, p.dashTimer - dt);
-            p.x += p.dashDirX * 42 * dt;
-            p.z += p.dashDirZ * 42 * dt;
+            const dashProgress = 1 - p.dashTimer / 0.24;
+            const dashSpeed = 42 * 1.45 * (1 - dashProgress * 0.62);
+            p.x += p.dashDirX * dashSpeed * dt;
+            p.z += p.dashDirZ * dashSpeed * dt;
+            p.moveVx = p.dashDirX * 12;
+            p.moveVz = p.dashDirZ * 12;
             this._checkBuildingCollision(p.x, p.z, p.radius + 0.8, true, p.dashDirX, p.dashDirZ);
           } else {
             let mx = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
             let mz = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
             const mLen = Math.hypot(mx, mz);
             const moveSpeed = 16.5;
+            let targetVx = 0;
+            let targetVz = 0;
             if (mLen > 0.01) {
               mx /= mLen;
               mz /= mLen;
-              p.x += mx * moveSpeed * dt;
-              p.z += mz * moveSpeed * dt;
-              p.walkPhase += dt * 11;
+              targetVx = mx * moveSpeed;
+              targetVz = mz * moveSpeed;
+            }
+            const ramp = Math.min(1, dt * 18);
+            p.moveVx += (targetVx - p.moveVx) * ramp;
+            p.moveVz += (targetVz - p.moveVz) * ramp;
+            const curMoveSpd = Math.hypot(p.moveVx, p.moveVz);
+            if (curMoveSpd > 0.25) {
+              p.x += p.moveVx * dt;
+              p.z += p.moveVz * dt;
+              p.walkPhase += dt * 11 * Math.min(1.15, curMoveSpd / moveSpeed);
             }
             // 叠加击退/前踏惯性
             p.x += p.vx * dt;
@@ -1462,6 +1602,9 @@
     class SoundEngine {
       constructor() {
         this.ctx = null;
+        this.masterGain = null;
+        this.compressor = null;
+        this.noiseBuffer = null;
         this.muted = false;
         this.bgmTimer = null;
         this.stepIdx = 0;
@@ -1484,11 +1627,31 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.92;
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -14;
+          this.compressor.knee.value = 18;
+          this.compressor.ratio.value = 6;
+          this.compressor.attack.value = 0.003;
+          this.compressor.release.value = 0.16;
+          this.masterGain.connect(this.compressor);
+          this.compressor.connect(this.ctx.destination);
+
+          // 预烘焙共享白噪声缓冲
+          const len = Math.floor(this.ctx.sampleRate * 1.5);
+          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
         this.startBGM();
+      }
+
+      _out() {
+        return this.masterGain || (this.ctx ? this.ctx.destination : null);
       }
 
       setMuted(m) {
@@ -1535,7 +1698,7 @@
           gain.gain.setValueAtTime(0.048, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this._out());
           osc.start(now);
           osc.stop(now + 0.2);
         }
@@ -1549,7 +1712,7 @@
         bGain.gain.setValueAtTime(0.075, now);
         bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
         bOsc.connect(bGain);
-        bGain.connect(this.ctx.destination);
+        bGain.connect(this._out());
         bOsc.start(now);
         bOsc.stop(now + 0.17);
 
@@ -1564,7 +1727,7 @@
           kGain.gain.setValueAtTime(0.11, now);
           kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
           kOsc.connect(kGain);
-          kGain.connect(this.ctx.destination);
+          kGain.connect(this._out());
           kOsc.start(now);
           kOsc.stop(now + 0.13);
         }
@@ -1576,13 +1739,9 @@
       }
 
       _noiseBurst(duration, freq, volume) {
-        if (this.muted || !this.ctx) return;
-        const len = Math.floor(this.ctx.sampleRate * duration);
-        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        if (this.muted || !this.ctx || !this.noiseBuffer) return;
         const src = this.ctx.createBufferSource();
-        src.buffer = buf;
+        src.buffer = this.noiseBuffer;
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'bandpass';
         filter.frequency.value = freq;
@@ -1592,8 +1751,9 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         src.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        src.start(now);
+        gain.connect(this._out());
+        const maxOffset = Math.max(0, this.noiseBuffer.duration - duration - 0.02);
+        src.start(now, Math.random() * maxOffset, duration);
       }
 
       playTone(freqStart, freqEnd, dur, type = 'sawtooth', vol = 0.12) {
@@ -1607,20 +1767,29 @@
         gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this._out());
         osc.start(now);
         osc.stop(now + dur + 0.01);
       }
 
       sfxMeleeSwing(step) {
-        this._noiseBurst(0.1, step === 3 ? 650 : 1000, 0.08);
-        this.playTone(step === 3 ? 280 : 380, 110, 0.12, 'triangle', 0.09);
+        const jitter = 0.94 + Math.random() * 0.12;
+        this._noiseBurst(0.1, (step === 3 ? 650 : 1000) * jitter, 0.08);
+        this.playTone((step === 3 ? 280 : 380) * jitter, 110, 0.12, 'triangle', 0.09);
       }
 
       sfxMetalHit(heavy = false) {
-        this.playTone(heavy ? 210 : 320, 48, heavy ? 0.22 : 0.13, 'sawtooth', heavy ? 0.18 : 0.13);
-        this.playTone(heavy ? 880 : 1220, 420, 0.11, 'square', 0.07);
-        this._noiseBurst(heavy ? 0.18 : 0.1, 1600, heavy ? 0.14 : 0.09);
+        const jitter = 0.91 + Math.random() * 0.18;
+        this.playTone((heavy ? 210 : 320) * jitter, 48, heavy ? 0.22 : 0.13, 'sawtooth', heavy ? 0.18 : 0.13);
+        this.playTone((heavy ? 880 : 1220) * jitter, 420, 0.11, 'square', 0.07);
+        this.playTone(heavy ? 92 : 115, 34, heavy ? 0.24 : 0.14, 'sine', heavy ? 0.22 : 0.14);
+        this._noiseBurst(heavy ? 0.18 : 0.1, 1600 * jitter, heavy ? 0.14 : 0.09);
+      }
+
+      sfxFootstep() {
+        const jitter = 0.92 + Math.random() * 0.16;
+        this.playTone(84 * jitter, 32, 0.08, 'sine', 0.07);
+        this._noiseBurst(0.05, 340 * jitter, 0.032);
       }
 
       sfxRocketLaunch() {
@@ -1819,8 +1988,11 @@
     }
 
     const NEON_SIGNS = ['電脳', '機甲', 'NEO', '特区', 'CORE', '零式', '重工', 'APEX'];
+    const buildingTexCache = new Map();
 
     function createBuildingTextures(accentHex, seedIdx = 0) {
+      const cacheKey = `${accentHex}_${seedIdx}`;
+      if (buildingTexCache.has(cacheKey)) return buildingTexCache.get(cacheKey);
       const w = 256;
       const h = 512;
       const diffCanvas = document.createElement('canvas');
@@ -1921,7 +2093,80 @@
       map.colorSpace = THREE.SRGBColorSpace;
       const emissiveMap = new THREE.CanvasTexture(emCanvas);
       emissiveMap.colorSpace = THREE.SRGBColorSpace;
-      return { map, emissiveMap };
+      const result = { map, emissiveMap };
+      buildingTexCache.set(cacheKey, result);
+      return result;
+    }
+
+    // 机甲装甲板线 / 散热口 / 警示条纹程序化贴图
+    function createMechaArmorTexture(baseHex, stripeHex, style = 'chest') {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const g = c.getContext('2d');
+      const base = '#' + baseHex.toString(16).padStart(6, '0');
+      const stripe = '#' + stripeHex.toString(16).padStart(6, '0');
+
+      g.fillStyle = base;
+      g.fillRect(0, 0, size, size);
+
+      // 细微金属拉丝高光与接缝
+      g.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      g.fillRect(0, 0, size, size * 0.42);
+      g.strokeStyle = 'rgba(6, 12, 24, 0.55)';
+      g.lineWidth = 4;
+      g.strokeRect(10, 10, size - 20, size - 20);
+      g.beginPath();
+      g.moveTo(10, size * 0.5);
+      g.lineTo(size - 10, size * 0.5);
+      g.moveTo(size * 0.5, 10);
+      g.lineTo(size * 0.5, size - 10);
+      g.stroke();
+
+      // 铆钉细节
+      g.fillStyle = 'rgba(220, 235, 255, 0.42)';
+      for (const rx of [24, size - 24]) {
+        for (const ry of [24, size - 24]) {
+          g.beginPath();
+          g.arc(rx, ry, 4, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+
+      if (style === 'chest' || style === 'shoulder') {
+        // 散热进气格栅
+        g.fillStyle = '#0c1322';
+        g.fillRect(48, 40, size - 96, 44);
+        g.fillStyle = '#4f6588';
+        for (let y = 46; y < 80; y += 9) {
+          g.fillRect(54, y, size - 108, 4);
+        }
+      }
+
+      // 边缘斜向黑黄警示条纹
+      g.save();
+      g.beginPath();
+      g.rect(12, size - 44, size - 24, 28);
+      g.clip();
+      g.fillStyle = '#111622';
+      g.fillRect(12, size - 44, size - 24, 28);
+      g.fillStyle = stripe;
+      for (let x = -32; x < size + 32; x += 28) {
+        g.beginPath();
+        g.moveTo(x, size - 16);
+        g.lineTo(x + 14, size - 16);
+        g.lineTo(x + 28, size - 44);
+        g.lineTo(x + 14, size - 44);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
     }
 
     // 怪兽熔岩/能量发光裂纹装甲纹理
@@ -1999,6 +2244,12 @@
       const gold = toonMat(0xf5b82e, 0x553300, 0.22);
       const navy = toonMat(0x1b3059);
       const gunmetal = toonMat(0x323f54);
+      const chestTex = createMechaArmorTexture(0x1b3059, 0xf5b82e, 'chest');
+      const shoulderTex = createMechaArmorTexture(0xe62e3d, 0xf5b82e, 'shoulder');
+      const wingTex = createMechaArmorTexture(0xe4ecf7, 0xff5a1f, 'wing');
+      const chestMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: chestTex, gradientMap: toonGrad });
+      const shoulderMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: shoulderTex, gradientMap: toonGrad });
+      const wingMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: wingTex, gradientMap: toonGrad });
       const cyanGlow = hdrGlowMat(0x33f2ff, 1.75);
       const visorGlow = hdrGlowMat(0x44f8ff, 2.1);
       const armCellMat = hdrGlowMat(0x33f2ff, 1.45);
@@ -2056,8 +2307,8 @@
       waist.position.y = 0.56;
       upperBody.add(pelvis, skirtL, skirtR, belt, waist);
 
-      // 胸甲（硬朗倒梯形视觉）
-      const chest = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.74, 1.68, 1.78), navy), 1.04);
+      // 胸甲（硬朗倒梯形视觉 + 装甲板线纹理）
+      const chest = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.74, 1.68, 1.78), chestMat), 1.04);
       chest.position.y = 1.56;
       chest.castShadow = true;
       const chestPlateL = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.96, 0.36), red), 1.05);
@@ -2113,7 +2364,7 @@
         wg.position.set(side * 0.95, 2.15, -1.28);
         wg.rotation.z = side * -0.32;
         wg.rotation.y = side * -0.22;
-        const mainBlade = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 0.18), white), 1.05);
+        const mainBlade = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 0.18), wingMat), 1.05);
         mainBlade.position.set(side * 1.05, 0.25, 0);
         mainBlade.castShadow = true;
         const redStripe = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.22, 0.22), red), 1.05);
@@ -2143,7 +2394,7 @@
       const makeArm = (side) => {
         const arm = new THREE.Group();
         arm.position.set(side * 1.88, 2.06, 0);
-        const shoulder = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.18, 1.48), red), 1.045);
+        const shoulder = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.18, 1.48), shoulderMat), 1.045);
         shoulder.castShadow = true;
         const shoulderGold = addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.24, 1.54), gold), 1.05);
         shoulderGold.position.y = 0.5;
@@ -2246,13 +2497,36 @@
         hdrGlowMat(0xffd166, 2.1, { transparent: true, opacity: 0.9 })
       );
       const ringMat = hdrGlowMat(0x66ffff, 1.85);
+      const rings = [];
       for (let i = 1; i <= 4; i++) {
         const r = new THREE.Mesh(new THREE.TorusGeometry(1.5 + i * 0.18, 0.11, 6, 16), ringMat);
         r.position.z = i * 9.5;
         g.add(r);
+        rings.push(r);
       }
       g.add(core, outer, muzzle);
       g.userData.outer = outer;
+      g.userData.rings = rings;
+      g.visible = false;
+      return g;
+    }
+
+    function buildBeamChargeOrb() {
+      const g = new THREE.Group();
+      const inner = new THREE.Mesh(
+        new THREE.SphereGeometry(0.75, 12, 12),
+        hdrGlowMat(0xffffff, 2.5, { transparent: true, opacity: 0.96 })
+      );
+      const outer = new THREE.Mesh(
+        new THREE.SphereGeometry(1.45, 14, 14),
+        hdrGlowMat(0x33f2ff, 1.85, { transparent: true, opacity: 0.55 })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.08, 6, 20),
+        hdrGlowMat(0xffd166, 2.0, { transparent: true, opacity: 0.85 })
+      );
+      g.add(inner, outer, halo);
+      g.userData.halo = halo;
       g.visible = false;
       return g;
     }
@@ -2456,11 +2730,47 @@
     scene.background = new THREE.Color(0x0a1022);
     scene.fog = new THREE.FogExp2(0x0a1022, 0.0078);
 
+    // 程序化夜景渐变穹顶（无雾遮挡，映衬城市霓虹地平线）
+    const skyDome = (function createNightSkyDome() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, '#040712');
+      grad.addColorStop(0.36, '#0a142d');
+      grad.addColorStop(0.56, '#1a2752');
+      grad.addColorStop(0.72, '#2d2354');
+      grad.addColorStop(1.0, '#090e1d');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 512);
+      let seed = 4242;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 140; i++) {
+        const sx = rand() * 512;
+        const sy = rand() * 240;
+        const alpha = 0.25 + rand() * 0.65;
+        g.fillStyle = rand() > 0.2 ? `rgba(210, 232, 255, ${alpha})` : `rgba(110, 240, 255, ${alpha})`;
+        g.fillRect(sx, sy, rand() > 0.85 ? 2 : 1, rand() > 0.85 ? 2 : 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(175, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false })
+      );
+      scene.add(dome);
+      return dome;
+    })();
+
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
     camera.position.set(0, 34, 42);
     camera.lookAt(0, 2, 0);
 
-    // 后处理泛光管线：RenderPass + UnrealBloomPass（高阈值选择性泛光）
+    // 后处理泛光管线：RenderPass + UnrealBloomPass + OutputPass（确保 ACES 与 sRGB 正确生效）
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
@@ -2470,8 +2780,9 @@
       0.82  // threshold（仅高亮度发光体触发炫目泛光）
     );
     composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
-    // 灯光（硬朗卡通对比光）
+    // 灯光（硬朗卡通对比光 + 阴影防自阴影偏移）
     const hemi = new THREE.HemisphereLight(0x88c8ff, 0x1d1a38, 0.9);
     scene.add(hemi);
     const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
@@ -2482,7 +2793,23 @@
     dirLight.shadow.camera.right = 50;
     dirLight.shadow.camera.top = 50;
     dirLight.shadow.camera.bottom = -50;
+    dirLight.shadow.bias = -0.0005;
+    dirLight.shadow.normalBias = 0.04;
     scene.add(dirLight);
+
+    // 可复用动态战斗点光源（光束/火箭飞拳/爆炸照亮战场）
+    const combatLight = new THREE.PointLight(0x33f2ff, 0, 30, 1.5);
+    scene.add(combatLight);
+    const combatFlash = { x: 0, y: 4, z: 0, color: 0x33f2ff, intensity: 0, timer: 0, maxTimer: 0.22 };
+    function triggerCombatLight(x, y, z, color, intensity, duration = 0.22) {
+      combatFlash.x = x;
+      combatFlash.y = y;
+      combatFlash.z = z;
+      combatFlash.color = color;
+      combatFlash.intensity = intensity;
+      combatFlash.timer = duration;
+      combatFlash.maxTimer = duration;
+    }
 
     const rimLight = new THREE.DirectionalLight(0x33e0ff, 0.85);
     rimLight.position.set(-30, 18, -28);
@@ -2546,7 +2873,7 @@
       }
     })();
 
-    // 远景城市剪影天际线（带微光楼顶灯）
+    // 远景城市剪影天际线（带微光楼顶灯 + 缓慢扫掠的城市探照灯光束）
     const skylineMat = new THREE.MeshBasicMaterial({ color: 0x0f1730 });
     const skylineBeaconMat = hdrGlowMat(0xff3b6b, 1.7);
     for (let i = 0; i < 32; i++) {
@@ -2562,6 +2889,34 @@
         scene.add(beacon);
       }
     }
+
+    const searchlights = [];
+    (function buildCitySearchlights() {
+      const beamGeo = new THREE.CylinderGeometry(4.8, 0.35, 62, 12, 1, true);
+      const coords = [
+        [-48, -48, 0x33f2ff, 0.0],
+        [48, -48, 0xffd166, 1.6],
+        [-48, 48, 0xff6b9d, 3.1],
+        [48, 48, 0x33f2ff, 4.7],
+      ];
+      for (const [sx, sz, col, phase] of coords) {
+        const pivot = new THREE.Group();
+        pivot.position.set(sx, 0, sz);
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.085,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const beamCone = new THREE.Mesh(beamGeo, beamMat);
+        beamCone.position.y = 31;
+        pivot.add(beamCone);
+        scene.add(pivot);
+        searchlights.push({ pivot, phase, baseYaw: Math.atan2(-sx, -sz) });
+      }
+    })();
 
     // 战场漂浮微光火星（Ambient Embers）
     const EMBER_COUNT = 160;
@@ -2592,6 +2947,11 @@
     // 24 栋可破坏霓虹高楼（发光窗户 + 霓虹看板 + 顶楼天线 + 动漫描边）
     const buildingMeshes = new Map();
     const rubbleGroups = [];
+    const rubbleBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const rubbleShardGeo = new THREE.BoxGeometry(1.4, 0.16, 0.22);
+    const rubbleConcreteMat = toonMat(0x2a344a);
+    const rubbleDarkDebrisMat = toonMat(0x1a2133);
+    const rubbleNeonShardMats = new Map();
     function clearRubble() {
       for (const rg of rubbleGroups) scene.remove(rg);
       rubbleGroups.length = 0;
@@ -2600,17 +2960,20 @@
     function spawnBuildingRubble(e) {
       const rg = new THREE.Group();
       rg.position.set(e.x, 0, e.z);
-      const concreteMat = toonMat(0x2a344a);
-      const darkDebrisMat = toonMat(0x1a2133);
-      const neonShardMat = hdrGlowMat(e.accent, 1.5);
+      let neonShardMat = rubbleNeonShardMats.get(e.accent);
+      if (!neonShardMat) {
+        neonShardMat = hdrGlowMat(e.accent, 1.5);
+        rubbleNeonShardMats.set(e.accent, neonShardMat);
+      }
       for (let i = 0; i < 8; i++) {
         const sx = 0.8 + Math.random() * 1.4;
         const sy = 0.45 + Math.random() * 1.1;
         const sz = 0.8 + Math.random() * 1.4;
         const slab = addInkOutline(
-          new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), i % 2 === 0 ? concreteMat : darkDebrisMat),
+          new THREE.Mesh(rubbleBoxGeo, i % 2 === 0 ? rubbleConcreteMat : rubbleDarkDebrisMat),
           1.05
         );
+        slab.scale.set(sx, sy, sz);
         const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.4;
         const rad = Math.random() * Math.min(e.w, e.d) * 0.45;
         slab.position.set(Math.cos(ang) * rad, sy * 0.42, Math.sin(ang) * rad);
@@ -2619,7 +2982,7 @@
       }
       // 破碎霓虹管残骸
       for (let j = 0; j < 2; j++) {
-        const shard = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 0.22), neonShardMat);
+        const shard = new THREE.Mesh(rubbleShardGeo, neonShardMat);
         shard.position.set((Math.random() - 0.5) * e.w * 0.6, 0.45, (Math.random() - 0.5) * e.d * 0.6);
         shard.rotation.y = Math.random() * Math.PI;
         shard.rotation.z = (Math.random() - 0.5) * 0.5;
@@ -2659,6 +3022,13 @@
         );
         neonCap.position.y = b.h + 0.14;
 
+        // Inset dark terrace pad framed by the glowing cornice
+        const roofPad = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w - 0.18, 0.14, b.d - 0.18),
+          toonMat(0x141d30)
+        );
+        roofPad.position.y = b.h + 0.30;
+
         // 顶楼空调机组 + 通讯天线
         const roofUnit = new THREE.Mesh(
           new THREE.BoxGeometry(b.w * 0.42, 0.9, b.d * 0.42),
@@ -2671,7 +3041,7 @@
         );
         antenna.position.set(b.w * 0.22, b.h + 1.4, -b.d * 0.2);
 
-        g.add(tower, neonCap, roofUnit, antenna);
+        g.add(tower, neonCap, roofPad, roofUnit, antenna);
         scene.add(g);
         buildingMeshes.set(b.id, g);
       }
@@ -2688,18 +3058,99 @@
 
     const beamMesh = buildChestBeamMesh();
     scene.add(beamMesh);
+    const beamChargeOrb = buildBeamChargeOrb();
+    scene.add(beamChargeOrb);
 
-    // 怪兽、火球、预警圈、粒子容器
+    // 怪兽、火球、预警圈、粒子、刀光、残影、焦痕容器
     const kaijuRigs = new Map();
     const fireballMeshes = new Map();
     const telegraphs = [];
     const particles = [];
     const shockwaves = [];
+    const slashArcs = [];
+    const dashAfterimages = [];
+    const scorchDecals = [];
+    const MAX_SCORCH_DECALS = 24;
 
     const partGeo = new THREE.BoxGeometry(0.45, 0.45, 0.45);
     const smokeGeo = new THREE.DodecahedronGeometry(0.8, 0);
+    const shockwaveGeo = new THREE.RingGeometry(0.6, 1.0, 24);
+    const telegraphRingGeo = new THREE.RingGeometry(0.86, 1.0, 32);
+    const telegraphDiscGeo = new THREE.CircleGeometry(1.0, 32);
+    const slashGeo = new THREE.RingGeometry(2.1, 4.5, 22, 1, -Math.PI * 0.44, Math.PI * 0.88);
+    const slashCoreGeo = new THREE.RingGeometry(2.85, 3.65, 22, 1, -Math.PI * 0.4, Math.PI * 0.8);
+    const fireballCoreGeo = new THREE.IcosahedronGeometry(1.0, 1);
+    const fireballAuraGeo = new THREE.SphereGeometry(1.38, 10, 10);
+    const decalGeo = new THREE.PlaneGeometry(1, 1);
+
+    const burstMatCache = new Map();
+    function getBurstMat(color, glow) {
+      const key = `${color}_${glow ? 1 : 0}`;
+      let mat = burstMatCache.get(key);
+      if (!mat) {
+        mat = glow ? hdrGlowMat(color, 1.65) : new THREE.MeshBasicMaterial({ color });
+        burstMatCache.set(key, mat);
+      }
+      return mat;
+    }
+
+    const scorchDecalTex = (function createScorchDecalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const rad = g.createRadialGradient(64, 64, 6, 64, 64, 60);
+      rad.addColorStop(0.0, 'rgba(8, 10, 18, 0.88)');
+      rad.addColorStop(0.45, 'rgba(20, 24, 36, 0.65)');
+      rad.addColorStop(0.75, 'rgba(60, 40, 30, 0.25)');
+      rad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(255, 110, 40, 0.28)';
+      g.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        g.beginPath();
+        g.moveTo(64 + Math.cos(a) * 8, 64 + Math.sin(a) * 8);
+        g.lineTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44);
+        g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    })();
+
+    const scorchDecalMat = new THREE.MeshBasicMaterial({
+      map: scorchDecalTex,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+
+    function spawnScorchDecal(x, z, diameter = 5.5) {
+      let mesh;
+      if (scorchDecals.length >= MAX_SCORCH_DECALS) {
+        mesh = scorchDecals.shift();
+      } else {
+        mesh = new THREE.Mesh(decalGeo, scorchDecalMat);
+        mesh.rotation.x = -Math.PI / 2;
+        scene.add(mesh);
+      }
+      mesh.position.set(x, 0.05, z);
+      mesh.rotation.z = Math.random() * Math.PI * 2;
+      mesh.scale.setScalar(diameter);
+      scorchDecals.push(mesh);
+    }
+
+    function clearScorchDecals() {
+      for (const m of scorchDecals) scene.remove(m);
+      scorchDecals.length = 0;
+    }
+
     function spawnBurst(x, y, z, color, count = 16, speed = 14, size = 1, gravity = 28, glow = false) {
-      const mat = glow ? hdrGlowMat(color, 1.65) : new THREE.MeshBasicMaterial({ color });
+      const mat = getBurstMat(color, glow);
       for (let i = 0; i < count; i++) {
         const mesh = new THREE.Mesh(partGeo, mat);
         mesh.position.set(x, y, z);
@@ -2718,6 +3169,7 @@
           life: 0.45 + Math.random() * 0.45,
           maxLife: 0.9,
           isSmoke: false,
+          disposeMat: false,
         });
       }
     }
@@ -2741,6 +3193,7 @@
           life: 0.65 + Math.random() * 0.55,
           maxLife: 1.2,
           isSmoke: true,
+          disposeMat: true,
         });
       }
     }
@@ -2749,7 +3202,7 @@
       const mat = glow
         ? hdrGlowMat(color, 1.6, { transparent: true, opacity: 0.92, side: THREE.DoubleSide })
         : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 24), mat);
+      const mesh = new THREE.Mesh(shockwaveGeo, mat);
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(x, 0.16, z);
       scene.add(mesh);
@@ -2757,14 +3210,99 @@
     }
 
     function spawnTelegraph(x, z, radius, duration = 0.72) {
-      const mesh = new THREE.Mesh(
-        new THREE.RingGeometry(0.2, radius, 28),
-        new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
-      );
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.position.set(x, 0.12, z);
-      scene.add(mesh);
-      telegraphs.push({ mesh, age: 0, duration });
+      const group = new THREE.Group();
+      group.position.set(x, 0.12, z);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(telegraphRingGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.scale.setScalar(radius);
+
+      const discMat = new THREE.MeshBasicMaterial({
+        color: 0xff3b2f,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const disc = new THREE.Mesh(telegraphDiscGeo, discMat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = -0.01;
+      disc.scale.setScalar(0.05);
+
+      group.add(ring, disc);
+      scene.add(group);
+      telegraphs.push({ group, ring, disc, ringMat, discMat, radius, age: 0, duration });
+    }
+
+    function spawnSlashArc(x, z, yaw, step) {
+      const isFinisher = step === 3;
+      const group = new THREE.Group();
+      group.position.set(x, 2.75, z);
+      group.rotation.y = yaw;
+      group.rotation.z = step === 1 ? 0.34 : step === 2 ? -0.34 : 0.0;
+
+      const outerMat = hdrGlowMat(isFinisher ? 0xffc436 : 0x33f2ff, isFinisher ? 2.1 : 1.75, {
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const coreMat = hdrGlowMat(isFinisher ? 0xfff3b0 : 0xffffff, 2.3, {
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const outerMesh = new THREE.Mesh(slashGeo, outerMat);
+      outerMesh.rotation.x = -Math.PI / 2;
+      outerMesh.rotation.z = Math.PI * 0.5;
+      const coreMesh = new THREE.Mesh(slashCoreGeo, coreMat);
+      coreMesh.rotation.x = -Math.PI / 2;
+      coreMesh.rotation.z = Math.PI * 0.5;
+      coreMesh.position.y = 0.04;
+
+      const baseScale = isFinisher ? 1.48 : step === 2 ? 1.15 : 1.05;
+      group.scale.setScalar(baseScale);
+      group.add(outerMesh, coreMesh);
+      scene.add(group);
+
+      slashArcs.push({
+        group, outerMat, coreMat,
+        age: 0,
+        duration: isFinisher ? 0.25 : 0.18,
+        baseScale,
+        sweepDir: step === 2 ? -1 : 1,
+      });
+    }
+
+    const ghostTorsoGeo = new THREE.BoxGeometry(2.5, 1.8, 1.5);
+    const ghostHeadGeo = new THREE.BoxGeometry(1.1, 0.95, 1.1);
+    const ghostWingGeo = new THREE.BoxGeometry(4.4, 0.55, 0.2);
+    const ghostLegGeo = new THREE.BoxGeometry(0.95, 1.9, 1.0);
+    function spawnDashAfterimage(x, z, yaw) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = yaw;
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x33f2ff,
+        transparent: true,
+        opacity: 0.44,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const torso = new THREE.Mesh(ghostTorsoGeo, mat);
+      torso.position.y = 3.6;
+      const head = new THREE.Mesh(ghostHeadGeo, mat);
+      head.position.y = 4.95;
+      const wings = new THREE.Mesh(ghostWingGeo, mat);
+      wings.position.set(0, 4.35, -1.0);
+      const legL = new THREE.Mesh(ghostLegGeo, mat);
+      legL.position.set(-0.85, 1.1, 0);
+      const legR = new THREE.Mesh(ghostLegGeo, mat);
+      legR.position.set(0.85, 1.1, 0);
+      g.add(torso, head, wings, legL, legR);
+      scene.add(g);
+      dashAfterimages.push({ group: g, mat, age: 0, duration: 0.24 });
     }
 
     function syncKaijuMeshes() {
@@ -2807,11 +3345,30 @@
     const elScore = document.getElementById('score-val');
     const elBldg = document.getElementById('bldg-val');
     const elCombo = document.getElementById('combo-box');
+    const elComboText = document.getElementById('combo-text');
+    const elComboTimerFill = document.getElementById('combo-timer-fill');
+    const elFloatLayer = document.getElementById('float-layer');
     const elBanner = document.getElementById('banner');
     const elFlash = document.getElementById('screen-flash');
     const elMute = document.getElementById('mute-btn');
     const elTitleOverlay = document.getElementById('title-overlay');
     const elEndOverlay = document.getElementById('end-overlay');
+
+    const _projVec = new THREE.Vector3();
+    function spawnFloatText(x, y, z, text, cls = '') {
+      if (!elFloatLayer) return;
+      _projVec.set(x, y, z).project(camera);
+      if (_projVec.z > 1) return;
+      const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+      const div = document.createElement('div');
+      div.className = `float-num${cls ? ' ' + cls : ''}`;
+      div.textContent = text;
+      div.style.left = `${sx + (Math.random() - 0.5) * 26}px`;
+      div.style.top = `${sy + (Math.random() - 0.5) * 14}px`;
+      elFloatLayer.appendChild(div);
+      setTimeout(() => div.remove(), 800);
+    }
 
     let bannerTimer = null;
     function showBanner(text, color = '#ffc436') {
@@ -2840,22 +3397,33 @@
             break;
           case 'melee_swing':
             sound.sfxMeleeSwing(e.step);
+            spawnSlashArc(e.x, e.z, e.yaw, e.step);
             if (e.step === 3) {
+              camFovKick = Math.max(camFovKick, 3.2);
               spawnShockwave(e.x + Math.sin(e.yaw) * 3.5, e.z + Math.cos(e.yaw) * 3.5, 0xffc436, 9.5, 0.32);
             }
             break;
           case 'melee_hit':
             sound.sfxMetalHit(e.step === 3);
             spawnBurst(e.x, 3.2, e.z, e.step === 3 ? 0xffd166 : 0xff8c24, e.step === 3 ? 26 : 14, 17, 0.9, 28, true);
+            spawnFloatText(e.x, 5.4, e.z, `${e.damage}`, e.step === 3 ? 'heavy' : '');
+            if (e.step === 3) {
+              triggerCombatLight(e.x, 4.2, e.z, 0xffc436, 5.5, 0.22);
+            }
             break;
           case 'rocket_launch':
             sound.sfxRocketLaunch();
             spawnBurst(e.x, 3.2, e.z, 0xff6b2b, 14, 10, 0.8, 8, true);
+            triggerCombatLight(e.x, 3.6, e.z, 0xff6b2b, 4.0, 0.16);
             break;
           case 'rocket_hit':
             sound.sfxMetalHit(true);
             spawnBurst(e.x, 3.4, e.z, 0xffc436, 32, 22, 1.15, 28, true);
             spawnShockwave(e.x, e.z, 0xff5a1f, 11, 0.42, true);
+            spawnScorchDecal(e.x, e.z, 6.2);
+            spawnFloatText(e.x, 5.8, e.z, `${e.damage}!`, 'heavy');
+            triggerCombatLight(e.x, 4.2, e.z, 0xff5a1f, 7.5, 0.28);
+            camFovKick = Math.max(camFovKick, 4.2);
             flashScreen('rgba(255, 196, 54, 0.35)', 0.25);
             break;
           case 'rocket_return':
@@ -2864,10 +3432,13 @@
             break;
           case 'stun':
             sound.sfxStun();
+            spawnFloatText(e.x, 7.2, e.z, 'STUN 2.5s!', 'heavy');
             showBanner('ROCKET PUNCH! 眩晕 2.5s!', '#33f2ff');
             break;
           case 'dash':
             sound.sfxDash();
+            spawnDashAfterimage(e.x, e.z, sim.state.player.yaw);
+            dashGhostTimer = 0.045;
             spawnBurst(e.x, 2.2, e.z, 0x33f2ff, 14, 10, 0.85, 6, true);
             spawnShockwave(e.x, e.z, 0x7ceeff, 4.6, 0.28, false);
             spawnSmokePuffs(e.x, 0.5, e.z, 4, 1.1, 0x8ea6c8);
@@ -2877,15 +3448,20 @@
             showBanner('ARC CHEST BEAM!!', '#33f2ff');
             break;
           case 'beam_fire':
+            camFovKick = Math.max(camFovKick, 5.5);
+            triggerCombatLight(e.x + Math.sin(e.yaw) * 4, 4.2, e.z + Math.cos(e.yaw) * 4, 0x33f2ff, 7.0, 0.35);
             flashScreen('rgba(51, 242, 255, 0.4)', 0.3);
             break;
           case 'beam_hit':
             spawnBurst(e.x, 3.4, e.z, 0x33f2ff, 12, 15, 0.85, 24, true);
+            spawnFloatText(e.x, 5.5, e.z, '19', 'beam');
             break;
           case 'building_collapse': {
             const bm = buildingMeshes.get(e.id);
             if (bm) bm.visible = false;
             spawnBuildingRubble(e);
+            spawnScorchDecal(e.x, e.z, Math.max(e.w, e.d) * 1.35);
+            triggerCombatLight(e.x, 4.5, e.z, e.accent, 4.8, 0.26);
             sound.sfxCollapse();
             spawnBurst(e.x, e.h * 0.4, e.z, 0x4b5b7a, 20, 14, 1.5, 32, false);
             spawnBurst(e.x, e.h * 0.6, e.z, e.accent, 12, 16, 0.95, 24, true);
@@ -2898,6 +3474,8 @@
             break;
           case 'kaiju_slam':
             sound.sfxCollapse();
+            spawnScorchDecal(e.x, e.z, e.radius * 1.25);
+            triggerCombatLight(e.x, 3.2, e.z, 0xff4422, 6.2, 0.25);
             spawnShockwave(e.x, e.z, 0xff334b, e.radius, 0.36, true);
             spawnBurst(e.x, 0.8, e.z, 0xff5a2b, 20, 15, 1.1, 28, true);
             spawnSmokePuffs(e.x, 0.6, e.z, 6, e.radius * 0.4, 0x6a5c6e);
@@ -2907,15 +3485,22 @@
             break;
           case 'fireball_explode':
             sound.sfxMetalHit(false);
+            spawnScorchDecal(e.x, e.z, 4.2);
+            triggerCombatLight(e.x, 2.5, e.z, 0xff5522, 5.2, 0.2);
             spawnBurst(e.x, 2.2, e.z, 0xff5522, 18, 15, 1.0, 26, true);
             spawnSmokePuffs(e.x, 1.0, e.z, 4, 1.2, 0x5c4b4b);
             break;
           case 'player_hit':
             sound.sfxMetalHit(true);
+            spawnFloatText(e.x, 5.6, e.z, `-${e.damage}`, 'hurt');
+            triggerCombatLight(e.x, 3.5, e.z, 0xff2244, 5.0, 0.22);
             flashScreen('rgba(255, 34, 68, 0.65)', 0.38);
             break;
           case 'kaiju_die':
             sound.sfxCollapse();
+            spawnScorchDecal(e.x, e.z, e.isBoss ? 11 : 7);
+            triggerCombatLight(e.x, 5.0, e.z, 0xffc436, e.isBoss ? 10 : 6.5, 0.4);
+            camFovKick = Math.max(camFovKick, e.isBoss ? 5.0 : 2.5);
             spawnBurst(e.x, 3.8, e.z, e.isBoss ? 0xffc436 : 0xff4d6d, e.isBoss ? 52 : 30, 22, 1.4, 24, true);
             spawnSmokePuffs(e.x, 2.4, e.z, e.isBoss ? 14 : 8, e.isBoss ? 4.2 : 2.6, 0x454e63);
             spawnShockwave(e.x, e.z, 0xffc436, e.isBoss ? 19 : 12, 0.58, true);
@@ -2947,6 +3532,7 @@
       sound.unlock();
       sim.resetGame('playing');
       clearRubble();
+      clearScorchDecals();
       for (const b of sim.state.buildings) {
         const bm = buildingMeshes.get(b.id);
         if (bm) bm.visible = true;
@@ -2987,6 +3573,9 @@
         elMute.textContent = sound.muted ? '🔇 MUTE' : '🔊 BGM';
       }
       if (sim.state.phase !== 'playing') return;
+      if (performance.now() - lastMouseMoveTime > 1500) {
+        sim.setInput({ useMouseAim: false });
+      }
       if (ev.code === 'KeyJ') sim.meleeAttack();
       if (ev.code === 'KeyK') sim.fireRocketPunch();
       if (ev.code === 'Space' || ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') {
@@ -3006,8 +3595,10 @@
     const mouseNdc = new THREE.Vector2();
     const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const aimPoint = new THREE.Vector3();
+    let lastMouseMoveTime = 0;
 
     window.addEventListener('mousemove', (ev) => {
+      lastMouseMoveTime = performance.now();
       mouseNdc.x = (ev.clientX / window.innerWidth) * 2 - 1;
       mouseNdc.y = -(ev.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouseNdc, camera);
@@ -3038,33 +3629,51 @@
     // =========================================================================
     let prevWalkStep = 0;
     let prevDashTimer = 0;
+    let dashGhostTimer = 0;
+    let beamScorchTimer = 0;
+    let prevComboCount = 0;
+    const camBasePos = new THREE.Vector3(0, 29, 34);
+    let camFovKick = 0;
 
     function syncVisuals(dt) {
       const s = sim.state;
       const p = s.player;
 
+      // 城市探照灯缓慢扫掠
+      for (const sl of searchlights) {
+        sl.pivot.rotation.y = sl.baseYaw + Math.sin(s.time * 0.35 + sl.phase) * 0.65;
+        sl.pivot.rotation.x = 0.28 + Math.cos(s.time * 0.24 + sl.phase) * 0.14;
+      }
+
       // 机甲位置与姿态
       mechaRig.root.position.set(p.x, 0, p.z);
       mechaRig.root.rotation.y = p.yaw;
 
-      // 双腿迈步动画 + 脚底落地冲击尘环
-      const moveAmt = p.dashTimer > 0 ? 0 : Math.min(1, Math.hypot(
-        (sim.input.right ? 1 : 0) - (sim.input.left ? 1 : 0),
-        (sim.input.down ? 1 : 0) - (sim.input.up ? 1 : 0)
-      ));
+      // 冲刺残影追踪
+      if (p.dashTimer > 0) {
+        dashGhostTimer -= dt;
+        if (dashGhostTimer <= 0) {
+          dashGhostTimer = 0.045;
+          spawnDashAfterimage(p.x, p.z, p.yaw);
+        }
+      }
+
+      // 双腿迈步动画 + 脚底落地冲击尘环 + 沉重脚步声
+      const moveAmt = p.dashTimer > 0 ? 0 : Math.min(1, Math.hypot(p.moveVx || 0, p.moveVz || 0) / 16.5);
       const swing = Math.sin(p.walkPhase) * 0.6 * moveAmt;
       mechaRig.leftLeg.rotation.x = swing;
       mechaRig.rightLeg.rotation.x = -swing;
       mechaRig.upperBody.position.y = 2.2 + Math.abs(Math.cos(p.walkPhase)) * 0.14 * moveAmt;
 
       const curWalkStep = Math.floor(p.walkPhase / Math.PI);
-      if (moveAmt > 0.2 && curWalkStep !== prevWalkStep) {
+      if (moveAmt > 0.25 && curWalkStep !== prevWalkStep) {
         prevWalkStep = curWalkStep;
         const footSide = curWalkStep % 2 === 0 ? 0.85 : -0.85;
         const fx = p.x + Math.cos(p.yaw) * footSide;
         const fz = p.z - Math.sin(p.yaw) * footSide;
         spawnShockwave(fx, fz, 0x9fb8d8, 2.2, 0.24, false);
         spawnSmokePuffs(fx, 0.25, fz, 2, 0.45, 0x7c90ad);
+        sound.sfxFootstep();
       }
       if (prevDashTimer > 0 && p.dashTimer <= 0) {
         spawnShockwave(p.x, p.z, 0x6be8ff, 4.8, 0.3, false);
@@ -3141,13 +3750,65 @@
         }
       }
 
-      // 胸口电弧光束炮
+      // 胸口蓄力光球 + 电弧光束炮
+      const chestX = p.x + Math.sin(p.yaw) * 1.1;
+      const chestZ = p.z + Math.cos(p.yaw) * 1.1;
+      beamChargeOrb.visible = p.beamState === 'charging';
+      if (beamChargeOrb.visible) {
+        beamChargeOrb.position.set(chestX, 3.78, chestZ);
+        const chargeProg = 1 - Math.max(0, p.beamTimer) / 0.18;
+        beamChargeOrb.scale.setScalar(0.35 + chargeProg * 1.45);
+        beamChargeOrb.userData.halo.rotation.z += dt * 18;
+        beamChargeOrb.userData.halo.rotation.x += dt * 11;
+      }
+
       beamMesh.visible = p.beamState === 'firing';
       if (beamMesh.visible) {
-        beamMesh.position.set(p.x + Math.sin(p.yaw) * 1.1, 3.78, p.z + Math.cos(p.yaw) * 1.1);
+        beamMesh.position.set(chestX, 3.78, chestZ);
         beamMesh.rotation.y = p.yaw;
         const pulse = 0.85 + Math.sin(s.time * 55) * 0.22;
         beamMesh.userData.outer.scale.set(pulse, 1, pulse);
+        // 能量环向前高速流动
+        const rings = beamMesh.userData.rings;
+        if (rings) {
+          for (let i = 0; i < rings.length; i++) {
+            const zPos = ((i * 10.5 + s.time * 48) % 42) + 2;
+            rings[i].position.z = zPos;
+            rings[i].scale.setScalar(0.95 + Math.sin(s.time * 24 + i) * 0.18);
+          }
+        }
+        // 光束沿途地面焦痕火星
+        beamScorchTimer -= dt;
+        if (beamScorchTimer <= 0) {
+          beamScorchTimer = 0.055;
+          const dist = 5 + Math.random() * 32;
+          const gx = p.x + Math.sin(p.yaw) * dist;
+          const gz = p.z + Math.cos(p.yaw) * dist;
+          spawnBurst(gx, 0.35, gz, 0x33f2ff, 2, 10, 0.7, 18, true);
+          spawnSmokePuffs(gx, 0.3, gz, 1, 0.6, 0x6783a8);
+        }
+      }
+
+      // 动态战斗点光源优先级更新（光束 > 火箭飞拳 > 爆炸闪光）
+      if (combatFlash.timer > 0) combatFlash.timer = Math.max(0, combatFlash.timer - dt);
+      if (p.beamState === 'firing') {
+        combatLight.color.setHex(0x33f2ff);
+        combatLight.position.set(p.x + Math.sin(p.yaw) * 10, 4.5, p.z + Math.cos(p.yaw) * 10);
+        combatLight.intensity = 6.5 + Math.sin(s.time * 45) * 1.2;
+      } else if (p.beamState === 'charging') {
+        combatLight.color.setHex(0x66f8ff);
+        combatLight.position.set(chestX, 4.2, chestZ);
+        combatLight.intensity = 4.2;
+      } else if (r.active) {
+        combatLight.color.setHex(0xff7b29);
+        combatLight.position.set(r.x, r.y + 0.6, r.z);
+        combatLight.intensity = 4.2;
+      } else if (combatFlash.timer > 0) {
+        combatLight.color.setHex(combatFlash.color);
+        combatLight.position.set(combatFlash.x, combatFlash.y, combatFlash.z);
+        combatLight.intensity = combatFlash.intensity * (combatFlash.timer / combatFlash.maxTimer);
+      } else {
+        combatLight.intensity = 0;
       }
 
       // 怪兽动画与眩晕星环
@@ -3175,6 +3836,8 @@
           rig.bodyGroup.rotation.x = -0.18 * (k.hitFlash / 0.16);
           const punchScale = rig.baseScale * (1 + 0.06 * (k.hitFlash / 0.16));
           rig.bodyGroup.scale.set(punchScale, rig.baseScale * 0.96, punchScale);
+          rig.head.rotation.x = -0.34;
+          rig.head.rotation.z = (Math.random() - 0.5) * 0.22;
         } else {
           rig.bodyMat.color.setHex(0xffffff);
           rig.bodyMat.emissive.setHex(rig.origCrackColor);
@@ -3184,12 +3847,16 @@
           rig.bodyGroup.scale.setScalar(rig.baseScale);
         }
 
-        // 眩晕星环旋转
+        // 眩晕星环旋转 + 头部姿态联动
         const isStunned = k.state === 'stunned' && k.stunTimer > 0;
         rig.stunGroup.visible = isStunned;
         if (isStunned) {
           rig.stunGroup.rotation.y += dt * 6.5;
           rig.bodyGroup.rotation.z = Math.sin(s.time * 22) * 0.09;
+          if (k.hitFlash <= 0) {
+            rig.head.rotation.x = 0.26;
+            rig.head.rotation.z = Math.sin(s.time * 16) * 0.24;
+          }
         } else {
           rig.bodyGroup.rotation.z = 0;
           const kSwing = Math.sin(k.walkPhase) * 0.45;
@@ -3198,9 +3865,17 @@
           if (k.state === 'windup') {
             rig.armL.rotation.x = -1.6;
             rig.armR.rotation.x = -1.6;
+            if (k.hitFlash <= 0) {
+              rig.head.rotation.x = -0.32 + Math.sin(s.time * 26) * 0.08;
+              rig.head.rotation.z = Math.sin(s.time * 22) * 0.08;
+            }
           } else {
             rig.armL.rotation.x = -0.45 - kSwing * 0.3;
             rig.armR.rotation.x = -0.45 + kSwing * 0.3;
+            if (k.hitFlash <= 0) {
+              rig.head.rotation.x = Math.sin(k.walkPhase * 0.5) * 0.09;
+              rig.head.rotation.z = 0;
+            }
           }
         }
 
@@ -3223,16 +3898,27 @@
       for (const fb of s.fireballs) {
         let mesh = fireballMeshes.get(fb.id);
         if (!mesh) {
-          mesh = new THREE.Mesh(
-            new THREE.IcosahedronGeometry(fb.radius, 1),
-            hdrGlowMat(fb.isBoss ? 0xff2a2a : 0xff7b22, 2.0)
+          mesh = new THREE.Group();
+          const core = new THREE.Mesh(
+            fireballCoreGeo,
+            hdrGlowMat(fb.isBoss ? 0xff2a2a : 0xff7b22, 2.05)
           );
+          core.scale.setScalar(fb.radius);
+          const aura = new THREE.Mesh(
+            fireballAuraGeo,
+            hdrGlowMat(fb.isBoss ? 0xff8c24 : 0xffc436, 1.4, { transparent: true, opacity: 0.36 })
+          );
+          aura.scale.setScalar(fb.radius);
+          mesh.add(core, aura);
           scene.add(mesh);
           fireballMeshes.set(fb.id, mesh);
         }
         mesh.position.set(fb.x, fb.y, fb.z);
         mesh.rotation.x += dt * 7;
         mesh.rotation.y += dt * 9;
+        if (Math.random() < 0.8) {
+          spawnBurst(fb.x, fb.y, fb.z, fb.isBoss ? 0xff3b2f : 0xff8c24, 1, 2.8, 0.55, 1.5, true);
+        }
       }
 
       // 漂浮微光火星缓慢升腾
@@ -3248,12 +3934,13 @@
       }
       emberGeo.attributes.position.needsUpdate = true;
 
-      // 粒子、烟尘、冲击波、地面预警圈更新
+      // 粒子、烟尘、冲击波、刀光、残影、地面预警圈更新（含材质释放防内存泄漏）
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.life -= dt;
         if (pt.life <= 0) {
           scene.remove(pt.mesh);
+          if (pt.disposeMat) pt.mesh.material.dispose();
           particles.splice(i, 1);
           continue;
         }
@@ -3277,6 +3964,7 @@
         const t = sw.age / sw.duration;
         if (t >= 1) {
           scene.remove(sw.mesh);
+          sw.mesh.material.dispose();
           shockwaves.splice(i, 1);
           continue;
         }
@@ -3284,34 +3972,77 @@
         sw.mesh.material.opacity = (1 - t) * 0.85;
       }
 
+      for (let i = slashArcs.length - 1; i >= 0; i--) {
+        const sa = slashArcs[i];
+        sa.age += dt;
+        const t = sa.age / sa.duration;
+        if (t >= 1) {
+          scene.remove(sa.group);
+          sa.outerMat.dispose();
+          sa.coreMat.dispose();
+          slashArcs.splice(i, 1);
+          continue;
+        }
+        const ease = 1 - (1 - t) * (1 - t);
+        sa.group.rotation.y += sa.sweepDir * dt * 4.5;
+        sa.group.scale.setScalar(sa.baseScale * (0.85 + ease * 0.35));
+        sa.outerMat.opacity = (1 - t) * 0.85;
+        sa.coreMat.opacity = (1 - t) * 0.95;
+      }
+
+      for (let i = dashAfterimages.length - 1; i >= 0; i--) {
+        const da = dashAfterimages[i];
+        da.age += dt;
+        const t = da.age / da.duration;
+        if (t >= 1) {
+          scene.remove(da.group);
+          da.mat.dispose();
+          dashAfterimages.splice(i, 1);
+          continue;
+        }
+        da.mat.opacity = (1 - t) * 0.44;
+      }
+
       for (let i = telegraphs.length - 1; i >= 0; i--) {
         const tg = telegraphs[i];
         tg.age += dt;
         const t = tg.age / tg.duration;
         if (t >= 1) {
-          scene.remove(tg.mesh);
+          scene.remove(tg.group);
+          tg.ringMat.dispose();
+          tg.discMat.dispose();
           telegraphs.splice(i, 1);
           continue;
         }
-        tg.mesh.material.opacity = 0.25 + Math.sin(t * Math.PI * 5) * 0.18;
+        tg.ringMat.opacity = 0.52 + Math.sin(t * Math.PI * 5) * 0.25;
+        tg.disc.scale.setScalar(Math.max(0.05, tg.radius * t));
+        tg.discMat.opacity = 0.16 + t * 0.24;
       }
 
-      // 等距 3/4 视角动态跟随 + 屏幕震动
+      // 等距 3/4 视角动态跟随 + 分离基底位置与 directional trauma² 震动 + FOV 冲击
       const nk = sim._nearestAliveKaiju(p.x, p.z);
       const focusX = nk ? p.x * 0.72 + nk.x * 0.28 : p.x;
       const focusZ = nk ? p.z * 0.72 + nk.z * 0.28 : p.z;
       const desiredCamX = focusX + (s.phase === 'title' ? Math.sin(s.time * 0.35) * 14 : 0);
       const desiredCamZ = focusZ + 34;
       const desiredCamY = 29;
-      camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 5);
-      camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 5);
-      camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 5);
+      camBasePos.x += (desiredCamX - camBasePos.x) * Math.min(1, dt * 5);
+      camBasePos.y += (desiredCamY - camBasePos.y) * Math.min(1, dt * 5);
+      camBasePos.z += (desiredCamZ - camBasePos.z) * Math.min(1, dt * 5);
 
-      const shk = s.shake;
-      const ox = shk > 0 ? (Math.random() - 0.5) * shk * 1.4 : 0;
-      const oy = shk > 0 ? (Math.random() - 0.5) * shk * 1.4 : 0;
-      camera.position.x += ox;
-      camera.position.y += oy;
+      const trauma = Math.min(1, Math.max(0, s.shake / 1.4));
+      const shakeMag = trauma * trauma * 2.1;
+      const ox = shakeMag > 0 ? Math.sin(s.time * 67) * shakeMag * 0.75 + (Math.random() - 0.5) * shakeMag * 0.5 : 0;
+      const oy = shakeMag > 0 ? Math.cos(s.time * 53) * shakeMag * 0.65 + (Math.random() - 0.5) * shakeMag * 0.4 : 0;
+      const oz = shakeMag > 0 ? Math.sin(s.time * 43) * shakeMag * 0.45 : 0;
+      camera.position.set(camBasePos.x + ox, camBasePos.y + oy, camBasePos.z + oz);
+
+      camFovKick *= Math.exp(-8 * dt);
+      const targetFov = 42 + camFovKick;
+      if (Math.abs(camera.fov - targetFov) > 0.02) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
       camera.lookAt(focusX, 2.2, focusZ);
     }
 
@@ -3372,11 +4103,19 @@
       elScore.textContent = String(s.score);
       elBldg.textContent = `${s.totalBuildings - s.destroyedBuildings}/${s.totalBuildings}`;
       if (s.combo >= 2) {
-        elCombo.textContent = `${s.combo} HIT!`;
+        elComboText.textContent = `${s.combo} HIT!`;
         elCombo.classList.add('visible');
+        elComboTimerFill.style.width = `${Math.max(0, Math.min(1, s.comboTimer / 4.0)) * 100}%`;
+        if (s.combo > prevComboCount) {
+          elCombo.classList.remove('pop');
+          void elCombo.offsetWidth;
+          elCombo.classList.add('pop');
+          setTimeout(() => elCombo.classList.remove('pop'), 110);
+        }
       } else {
-        elCombo.classList.remove('visible');
+        elCombo.classList.remove('visible', 'pop');
       }
+      prevComboCount = s.combo;
     }
 
     // 暴露 window.__game 供无头与自动化测试
@@ -3393,6 +4132,7 @@
       resetGame: (phase = 'playing') => {
         const st = sim.resetGame(phase);
         clearRubble();
+        clearScorchDecals();
         for (const b of sim.state.buildings) {
           const bm = buildingMeshes.get(b.id);
           if (bm) bm.visible = true;

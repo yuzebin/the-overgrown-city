@@ -58,20 +58,31 @@
     border: 1px solid #e38c7b; letter-spacing: 0.1em;
   }
   .brand-title { font-size: 17px; font-weight: 700; letter-spacing: 0.22em; color: #f6e7c5; }
-  .hud-stats { display: flex; align-items: center; gap: 18px; font-size: 13px; }
+  .hud-stats { display: flex; align-items: center; gap: 14px; font-size: 13px; }
   .hud-stats b { color: #f2c265; font-size: 15px; margin-left: 4px; }
   .hud-stats .hp b { color: #e86b5c; }
-  .top-btns { display: flex; gap: 8px; }
+  .wave-intel {
+    background: rgba(201, 143, 50, 0.14);
+    border: 1px solid rgba(201, 143, 50, 0.45);
+    color: #f3dbb0; font-size: 11px; letter-spacing: 0.06em;
+    padding: 4px 10px; white-space: nowrap;
+  }
+  .wave-intel b { color: #f5c25b; font-weight: 700; }
+  .top-btns { display: flex; gap: 6px; }
   .wood-btn {
     background: linear-gradient(180deg, #5c412d 0%, #3d2a1c 100%);
     border: 1px solid var(--gold); color: #f5e6c8;
-    padding: 6px 14px; font-family: var(--serif); font-size: 12px;
-    font-weight: 700; letter-spacing: 0.12em; cursor: pointer;
+    padding: 6px 12px; font-family: var(--serif); font-size: 12px;
+    font-weight: 700; letter-spacing: 0.1em; cursor: pointer; white-space: nowrap;
   }
   .wood-btn:hover { background: #6e4e35; }
   .wood-btn.cinnabar {
     background: linear-gradient(180deg, #c23c30 0%, #8f261d 100%);
     border-color: #f0b86e;
+  }
+  .wood-btn.active {
+    background: linear-gradient(180deg, #3f7568 0%, #274e45 100%);
+    border-color: #dfba69; color: #f9efd9;
   }
   .wood-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
@@ -144,6 +155,56 @@
   }
   #bannerToast.show { opacity: 1; }
 
+  /* 木刻雕版战报结算卡 */
+  #reportOverlay {
+    position: absolute; inset: 0; z-index: 12;
+    background: rgba(28, 20, 14, 0.58);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.28s;
+  }
+  #reportOverlay.show { opacity: 1; pointer-events: auto; }
+  .report-card {
+    width: min(370px, 88%);
+    background: linear-gradient(180deg, #f3ead4 0%, #e1d0ae 100%);
+    border: 3px solid var(--wood-dark);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72), inset 0 0 0 2px var(--gold);
+    padding: 20px 24px 22px; text-align: center; position: relative;
+  }
+  .report-seal {
+    display: inline-block; background: var(--cinnabar); color: #f9eed8;
+    border: 1px solid #e79e88; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.22em; padding: 3px 10px; margin-bottom: 8px;
+  }
+  .report-seal.victory { background: var(--malachite); border-color: #9ec5b6; }
+  .report-title {
+    font-size: 21px; font-weight: 800; letter-spacing: 0.2em;
+    color: var(--wood-dark); margin-bottom: 4px;
+  }
+  .report-sub {
+    font-size: 12px; color: var(--ink-soft); margin-bottom: 14px;
+    border-bottom: 1px dashed rgba(61, 44, 32, 0.35); padding-bottom: 10px;
+  }
+  .report-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  .report-stat {
+    background: rgba(248, 241, 224, 0.75);
+    border: 1px solid rgba(92, 67, 48, 0.35);
+    padding: 8px 6px;
+  }
+  .report-stat span { display: block; font-size: 11px; color: var(--ink-soft); }
+  .report-stat b { display: block; font-size: 17px; color: var(--wood-dark); margin-top: 2px; }
+  .report-stat.best b { color: var(--cinnabar); }
+  .report-badge {
+    display: none; position: absolute; top: 14px; right: 16px;
+    border: 1.5px solid var(--cinnabar); color: var(--cinnabar);
+    font-size: 10px; font-weight: 700; padding: 2px 5px; letter-spacing: 0.08em;
+    transform: rotate(6deg);
+  }
+  .report-badge.show { display: inline-block; }
+  #restartBtn { width: 100%; padding: 9px 16px; font-size: 14px; letter-spacing: 0.24em; }
+
   /* 底栏：雕版「工事营造」牌匾 */
   #buildPlaque {
     grid-column: 1 / -1;
@@ -190,7 +251,7 @@
   @media (max-width: 900px) {
     #scrollFrame { grid-template-columns: 1fr; grid-template-rows: 46px 1fr 165px 90px; }
     #slotPlaque { grid-row: 3; border-right: none; border-top: 2px solid var(--wood); padding: 8px; }
-    .slot-log, .token-strip { display: none; }
+    .slot-log, .token-strip, .wave-intel { display: none; }
     #reelGrid { grid-template-columns: repeat(9, 1fr); }
     .build-cards { grid-template-columns: repeat(2, 1fr); }
     #selectedInfo { display: none; }
@@ -210,8 +271,10 @@
       <span>战波<b id="hudWave">0 / 10</b></span>
       <span>歼敌<b id="hudKills">0</b></span>
     </div>
+    <div class="wave-intel" id="waveIntel">下波：步卒×8</div>
     <div class="top-btns">
       <button class="wood-btn cinnabar" id="waveBtn">擂鼓迎敌</button>
+      <button class="wood-btn" id="autoWaveBtn">自动: 关</button>
       <button class="wood-btn" id="speedBtn">倍速 1×</button>
       <button class="wood-btn" id="muteBtn">鼓乐: 开</button>
     </div>
@@ -241,6 +304,21 @@
   <main id="mapWrap">
     <canvas id="mapCanvas" width="936" height="584"></canvas>
     <div id="bannerToast">雁门关守备图</div>
+    <div id="reportOverlay" aria-hidden="true">
+      <div class="report-card">
+        <span class="report-badge" id="reportNewBest">新破纪录</span>
+        <div class="report-seal" id="reportSeal">雁门战报</div>
+        <div class="report-title" id="reportTitle">雁门大捷</div>
+        <div class="report-sub" id="reportSub">十波敌军尽墨，关隘安如泰山</div>
+        <div class="report-grid">
+          <div class="report-stat"><span>本局波次</span><b id="repWave">0 / 10</b></div>
+          <div class="report-stat"><span>本局歼敌</span><b id="repKills">0</b></div>
+          <div class="report-stat best"><span>历史最高波次</span><b id="repBestWave">0 / 10</b></div>
+          <div class="report-stat best"><span>历史最高歼敌</span><b id="repBestKills">0</b></div>
+        </div>
+        <button class="wood-btn cinnabar" id="restartBtn">重整旗鼓</button>
+      </div>
+    </div>
   </main>
 
   <footer id="buildPlaque">
@@ -331,13 +409,51 @@
   };
 
   // =========================================================================
-  // 3. GAME STATE & SLOT MACHINE ENGINE
+  // 3. GAME STATE, RECORD PERSISTENCE & SLOT MACHINE ENGINE
   // =========================================================================
+  const RECORD_KEY = 'yanmen_slot_td_record_v1';
+
+  function loadRecord() {
+    const def = { bestWave: 0, bestKills: 0, victories: 0 };
+    try {
+      if (typeof localStorage === 'undefined') return def;
+      const raw = localStorage.getItem(RECORD_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        bestWave: Math.max(0, Number(parsed.bestWave) || 0),
+        bestKills: Math.max(0, Number(parsed.bestKills) || 0),
+        victories: Math.max(0, Number(parsed.victories) || 0),
+      };
+    } catch (_) {
+      return def;
+    }
+  }
+
+  function saveRecord(rec = state.record) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(RECORD_KEY, JSON.stringify(rec));
+      }
+    } catch (_) {}
+  }
+
+  function updateRecord(isVictory = false) {
+    let broke = false;
+    if (state.wave > state.record.bestWave) { state.record.bestWave = state.wave; broke = true; }
+    if (state.kills > state.record.bestKills) { state.record.bestKills = state.kills; broke = true; }
+    if (isVictory) state.record.victories++;
+    if (broke) state.newRecord = true;
+    saveRecord(state.record);
+  }
+
   const state = {
     time: 0, speed: 1,
     grain: 260, hp: 12, wave: 0, maxWaves: 10, kills: 0,
     waveActive: false, spawnQueue: [], spawnTimer: 0,
-    over: false, victory: false,
+    autoWave: false, autoWaveTimer: 0,
+    over: false, victory: false, newRecord: false,
+    record: loadRecord(),
     tokens: { crossbow: 1, oil: 0, drum: 0, guanyu: 0 },
     reels: Array(9).fill(null).map((_, i) => SYMBOLS[i % SYMBOLS.length]),
     winLines: [],
@@ -346,6 +462,118 @@
     selectedTower: null,
     towers: [], enemies: [], projectiles: [], firePools: [], shockwaves: [], slashFx: [], particles: [],
   };
+
+  function getWaveComposition(waveNum) {
+    const q = [];
+    const n = 6 + waveNum * 2;
+    for (let i = 0; i < n; i++) {
+      const isCav = i % 3 === 2 && waveNum >= 2;
+      q.push(isCav ? 'cavalry' : 'infantry');
+    }
+    if (waveNum === 5 || waveNum === 10) q.push('boss');
+    return q;
+  }
+
+  function formatWaveIntel(waveNum) {
+    if (waveNum > state.maxWaves) {
+      return state.victory ? '敌情：十波尽墨' : '下波：终局决战';
+    }
+    const q = getWaveComposition(waveNum);
+    let inf = 0, cav = 0, boss = 0;
+    for (const k of q) {
+      if (k === 'infantry') inf++;
+      else if (k === 'cavalry') cav++;
+      else if (k === 'boss') boss++;
+    }
+    const parts = [];
+    if (inf > 0) parts.push(`步卒×${inf}`);
+    if (cav > 0) parts.push(`轻骑×${cav}`);
+    if (boss > 0) parts.push('Boss');
+    return `下波：${parts.join(' · ')}`;
+  }
+
+  function toggleAutoWave() {
+    state.autoWave = !state.autoWave;
+    if (state.autoWave && !state.waveActive && !state.over && !state.victory) {
+      state.autoWaveTimer = 3.0;
+    } else if (!state.autoWave) {
+      state.autoWaveTimer = 0;
+    }
+    syncHUD();
+    return state.autoWave;
+  }
+
+  function renderReportOverlay() {
+    if (typeof document === 'undefined') return;
+    const ov = document.getElementById('reportOverlay');
+    if (!ov) return;
+    const ended = state.over || state.victory;
+    ov.classList.toggle('show', ended);
+    ov.setAttribute('aria-hidden', ended ? 'false' : 'true');
+    if (!ended) return;
+    const seal = document.getElementById('reportSeal');
+    const title = document.getElementById('reportTitle');
+    const sub = document.getElementById('reportSub');
+    const badge = document.getElementById('reportNewBest');
+    if (state.victory) {
+      seal.textContent = '雁门大捷';
+      seal.className = 'report-seal victory';
+      title.textContent = '关隘安如泰山';
+      sub.textContent = '十波敌军尽墨，将士凯旋班师';
+    } else {
+      seal.textContent = '雁门失守';
+      seal.className = 'report-seal';
+      title.textContent = '暂退重整旗鼓';
+      sub.textContent = `坚守至第 ${state.wave} 波，再布铁桶奇阵`;
+    }
+    document.getElementById('repWave').textContent = `${state.wave} / ${state.maxWaves}`;
+    document.getElementById('repKills').textContent = `${state.kills}`;
+    document.getElementById('repBestWave').textContent = `${state.record.bestWave} / ${state.maxWaves}`;
+    document.getElementById('repBestKills').textContent = `${state.record.bestKills}`;
+    badge.classList.toggle('show', !!state.newRecord);
+  }
+
+  function restartGame() {
+    state.time = 0;
+    state.grain = 260;
+    state.hp = 12;
+    state.wave = 0;
+    state.kills = 0;
+    state.waveActive = false;
+    state.spawnQueue = [];
+    state.spawnTimer = 0;
+    state.autoWaveTimer = state.autoWave ? 3.0 : 0;
+    state.over = false;
+    state.victory = false;
+    state.newRecord = false;
+    state.record = loadRecord();
+    state.tokens = { crossbow: 1, oil: 0, drum: 0, guanyu: 0 };
+    state.reels = Array(9).fill(null).map((_, i) => SYMBOLS[i % SYMBOLS.length]);
+    state.winLines = [];
+    state.tweaks = 2;
+    state.tweakMode = false;
+    state.streak = 0;
+    state.selectedBuild = 'crossbow';
+    state.selectedTower = null;
+    state.towers = [];
+    state.enemies = [];
+    state.projectiles = [];
+    state.firePools = [];
+    state.shockwaves = [];
+    state.slashFx = [];
+    state.particles = [];
+    if (typeof document !== 'undefined') {
+      const box = document.getElementById('slotLog');
+      if (box) box.innerHTML = '<div><b>军令</b>：摇转天命获取免费工事令牌与粮饷，点击画卷砖台布阵守御雁门关！</div>';
+    }
+    renderSlotUI();
+    renderBuildUI();
+    renderSelectedUI();
+    renderReportOverlay();
+    syncHUD();
+    banner('重整旗鼓，再守雁门关！');
+    return true;
+  }
 
   function rollSymbol() {
     const sum = SYMBOLS.reduce((s, x) => s + x.weight, 0);
@@ -492,19 +720,14 @@
     if (state.waveActive || state.over || state.victory) return false;
     state.wave++;
     state.waveActive = true;
+    state.autoWaveTimer = 0;
     state.tweaks = Math.min(3, state.tweaks + 1);
-    const q = [];
-    const n = 6 + state.wave * 2;
-    for (let i = 0; i < n; i++) {
-      const isCav = i % 3 === 2 && state.wave >= 2;
-      q.push(isCav ? 'cavalry' : 'infantry');
-    }
-    if (state.wave === 5 || state.wave === 10) q.push('boss');
-    state.spawnQueue = q;
+    state.spawnQueue = getWaveComposition(state.wave);
     state.spawnTimer = 0.2;
     audio.drum();
     banner(`第 ${state.wave} 波敌军进犯雁门关！`);
     renderSlotUI();
+    syncHUD();
     return true;
   }
 
@@ -529,6 +752,16 @@
   function stepSimulation(dt) {
     if (state.over || state.victory) return;
     state.time += dt;
+
+    // Auto-wave countdown during prep phase (3s)
+    if (state.autoWave && !state.waveActive && !state.over && !state.victory) {
+      if (state.autoWaveTimer <= 0) state.autoWaveTimer = 3.0;
+      state.autoWaveTimer -= dt;
+      if (state.autoWaveTimer <= 0) {
+        state.autoWaveTimer = 0;
+        startNextWave();
+      }
+    }
 
     // Spawn enemies
     if (state.waveActive && state.spawnQueue.length > 0) {
@@ -562,7 +795,12 @@
       if (!target) {
         state.hp = Math.max(0, state.hp - (e.kind === 'boss' ? 4 : 1));
         state.enemies.splice(i, 1);
-        if (state.hp <= 0) { state.over = true; banner('雁门关失守……刷新页面或重整旗鼓'); }
+        if (state.hp <= 0) {
+          state.over = true;
+          updateRecord(false);
+          renderReportOverlay();
+          banner('雁门关失守……可重整旗鼓再战');
+        }
         continue;
       }
       const dx = target.x - e.x, dy = target.y - e.y, d = hypot(dx, dy);
@@ -578,9 +816,13 @@
       state.grain += 70 + state.wave * 10;
       if (state.wave >= state.maxWaves) {
         state.victory = true;
+        updateRecord(true);
+        renderReportOverlay();
         audio.jackpot();
         banner('大捷！十波敌军尽墨，雁门关安如泰山！');
       } else {
+        updateRecord(false);
+        if (state.autoWave) state.autoWaveTimer = 3.0;
         banner(`第 ${state.wave} 波击退！赏军粮 +${70 + state.wave * 10}`);
       }
     }
@@ -1881,12 +2123,26 @@
   }
 
   function syncHUD() {
+    if (typeof document === 'undefined') return;
     document.getElementById('hudGrain').textContent = String(state.grain);
     document.getElementById('hudHp').textContent = String(state.hp);
     document.getElementById('hudWave').textContent = `${state.wave} / ${state.maxWaves}`;
     document.getElementById('hudKills').textContent = String(state.kills);
-    document.getElementById('spinBtn').disabled = state.grain < 80 || state.over;
-    document.getElementById('waveBtn').disabled = state.waveActive || state.over || state.victory;
+    document.getElementById('spinBtn').disabled = state.grain < 80 || state.over || state.victory;
+    const waveBtn = document.getElementById('waveBtn');
+    waveBtn.disabled = state.waveActive || state.over || state.victory;
+    if (!state.waveActive && !state.over && !state.victory && state.autoWave && state.autoWaveTimer > 0) {
+      waveBtn.textContent = `擂鼓迎敌 (${Math.ceil(state.autoWaveTimer)}s)`;
+    } else {
+      waveBtn.textContent = '擂鼓迎敌';
+    }
+    const autoBtn = document.getElementById('autoWaveBtn');
+    if (autoBtn) {
+      autoBtn.textContent = `自动: ${state.autoWave ? '开' : '关'}`;
+      autoBtn.classList.toggle('active', state.autoWave);
+    }
+    const intel = document.getElementById('waveIntel');
+    if (intel) intel.textContent = formatWaveIntel(state.wave + 1);
   }
 
   canvas.addEventListener('click', e => {
@@ -1905,12 +2161,14 @@
   document.getElementById('spinBtn').addEventListener('click', spinSlot);
   document.getElementById('tweakBtn').addEventListener('click', () => { state.tweakMode = !state.tweakMode; renderSlotUI(); });
   document.getElementById('waveBtn').addEventListener('click', startNextWave);
+  document.getElementById('autoWaveBtn').addEventListener('click', toggleAutoWave);
+  document.getElementById('restartBtn').addEventListener('click', restartGame);
   document.getElementById('speedBtn').addEventListener('click', e => { state.speed = state.speed === 1 ? 2 : 1; e.target.textContent = `倍速 ${state.speed}×`; });
   document.getElementById('muteBtn').addEventListener('click', e => { audio.muted = !audio.muted; e.target.textContent = `鼓乐: ${audio.muted ? '关' : '开'}`; });
   document.getElementById('upgradeBtn').addEventListener('click', upgradeSelectedTower);
   document.getElementById('sellBtn').addEventListener('click', sellSelectedTower);
 
-  renderSlotUI(); renderBuildUI(); renderSelectedUI(); syncHUD();
+  renderSlotUI(); renderBuildUI(); renderSelectedUI(); renderReportOverlay(); syncHUD();
 
   let lastTs = performance.now();
   function loop(ts) {
@@ -1925,6 +2183,7 @@
 
   window.__game = {
     state, spinSlot, tweakCell, placeTower, upgradeSelectedTower, startNextWave, stepSimulation,
+    restartGame, toggleAutoWave, getWaveComposition, formatWaveIntel, loadRecord, saveRecord,
   };
 })();
 </script>

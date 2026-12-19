@@ -30,6 +30,13 @@
     }
     .hp-bar { width: 150px; height: 8px; background: #18222c; border: 1px solid #355066; }
     .hp-fill { height: 100%; background: linear-gradient(90deg, #ff4b4b, #ff9944); transition: width 0.1s; }
+    .dash-bar { width: 150px; height: 5px; background: #121c26; border: 1px solid #2b4559; }
+    .dash-fill { height: 100%; background: linear-gradient(90deg, #2be0ff, #8cf4ff); transition: width 0.06s; }
+    #dmg-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background: radial-gradient(circle at 50% 50%, rgba(255,30,48,0) 48%, rgba(255,24,48,0.68) 100%);
+      opacity: 0; transition: opacity 0.06s linear;
+    }
     #minimap {
       width: 112px; height: 112px;
       background: rgba(4, 10, 14, 0.84);
@@ -70,11 +77,13 @@
 </head>
 <body>
   <canvas id="gl"></canvas>
+  <div id="dmg-vignette"></div>
 
   <div id="hud">
     <div class="hud-box">
       <div id="sector-label" style="color:#7ce8ff;font-weight:700;">SECTOR 01 // SUBLEVEL ALPHA</div>
       <div class="hp-bar"><div id="hp-fill" class="hp-fill" style="width:100%"></div></div>
+      <div class="dash-bar"><div id="dash-fill" class="dash-fill" style="width:100%"></div></div>
       <div id="obj-label" style="font-size:11px;color:#ffb86c;">TERMINALS REBOOTED: 0 / 3</div>
       <div id="score-label" style="font-size:11px;color:#9db8cc;">HOSTILES PURGED: 0</div>
     </div>
@@ -124,9 +133,9 @@
   }
 
   // =========================================================================
-  // 2. PROCEDURAL 16x16 PIXEL-ART ATLAS (10 Tiles on 160x16 Offscreen Canvas)
+  // 2. PROCEDURAL 16x16 PIXEL-ART ATLAS (16 Tiles on 256x16 Offscreen Canvas)
   // =========================================================================
-  const ATLAS_TILES = 10;
+  const ATLAS_TILES = 16;
   function buildProceduralAtlas() {
     const c = document.createElement('canvas');
     c.width = ATLAS_TILES * 16; c.height = 16;
@@ -191,7 +200,7 @@
     rc(7, 5, 5, 6, 2, '#ff6b35');   // orange visor
     rc(7, 4, 12, 3, 3, '#282230'); rc(7, 9, 12, 3, 3, '#282230');
 
-    // 8: Glowing Plasma Bolt / Spark
+    // 8: Glowing Plasma Bolt / Spark (center 4x4 is pure white)
     rc(8, 5, 5, 6, 6, '#7ce8ff');
     rc(8, 6, 6, 4, 4, '#ffffff');
 
@@ -200,6 +209,56 @@
     rc(9, 5, 5, 6, 6, '#38e890');
     rc(9, 7, 5, 2, 6, '#e8fff2');
     rc(9, 5, 7, 6, 2, '#e8fff2');
+
+    // 10: Floor Variant 1 (Heavy Grate + Warning Trim)
+    rc(10, 0, 0, 16, 16, '#1f2730');
+    rc(10, 0, 0, 16, 1, '#141a21'); rc(10, 0, 0, 1, 16, '#141a21');
+    for (let y = 3; y < 13; y += 2) rc(10, 2, y, 12, 1, '#12171d');
+    for (let x = 2; x < 14; x += 4) rc(10, x, 2, 1, 11, '#2c3845');
+    for (let x = 1; x < 15; x += 4) { rc(10, x, 14, 2, 1, '#b57b24'); rc(10, x + 2, 14, 2, 1, '#20262e'); }
+
+    // 11: Floor Variant 2 (Server Conduit Cables)
+    rc(11, 0, 0, 16, 16, '#212a34');
+    rc(11, 0, 0, 16, 1, '#161c24'); rc(11, 0, 0, 1, 16, '#161c24');
+    rc(11, 4, 1, 2, 14, '#141b22'); rc(11, 10, 1, 2, 14, '#141b22');
+    rc(11, 4, 2, 1, 12, '#1f6e82'); rc(11, 10, 2, 1, 12, '#8a4c1e');
+    px(11, 2, 2, '#485b6e'); px(11, 13, 2, '#485b6e');
+    px(11, 2, 13, '#485b6e'); px(11, 13, 13, '#485b6e');
+
+    // 12: Wall Variant (Pipes + Vents + Status LEDs)
+    rc(12, 0, 0, 16, 16, '#35414f');
+    rc(12, 0, 0, 16, 2, '#4e6073'); rc(12, 0, 14, 16, 2, '#1b222a');
+    rc(12, 2, 2, 2, 12, '#5a6d82'); rc(12, 3, 2, 1, 12, '#2a3540'); // vertical pipe
+    rc(12, 6, 4, 8, 8, '#1e262f'); // vent louver recess
+    for (let vy = 5; vy <= 10; vy += 2) rc(12, 7, vy, 6, 1, '#3b4a59');
+    px(12, 13, 3, '#38e890'); px(12, 11, 3, '#ff4b4b'); // status LEDs
+
+    // 13: Soft Contact Shadow Blob
+    const shGrad = g.createRadialGradient(13 * 16 + 8, 8, 1, 13 * 16 + 8, 8, 7.2);
+    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+    shGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.35)');
+    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = shGrad;
+    g.fillRect(13 * 16, 0, 16, 16);
+
+    // 14: Scorch / Oil Splatter Decal
+    const scGrad = g.createRadialGradient(14 * 16 + 8, 8, 1, 14 * 16 + 8, 8, 6.8);
+    scGrad.addColorStop(0, 'rgba(8, 10, 14, 0.88)');
+    scGrad.addColorStop(0.55, 'rgba(18, 22, 28, 0.56)');
+    scGrad.addColorStop(1, 'rgba(10, 12, 16, 0)');
+    g.fillStyle = scGrad;
+    g.fillRect(14 * 16 + 1, 1, 14, 14);
+    rc(14, 3, 5, 2, 2, 'rgba(12, 15, 20, 0.75)');
+    rc(14, 11, 9, 2, 2, 'rgba(12, 15, 20, 0.75)');
+    px(14, 6, 2, 'rgba(12, 15, 20, 0.7)'); px(14, 10, 12, 'rgba(12, 15, 20, 0.7)');
+
+    // 15: Star Muzzle Flash + Brass Shell Casing corner
+    rc(15, 7, 1, 2, 14, '#ffd470');
+    rc(15, 1, 7, 14, 2, '#ffd470');
+    rc(15, 4, 4, 8, 8, '#ffea9f');
+    rc(15, 6, 6, 4, 4, '#ffffff');
+    px(15, 3, 3, '#ffd470'); px(15, 12, 3, '#ffd470');
+    px(15, 3, 12, '#ffd470'); px(15, 12, 12, '#ffd470');
 
     return c;
   }
@@ -244,34 +303,59 @@
     uniform int uLightCount;
     uniform vec3 uLightPos[${MAX_LIGHTS}];
     uniform vec3 uLightCol[${MAX_LIGHTS}];
+    uniform vec3 uCamPos;
     out vec4 outColor;
 
     void main() {
       vec4 tex = texture(uAtlas, vUv);
-      if (tex.a < 0.2) discard;
+      if (tex.a < 0.08) discard;
 
-      // vTint.a > 0.5 means emissive / flash-white override!
+      // vTint.a > 1.5 means pure white hit-flash override
+      if (vTint.a > 1.5) {
+        outColor = vec4(1.0, 1.0, 1.0, tex.a);
+        return;
+      }
+      // 0.9 < vTint.a <= 1.5 means emissive preserving hot white cores
       if (vTint.a > 0.9) {
-        outColor = vec4(vTint.rgb, 1.0);
+        outColor = vec4(tex.rgb * vTint.rgb, tex.a);
         return;
       }
 
       vec3 N = normalize(vNormal);
-      vec3 lightSum = vec3(0.032, 0.048, 0.068); // Deep cold bunker ambient
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 lightSum = vec3(0.095, 0.135, 0.190); // Crisp cold bunker ambient for clear architecture read
+      vec3 specSum = vec3(0.0);
+      float isFloor = step(0.85, N.y) * step(vWorldPos.y, 0.12);
 
       for (int i = 0; i < ${MAX_LIGHTS}; i++) {
         if (i >= uLightCount) break;
         vec3 toL = uLightPos[i] - vWorldPos;
         float d2 = dot(toL, toL);
         vec3 L = toL * inversesqrt(max(d2, 0.001));
-        float diff = max(dot(N, L), 0.14);
-        float atten = 1.0 / (1.0 + d2 * 0.30);
+        float diff = max(dot(N, L), 0.18);
+        float atten = 1.0 / (1.0 + d2 * 0.18);
         lightSum += uLightCol[i] * diff * atten;
+        if (isFloor > 0.5) {
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 22.0) * 0.42;
+          specSum += uLightCol[i] * spec * atten;
+        }
       }
 
-      vec3 col = tex.rgb * vTint.rgb * lightSum + tex.rgb * vTint.rgb * (vTint.a * 1.4);
-      // Subtle distance vignette into bunker darkness
-      outColor = vec4(col, 1.0);
+      // Vertical wall-base ambient occlusion & top edge rim highlight
+      float wallMask = 1.0 - step(0.5, abs(N.y));
+      float wallAO = mix(1.0, mix(0.52, 1.08, clamp(vWorldPos.y / 0.65, 0.0, 1.0)), wallMask);
+
+      vec3 col = tex.rgb * vTint.rgb * lightSum * wallAO + specSum * tex.rgb + tex.rgb * vTint.rgb * (vTint.a * 1.55);
+
+      // Distance bunker fog & vignette
+      float camDist = length(vWorldPos.xz - uCamPos.xz);
+      float fog = smoothstep(10.5, 19.0, camDist);
+      col = mix(col, vec3(0.024, 0.040, 0.064), fog * 0.78);
+
+      // Reinhard tone-mapping
+      col = col / (col + vec3(0.82));
+      outColor = vec4(col, tex.a);
     }
   `;
 
@@ -292,6 +376,7 @@
   const uLightCount = gl.getUniformLocation(prog, 'uLightCount');
   const uLightPos = gl.getUniformLocation(prog, 'uLightPos');
   const uLightCol = gl.getUniformLocation(prog, 'uLightCol');
+  const uCamPos = gl.getUniformLocation(prog, 'uCamPos');
 
   // Upload procedural pixel atlas with NEAREST filtering
   const atlasTex = gl.createTexture();
@@ -303,7 +388,7 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   // Dynamic batch vertex buffer: 12 floats/vertex (pos3 + norm3 + uv2 + tint4)
-  const MAX_VERTS = 42000;
+  const MAX_VERTS = 60000;
   const vData = new Float32Array(MAX_VERTS * 12);
   let vCount = 0;
 
@@ -328,9 +413,10 @@
     vCount++;
   }
 
-  function pushQuad(p0, p1, p2, p3, n, tileIdx, r = 1, g = 1, b = 1, a = 0) {
-    const u0 = (tileIdx + 0.01) / ATLAS_TILES;
-    const u1 = (tileIdx + 0.99) / ATLAS_TILES;
+  function pushQuad(p0, p1, p2, p3, n, tileIdx, r = 1, g = 1, b = 1, a = 0, flipX = false) {
+    let u0 = (tileIdx + 0.01) / ATLAS_TILES;
+    let u1 = (tileIdx + 0.99) / ATLAS_TILES;
+    if (flipX) { const t = u0; u0 = u1; u1 = t; }
     const v0 = 0.01, v1 = 0.99;
     pushVert(p0[0], p0[1], p0[2], n[0], n[1], n[2], u0, v0, r, g, b, a);
     pushVert(p1[0], p1[1], p1[2], n[0], n[1], n[2], u1, v0, r, g, b, a);
@@ -340,15 +426,26 @@
     pushVert(p3[0], p3[1], p3[2], n[0], n[1], n[2], u0, v1, r, g, b, a);
   }
 
+  // Push solid-tinted quad sampling white center of tile 8
+  function pushSolidQuad(p0, p1, p2, p3, n, r = 1, g = 1, b = 1, a = 1) {
+    const u = (8 + 0.5) / ATLAS_TILES, v = 0.5;
+    pushVert(p0[0], p0[1], p0[2], n[0], n[1], n[2], u, v, r, g, b, a);
+    pushVert(p1[0], p1[1], p1[2], n[0], n[1], n[2], u, v, r, g, b, a);
+    pushVert(p2[0], p2[1], p2[2], n[0], n[1], n[2], u, v, r, g, b, a);
+    pushVert(p0[0], p0[1], p0[2], n[0], n[1], n[2], u, v, r, g, b, a);
+    pushVert(p2[0], p2[1], p2[2], n[0], n[1], n[2], u, v, r, g, b, a);
+    pushVert(p3[0], p3[1], p3[2], n[0], n[1], n[2], u, v, r, g, b, a);
+  }
+
   // Push angled 2.5D billboard sprite standing on floor
-  function pushSprite(x, y, z, w, h, tileIdx, r = 1, g = 1, b = 1, a = 0) {
+  function pushSprite(x, y, z, w, h, tileIdx, r = 1, g = 1, b = 1, a = 0, flipX = false) {
     const hw = w * 0.5;
     pushQuad(
       [x - hw, y + h, z - h * 0.25],
       [x + hw, y + h, z - h * 0.25],
       [x + hw, y,     z + h * 0.25],
       [x - hw, y,     z + h * 0.25],
-      [0, 0.7, 0.7], tileIdx, r, g, b, a
+      [0, 0.7, 0.7], tileIdx, r, g, b, a, flipX
     );
   }
 
@@ -385,12 +482,36 @@
     }
     return o;
   }
+  function mat4Inv(m) {
+    const inv = new Float32Array(16);
+    inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+    inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+    inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+    inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+    inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+    inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+    inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+    inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+    inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+    inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+    inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+    inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+    inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+    inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+    inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+    inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+    let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+    if (Math.abs(det) < 1e-8) return null;
+    det = 1 / det;
+    for (let i = 0; i < 16; i++) inv[i] *= det;
+    return inv;
+  }
 
   // =========================================================================
   // 4. PROCEDURAL WEB AUDIO (Industrial Dark Synth + Plasma + Explosions)
   // =========================================================================
   const AudioSys = {
-    ctx: null, master: null, muted: false, step: 0,
+    ctx: null, master: null, noiseBuf: null, muted: false, step: 0,
     init() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -400,6 +521,11 @@
         this.master.gain.value = this.muted ? 0 : 0.34;
         const comp = this.ctx.createDynamicsCompressor();
         this.master.connect(comp); comp.connect(this.ctx.destination);
+        const len = Math.floor(this.ctx.sampleRate * 1.0);
+        const nb = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = nb.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this.noiseBuf = nb;
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     },
@@ -408,21 +534,60 @@
       if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.34, this.ctx.currentTime, 0.02);
     },
     ready() { return this.ctx && this.ctx.state === 'running' && !this.muted; },
+    noiseBurst(dur, freq, type, vol, q = 1.0) {
+      if (!this.ready() || !this.noiseBuf) return;
+      const t = this.ctx.currentTime;
+      const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      s.connect(f); f.connect(g); g.connect(this.master);
+      s.start(t, Math.random() * Math.max(0.01, 0.85 - dur), dur);
+    },
     shoot() {
       if (!this.ready()) return;
       const t = this.ctx.currentTime;
+      const j = 0.92 + Math.random() * 0.16;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(680, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(680 * j, t); o.frequency.exponentialRampToValueAtTime(110 * j, t + 0.08);
       g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
       o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
+      this.noiseBurst(0.045, 2200 * j, 'bandpass', 0.09, 1.4);
+    },
+    dash() {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.12);
+      g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.14);
+      this.noiseBurst(0.12, 1300, 'bandpass', 0.12, 1.1);
+    },
+    hit() {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1250, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.038);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.045);
+    },
+    chargeHum(prog) {
+      if (!this.ready()) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(180 + prog * 360, t);
+      g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.12);
     },
     boom(heavy = false) {
       if (!this.ready()) return;
       const t = this.ctx.currentTime;
+      const dur = heavy ? 0.28 : 0.14;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-      o.type = 'square'; o.frequency.setValueAtTime(heavy ? 120 : 180, t); o.frequency.exponentialRampToValueAtTime(34, t + (heavy ? 0.24 : 0.12));
-      g.gain.setValueAtTime(heavy ? 0.24 : 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.26 : 0.14));
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.28);
+      o.type = 'square'; o.frequency.setValueAtTime(heavy ? 120 : 180, t); o.frequency.exponentialRampToValueAtTime(34, t + dur);
+      g.gain.setValueAtTime(heavy ? 0.20 : 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.02);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.03);
+      this.noiseBurst(dur, heavy ? 460 : 880, 'lowpass', heavy ? 0.26 : 0.15, 0.9);
     },
     reboot() {
       if (!this.ready()) return;
@@ -458,15 +623,24 @@
     hitstop: 0,
     shake: 0,
     muzzleFlash: 0,
+    dmgFlash: 0,
+    camKickX: 0, camKickZ: 0,
     map: new Uint8Array(MAP_SIZE * MAP_SIZE), // 1 = wall, 0 = floor
-    player: { x: 14, z: 14, vx: 0, vz: 0, aimX: 1, aimZ: 0, hp: 100, maxHp: 100, fireCD: 0, dashT: 0, dashCD: 0, invuln: 0, flash: 0 },
+    player: {
+      x: 14, z: 14, vx: 0, vz: 0, aimX: 1, aimZ: 0, aimWorldX: 16, aimWorldZ: 14,
+      hp: 100, maxHp: 100, fireCD: 0, dashT: 0, dashCD: 0, dashBuf: 0, invuln: 0, flash: 0, walkPhase: 0
+    },
     terminals: [],
     enemies: [],
     bullets: [],
     particles: [],
     pickups: [],
+    decals: [],
+    afterimages: [],
+    shells: [],
     camX: 14, camZ: 14
   };
+  let lastInvVP = null;
 
   function isWall(tx, tz) {
     if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return true;
@@ -487,6 +661,9 @@
     game.bullets = [];
     game.particles = [];
     game.pickups = [];
+    game.decals = [];
+    game.afterimages = [];
+    game.shells = [];
 
     // Carve connected industrial rooms + corridors
     const rooms = [];
@@ -516,8 +693,10 @@
 
     // Place player in central hub
     game.player.x = 14.0; game.player.z = 14.0;
+    game.player.vx = 0; game.player.vz = 0; game.player.dashBuf = 0;
     game.player.hp = Math.min(game.player.maxHp, game.player.hp + 35);
     game.camX = 14.0; game.camZ = 14.0;
+    game.camKickX = 0; game.camKickZ = 0;
 
     // Place 3–4 Terminals in outer rooms
     const termTarget = 2 + sectorNum;
@@ -539,7 +718,7 @@
         hp: heavy ? 6 : 3,
         maxHp: heavy ? 6 : 3,
         speed: heavy ? 0.038 : 0.056,
-        flash: 0,
+        flash: 0, bounce: 0, charging: 0,
         cd: 40 + Math.floor(rand() * 40)
       });
     }
@@ -555,7 +734,10 @@
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyM' && !e.repeat) AudioSys.toggleMute();
-    if (e.code === 'Space') e.preventDefault();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (game.mode === 'play') game.player.dashBuf = 6;
+    }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   canvas.addEventListener('pointermove', (e) => {
@@ -624,13 +806,20 @@
     if (keys['Space'] && p.dashCD === 0 && ml > 0) {
       p.dashT = DASH_FRAMES; p.dashCD = DASH_COOLDOWN; p.invuln = Math.max(p.invuln, DASH_FRAMES + 4);
       p.vx = mx * DASH_SPEED; p.vz = mz * DASH_SPEED;
+      AudioSys.dash();
       spawnExplosion(p.x, p.z, 6, 0.4, 0.9, 1.0);
     }
     if (p.dashT > 0) {
       p.dashT--;
+      if (p.dashT % 2 === 0) {
+        game.afterimages.push({ x: p.x, z: p.z, life: 10, flip: p.aimX < 0 });
+      }
       moveWithCollide(p, p.vx, p.vz, 0.28);
     } else {
       moveWithCollide(p, mx * PLAYER_SPEED, mz * PLAYER_SPEED, 0.28);
+    }
+    for (let i = game.afterimages.length - 1; i >= 0; i--) {
+      if (--game.afterimages[i].life <= 0) game.afterimages.splice(i, 1);
     }
 
     // Aim direction from mouse offset relative to screen center (smooth 2.5D projection)
@@ -643,12 +832,16 @@
       p.fireCD = FIRE_COOLDOWN;
       game.muzzleFlash = 3;
       game.shake = Math.max(game.shake, 0.08);
+      game.camKickX = -p.aimX * 0.08;
+      game.camKickZ = -p.aimZ * 0.08;
       AudioSys.shoot();
       const spread = (rand() - 0.5) * 0.07;
       const ca = Math.cos(spread), sa = Math.sin(spread);
       const dx = p.aimX * ca - p.aimZ * sa, dz = p.aimX * sa + p.aimZ * ca;
       game.bullets.push({ x: p.x + dx * 0.4, z: p.z + dz * 0.4, vx: dx * BULLET_SPEED, vz: dz * BULLET_SPEED, life: 45, enemy: false });
     }
+    game.camKickX *= 0.8; game.camKickZ *= 0.8;
+    document.getElementById('dash-fill').style.width = `${Math.max(0, (1 - p.dashCD / DASH_COOLDOWN) * 100)}%`;
 
     // Terminals reboot check
     let onlineCount = 0;
@@ -699,10 +892,12 @@
               game.shake = 0.28;
               AudioSys.boom(e.type === 'stalker');
               spawnExplosion(e.x, e.z, 14, 1.0, 0.52, 0.18);
+              game.decals.push({ x: e.x, z: e.z });
+              if (game.decals.length > 48) game.decals.shift();
               if (rand() < 0.28) game.pickups.push({ x: e.x, z: e.z });
               game.enemies.splice(j, 1);
             } else {
-              AudioSys.boom(false);
+              AudioSys.hit();
               spawnExplosion(b.x, b.z, 4, 1.0, 0.85, 0.4);
             }
             break;
@@ -797,9 +992,9 @@
 
     const p = game.player;
     // 1. Player visor / headlamp + blazing muzzle flash light
-    addLight(p.x, 0.9, p.z, 0.95, 1.45, 1.75);
+    addLight(p.x, 1.05, p.z, 1.95, 2.55, 3.10);
     if (game.muzzleFlash > 0) {
-      addLight(p.x + p.aimX * 0.6, 0.65, p.z + p.aimZ * 0.6, 4.2, 3.2, 1.6);
+      addLight(p.x + p.aimX * 0.65, 0.68, p.z + p.aimZ * 0.65, 4.8, 3.6, 1.8);
     }
     // 2. Flickering Terminals (Red corrupted -> Cyan online)
     for (const tm of game.terminals) {
@@ -829,31 +1024,64 @@
     for (let z = z0; z <= z1; z++) {
       for (let x = x0; x <= x1; x++) {
         if (!isWall(x, z)) {
-          // Floor tile
-          pushQuad([x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 1, 0], 0);
+          // Varied floor tiles (conduit / heavy grate / base metal)
+          const h = ((x * 73856093) ^ (z * 19349663)) >>> 0;
+          const fTile = (h % 9 === 0) ? 10 : (h % 11 === 0) ? 11 : 0;
+          pushQuad([x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 1, 0], fTile);
         } else {
           // Wall top cap
           pushQuad([x, H, z], [x + 1, H, z], [x + 1, H, z + 1], [x, H, z + 1], [0, 1, 0], 2);
+          const wTile = ((x + z * 3) % 5 === 0) ? 12 : 1;
           // South vertical face (most visible to angled camera!)
-          if (!isWall(x, z + 1)) pushQuad([x, H, z + 1], [x + 1, H, z + 1], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 0, 1], 1);
+          if (!isWall(x, z + 1)) pushQuad([x, H, z + 1], [x + 1, H, z + 1], [x + 1, 0, z + 1], [x, 0, z + 1], [0, 0, 1], wTile);
           if (!isWall(x - 1, z)) pushQuad([x, H, z], [x, H, z + 1], [x, 0, z + 1], [x, 0, z], [-1, 0, 0], 1);
           if (!isWall(x + 1, z)) pushQuad([x + 1, H, z + 1], [x + 1, H, z], [x + 1, 0, z], [x + 1, 0, z + 1], [1, 0, 0], 1);
         }
       }
     }
 
-    // Terminals, Pickups, Enemies, Player, Bullets, Particles
+    // Scorch decals & contact shadows
+    for (const d of game.decals) {
+      pushQuad([d.x - 0.38, 0.012, d.z - 0.38], [d.x + 0.38, 0.012, d.z - 0.38], [d.x + 0.38, 0.012, d.z + 0.38], [d.x - 0.38, 0.012, d.z + 0.38], [0, 1, 0], 14);
+    }
+    const pushShadow = (x, z, r = 0.36) => {
+      pushQuad([x - r, 0.016, z - r], [x + r, 0.016, z - r], [x + r, 0.016, z + r], [x - r, 0.016, z + r], [0, 1, 0], 13);
+    };
+    pushShadow(p.x, p.z, 0.42);
+
+    // Crisp laser sight beam on floor along player aim
+    const lx0 = p.x + p.aimX * 0.35, lz0 = p.z + p.aimZ * 0.35;
+    const lx1 = p.x + p.aimX * 5.2, lz1 = p.z + p.aimZ * 5.2;
+    const nxL = -p.aimZ * 0.026, nzL = p.aimX * 0.026;
+    pushSolidQuad([lx0 - nxL, 0.32, lz0 - nzL], [lx0 + nxL, 0.32, lz0 + nzL], [lx1 + nxL, 0.32, lz1 + nzL], [lx1 - nxL, 0.32, lz1 - nzL], [0, 1, 0], 0.25, 0.92, 1.0, 0.95);
+
+    // Terminals, Pickups, Enemies, Afterimages, Player, Bullets, Particles
     for (const tm of game.terminals) {
-      pushSprite(tm.x, 0, tm.z, 0.9, 1.05, tm.online ? 4 : 3, 1, 1, 1, 0.55);
+      pushShadow(tm.x, tm.z, 0.54);
+      pushSprite(tm.x, 0, tm.z, 0.9, 1.05, tm.online ? 4 : 3, 1, 1, 1, 0.85);
+      // Terminal floor reboot progress ring bar
+      const colR = tm.online ? 0.2 : 1.0, colG = tm.online ? 0.9 : 0.28, colB = tm.online ? 1.0 : 0.32;
+      const bw = 0.46;
+      pushSolidQuad([tm.x - bw, 0.03, tm.z + 0.56], [tm.x + bw, 0.03, tm.z + 0.56], [tm.x + bw, 0.03, tm.z + 0.65], [tm.x - bw, 0.03, tm.z + 0.65], [0, 1, 0], colR * 0.28, colG * 0.28, colB * 0.28, 0.95);
+      const fill = tm.online ? 1 : Math.max(0.08, tm.progress);
+      pushSolidQuad([tm.x - bw, 0.036, tm.z + 0.57], [tm.x - bw + bw * 2 * fill, 0.036, tm.z + 0.57], [tm.x - bw + bw * 2 * fill, 0.036, tm.z + 0.64], [tm.x - bw, 0.036, tm.z + 0.64], [0, 1, 0], colR, colG, colB, 1.0);
     }
     for (const pk of game.pickups) {
-      pushSprite(pk.x, 0.1 + Math.sin(game.tick * 0.12) * 0.08, pk.z, 0.55, 0.55, 9, 1, 1, 1, 0.5);
+      pushShadow(pk.x, pk.z, 0.3);
+      pushSprite(pk.x, 0.1 + Math.sin(game.tick * 0.12) * 0.08, pk.z, 0.55, 0.55, 9, 1, 1, 1, 0.72);
+    }
+    for (const af of game.afterimages) {
+      pushSprite(af.x, 0, af.z, 0.78, 0.85, 5, 0.3, 0.9, 1.0, 0.45 * (af.life / 10), af.flip);
     }
     for (const e of game.enemies) {
-      const sz = e.type === 'stalker' ? 0.95 : 0.72;
-      pushSprite(e.x, 0, e.z, sz, sz, e.type === 'stalker' ? 7 : 6, 1, 1, 1, e.flash > 0 ? 1.0 : 0.12);
+      const sz = e.type === 'stalker' ? 0.95 : 0.74;
+      pushShadow(e.x, e.z, sz * 0.46);
+      pushSprite(e.x, 0, e.z, sz, sz, e.type === 'stalker' ? 7 : 6, 1, 1, 1, e.flash > 0 ? 1.8 : 0.45, e.x > p.x);
     }
-    pushSprite(p.x, 0, p.z, 0.78, 0.85, 5, 1, 1, 1, p.flash > 0 ? 1.0 : 0.18);
+    pushSprite(p.x, 0, p.z, 0.78, 0.85, 5, 1, 1, 1, p.flash > 0 ? 1.8 : 0.45, p.aimX < 0);
+    if (game.muzzleFlash > 0) {
+      pushSprite(p.x + p.aimX * 0.52, 0.22, p.z + p.aimZ * 0.52, 0.48, 0.48, 15, 1, 1, 1, 1.0);
+    }
 
     for (const b of game.bullets) {
       pushSprite(b.x, 0.35, b.z, 0.28, 0.28, 8, b.enemy ? 1.0 : 0.5, b.enemy ? 0.45 : 0.95, b.enemy ? 0.2 : 1.0, 1.0);
@@ -867,13 +1095,14 @@
     const sx = (rand() - 0.5) * game.shake;
     const sz = (rand() - 0.5) * game.shake;
     const proj = mat4Persp(Math.PI / 3.2, rw / rh, 0.1, 45);
-    const view = mat4LookAt([game.camX + sx, 7.6, game.camZ + 5.2 + sz], [game.camX + sx, 0.2, game.camZ + sz], [0, 1, 0]);
+    const view = mat4LookAt([game.camX + sx + game.camKickX, 7.6, game.camZ + 5.2 + sz + game.camKickZ], [game.camX + sx, 0.2, game.camZ + sz], [0, 1, 0]);
     const vp = mat4Mul(proj, view);
 
     gl.uniformMatrix4fv(uVP, false, vp);
     gl.uniform1i(uLightCount, lc);
     gl.uniform3fv(uLightPos, lightPosArr);
     gl.uniform3fv(uLightCol, lightColArr);
+    gl.uniform3f(uCamPos, game.camX, 7.6, game.camZ + 5.2);
 
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);

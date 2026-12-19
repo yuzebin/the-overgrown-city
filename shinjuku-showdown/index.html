@@ -7,8 +7,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
   }
 }
 </script>
@@ -648,11 +648,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   scene.add(camRig);
   camRig.add(camera);
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.48, 0.42, 0.78);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
+  let composer = null;
+  if (!window.__HEADLESS__) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.48, 0.42, 0.78);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  }
 
   // Lighting
   const hemiLight = new THREE.HemisphereLight(0xffdfb8, 0x2f4d36, 0.92);
@@ -2794,7 +2797,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       stepSimulation(rawDt, nowMs);
     }
 
-    composer.render();
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
 
@@ -2802,7 +2806,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
   });
 
   // =========================================================================

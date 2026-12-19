@@ -3,54 +3,80 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-  <title>ELEVATED — 4KB Demoscene Raymarching Replica</title>
+  <title>ELEVATED — Demoscene Raymarching</title>
   <link rel="icon" href="data:," />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%;
       background: #06090f; overflow: hidden;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-family: "Helvetica Neue", "Segoe UI", system-ui, -apple-system, sans-serif;
       color: #f3e9d8; user-select: none;
     }
     canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
     canvas:active { cursor: grabbing; }
+    body.clean #title-overlay, body.clean #hud { opacity: 0 !important; pointer-events: none; }
+
     #title-overlay {
       position: fixed; top: 24px; left: 28px; pointer-events: none;
-      text-shadow: 0 2px 12px rgba(0,0,0,0.75);
+      text-shadow: 0 2px 14px rgba(0,0,0,0.8);
+      transition: opacity 0.6s ease;
     }
     #title-overlay h1 {
       font: 400 22px/1.1 Georgia, "Palatino Linotype", serif;
-      letter-spacing: 0.28em; color: #fff2dc;
+      letter-spacing: 0.30em; color: #fff4e0;
     }
     #title-overlay p {
       font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
-      color: rgba(243, 233, 216, 0.72); margin-top: 5px;
+      color: rgba(243, 233, 216, 0.74); margin-top: 6px;
     }
+
     #hud {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: rgba(8, 12, 20, 0.56);
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      background: rgba(8, 12, 20, 0.62);
       border: 1px solid rgba(255, 224, 178, 0.22);
-      padding: 6px 16px; font-size: 11px; letter-spacing: 0.10em;
-      color: #f2e4cc; white-space: nowrap; pointer-events: none;
-      backdrop-filter: blur(4px);
+      border-radius: 99px;
+      padding: 6px 12px; font-size: 11px; letter-spacing: 0.08em;
+      color: #f2e4cc; white-space: nowrap;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.6s ease;
     }
+    #hud.idle { opacity: 0.18; }
+    #hud:hover { opacity: 1 !important; }
+    .hbtn {
+      background: transparent; border: none; color: inherit; font: inherit;
+      letter-spacing: inherit; padding: 3px 8px; border-radius: 99px; cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .hbtn:hover { background: rgba(255, 224, 178, 0.16); color: #fff; }
+    .hbtn.active { background: rgba(255, 210, 148, 0.24); color: #fff5df; }
+    .sep { width: 1px; height: 12px; background: rgba(255, 224, 178, 0.2); }
   </style>
 </head>
 <body>
   <canvas id="gl"></canvas>
   <div id="title-overlay">
     <h1>ELEVATED</h1>
-    <p id="status">ALPENGLOW SUNRISE · 1 TRIANGLE · PURE GLSL RAYMARCHING</p>
+    <p id="status">ALPENGLOW SUNRISE · 1 TRIANGLE · GLSL RAYMARCHING</p>
   </div>
-  <div id="hud">DRAG: LOOK &nbsp;·&nbsp; SPACE: PAUSE &nbsp;·&nbsp; T: TIME OF DAY &nbsp;·&nbsp; Q: QUALITY &nbsp;·&nbsp; M: SOUND</div>
+  <div id="hud">
+    <button class="hbtn" id="btn-time" type="button">T: TIME</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-cam" type="button">CAM 1</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-dir" type="button">C: DIRECTOR</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-qual" type="button">Q: MED</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-mute" type="button">M: SOUND</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-hide" type="button">H: CLEAN</button>
+  </div>
 
   <script>
   'use strict';
 
-  // =========================================================================
-  // 1. WEBGL2 FULL-SCREEN TRIANGLE SETUP (Zero Buffers, Zero External Libs)
-  // =========================================================================
   const canvas = document.getElementById('gl');
   const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
   if (!gl) {
@@ -58,7 +84,7 @@
     throw new Error('WebGL2 unavailable');
   }
 
-  // Clever Demoscene trick: 1 giant triangle covers [-1, 1] clip space with zero VBOs!
+  // 1 giant triangle covering [-1, 1] clip space with zero VBOs
   const VS = `#version 300 es
     void main() {
       vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
@@ -66,13 +92,15 @@
     }
   `;
 
-  // Pure procedural Alpine terrain raymarching fragment shader
   const FS = `#version 300 es
     precision highp float;
     uniform vec2 uRes;
     uniform float uTime;
     uniform float uSunPhase;
     uniform vec2 uLook;
+    uniform float uFov;
+    uniform int uCamMode;
+    uniform vec3 uFreePos;
     out vec4 fragColor;
 
     const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
@@ -95,30 +123,24 @@
       );
     }
 
-    // Coarse heightfield (fast 5-octave rotated FBM for raymarching)
     float terrainLow(vec2 p) {
       vec2 q = p * 0.22;
-      float h = 0.0;
-      float a = 1.65;
+      float h = 0.0, a = 1.65;
       for (int i = 0; i < 5; i++) {
         float n = noise(q);
-        // Ridged alpine peaks blended with smooth valleys
         float ridge = 1.0 - abs(n * 2.0 - 1.0);
         h += a * mix(n, ridge * ridge, 0.48);
         q = ROT * q * 2.04 + vec2(1.7, 9.2);
         a *= 0.48;
       }
-      // Carve a sweeping glacial valley along X = sin(z * 0.14) * 2.4
       float valley = abs(p.x - sin(p.y * 0.14) * 2.4);
       h *= smoothstep(0.15, 2.8, valley) * 0.85 + 0.15;
       return h;
     }
 
-    // High-detail heightfield (8 octaves for crisp normals & rock micro-strata)
     float terrainHigh(vec2 p) {
       vec2 q = p * 0.22;
-      float h = 0.0;
-      float a = 1.65;
+      float h = 0.0, a = 1.65;
       for (int i = 0; i < 8; i++) {
         float n = noise(q);
         float ridge = 1.0 - abs(n * 2.0 - 1.0);
@@ -140,10 +162,21 @@
       ));
     }
 
-    // Soft shadow raymarch toward the sun
+    float calcTerrainAO(vec3 p, vec3 n) {
+      float ao = 0.0;
+      float sca = 1.0;
+      for (int i = 1; i <= 3; i++) {
+        float hr = 0.06 * float(i * i);
+        vec3 sp = p + n * hr;
+        float d = sp.y - terrainLow(sp.xz);
+        ao += max(0.0, hr - d) * sca;
+        sca *= 0.52;
+      }
+      return clamp(1.0 - 1.25 * ao, 0.22, 1.0);
+    }
+
     float calcSoftShadow(vec3 ro, vec3 rd) {
-      float res = 1.0;
-      float t = 0.08;
+      float res = 1.0, t = 0.08;
       for (int i = 0; i < 28; i++) {
         vec3 p = ro + rd * t;
         float h = p.y - terrainLow(p.xz);
@@ -154,16 +187,33 @@
       return clamp(res, 0.0, 1.0);
     }
 
-    // Sky + Mie Sunrise Glow + Cirrus Clouds
-    vec3 renderSky(vec3 rd, vec3 sunDir, vec3 sunCol, vec3 zenCol, vec3 horCol) {
+    vec3 renderSky(vec3 rd, vec3 sunDir, vec3 sunCol, vec3 zenCol, vec3 horCol, float nightAmt) {
       float y = max(rd.y, 0.0);
       vec3 col = mix(horCol, zenCol, pow(y, 0.46));
       float sunAmt = max(dot(rd, sunDir), 0.0);
-      col += sunCol * pow(sunAmt, 8.0) * 0.42;
-      col += sunCol * pow(sunAmt, 140.0) * 1.45;
-      col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9988, 0.9995, sunAmt) * 2.4;
+      col += sunCol * pow(sunAmt, 8.0) * 0.42 * (1.0 - nightAmt * 0.65);
+      col += sunCol * pow(sunAmt, 140.0) * 1.45 * (1.0 - nightAmt * 0.8);
+      col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9988, 0.9995, sunAmt) * 2.4 * (1.0 - nightAmt * 0.85);
 
-      // High-altitude sunlit clouds
+      // Night stars + flowing aurora borealis curtain
+      if (nightAmt > 0.05 && rd.y > 0.04) {
+        vec2 suv = rd.xz / (rd.y + 0.14) * 64.0;
+        vec2 sid = floor(suv);
+        vec2 sf = fract(suv) - 0.5;
+        float starSeed = hash(sid);
+        float starMask = step(0.988, starSeed);
+        float starRad = 1.0 - smoothstep(0.02, 0.22, length(sf - (vec2(hash(sid + 1.3), hash(sid + 7.1)) - 0.5) * 0.45));
+        col += vec3(0.84, 0.91, 1.0) * starMask * starRad * nightAmt * smoothstep(0.04, 0.30, rd.y);
+
+        vec2 auv = rd.xz / (rd.y + 0.24) * 1.6;
+        float a1 = noise(auv + vec2(uTime * 0.035, -uTime * 0.015));
+        float a2 = noise(auv * 2.2 - vec2(uTime * 0.025, uTime * 0.04));
+        float band = smoothstep(0.46, 0.80, a1 * 0.65 + a2 * 0.35) * smoothstep(0.06, 0.32, rd.y) * (1.0 - smoothstep(0.55, 0.95, rd.y));
+        vec3 aurCol = mix(vec3(0.12, 0.88, 0.56), vec3(0.28, 0.45, 0.96), a2);
+        col += aurCol * band * nightAmt * 0.68;
+      }
+
+      // High-altitude sunlit cirrus clouds
       if (rd.y > 0.02) {
         vec2 cuv = rd.xz / (rd.y + 0.16) * 0.95 + vec2(uTime * 0.015, uTime * 0.008);
         float c = 0.0, a = 0.5;
@@ -174,49 +224,102 @@
         }
         float mask = smoothstep(0.47, 0.78, c) * smoothstep(0.02, 0.20, rd.y) * (1.0 - smoothstep(0.65, 0.98, rd.y));
         vec3 cCol = mix(horCol * 1.1, sunCol * 1.25, pow(sunAmt, 3.0) * 0.75 + 0.15);
-        col = mix(col, cCol, mask * 0.55);
+        col = mix(col, cCol, mask * (0.55 - nightAmt * 0.3));
       }
       return col;
+    }
+
+    vec3 shadeTerrain(vec3 p, float hitT, vec3 rd, vec3 sunDir, vec3 sunCol, vec3 zenCol, vec3 horCol, float nightAmt, bool doShadow) {
+      vec3 N = calcNormal(p.xz, hitT);
+      float slope = 1.0 - clamp(N.y, 0.0, 1.0);
+      float texN = noise(p.xz * 4.5);
+      float strata = noise(vec2(p.x * 2.5 + p.z * 2.5, p.y * 14.0));
+
+      vec3 rock = mix(vec3(0.14, 0.14, 0.17), vec3(0.32, 0.29, 0.27), texN * 0.6 + strata * 0.4);
+      vec3 pine = mix(vec3(0.06, 0.14, 0.08), vec3(0.13, 0.22, 0.11), texN);
+      vec3 snow = vec3(0.90, 0.94, 0.99);
+
+      float pineMask = smoothstep(0.28, 0.42, p.y) * (1.0 - smoothstep(0.95, 1.45, p.y)) * (1.0 - smoothstep(0.22, 0.46, slope));
+      vec3 albedo = mix(rock, pine, pineMask);
+      float snowMask = smoothstep(1.02 + slope * 1.1, 1.52 + slope * 1.2, p.y + texN * 0.22);
+      albedo = mix(albedo, snow, snowMask);
+
+      float sunDiff = max(dot(N, sunDir), 0.0);
+      float sh = (doShadow && sunDiff > 0.01) ? calcSoftShadow(p + N * 0.02, sunDir) : 1.0;
+      float ao = doShadow ? calcTerrainAO(p, N) : 1.0;
+      float skyDiff = 0.5 + 0.5 * N.y;
+      float bounce = max(dot(N, normalize(vec3(-sunDir.x, 0.2, -sunDir.z))), 0.0);
+
+      // Glacial cobalt subsurface tint on shadowed snow + warm alpenglow highlight
+      vec3 snowShadowTint = mix(vec3(1.0), vec3(0.58, 0.78, 1.08), snowMask * (1.0 - sunDiff * sh));
+
+      vec3 lin = vec3(0.0);
+      lin += sunCol * sunDiff * sh * (2.55 - nightAmt * 1.45);
+      lin += zenCol * skyDiff * (0.72 + nightAmt * 0.25) * ao * snowShadowTint;
+      lin += horCol * bounce * 0.24 * ao;
+      vec3 col = albedo * lin;
+      col += sunCol * snowMask * sunDiff * sh * 0.22 * (1.0 - nightAmt);
+
+      float fog = 1.0 - exp(-pow(max(hitT * 0.032, 0.0001), 1.35));
+      float valleyMist = (1.0 - smoothstep(WATER_Y, 1.15, p.y)) * smoothstep(4.0, 22.0, hitT) * 0.34;
+      vec3 fogCol = mix(horCol, sunCol * 0.85 + horCol * 0.25, pow(max(dot(rd, sunDir), 0.0001), 4.0) * 0.55);
+      return mix(col, fogCol, clamp(fog + valleyMist, 0.0, 1.0));
     }
 
     void main() {
       vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
 
-      // Time-of-day solar lighting palette
-      float elev = mix(0.09, 0.44, 0.5 + 0.5 * sin(uSunPhase * 6.28318));
+      float elev = mix(-0.02, 0.44, 0.5 + 0.5 * sin(uSunPhase * 6.28318));
       float azim = 0.42 + cos(uSunPhase * 6.28318) * 0.35;
-      vec3 sunDir = normalize(vec3(sin(azim), elev, cos(azim)));
-      float gold = 1.0 - smoothstep(0.08, 0.32, elev);
-      vec3 sunCol = mix(vec3(1.00, 0.92, 0.78), vec3(1.00, 0.52, 0.24), gold);
-      vec3 zenCol = mix(vec3(0.14, 0.32, 0.62), vec3(0.10, 0.16, 0.34), gold);
-      vec3 horCol = mix(vec3(0.66, 0.78, 0.88), vec3(0.88, 0.50, 0.36), gold);
+      vec3 sunDir = normalize(vec3(sin(azim), max(0.03, elev), cos(azim)));
+      float nightAmt = 1.0 - smoothstep(-0.01, 0.10, elev);
+      float gold = (1.0 - smoothstep(0.06, 0.30, elev)) * (1.0 - nightAmt);
 
-      // Sweeping Demoscene camera flying down the glacial valley
-      float camZ = uTime * 0.55;
-      float camX = sin(camZ * 0.14) * 2.1 + sin(uTime * 0.19) * 0.45;
-      float groundCam = max(WATER_Y, terrainLow(vec2(camX, camZ)));
-      vec3 ro = vec3(camX, groundCam + 0.72 + sin(uTime * 0.25) * 0.14, camZ);
+      vec3 sunCol = mix(vec3(1.00, 0.92, 0.78), vec3(1.00, 0.48, 0.22), gold);
+      sunCol = mix(sunCol, vec3(0.45, 0.62, 0.92), nightAmt);
+      vec3 zenCol = mix(vec3(0.14, 0.32, 0.62), vec3(0.12, 0.17, 0.38), gold);
+      zenCol = mix(zenCol, vec3(0.03, 0.06, 0.14), nightAmt);
+      vec3 horCol = mix(vec3(0.66, 0.78, 0.88), vec3(0.92, 0.48, 0.36), gold);
+      horCol = mix(horCol, vec3(0.09, 0.15, 0.26), nightAmt);
 
-      float lookZ = camZ + 2.4;
-      float lookX = sin(lookZ * 0.14) * 2.1 + uLook.x * 2.8;
-      vec3 ta = vec3(lookX, ro.y - 0.18 + uLook.y * 1.6, lookZ);
+      // 4 Camera Modes: 0=Valley Cruise, 1=Low Lake Skim, 2=Ridge Orbit, 3=Free Roam
+      vec3 ro, ta;
+      if (uCamMode == 0) {
+        float camZ = uTime * 0.55;
+        float camX = sin(camZ * 0.14) * 2.1 + sin(uTime * 0.19) * 0.45;
+        float groundCam = max(WATER_Y, terrainLow(vec2(camX, camZ)));
+        ro = vec3(camX, groundCam + 0.72 + sin(uTime * 0.25) * 0.14, camZ);
+        float lookZ = camZ + 2.4;
+        float lookX = sin(lookZ * 0.14) * 2.1 + uLook.x * 2.8;
+        ta = vec3(lookX, ro.y - 0.18 + uLook.y * 1.6, lookZ);
+      } else if (uCamMode == 1) {
+        float camZ = uTime * 0.72;
+        float camX = sin(camZ * 0.14) * 2.0;
+        ro = vec3(camX, WATER_Y + 0.22 + sin(uTime * 0.5) * 0.04, camZ);
+        float lookZ = camZ + 2.8;
+        ta = vec3(sin(lookZ * 0.14) * 2.0 + uLook.x * 2.4, WATER_Y + 0.36 + uLook.y * 1.4, lookZ);
+      } else if (uCamMode == 2) {
+        float ang = uTime * 0.16;
+        vec2 pivot = vec2(2.2, uTime * 0.12 + 4.0);
+        ro = vec3(pivot.x + cos(ang) * 4.5, 2.35 + sin(uTime * 0.2) * 0.25, pivot.y + sin(ang) * 4.5);
+        ta = vec3(pivot.x + uLook.x * 2.0, 0.85 + uLook.y * 1.4, pivot.y);
+      } else {
+        float gH = max(WATER_Y + 0.25, terrainLow(uFreePos.xz) + 0.45);
+        ro = vec3(uFreePos.x, max(gH, uFreePos.y), uFreePos.z);
+        ta = ro + vec3(sin(uLook.x * 3.14), uLook.y * 1.6, cos(uLook.x * 3.14)) * 2.5;
+      }
 
       vec3 cw = normalize(ta - ro);
       vec3 cu = normalize(cross(cw, vec3(0.0, 1.0, 0.0)));
       vec3 cv = cross(cu, cw);
-      vec3 rd = normalize(uv.x * cu + uv.y * cv + 1.45 * cw);
+      vec3 rd = normalize(uv.x * cu + uv.y * cv + uFov * cw);
 
-      // Adaptive raymarching against Alpine heightfield
-      float t = 0.08;
-      float tmax = 42.0;
-      float hitT = -1.0;
-      float prevH = 0.0, prevT = t;
-
+      // Primary raymarch
+      float t = 0.08, tmax = 42.0, hitT = -1.0, prevH = 0.0, prevT = t;
       for (int i = 0; i < 96; i++) {
         vec3 p = ro + rd * t;
         float h = p.y - terrainLow(p.xz);
         if (h < 0.002 * t) {
-          // Linear interpolation refinement for crisp mountain silhouettes
           hitT = prevT + (t - prevT) * (prevH / max(prevH - h, 0.0001));
           break;
         }
@@ -225,71 +328,68 @@
         if (t > tmax) break;
       }
 
-      // Check glacial lake plane intersection
       float waterT = -1.0;
       if (rd.y < -0.001 && ro.y > WATER_Y) {
         float wt = (WATER_Y - ro.y) / rd.y;
-        if (wt > 0.0 && (hitT < 0.0 || wt < hitT) && wt < tmax) {
-          waterT = wt;
-        }
+        if (wt > 0.0 && (hitT < 0.0 || wt < hitT) && wt < tmax) waterT = wt;
       }
 
-      vec3 sky = renderSky(rd, sunDir, sunCol, zenCol, horCol);
-      vec3 col = sky;
+      vec3 col = renderSky(rd, sunDir, sunCol, zenCol, horCol, nightAmt);
 
       if (waterT > 0.0) {
-        // Glacial Alpine Lake with Fresnel reflection + sun sparkle
         vec3 wp = ro + rd * waterT;
         vec2 wuv = wp.xz * 3.8;
         float r1 = noise(wuv + vec2(uTime * 0.35, -uTime * 0.22));
         float r2 = noise(wuv * 2.3 - vec2(uTime * 0.45, uTime * 0.30));
-        vec3 wn = normalize(vec3((r1 - 0.5) * 0.09, 1.0, (r2 - 0.5) * 0.09));
-        vec3 refl = renderSky(reflect(rd, wn), sunDir, sunCol, zenCol, horCol);
+        vec3 wn = normalize(vec3((r1 - 0.5) * 0.075, 1.0, (r2 - 0.5) * 0.075));
+        vec3 rdir = reflect(rd, wn);
+        if (rdir.y < 0.02) rdir.y = 0.02;
+
+        // 24-step reflection raymarch for real alpine peak reflections in lake
+        float rt = 0.15, rHit = -1.0;
+        for (int i = 0; i < 24; i++) {
+          vec3 rp = wp + rdir * rt;
+          float rh = rp.y - terrainLow(rp.xz);
+          if (rh < 0.012 * rt) { rHit = rt; break; }
+          rt += max(0.08 * rt, rh * 0.6);
+          if (rt > 24.0) break;
+        }
+        vec3 refl = (rHit > 0.0)
+          ? shadeTerrain(wp + rdir * rHit, rHit, rdir, sunDir, sunCol, zenCol, horCol, nightAmt, false)
+          : renderSky(rdir, sunDir, sunCol, zenCol, horCol, nightAmt);
+
         float fresnel = clamp(0.08 + 0.90 * pow(1.0 - max(dot(-rd, wn), 0.0), 4.0), 0.0, 1.0);
-        col = mix(vec3(0.03, 0.08, 0.13), refl, fresnel);
-        float spec = pow(max(dot(reflect(rd, wn), sunDir), 0.0), 180.0);
-        col += sunCol * spec * 2.2;
-        float fog = 1.0 - exp(-waterT * 0.048);
+        float shoreDepth = clamp((WATER_Y - terrainLow(wp.xz)) * 2.8, 0.0, 1.0);
+        vec3 lakeCol = mix(vec3(0.09, 0.25, 0.28), vec3(0.025, 0.07, 0.12), shoreDepth);
+        col = mix(lakeCol, refl, fresnel);
+        float spec = pow(max(dot(rdir, sunDir), 0.0), 180.0);
+        col += sunCol * spec * 2.2 * (1.0 - nightAmt * 0.7);
+        float fog = 1.0 - exp(-waterT * 0.045);
         col = mix(col, horCol, clamp(fog, 0.0, 1.0));
       } else if (hitT > 0.0) {
-        vec3 p = ro + rd * hitT;
-        vec3 N = calcNormal(p.xz, hitT);
-        float slope = 1.0 - clamp(N.y, 0.0, 1.0);
-        float texN = noise(p.xz * 4.5);
-
-        // Alpine rock -> lower pine forest -> high glacial snow
-        vec3 rock = mix(vec3(0.16, 0.15, 0.17), vec3(0.32, 0.29, 0.27), texN);
-        vec3 pine = mix(vec3(0.07, 0.15, 0.08), vec3(0.14, 0.22, 0.11), texN);
-        vec3 snow = vec3(0.88, 0.92, 0.97);
-
-        float pineMask = smoothstep(0.28, 0.42, p.y) * (1.0 - smoothstep(0.95, 1.45, p.y)) * (1.0 - smoothstep(0.22, 0.46, slope));
-        vec3 albedo = mix(rock, pine, pineMask);
-        float snowMask = smoothstep(1.05 + slope * 1.1, 1.55 + slope * 1.2, p.y + texN * 0.22);
-        albedo = mix(albedo, snow, snowMask);
-
-        float sunDiff = max(dot(N, sunDir), 0.0);
-        float sh = sunDiff > 0.01 ? calcSoftShadow(p + N * 0.02, sunDir) : 0.0;
-        float skyDiff = 0.5 + 0.5 * N.y;
-        float bounce = max(dot(N, normalize(vec3(-sunDir.x, 0.2, -sunDir.z))), 0.0);
-
-        vec3 lin = vec3(0.0);
-        lin += sunCol * sunDiff * sh * 2.35;
-        lin += zenCol * skyDiff * 0.65;
-        lin += horCol * bounce * 0.24;
-        col = albedo * lin;
-
-        // Atmospheric aerial perspective + valley mist
-        float fog = 1.0 - exp(-pow(hitT * 0.044, 1.35));
-        float valleyMist = smoothstep(1.15, WATER_Y, p.y) * smoothstep(4.0, 22.0, hitT) * 0.52;
-        vec3 fogCol = mix(horCol, sunCol * 0.85 + horCol * 0.25, pow(max(dot(rd, sunDir), 0.0), 4.0) * 0.55);
-        col = mix(col, fogCol, clamp(fog + valleyMist, 0.0, 1.0));
+        col = shadeTerrain(ro + rd * hitT, hitT, rd, sunDir, sunCol, zenCol, horCol, nightAmt, true);
       }
 
-      // ACES Filmic Tone Mapping + Gamma 2.2 + subtle cinema vignette
+      // Subtle volumetric god-rays at low golden sun angles
+      float sunDot = max(dot(rd, sunDir), 0.0);
+      if (sunDot > 0.35 && nightAmt < 0.7) {
+        float marchMax = (waterT > 0.0) ? waterT : ((hitT > 0.0) ? hitT : 18.0);
+        marchMax = min(marchMax, 18.0);
+        float rayAcc = 0.0;
+        for (int i = 1; i <= 8; i++) {
+          float st = marchMax * (float(i) / 8.5);
+          vec3 sp = ro + rd * st;
+          if (sp.y > terrainLow(sp.xz + sunDir.xz * 1.2) - 0.15) rayAcc += 1.0;
+        }
+        col += sunCol * (rayAcc / 8.0) * pow(sunDot, 5.0) * (0.20 * (1.0 - nightAmt));
+      }
+
+      // ACES Filmic + Gamma 2.2 + subtle cinema vignette + anti-banding dither
       col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-      float vig = 1.0 - 0.28 * dot(uv, uv);
-      fragColor = vec4(col * vig, 1.0);
+      float vig = 1.0 - 0.26 * dot(uv, uv);
+      col = col * vig + (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.006;
+      fragColor = vec4(col, 1.0);
     }
   `;
 
@@ -310,12 +410,15 @@
   const uTime = gl.getUniformLocation(prog, 'uTime');
   const uSunPhase = gl.getUniformLocation(prog, 'uSunPhase');
   const uLook = gl.getUniformLocation(prog, 'uLook');
+  const uFov = gl.getUniformLocation(prog, 'uFov');
+  const uCamMode = gl.getUniformLocation(prog, 'uCamMode');
+  const uFreePos = gl.getUniformLocation(prog, 'uFreePos');
 
   // =========================================================================
-  // 2. AMBIENT ALPINE SYNTH PAD + WIND (Zero-Asset Web Audio)
+  // 2. EVOLVING ALPINE SYNTH PAD + WIND + CRYSTAL CHIMES
   // =========================================================================
   const AudioSys = {
-    ctx: null, master: null, muted: false, started: false,
+    ctx: null, master: null, flt: null, muted: false, started: false, nextChime: 4,
     start() {
       if (this.started) {
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -326,87 +429,219 @@
       this.started = true;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.24;
-      const flt = this.ctx.createBiquadFilter();
-      flt.type = 'lowpass'; flt.frequency.value = 620;
-      this.master.connect(flt); flt.connect(this.ctx.destination);
+      this.master.gain.value = this.muted ? 0 : 0.28;
+      this.flt = this.ctx.createBiquadFilter();
+      this.flt.type = 'lowpass'; this.flt.frequency.value = 620;
 
-      // Warm open-fifth D-major/Lydian alpine pad
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 3;
+      const analyser = this.ctx.createAnalyser();
+      analyser.fftSize = 256;
+
+      this.flt.connect(this.master);
+      this.master.connect(comp); comp.connect(analyser); analyser.connect(this.ctx.destination);
+      window.__audio = { ctx: this.ctx, master: this.master, analyser };
+
       [146.83, 220.0, 293.66, 369.99, 440.0].forEach((f, idx) => {
-        const o = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = idx < 2 ? 'sawtooth' : 'triangle';
         o.frequency.value = f * (1 + (idx - 2) * 0.002);
-        g.gain.value = idx < 2 ? 0.05 : 0.035;
-        o.connect(g); g.connect(this.master);
+        g.gain.value = idx < 2 ? 0.045 : 0.032;
+        o.connect(g); g.connect(this.flt);
         o.start();
       });
+
+      // Soft alpine wind noise
+      const sr = this.ctx.sampleRate;
+      const nb = this.ctx.createBuffer(1, sr * 2, sr);
+      const ch = nb.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const wSrc = this.ctx.createBufferSource();
+      wSrc.buffer = nb; wSrc.loop = true;
+      const wFilt = this.ctx.createBiquadFilter();
+      wFilt.type = 'bandpass'; wFilt.frequency.value = 460; wFilt.Q.value = 0.8;
+      const wGain = this.ctx.createGain(); wGain.gain.value = 0.025;
+      wSrc.connect(wFilt); wFilt.connect(wGain); wGain.connect(this.master);
+      wSrc.start();
+    },
+    tick(simTime) {
+      if (!this.started || this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      this.flt.frequency.setTargetAtTime(520 + Math.sin(simTime * 0.25) * 180, this.ctx.currentTime, 0.2);
+      if (simTime > this.nextChime) {
+        this.nextChime = simTime + 5 + Math.random() * 6;
+        const notes = [587.33, 659.25, 880.0, 1174.66];
+        const f = notes[Math.floor(Math.random() * notes.length)];
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.035, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + 2.2);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 2.3);
+      }
     },
     toggleMute() {
       this.muted = !this.muted;
-      if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.24, this.ctx.currentTime, 0.08);
+      if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.08);
     }
   };
 
   // =========================================================================
-  // 3. CONTROLS & MAIN LOOP
+  // 3. PRESETS, CAMERAS, DIRECTOR MODE & SMOOTH TRANSITIONS
   // =========================================================================
   const PRESETS = [
-    { name: 'ALPENGLOW SUNRISE', phase: 0.02 },
+    { name: 'ALPENGLOW SUNRISE', phase: 0.945 },
     { name: 'HIGH ALPINE NOON',  phase: 0.25 },
-    { name: 'GOLDEN SUNSET',     phase: 0.48 },
-    { name: 'TWILIGHT BLUE',     phase: 0.74 }
+    { name: 'GOLDEN SUNSET',     phase: 0.555 },
+    { name: 'TWILIGHT BLUE',     phase: 0.68 },
+    { name: 'STARLIGHT AURORA',  phase: 0.78 }
   ];
   const QUALITIES = [
     { label: 'MED',  scale: 0.65 },
     { label: 'HIGH', scale: 0.90 },
     { label: 'LOW',  scale: 0.45 }
   ];
-  let presetIdx = 0, qualIdx = 0;
-  let paused = false, simTime = 0, sunPhase = PRESETS[0].phase;
-  let lookX = 0, lookY = 0, dragging = false, lastX = 0, lastY = 0;
+  const CAM_NAMES = ['VALLEY CRUISE', 'LAKE SKIM', 'PEAK ORBIT', 'FREE ROAM'];
+
+  const state = {
+    presetIdx: 0, qualIdx: 0, camMode: 0,
+    paused: false, director: false, clean: false,
+    simTime: 0, sunPhase: PRESETS[0].phase, targetPhase: PRESETS[0].phase,
+    lookX: 0, lookY: 0, fov: 1.45,
+    freePos: [0, 1.4, 0], dirTimer: 8
+  };
+
+  const keys = Object.create(null);
+  let dragging = false, lastX = 0, lastY = 0, idleTimer = null;
+  const hudEl = document.getElementById('hud');
+
+  function pingHud() {
+    hudEl.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => hudEl.classList.add('idle'), 4000);
+  }
 
   function updateStatus() {
     document.getElementById('status').textContent =
-      `${PRESETS[presetIdx].name} · QUALITY ${QUALITIES[qualIdx].label}${paused ? ' · PAUSED' : ''}${AudioSys.muted ? ' · MUTED' : ''}`;
+      `${PRESETS[state.presetIdx].name} · ${CAM_NAMES[state.camMode]} · ${QUALITIES[state.qualIdx].label}${state.director ? ' · DIRECTOR' : ''}${state.paused ? ' · PAUSED' : ''}`;
+    document.getElementById('btn-cam').textContent = `CAM ${state.camMode + 1}`;
+    document.getElementById('btn-qual').textContent = `Q: ${QUALITIES[state.qualIdx].label}`;
+    document.getElementById('btn-dir').classList.toggle('active', state.director);
+    document.getElementById('btn-mute').textContent = AudioSys.muted ? 'M: MUTED' : 'M: SOUND';
   }
 
+  function setPreset(idx) {
+    state.presetIdx = ((idx % PRESETS.length) + PRESETS.length) % PRESETS.length;
+    state.targetPhase = PRESETS[state.presetIdx].phase;
+    updateStatus();
+  }
+  function setCamera(mode) {
+    state.camMode = ((mode % 4) + 4) % 4;
+    if (state.camMode === 3) state.freePos = [Math.sin(state.simTime * 0.55 * 0.14) * 2.1, 1.4, state.simTime * 0.55];
+    updateStatus();
+  }
+  function setQuality(q) {
+    state.qualIdx = ((q % QUALITIES.length) + QUALITIES.length) % QUALITIES.length;
+    updateStatus();
+  }
+
+  document.getElementById('btn-time').onclick = () => { AudioSys.start(); setPreset(state.presetIdx + 1); };
+  document.getElementById('btn-cam').onclick = () => { AudioSys.start(); state.director = false; setCamera(state.camMode + 1); };
+  document.getElementById('btn-dir').onclick = () => { AudioSys.start(); state.director = !state.director; updateStatus(); };
+  document.getElementById('btn-qual').onclick = () => { AudioSys.start(); setQuality(state.qualIdx + 1); };
+  document.getElementById('btn-mute').onclick = () => { AudioSys.start(); AudioSys.toggleMute(); updateStatus(); };
+  document.getElementById('btn-hide').onclick = () => { state.clean = !state.clean; document.body.classList.toggle('clean', state.clean); };
+
   window.addEventListener('keydown', (e) => {
-    AudioSys.start();
-    if (e.code === 'Space') { e.preventDefault(); paused = !paused; updateStatus(); }
-    if (e.code === 'KeyT' && !e.repeat) { presetIdx = (presetIdx + 1) % PRESETS.length; sunPhase = PRESETS[presetIdx].phase; updateStatus(); }
-    if (e.code === 'KeyQ' && !e.repeat) { qualIdx = (qualIdx + 1) % QUALITIES.length; updateStatus(); }
+    AudioSys.start(); pingHud(); keys[e.code] = true;
+    if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; updateStatus(); }
+    if (e.code === 'KeyT' && !e.repeat) setPreset(state.presetIdx + 1);
+    if (e.code === 'KeyQ' && !e.repeat) setQuality(state.qualIdx + 1);
     if (e.code === 'KeyM' && !e.repeat) { AudioSys.toggleMute(); updateStatus(); }
+    if (e.code === 'KeyC' && !e.repeat) { state.director = !state.director; updateStatus(); }
+    if (e.code === 'KeyH' && !e.repeat) { state.clean = !state.clean; document.body.classList.toggle('clean', state.clean); }
+    if (e.code >= 'Digit1' && e.code <= 'Digit4') { state.director = false; setCamera(parseInt(e.code.slice(5), 10) - 1); }
   });
-  canvas.addEventListener('pointerdown', (e) => { AudioSys.start(); dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('pointerdown', (e) => { AudioSys.start(); pingHud(); dragging = true; lastX = e.clientX; lastY = e.clientY; });
   window.addEventListener('pointerup', () => { dragging = false; });
   window.addEventListener('pointermove', (e) => {
+    pingHud();
     if (!dragging) return;
-    lookX = Math.max(-1, Math.min(1, lookX + (e.clientX - lastX) * 0.004));
-    lookY = Math.max(-0.6, Math.min(0.6, lookY - (e.clientY - lastY) * 0.004));
+    state.lookX = Math.max(-1, Math.min(1, state.lookX + (e.clientX - lastX) * 0.004));
+    state.lookY = Math.max(-0.6, Math.min(0.6, state.lookY - (e.clientY - lastY) * 0.004));
     lastX = e.clientX; lastY = e.clientY;
   });
+  canvas.addEventListener('wheel', (e) => {
+    state.fov = Math.max(1.0, Math.min(2.4, state.fov - e.deltaY * 0.001));
+  }, { passive: true });
 
-  let prev = performance.now();
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - prev) / 1000);
-    prev = now;
-    if (!paused) simTime += dt;
+  function stepSim(dt) {
+    if (!state.paused) state.simTime += dt;
 
-    const scale = QUALITIES[qualIdx].scale * Math.min(window.devicePixelRatio || 1, 1.5);
+    // Smooth shortest-arc sun phase interpolation
+    let dp = state.targetPhase - state.sunPhase;
+    if (dp > 0.5) dp -= 1;
+    if (dp < -0.5) dp += 1;
+    state.sunPhase = (state.sunPhase + dp * Math.min(1, dt * 3.2) + 1) % 1;
+
+    if (state.director) {
+      state.dirTimer -= dt;
+      if (state.dirTimer <= 0) {
+        state.dirTimer = 8.0;
+        setCamera((state.camMode + 1) % 3);
+      }
+    }
+
+    if (state.camMode === 3) {
+      const spd = 2.2 * dt;
+      const yaw = state.lookX * 3.14;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      if (keys['KeyW'] || keys['ArrowUp'])    { state.freePos[0] += fx * spd; state.freePos[2] += fz * spd; }
+      if (keys['KeyS'] || keys['ArrowDown'])  { state.freePos[0] -= fx * spd; state.freePos[2] -= fz * spd; }
+      if (keys['KeyD'] || keys['ArrowRight']) { state.freePos[0] += rx * spd; state.freePos[2] += rz * spd; }
+      if (keys['KeyA'] || keys['ArrowLeft'])  { state.freePos[0] -= rx * spd; state.freePos[2] -= rz * spd; }
+      if (keys['KeyE']) state.freePos[1] += spd * 0.7;
+      if (keys['KeyF']) state.freePos[1] = Math.max(0.5, state.freePos[1] - spd * 0.7);
+    }
+    AudioSys.tick(state.simTime);
+  }
+
+  function renderFrame() {
+    const scale = QUALITIES[state.qualIdx].scale * Math.min(window.devicePixelRatio || 1, 1.5);
     const w = Math.max(160, Math.floor(window.innerWidth * scale));
     const h = Math.max(90, Math.floor(window.innerHeight * scale));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
 
     gl.viewport(0, 0, w, h);
     gl.uniform2f(uRes, w, h);
-    gl.uniform1f(uTime, simTime);
-    gl.uniform1f(uSunPhase, sunPhase);
-    gl.uniform2f(uLook, lookX, lookY);
-    gl.drawArrays(gl.TRIANGLES, 0, 3); // Literally 1 triangle!
+    gl.uniform1f(uTime, state.simTime);
+    gl.uniform1f(uSunPhase, state.sunPhase);
+    gl.uniform2f(uLook, state.lookX, state.lookY);
+    gl.uniform1f(uFov, state.fov);
+    gl.uniform1i(uCamMode, state.camMode);
+    gl.uniform3f(uFreePos, state.freePos[0], state.freePos[1], state.freePos[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  window.__game = {
+    state, setPreset, setCamera, setQuality,
+    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); renderFrame(); }
+  };
+
+  let prev = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    stepSim(dt);
+    renderFrame();
   }
   updateStatus();
+  pingHud();
   requestAnimationFrame(frame);
   </script>
 </body>

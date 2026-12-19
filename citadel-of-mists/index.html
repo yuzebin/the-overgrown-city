@@ -7,8 +7,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
   }
 }
 </script>
@@ -374,6 +374,99 @@
     color: #efe2c6;
   }
   .victory-btn.ghost:hover { border-color: var(--gold); background: rgba(230, 190, 120, 0.1); }
+
+  /* Clean Photo Mode */
+  body.clean #hud { opacity: 0 !important; pointer-events: none; }
+
+  /* Horizon Compass Bar */
+  #compass-bar {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(340px, 52vw);
+    height: 28px;
+    background: linear-gradient(90deg, rgba(9,15,21,0), rgba(9,15,21,0.68) 20%, rgba(9,15,21,0.68) 80%, rgba(9,15,21,0));
+    border-bottom: 1px solid rgba(230, 190, 120, 0.3);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #compass-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .compass-mark {
+    position: absolute;
+    top: 5px;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: rgba(236, 224, 200, 0.55);
+  }
+  .compass-pip {
+    position: absolute;
+    top: 8px;
+    width: 8px;
+    height: 8px;
+    transform: translateX(-50%) rotate(45deg);
+    border: 1px solid #ffcb74;
+    background: rgba(255, 168, 72, 0.35);
+    box-shadow: 0 0 8px rgba(255, 168, 72, 0.7);
+  }
+  .compass-center {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 1px;
+    height: 7px;
+    background: var(--gold);
+  }
+
+  /* Mobile Touch Controls */
+  #mobile-touch {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  @media (pointer: coarse), (max-width: 780px) {
+    #mobile-touch { display: block; }
+  }
+  .touch-pad {
+    position: absolute;
+    left: 22px;
+    bottom: 24px;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    border: 1px solid rgba(230, 190, 120, 0.35);
+    background: rgba(9, 15, 21, 0.45);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border-radius: 50%;
+    background: rgba(230, 190, 120, 0.6);
+  }
+  .touch-action {
+    position: absolute;
+    right: 24px;
+    bottom: 34px;
+    padding: 14px 20px;
+    border-radius: 99px;
+    border: 1px solid rgba(230, 190, 120, 0.55);
+    background: rgba(12, 18, 25, 0.72);
+    color: #ffe8c2;
+    font-size: 13px;
+    pointer-events: auto;
+  }
 </style>
 </head>
 <body>
@@ -410,13 +503,24 @@
       <div class="hud-objective" id="hud-objective">探索河岸与古堡庭院，点燃 4 座古代烽火台</div>
     </div>
 
+    <div id="compass-bar" aria-hidden="true">
+      <div id="compass-track"></div>
+      <div class="compass-center"></div>
+    </div>
+
     <div class="hud-top-right">
+      <button class="hud-btn" id="btn-clean" type="button">纯净 (H)</button>
       <button class="hud-btn" id="btn-audio" type="button">音效：开 (M)</button>
     </div>
 
     <div class="toast" id="toast"></div>
     <div class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-label">点燃烽火台</span></div>
-    <div class="hud-controls">WASD / 方向键 移动 · 鼠标拖拽 / Q E 旋转镜头 · E 点燃烽火台</div>
+    <div class="hud-controls">WASD 移动 · Shift 疾跑 · 鼠标拖拽 / Q E 旋转 · 滚轮缩放 · E 点燃 · H 纯净视角</div>
+
+    <div id="mobile-touch">
+      <div class="touch-pad" id="touch-pad"><div class="touch-knob" id="touch-knob"></div></div>
+      <button class="touch-action" id="touch-ignite" type="button">点燃烽火</button>
+    </div>
   </div>
 
   <!-- Victory Overlay -->
@@ -2266,24 +2370,25 @@ function buildJungleFraming() {
       tree.add(puff);
     });
 
-    // Hanging swaying vines framing the viewport edges
-    for (let v = 0; v < 5; v++) {
-      const vineLen = 4.2 + rand() * 3.8;
-      const vx = -leanX * (1.2 + v * 1.18);
-      const vy = 10.6 - v * 0.18;
-      const vz = -0.3 + (rand() - 0.5) * 1.5;
+    // Hanging swaying vines framing only the outer left/right edges (keep central archway clear!)
+    for (let v = 0; v < 4; v++) {
+      const vineLen = 4.0 + rand() * 3.4;
+      const vx = -leanX * (0.7 + v * 0.72);
+      const vy = 10.6 - v * 0.16;
+      const vz = -0.3 + (rand() - 0.5) * 1.4;
 
       const vPivot = new THREE.Group();
       vPivot.position.set(vx, vy, vz);
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.02, vineLen, 5), vineMat);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.018, vineLen, 5), vineMat);
       cord.position.y = -vineLen / 2;
       vPivot.add(cord);
 
-      // Small hanging leaves along vine
-      for (let l = 0; l < 5; l++) {
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 4), midFoliageMat);
-        leaf.position.set((l % 2 ? 1 : -1) * 0.14, -0.7 - l * (vineLen / 5.5), 0);
-        leaf.rotation.z = (l % 2 ? -0.6 : 0.6);
+      // Organic tapered leaves along vine
+      for (let l = 0; l < 6; l++) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.095, 5, 4), midFoliageMat);
+        leaf.scale.set(0.55, 1.5, 0.25);
+        leaf.position.set((l % 2 ? 1 : -1) * 0.11, -0.55 - l * (vineLen / 6.5), 0);
+        leaf.rotation.z = (l % 2 ? -0.55 : 0.55);
         vPivot.add(leaf);
       }
       tree.add(vPivot);
@@ -2703,6 +2808,37 @@ function buildBeacons() {
     sparks.visible = false;
     group.add(sparks);
 
+    // Subtle unlit guide haze beam so beacons draw the eye naturally through mist
+    const guideBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.55, 16, 8, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd182,
+        transparent: true,
+        opacity: 0.14,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    guideBeam.position.y = 10.2;
+    group.add(guideBeam);
+
+    // Expanding golden rune ring on ignition
+    const shockRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 1.35, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb852,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    shockRing.rotation.x = -Math.PI / 2;
+    shockRing.position.y = 0.16;
+    group.add(shockRing);
+
     scene.add(group);
     beacons.push({
       index: idx,
@@ -2723,8 +2859,27 @@ function buildBeacons() {
       sparks,
       sparkPos,
       sparkLife,
-      sparkVel
+      sparkVel,
+      guideBeam,
+      shockRing
     });
+  });
+
+  // Volumetric God-Ray Light Shafts slanting across jungle & bridge
+  const rayMat = new THREE.MeshBasicMaterial({
+    color: 0xffe0a8,
+    transparent: true,
+    opacity: 0.045,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  [[-9, 12, 10], [8, 13, 3], [-6, 14, -8], [10, 13, -18]].forEach(([rx, ry, rz]) => {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 4.2, 26, 10, 1, true), rayMat);
+    shaft.position.set(rx, ry, rz);
+    shaft.rotation.z = 0.34;
+    shaft.rotation.x = -0.18;
+    scene.add(shaft);
   });
 }
 
@@ -2930,7 +3085,10 @@ const state = {
     pitch: 0.24,
     distance: 8.6
   },
-  nearbyBeaconIndex: -1
+  nearbyBeaconIndex: -1,
+  sprinting: false,
+  cleanMode: false,
+  swingTimer: 0
 };
 
 // DOM References
@@ -3014,10 +3172,12 @@ function igniteBeacon(indexOrId) {
   target.flameGroup.visible = true;
   target.sparks.visible = true;
   target.emberMat.emissiveIntensity = 2.4;
+  if (target.guideBeam) target.guideBeam.visible = false;
 
   state.beacons[target.index].lit = true;
   state.litCount = beacons.filter((b) => b.lit).length;
-  state.shakeTime = 0.45;
+  state.shakeTime = 0.48;
+  state.swingTimer = 0.55;
 
   audio.playBeaconChord(state.litCount);
   updateHud();
@@ -3044,6 +3204,8 @@ function resetGame() {
     b.sparks.visible = false;
     b.light.intensity = 0;
     b.emberMat.emissiveIntensity = 0.45;
+    if (b.guideBeam) b.guideBeam.visible = true;
+    if (b.shockRing) { b.shockRing.material.opacity = 0; b.shockRing.scale.setScalar(1); }
     state.beacons[i].lit = false;
   });
   state.litCount = 0;
@@ -3082,6 +3244,11 @@ window.addEventListener('keydown', (e) => {
     audio.init();
     audio.setMuted(!audio.muted);
     btnAudio.textContent = audio.muted ? '音效：关 (M)' : '音效：开 (M)';
+  }
+
+  if (code === 'KeyH' && !e.repeat) {
+    state.cleanMode = !state.cleanMode;
+    document.body.classList.toggle('clean', state.cleanMode);
   }
 
   if ((code === 'KeyE' || code === 'KeyF' || code === 'Space') && (state.mode === 'playing' || state.mode === 'victory')) {
@@ -3128,6 +3295,49 @@ btnAudio.addEventListener('click', () => {
   btnAudio.textContent = audio.muted ? '音效：关 (M)' : '音效：开 (M)';
 });
 
+const btnClean = document.getElementById('btn-clean');
+if (btnClean) {
+  btnClean.addEventListener('click', () => {
+    state.cleanMode = !state.cleanMode;
+    document.body.classList.toggle('clean', state.cleanMode);
+  });
+}
+
+window.addEventListener('wheel', (e) => {
+  if (state.mode === 'playing' || state.mode === 'victory') {
+    state.camera.distance = Math.max(6.2, Math.min(14.5, state.camera.distance + e.deltaY * 0.005));
+  }
+}, { passive: true });
+
+// Mobile touch joystick & ignite button
+let touchMoveX = 0, touchMoveY = 0;
+const touchPad = document.getElementById('touch-pad');
+const touchKnob = document.getElementById('touch-knob');
+const touchIgnite = document.getElementById('touch-ignite');
+if (touchPad && touchKnob) {
+  let padActive = false;
+  const updateKnob = (clientX, clientY) => {
+    const r = touchPad.getBoundingClientRect();
+    const dx = Math.max(-36, Math.min(36, clientX - (r.left + r.width / 2)));
+    const dy = Math.max(-36, Math.min(36, clientY - (r.top + r.height / 2)));
+    touchKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchMoveX = dx / 36;
+    touchMoveY = -dy / 36;
+  };
+  touchPad.addEventListener('pointerdown', (e) => { padActive = true; updateKnob(e.clientX, e.clientY); });
+  window.addEventListener('pointermove', (e) => { if (padActive) updateKnob(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', () => {
+    padActive = false; touchMoveX = 0; touchMoveY = 0;
+    touchKnob.style.transform = 'translate(0px, 0px)';
+  });
+}
+if (touchIgnite) {
+  touchIgnite.addEventListener('click', () => {
+    const near = findNearestUnlitBeacon(4.4);
+    if (near >= 0) igniteBeacon(near);
+  });
+}
+
 btnContinue.addEventListener('click', () => {
   state.victoryDismissed = true;
   victoryOverlay.classList.remove('visible');
@@ -3150,11 +3360,22 @@ const _camGoalPos = new THREE.Vector3();
 const _camGoalLook = new THREE.Vector3();
 const _camCurLook = new THREE.Vector3(0, 7.6, -14);
 
+const sprintDustPool = [];
+const _dustGeo = new THREE.SphereGeometry(0.14, 5, 4);
+for (let i = 0; i < 20; i++) {
+  const m = new THREE.Mesh(_dustGeo, new THREE.MeshBasicMaterial({ color: 0xb8bfa8, transparent: true, opacity: 0, depthWrite: false }));
+  scene.add(m);
+  sprintDustPool.push({ mesh: m, life: 0, vx: 0, vy: 0, vz: 0 });
+}
+let sprintDustTimer = 0;
+
 function getFollowCameraTargets(outPos, outLook) {
   const { x, y, z } = state.player;
-  const { yaw, pitch, distance } = state.camera;
-  const horiz = Math.cos(pitch) * distance;
-  const vert = Math.sin(pitch) * distance + 2.35;
+  const breath = state.swingTimer > 0 ? -1.1 * Math.sin((state.swingTimer / 0.55) * Math.PI) : 0;
+  const dist = state.camera.distance + breath;
+  const { yaw, pitch } = state.camera;
+  const horiz = Math.cos(pitch) * dist;
+  const vert = Math.sin(pitch) * dist + 2.35;
   outPos.set(
     x + Math.sin(yaw) * horiz,
     y + vert,
@@ -3247,14 +3468,22 @@ function stepSimulation(rawDt) {
     sporePoints.material.opacity = 0.72 + Math.sin(state.time * 1.8) * 0.16;
   }
 
-  // 4. Animate Beacons (flickering warm PointLight + skyward sparks)
+  // 4. Animate Beacons (flickering warm PointLight + skyward sparks + shock ring)
   for (let i = 0; i < beacons.length; i++) {
     const b = beacons[i];
     if (!b.lit) {
       b.emberMat.emissiveIntensity = 0.35 + Math.sin(state.time * 2.4 + i) * 0.2;
+      if (b.guideBeam) b.guideBeam.material.opacity = 0.11 + Math.sin(state.time * 2.0 + i) * 0.04;
       continue;
     }
     b.litTime += dt;
+    if (b.shockRing && b.litTime < 0.9) {
+      const rp = b.litTime / 0.9;
+      b.shockRing.scale.setScalar(1 + rp * 7.5);
+      b.shockRing.material.opacity = (1 - rp) * 0.85;
+    } else if (b.shockRing) {
+      b.shockRing.material.opacity = 0;
+    }
     const ramp = Math.min(1, b.litTime / 0.55);
     const flicker = 0.88 + Math.sin(state.time * 13.0 + i * 2.1) * 0.08 + Math.cos(state.time * 21.0 + i) * 0.05;
     b.light.intensity = 8.4 * ramp * flicker;
@@ -3307,14 +3536,16 @@ function stepSimulation(rawDt) {
     if (keys.has('KeyQ')) state.camera.yaw += 1.75 * dt;
     if (keys.has('KeyE') && nearBeacon < 0) state.camera.yaw -= 1.75 * dt;
 
-    let moveForward = 0;
-    let moveRight = 0;
+    let moveForward = touchMoveY;
+    let moveRight = touchMoveX;
     if (keys.has('KeyW') || keys.has('ArrowUp')) moveForward += 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) moveForward -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
 
-    if (moveForward !== 0 || moveRight !== 0) {
+    state.sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+
+    if (Math.abs(moveForward) > 0.05 || Math.abs(moveRight) > 0.05) {
       moving = true;
       const len = Math.hypot(moveForward, moveRight);
       moveForward /= len;
@@ -3326,7 +3557,7 @@ function stepSimulation(rawDt) {
       const dirX = -sinY * moveForward + cosY * moveRight;
       const dirZ = -cosY * moveForward - sinY * moveRight;
 
-      const moveSpeed = 6.2;
+      const moveSpeed = state.sprinting ? 9.4 : 6.2;
       const resolved = resolvePlayerPosition(
         state.player.x + dirX * moveSpeed * dt,
         state.player.z + dirZ * moveSpeed * dt,
@@ -3363,14 +3594,27 @@ function stepSimulation(rawDt) {
   knight.root.rotation.y = state.player.yaw;
 
   if (moving) {
-    state.player.walkPhase += dt * 9.5;
-    const swing = Math.sin(state.player.walkPhase) * 0.58;
+    state.player.walkPhase += dt * (state.sprinting ? 14.0 : 9.5);
+    if (state.sprinting) {
+      sprintDustTimer += dt;
+      if (sprintDustTimer > 0.08) {
+        sprintDustTimer = 0;
+        const p = sprintDustPool.find((d) => d.life <= 0);
+        if (p) {
+          p.life = 0.45;
+          p.mesh.position.set(state.player.x + (Math.random() - 0.5) * 0.4, state.player.y + 0.14, state.player.z + (Math.random() - 0.5) * 0.4);
+          p.mesh.scale.setScalar(1);
+          p.vx = (Math.random() - 0.5) * 0.8; p.vy = 0.9 + Math.random() * 0.6; p.vz = (Math.random() - 0.5) * 0.8;
+        }
+      }
+    }
+    const swing = Math.sin(state.player.walkPhase) * (state.sprinting ? 0.78 : 0.58);
     knight.leftLeg.rotation.x = swing;
     knight.rightLeg.rotation.x = -swing;
     knight.leftArm.rotation.x = -swing * 0.65;
     knight.rightArm.rotation.x = swing * 0.65;
-    knight.body.position.y = Math.abs(Math.cos(state.player.walkPhase)) * 0.08;
-    knight.capePivot.rotation.x = 0.36 + Math.sin(state.player.walkPhase * 1.4) * 0.09;
+    knight.body.position.y = Math.abs(Math.cos(state.player.walkPhase)) * (state.sprinting ? 0.12 : 0.08);
+    knight.capePivot.rotation.x = (state.sprinting ? 0.58 : 0.36) + Math.sin(state.player.walkPhase * 1.4) * 0.10;
   } else {
     knight.leftLeg.rotation.x *= 0.84;
     knight.rightLeg.rotation.x *= 0.84;
@@ -3378,6 +3622,64 @@ function stepSimulation(rawDt) {
     knight.rightArm.rotation.x *= 0.84;
     knight.body.position.y = Math.sin(state.time * 2.1) * 0.025;
     knight.capePivot.rotation.x = 0.14 + Math.sin(state.time * 2.4) * 0.05;
+  }
+
+  // Sword raise & strike ritual animation on beacon ignition
+  if (state.swingTimer > 0) {
+    state.swingTimer = Math.max(0, state.swingTimer - dt);
+    const sp = 1 - state.swingTimer / 0.55;
+    knight.rightArm.rotation.x = -1.6 + Math.sin(sp * Math.PI) * 2.2;
+    if (knight.swordGlowMat) knight.swordGlowMat.emissiveIntensity = 3.2;
+  }
+  for (let i = 0; i < sprintDustPool.length; i++) {
+    const d = sprintDustPool[i];
+    if (d.life <= 0) continue;
+    d.life -= dt;
+    d.mesh.position.x += d.vx * dt; d.mesh.position.y += d.vy * dt; d.mesh.position.z += d.vz * dt;
+    const k = Math.max(0, d.life / 0.45);
+    d.mesh.material.opacity = k * 0.45;
+    d.mesh.scale.setScalar(1 + (1 - k) * 1.4);
+  }
+
+  // Dynamic world lighting progression as beacons are lit (0 -> 4)
+  const litRatio = state.litCount / Math.max(1, state.totalBeacons);
+  if (scene.fog && scene.fog.isFogExp2) {
+    scene.fog.density = 0.0155 - litRatio * 0.0052;
+  }
+  sunLight.intensity = 2.55 + litRatio * 0.85;
+  const targetFov = (state.sprinting && moving) ? 53 : 48;
+  if (Math.abs(camera.fov - targetFov) > 0.05) {
+    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6.5);
+    camera.updateProjectionMatrix();
+  }
+
+  // Update Horizon Compass Bar
+  const compassTrack = document.getElementById('compass-track');
+  if (compassTrack && (state.mode === 'playing' || state.mode === 'victory')) {
+    const camForwardYaw = state.camera.yaw;
+    let html = '';
+    const cardinals = [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], ['W', -Math.PI / 2]];
+    cardinals.forEach(([lbl, ang]) => {
+      let diff = ang - (-camForwardYaw);
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < 1.35) {
+        const pct = 50 + (diff / 1.35) * 46;
+        html += `<span class="compass-mark" style="left:${pct.toFixed(1)}%">${lbl}</span>`;
+      }
+    });
+    beacons.forEach((b) => {
+      if (b.lit) return;
+      const ang = Math.atan2(b.x - state.player.x, -(b.z - state.player.z));
+      let diff = ang - (-camForwardYaw);
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < 1.35) {
+        const pct = 50 + (diff / 1.35) * 46;
+        html += `<span class="compass-pip" style="left:${pct.toFixed(1)}%"></span>`;
+      }
+    });
+    compassTrack.innerHTML = html;
   }
 
   // Real-time billowing cloth deformation for knight's cape + runic sword glint pulse
@@ -3458,7 +3760,8 @@ window.__game = {
   stepSimulation,
   igniteBeacon,
   resetGame,
-  getGroundHeight
+  getGroundHeight,
+  setSprint: (v) => { state.sprinting = !!v; }
 };
 
 let lastTs = performance.now();

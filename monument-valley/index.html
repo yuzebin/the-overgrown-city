@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>纪念碑谷 · 错觉圣殿（复刻版）</title>
+  <title>纪念碑谷 · 错觉圣殿</title>
   <link rel="icon" href="data:," />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100dvh;
-      background: #141c2b; color: #f6efe6;
+      background: radial-gradient(circle at 50% 20%, #1d283d 0%, #0d1320 100%);
+      color: #f6efe6;
       font-family: "PingFang SC", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
       overflow: hidden; touch-action: none; user-select: none;
       display: flex; justify-content: center; align-items: center;
@@ -18,69 +19,127 @@
       position: relative;
       width: 100%; max-width: 480px; height: 100dvh; max-height: 900px;
       overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+      box-shadow: 0 28px 90px rgba(0,0,0,0.68), 0 0 0 1px rgba(255,255,255,0.06);
+      background: #141c2b;
     }
     canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 
     .topbar {
       position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: flex-start;
       pointer-events: none; z-index: 5;
     }
     .chapter-badge {
       pointer-events: auto;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.35);
+      text-shadow: 0 2px 12px rgba(0,0,0,0.38);
     }
     .chapter-badge small {
-      display: block; font-size: 10px; letter-spacing: 0.24em; opacity: 0.8;
-      font-family: system-ui, sans-serif;
+      display: block; font-size: 10px; letter-spacing: 0.26em; opacity: 0.84;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .chapter-badge strong { font-size: 18px; letter-spacing: 0.14em; font-weight: 500; }
+    .chapter-badge strong {
+      display: block; font-size: 19px; letter-spacing: 0.16em; font-weight: 500;
+      margin-top: 2px;
+    }
+    .chapter-dots {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 7px;
+    }
+    .chapter-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer; padding: 0;
+      transition: transform 0.22s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .chapter-dot.cleared {
+      background: rgba(255, 224, 130, 0.85);
+      border-color: rgba(255, 244, 210, 0.95);
+    }
+    .chapter-dot.active {
+      transform: scale(1.38);
+      background: #fffaf0;
+      border-color: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 244, 214, 0.85);
+    }
 
-    .actions { display: flex; gap: 8px; pointer-events: auto; }
+    .actions { display: flex; gap: 8px; pointer-events: auto; margin-top: 2px; }
     .btn-circle {
       width: 36px; height: 36px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.13);
       border: 1px solid rgba(255, 255, 255, 0.28);
-      color: #fff; font-size: 14px; cursor: pointer;
-      backdrop-filter: blur(6px);
+      color: #fffaf2; font-size: 15px; cursor: pointer;
+      backdrop-filter: blur(8px);
       display: grid; place-items: center;
+      transition: transform 0.16s ease, background 0.2s ease, opacity 0.2s ease;
     }
-    .btn-circle:active { transform: scale(0.92); }
+    .btn-circle:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-circle:active { transform: scale(0.9); }
+    .btn-circle.muted { opacity: 0.48; }
 
     .hint-bar {
       position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%;
       transform: translateX(-50%);
-      background: rgba(16, 24, 36, 0.45);
+      max-width: calc(100% - 28px);
+      background: rgba(14, 20, 34, 0.42);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 7px 16px; border-radius: 999px;
-      font: 400 12px/1.3 "PingFang SC", system-ui, sans-serif;
-      letter-spacing: 0.08em; color: #f8f2e8;
-      white-space: nowrap; pointer-events: none;
-      backdrop-filter: blur(6px);
+      padding: 8px 16px; border-radius: 999px;
+      font: 400 12px/1.35 "PingFang SC", system-ui, sans-serif;
+      letter-spacing: 0.06em; color: #f8f2e8;
+      text-align: center; pointer-events: none;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      transition: opacity 0.35s ease;
+    }
+
+    .clear-banner {
+      position: absolute; top: 44%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      padding: 12px 26px; border-radius: 999px;
+      background: rgba(20, 26, 44, 0.56);
+      border: 1px solid rgba(255, 240, 200, 0.52);
+      color: #fff8e7; letter-spacing: 0.22em; font-size: 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 36px rgba(0,0,0,0.32);
+      opacity: 0; pointer-events: none; z-index: 10;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .clear-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
     }
 
     .overlay {
       position: absolute; inset: 0; z-index: 20;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
-      text-align: center; padding: 28px; gap: 16px;
-      background: linear-gradient(180deg, rgba(24,36,56,0.88), rgba(16,24,38,0.94));
-      backdrop-filter: blur(6px);
-      transition: opacity 0.45s ease;
+      text-align: center; padding: 30px; gap: 16px;
+      background: radial-gradient(circle at 50% 28%, rgba(44, 58, 92, 0.86), rgba(14, 20, 34, 0.95));
+      backdrop-filter: blur(8px);
+      transition: opacity 0.55s ease;
     }
     .overlay.hidden { opacity: 0; pointer-events: none; }
-    .overlay h1 { font-size: 32px; letter-spacing: 0.24em; font-weight: 400; color: #fff6e8; }
+    .overlay h1 { font-size: 32px; letter-spacing: 0.28em; font-weight: 400; color: #fff7eb; }
     .overlay p {
-      font: 400 13px/1.75 "PingFang SC", system-ui, sans-serif;
-      color: rgba(246, 239, 230, 0.82); max-width: 300px;
+      font: 400 13px/1.8 "PingFang SC", system-ui, sans-serif;
+      color: rgba(246, 239, 230, 0.84); max-width: 300px;
+    }
+    .ov-progress {
+      font: 400 11px/1.4 system-ui, sans-serif;
+      letter-spacing: 0.16em;
+      color: rgba(255, 230, 175, 0.88);
     }
     .btn-start {
-      margin-top: 6px; padding: 12px 34px; border-radius: 999px;
+      margin-top: 6px; padding: 12px 38px; border-radius: 999px;
       background: rgba(255, 246, 232, 0.16);
-      border: 1px solid rgba(255, 246, 232, 0.65);
-      color: #fff6e8; font-size: 14px; letter-spacing: 0.2em; cursor: pointer;
+      border: 1px solid rgba(255, 246, 232, 0.68);
+      color: #fff6e8; font-size: 14px; letter-spacing: 0.22em; cursor: pointer;
+      transition: transform 0.18s ease, background 0.22s ease, box-shadow 0.22s ease;
     }
-    .btn-start:active { transform: scale(0.96); }
+    .btn-start:hover {
+      background: rgba(255, 246, 232, 0.25);
+      box-shadow: 0 0 24px rgba(255, 236, 196, 0.28);
+    }
+    .btn-start:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -89,25 +148,29 @@
       <div class="chapter-badge">
         <small id="ui-num">CHAPTER I</small>
         <strong id="ui-title">旋转之桥</strong>
+        <div class="chapter-dots" id="ui-dots" aria-label="章节进度"></div>
       </div>
       <div class="actions">
         <button type="button" class="btn-circle" id="btn-prev" title="上一章">‹</button>
         <button type="button" class="btn-circle" id="btn-next" title="下一章">›</button>
-        <button type="button" class="btn-circle" id="btn-mute" title="音效">♪</button>
+        <button type="button" class="btn-circle" id="btn-mute" title="音效开关">♪</button>
       </div>
     </header>
 
     <canvas id="c"></canvas>
-    <div class="hint-bar" id="ui-hint">点击石阶移动 · 点击/拖动金轮或珊瑚柱触发视错觉</div>
+    <div class="clear-banner" id="ui-clear">圣坛已启 · 光尘引路</div>
+    <div class="hint-bar" id="ui-hint">点击石阶移动 · 拖动或轻点金轮与珊瑚柱触发视错觉</div>
 
     <div id="ov" class="overlay">
-      <svg width="56" height="72" viewBox="0 0 56 72" fill="none" aria-hidden="true">
-        <polygon points="28,4 42,36 14,36" fill="#fff8ee"/>
-        <circle cx="28" cy="40" r="6" fill="#1e293b"/>
-        <polygon points="28,44 46,68 10,68" fill="#fff8ee"/>
+      <svg width="62" height="80" viewBox="0 0 62 80" fill="none" aria-hidden="true">
+        <circle cx="31" cy="40" r="28" stroke="rgba(255,236,196,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
+        <polygon points="31,6 45,38 17,38" fill="#fff9f0"/>
+        <circle cx="31" cy="42" r="6" fill="#1e293b"/>
+        <polygon points="31,46 49,72 13,72" fill="#fff9f0"/>
       </svg>
       <h1 id="ov-title">纪念碑谷</h1>
-      <p id="ov-desc">在不可能的等距建筑中，旋转机关与滑动高塔，利用<strong>二维视觉对齐</strong>拼接出本不存在的通路，引导白衣旅人抵达圣坛。</p>
+      <p id="ov-desc">在不可能的等距建筑中，轻转金轮与滑动珊瑚高塔，借<strong>二维视觉对齐</strong>接通隐秘之路，伴艾达走向圣坛。</p>
+      <div class="ov-progress" id="ov-progress"></div>
       <button type="button" class="btn-start" id="btn-play">踏入圣殿</button>
     </div>
   </div>
@@ -116,10 +179,48 @@
   'use strict';
 
   // =========================================================================
-  // 1. ETHEREAL PROCEDURAL WEB AUDIO (Harp/Marimba Footsteps, Crank Click, Chime)
+  // 0. LOCALSTORAGE PROGRESS & SETTINGS PERSISTENCE
+  // =========================================================================
+  const STORAGE_KEY = 'mv_progress_v1';
+  const MUTE_KEY = 'mv_muted_v1';
+
+  const Storage = {
+    loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { unlocked: 0, cleared: [], lastChapter: 0 };
+        const parsed = JSON.parse(raw);
+        return {
+          unlocked: Number.isInteger(parsed.unlocked) ? parsed.unlocked : 0,
+          cleared: Array.isArray(parsed.cleared) ? parsed.cleared.filter(Number.isInteger) : [],
+          lastChapter: Number.isInteger(parsed.lastChapter) ? parsed.lastChapter : 0
+        };
+      } catch {
+        return { unlocked: 0, cleared: [], lastChapter: 0 };
+      }
+    },
+    saveProgress(prog) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prog)); } catch {}
+    },
+    loadMuted() {
+      try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; }
+    },
+    saveMuted(v) {
+      try { localStorage.setItem(MUTE_KEY, v ? '1' : '0'); } catch {}
+    }
+  };
+
+  const progress = Storage.loadProgress();
+
+  // =========================================================================
+  // 1. ETHEREAL PENTATONIC HARP / WIND-CHIME & STONE GEAR WEB AUDIO
   // =========================================================================
   const AudioSys = {
-    ctx: null, muted: false, stepIdx: 0,
+    ctx: null,
+    muted: Storage.loadMuted(),
+    stepIdx: 0,
+    // Serene D/G Major Pentatonic frequencies for healing harp & wind-chime feel
+    pentatonic: [293.66, 329.63, 392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 880.00],
     ensure() {
       if (this.muted) return null;
       if (!this.ctx) {
@@ -129,37 +230,86 @@
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     },
-    note(freq, dur = 0.5, type = 'sine', vol = 0.09, delay = 0) {
+    note(freq, dur = 0.55, type = 'sine', vol = 0.08, delay = 0) {
       const c = this.ensure(); if (!c) return;
       const t = c.currentTime + delay;
       const o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.linearRampToValueAtTime(vol, t + 0.014);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(c.destination);
-      o.start(t); o.stop(t + dur + 0.03);
+      o.start(t); o.stop(t + dur + 0.04);
+    },
+    // Ethereal harp + wind-chime harmonic voice
+    chime(freq, dur = 0.72, vol = 0.075, delay = 0) {
+      this.note(freq, dur, 'sine', vol, delay);
+      this.note(freq * 2, dur * 0.62, 'triangle', vol * 0.22, delay + 0.006);
+      this.note(freq * 3, dur * 0.32, 'sine', vol * 0.07, delay + 0.012);
     },
     step() {
-      const scale = [392.0, 440.0, 493.88, 587.33, 659.25, 739.99]; // G Lydian
-      this.note(scale[this.stepIdx++ % scale.length], 0.28, 'sine', 0.07);
+      const notes = [392.00, 440.00, 493.88, 587.33, 659.25, 783.99];
+      const f = notes[this.stepIdx++ % notes.length];
+      this.chime(f, 0.34, 0.055, 0);
+    },
+    tap() {
+      this.chime(659.25, 0.24, 0.032, 0);
+    },
+    // Crisp stone-gear mechanical click during drag or notch crossing
+    gearClick(pitchShift = 1) {
+      const c = this.ensure(); if (!c) return;
+      const t = c.currentTime;
+      // Short crisp stone click transient
+      const o1 = c.createOscillator(), g1 = c.createGain();
+      o1.type = 'triangle';
+      o1.frequency.setValueAtTime(240 * pitchShift, t);
+      o1.frequency.exponentialRampToValueAtTime(95 * pitchShift, t + 0.045);
+      g1.gain.setValueAtTime(0.0001, t);
+      g1.gain.linearRampToValueAtTime(0.095, t + 0.004);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+      o1.connect(g1); g1.connect(c.destination);
+      o1.start(t); o1.stop(t + 0.065);
+
+      // High mechanical gear tick
+      const o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(980 * pitchShift, t);
+      o2.frequency.exponentialRampToValueAtTime(420 * pitchShift, t + 0.028);
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.linearRampToValueAtTime(0.045, t + 0.002);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      o2.connect(g2); g2.connect(c.destination);
+      o2.start(t); o2.stop(t + 0.04);
+    },
+    // Satisfying damped stone-latch snap on release
+    snapClick() {
+      this.gearClick(0.92);
+      this.note(329.63, 0.18, 'sine', 0.042, 0.025);
     },
     crank() {
-      this.note(185, 0.14, 'triangle', 0.11);
-      this.note(277.18, 0.22, 'sine', 0.07, 0.04);
+      this.gearClick(1.0);
+      this.chime(293.66, 0.24, 0.045, 0.035);
+    },
+    switchPress() {
+      this.note(196.00, 0.45, 'triangle', 0.07, 0);
+      [440.00, 587.33, 783.99, 880.00].forEach((f, i) => this.chime(f, 0.78, 0.06, i * 0.065));
+    },
+    portal() {
+      [392.00, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => this.chime(f, 0.9, 0.055, i * 0.05));
     },
     illusion() {
-      [523.25, 659.25, 783.99, 987.77].forEach((f, i) => this.note(f, 0.7, 'sine', 0.06, i * 0.055));
+      [523.25, 587.33, 783.99, 987.77].forEach((f, i) => this.chime(f, 0.85, 0.055, i * 0.06));
     },
     win() {
-      [392.0, 493.88, 587.33, 739.99, 783.99, 1174.66].forEach((f, i) => this.note(f, 1.1, 'triangle', 0.08, i * 0.09));
+      // Ascending pentatonic harp arpeggio + warm sanctuary triad pad
+      const arp = [293.66, 392.00, 440.00, 493.88, 587.33, 783.99, 880.00, 1174.66];
+      arp.forEach((f, i) => this.chime(f, 1.45, 0.07, i * 0.085));
+      [293.66, 440.00, 587.33].forEach(f => this.note(f, 2.2, 'sine', 0.04, 0.15));
     }
   };
 
   // =========================================================================
   // 2. ISOMETRIC PROJECTION & OPTICAL-ILLUSION GRAPH ENGINE
-  //    In orthographic isometric projection, two 3D blocks shifted by (k, k, k)
-  //    project to the EXACT same 2D screen pixel! That's Monument Valley's magic!
   // =========================================================================
   const COS30 = Math.cos(Math.PI / 6); // 0.8660254
   const SIN30 = 0.5;
@@ -171,7 +321,6 @@
     };
   }
 
-  // Rotate (x, y, z) around pivot (px, py, pz) on specified axis ('y' or 'z' or 'x')
   function rotate3D(x, y, z, px, py, pz, axis, angleRad) {
     let dx = x - px, dy = y - py, dz = z - pz;
     const c = Math.cos(angleRad), s = Math.sin(angleRad);
@@ -182,25 +331,27 @@
   }
 
   // =========================================================================
-  // 3. 5 HAND-CRAFTED CHAPTERS (True Isometric Optical Illusions + Mechanics)
+  // 3. 10 HAND-CRAFTED CHAPTERS (Unchanged Topology & Solutions, Elevated Palettes)
   // =========================================================================
   const CHAPTERS = [
     {
       num: 'CHAPTER I', title: '旋转之桥',
-      hint: '点击金色转轮旋转桥梁，再点击金色圣坛引导旅人',
-      palette: { bgTop: '#1d3549', bgBot: '#4d7c8a', top: '#f7ead6', left: '#e6b89c', right: '#a66b6b', accent: '#f2c14e', water: '#2c5364' },
+      hint: '拖动或轻点金色转轮旋转桥梁，再点击圣坛引导艾达',
+      // 清晨桃粉 (Dawn Peach-Pink)
+      palette: {
+        bgTop: '#24344d', bgMid: '#7c657c', bgBot: '#eab7a4',
+        celestial: '#fff2df', cloud: 'rgba(255, 238, 226, 0.16)', dust: '#fff2db',
+        top: '#fbf1e4', topShade: '#f1dfc9', left: '#e6b29a', leftShade: '#cf9279',
+        right: '#9e6268', rightShade: '#7e4a52', accent: '#f6cb65', water: '#344c63', waterBot: '#141e2e'
+      },
       blocks: [
-        // Start tower
         { id: 's0', x: -2, y: 0, z: 0, walkable: true },
         { id: 's1', x: -1, y: 0, z: 0, walkable: true },
-        // Rotating bridge (starts rotated 90 deg along Z -> rotate to 0 deg along X!)
         { id: 'b0', x: 0, y: 0, z: 0, walkable: true, group: 'rot0' },
         { id: 'b1', x: 1, y: 0, z: 0, walkable: true, group: 'rot0' },
         { id: 'b2', x: 2, y: 0, z: 0, walkable: true, group: 'rot0' },
-        // Goal tower
         { id: 'g0', x: 3, y: 0, z: 0, walkable: true },
         { id: 'g1', x: 3, y: 0, z: -1, walkable: true, goal: true },
-        // Decorative pillars beneath
         { id: 'd0', x: -2, y: -1, z: 0 }, { id: 'd1', x: -2, y: -2, z: 0 },
         { id: 'd2', x: 3, y: -1, z: -1 }, { id: 'd3', x: 3, y: -2, z: -1 }
       ],
@@ -211,24 +362,23 @@
     },
     {
       num: 'CHAPTER II', title: '埃舍尔错觉',
-      hint: '转动转轮，让不同深度的两座高塔在平面上「无缝重合」',
-      palette: { bgTop: '#2b2442', bgBot: '#7c5c78', top: '#fbeee6', left: '#e8a598', right: '#8c5268', accent: '#ffd166', water: '#3b3054' },
+      hint: '转动转轮，让不同深度的两座高塔在二维平面「无缝重合」',
+      // 暮色紫金 (Dusk Violet-Gold)
+      palette: {
+        bgTop: '#231d3d', bgMid: '#5c416b', bgBot: '#c68b7a',
+        celestial: '#ffe7b8', cloud: 'rgba(255, 224, 210, 0.14)', dust: '#ffe4a8',
+        top: '#fcf1ea', topShade: '#eedcd2', left: '#e5a496', leftShade: '#c98174',
+        right: '#834b65', rightShade: '#62344b', accent: '#ffd56b', water: '#34274c', waterBot: '#151024'
+      },
       blocks: [
-        // Foreground lower walkway
         { id: 'a0', x: -2, y: 0, z: 1, walkable: true },
         { id: 'a1', x: -1, y: 0, z: 1, walkable: true },
         { id: 'a2', x: 0, y: 0, z: 1, walkable: true },
-        // Rotating L-arm: when step=0, end (1,0,1) visually aligns with (3,2,3) shifted by (+2,+2,+2)!!
-        // Wait: (+2,+2,+2) has exact same 2D projection as (0,0,0)!
-        // Let's place distant upper tower at (3, 2, 2) -> adjacent in 2D to (1, 0, 1) along -Z!
         { id: 'r0', x: 0, y: 0, z: 0, walkable: true, group: 'rot1' },
         { id: 'r1', x: 1, y: 0, z: 0, walkable: true, group: 'rot1' },
-        // Impossible elevated background tower shifted by (+2, +2, +2) from (2,0,0) => (4, 2, 2)!
-        // Check 2D: (4-2)=2, (4+2-4)=2. And (2,0,0) has (2-0)=2, (2+0-0)=2 -> IDENTICAL 2D SCREEN POS!
         { id: 'u0', x: 4, y: 2, z: 2, walkable: true, illusion: true },
         { id: 'u1', x: 4, y: 2, z: 1, walkable: true },
         { id: 'u2', x: 4, y: 2, z: 0, walkable: true, goal: true },
-        // Tall architectural columns
         { id: 'c0', x: -2, y: -1, z: 1 }, { id: 'c1', x: -2, y: -2, z: 1 },
         { id: 'c2', x: 4, y: 1, z: 0 }, { id: 'c3', x: 4, y: 0, z: 0 }, { id: 'c4', x: 4, y: -1, z: 0 }
       ],
@@ -239,21 +389,23 @@
     },
     {
       num: 'CHAPTER III', title: '珊瑚升降塔',
-      hint: '点击珊瑚滑块上下移动石柱，接通上层圣坛',
-      palette: { bgTop: '#13313d', bgBot: '#3a7d7c', top: '#f4f1de', left: '#e07a5f', right: '#7d3c3c', accent: '#f2cc8f', water: '#1b4958' },
+      hint: '上下拖动或轻点珊瑚滑块，升起石柱接通上层圣坛',
+      // 静谧海青 (Serene Sea-Teal)
+      palette: {
+        bgTop: '#102d3b', bgMid: '#26616d', bgBot: '#77b3ad',
+        celestial: '#eaf9f4', cloud: 'rgba(225, 250, 245, 0.15)', dust: '#e4f8f0',
+        top: '#f7f4e4', topShade: '#e7e1cb', left: '#e38166', leftShade: '#c46249',
+        right: '#793b3e', rightShade: '#59282c', accent: '#f6d290', water: '#184654', waterBot: '#0a1f28'
+      },
       blocks: [
-        // Lower platform
         { id: 'p0', x: -2, y: 0, z: 1, walkable: true },
         { id: 'p1', x: -1, y: 0, z: 1, walkable: true },
         { id: 'p2', x: 0, y: 0, z: 1, walkable: true },
-        // Sliding coral elevator pillar (slides along Y from 0 to +2!)
         { id: 'sl0', x: 1, y: 0, z: 1, walkable: true, group: 'slide0', coral: true },
         { id: 'sl1', x: 1, y: -1, z: 1, group: 'slide0', coral: true },
-        // Upper gallery at y=2
         { id: 'hi0', x: 2, y: 2, z: 1, walkable: true },
         { id: 'hi1', x: 2, y: 2, z: 0, walkable: true },
         { id: 'hi2', x: 2, y: 2, z: -1, walkable: true, goal: true },
-        // Pillars
         { id: 'd0', x: 2, y: 1, z: -1 }, { id: 'd1', x: 2, y: 0, z: -1 }, { id: 'd2', x: 2, y: -1, z: -1 }
       ],
       mechanisms: [
@@ -264,17 +416,20 @@
     {
       num: 'CHAPTER IV', title: '双重幻境',
       hint: '先踩下金色机关升起隐藏桥，再旋转石桥完成错觉连通',
-      palette: { bgTop: '#1f243b', bgBot: '#c97b63', top: '#fff1e0', left: '#f2a679', right: '#8f4f4f', accent: '#ffe066', water: '#2a3352' },
+      // 清晨桃粉·暮霞 (Apricot-Peach Dawn)
+      palette: {
+        bgTop: '#242744', bgMid: '#7d4d63', bgBot: '#e39676',
+        celestial: '#fff1d6', cloud: 'rgba(255, 232, 214, 0.16)', dust: '#ffe9be',
+        top: '#fff3e5', topShade: '#f1dec8', left: '#f0a67c', leftShade: '#d3835c',
+        right: '#8d4c50', rightShade: '#693439', accent: '#ffe16b', water: '#2c3050', waterBot: '#13162a'
+      },
       blocks: [
         { id: 's0', x: -2, y: 0, z: 1, walkable: true },
         { id: 's1', x: -1, y: 0, z: 1, walkable: true },
         { id: 'sw', x: -1, y: 0, z: 2, walkable: true, isSwitch: true },
-        // Hidden bridge rises from y=-2 to y=0 when switch pressed!
         { id: 'hb0', x: 0, y: -2, z: 1, walkable: true, switchRise: 2 },
-        // Rotating bridge
         { id: 'rb0', x: 1, y: 0, z: 1, walkable: true, group: 'rot4' },
         { id: 'rb1', x: 2, y: 0, z: 1, walkable: true, group: 'rot4' },
-        // Optical illusion upper altar shifted by (+2, +2, +2) from (3,0,1) => (5,2,3)!
         { id: 'al0', x: 5, y: 2, z: 3, walkable: true, illusion: true },
         { id: 'al1', x: 5, y: 2, z: 2, walkable: true, goal: true },
         { id: 'c0', x: 5, y: 1, z: 2 }, { id: 'c1', x: 5, y: 0, z: 2 }
@@ -286,25 +441,25 @@
     },
     {
       num: 'CHAPTER V', title: '纪念碑之巅',
-      hint: '结合转轮、升降塔与视错觉，登上最高圣坛',
-      palette: { bgTop: '#141b2d', bgBot: '#465c88', top: '#f8f5f0', left: '#9fb8d9', right: '#4f6485', accent: '#ffd166', water: '#1b2640' },
+      hint: '结合转轮、升降塔与视错觉，登上月白圣坛',
+      // 圣殿月白 (Sanctuary Moon-White)
+      palette: {
+        bgTop: '#162038', bgMid: '#445d84', bgBot: '#c6d6e6',
+        celestial: '#ffffff', cloud: 'rgba(240, 248, 255, 0.2)', dust: '#f5f9ff',
+        top: '#faf8f4', topShade: '#e8e4dc', left: '#a6bddc', leftShade: '#819bc0',
+        right: '#4d6488', rightShade: '#354868', accent: '#ffd56b', water: '#223150', waterBot: '#0f1628'
+      },
       blocks: [
-        // Start terrace
         { id: 'st0', x: -3, y: 0, z: 1, walkable: true },
         { id: 'st1', x: -2, y: 0, z: 1, walkable: true },
-        // Rotating entry bridge
         { id: 'e0', x: -1, y: 0, z: 1, walkable: true, group: 'rot5' },
         { id: 'e1', x: 0, y: 0, z: 1, walkable: true, group: 'rot5' },
-        // Sliding coral lift at (1, 0..2, 1)
         { id: 'l0', x: 1, y: 0, z: 1, walkable: true, group: 'sl5', coral: true },
         { id: 'l1', x: 1, y: -1, z: 1, group: 'sl5', coral: true },
-        // Upper sky bridge at y=2
         { id: 'sk0', x: 2, y: 2, z: 1, walkable: true },
-        // Final Escher illusion summit shifted by (+1,+1,+1) from (3,2,1) => (4,3,2)!
         { id: 'fn0', x: 4, y: 3, z: 2, walkable: true, illusion: true },
         { id: 'fn1', x: 4, y: 3, z: 1, walkable: true },
         { id: 'fn2', x: 4, y: 3, z: 0, walkable: true, goal: true },
-        // Monument base columns
         { id: 'm0', x: 4, y: 2, z: 0 }, { id: 'm1', x: 4, y: 1, z: 0 }, { id: 'm2', x: 4, y: 0, z: 0 }
       ],
       mechanisms: [
@@ -315,28 +470,27 @@
     },
     {
       num: 'CHAPTER VI', title: '乌鸦长廊',
-      hint: '乌鸦人封锁了正桥：轻点金轮转向后方机关台，升起平行暗桥绕行登顶',
-      palette: { bgTop: '#241e33', bgBot: '#6b4e71', top: '#f7eee9', left: '#d49a89', right: '#6c495d', accent: '#ffd166', water: '#2f2440' },
+      hint: '乌鸦人封锁了正桥：转动金轮转向后方机关台，升起平行暗桥绕行登顶',
+      // 暮色紫金·紫雾 (Twilight Plum-Gold)
+      palette: {
+        bgTop: '#1f1830', bgMid: '#583f66', bgBot: '#b6899d',
+        celestial: '#fce8d5', cloud: 'rgba(244, 224, 238, 0.14)', dust: '#ffe3c4',
+        top: '#f9f1ec', topShade: '#e8dad3', left: '#d89e8e', leftShade: '#b87c6c',
+        right: '#6d4a5f', rightShade: '#4f3344', accent: '#ffd36b', water: '#2c203d', waterBot: '#120d1d'
+      },
       blocks: [
-        // Start terrace
         { id: 's0', x: -3, y: 0, z: 1, walkable: true },
         { id: 's1', x: -2, y: 0, z: 1, walkable: true },
-        // Rotating central bridge (step 0: faces Crow bridge; 1 tap -> step 1: connects to Switch at (-1,0,-1)!)
         { id: 'r0', x: -1, y: 0, z: 1, walkable: true, group: 'rot6' },
         { id: 'r1', x: 0,  y: 0, z: 1, walkable: true, group: 'rot6' },
-        // Crow-patrolled front bridge (blocked!)
         { id: 'cr0', x: 1, y: 0, z: 1, walkable: true },
         { id: 'cr1', x: 2, y: 0, z: 1, walkable: true },
-        // Back switch terrace (reached after 1 tap on rot6!)
         { id: 'sw', x: -1, y: 0, z: -1, walkable: true, isSwitch: true },
-        // Parallel hidden bypass bridge at z=-1 (rises from y=-2 to y=0 when switch pressed!)
         { id: 'b0', x: 0, y: -2, z: -1, walkable: true, switchRise: 2 },
         { id: 'b1', x: 1, y: -2, z: -1, walkable: true, switchRise: 2 },
         { id: 'b2', x: 2, y: -2, z: -1, walkable: true, switchRise: 2 },
-        // Elevated Escher illusion goal tower shifted (+1,+1,+1) from (3,0,-1) => (4,1,0) -> (4,1,-1)!
         { id: 'g0', x: 4, y: 1, z: 0, walkable: true, illusion: true },
         { id: 'g1', x: 4, y: 1, z: -1, walkable: true, goal: true },
-        // Architectural columns
         { id: 'p0', x: -3, y: -1, z: 1 }, { id: 'p1', x: -3, y: -2, z: 1 },
         { id: 'p2', x: 4, y: 0, z: -1 }, { id: 'p3', x: 4, y: -1, z: -1 }
       ],
@@ -348,21 +502,23 @@
     },
     {
       num: 'CHAPTER VII', title: '折跃拱门',
-      hint: '旋转桥梁进入暗黑拱门折跃至高空，再横向滑动珊瑚桥拼出错觉通路',
-      palette: { bgTop: '#0f2936', bgBot: '#2f6d73', top: '#f5f2e9', left: '#84b5b3', right: '#3a626b', accent: '#f4d35e', water: '#133645' },
+      hint: '旋转桥梁进入暗黑拱门折跃至高空，再横向拖动珊瑚桥拼出错觉通路',
+      // 静谧海青·秘境 (Deep Lagoon Sea-Teal)
+      palette: {
+        bgTop: '#0d2534', bgMid: '#215763', bgBot: '#6da5a3',
+        celestial: '#e6faf6', cloud: 'rgba(216, 248, 244, 0.15)', dust: '#d9f7f0',
+        top: '#f7f4ec', topShade: '#e5e0d4', left: '#87b8b6', leftShade: '#679997',
+        right: '#386069', rightShade: '#24424a', accent: '#f6d868', water: '#123645', waterBot: '#081822'
+      },
       blocks: [
-        // Lower court
         { id: 's0', x: -3, y: 0, z: 1, walkable: true },
         { id: 'r0', x: -2, y: 0, z: 1, walkable: true, group: 'rot7' },
         { id: 'r1', x: -1, y: 0, z: 1, walkable: true, group: 'rot7' },
         { id: 'pa', x: 0,  y: 0, z: 1, walkable: true, portalTo: 'pb' },
-        // Upper spire (Portal B exit)
         { id: 'pb', x: -2, y: 3, z: -1, walkable: true },
         { id: 'u1', x: -1, y: 3, z: -1, walkable: true },
-        // Horizontal sliding coral bridge (slides along X from +2 to 0 -> aligns at x=0,1!)
         { id: 'hx0', x: 2, y: 3, z: -1, walkable: true, group: 'sl7', coral: true },
         { id: 'hx1', x: 3, y: 3, z: -1, walkable: true, group: 'sl7', coral: true },
-        // Distant Escher altar shifted (+1,+1,+1) from (2,3,-1) => (3,4,0)!
         { id: 'g0', x: 3, y: 4, z: 0, walkable: true, illusion: true },
         { id: 'g1', x: 3, y: 4, z: -1, walkable: true, goal: true },
         { id: 'c0', x: 3, y: 3, z: -1 }, { id: 'c1', x: 3, y: 2, z: -1 }, { id: 'c2', x: -2, y: 2, z: -1 }
@@ -376,23 +532,23 @@
     {
       num: 'CHAPTER VIII', title: '双向迷宫',
       hint: '先乘珊瑚电梯升至中层踩下机关，再横推珊瑚桥接通远景圣坛',
-      palette: { bgTop: '#291c2b', bgBot: '#9e5a63', top: '#fdf2eb', left: '#e8998d', right: '#8c4a55', accent: '#ffe169', water: '#3b2438' },
+      // 清晨桃粉·玫晓 (Rose-Peach Courtyard)
+      palette: {
+        bgTop: '#2c1e31', bgMid: '#8a4f61', bgBot: '#eab3a2',
+        celestial: '#fff0e4', cloud: 'rgba(255, 232, 224, 0.16)', dust: '#ffead8',
+        top: '#fef4ee', topShade: '#f0dfd5', left: '#ea9b90', leftShade: '#cb7b70',
+        right: '#8d4b57', rightShade: '#69333e', accent: '#ffe270', water: '#3c253a', waterBot: '#180e1a'
+      },
       blocks: [
-        // Lower entry
         { id: 's0', x: -2, y: 0, z: 2, walkable: true },
         { id: 's1', x: -1, y: 0, z: 2, walkable: true },
-        // Vertical lift at (0, 0..2, 2)
         { id: 'vy0', x: 0, y: 0, z: 2, walkable: true, group: 'sl8y', coral: true },
         { id: 'vy1', x: 0, y: -1, z: 2, group: 'sl8y', coral: true },
-        // Mid island at y=2 with switch
         { id: 'm0', x: 1, y: 2, z: 2, walkable: true },
         { id: 'sw', x: 1, y: 2, z: 3, walkable: true, isSwitch: true },
-        // Hidden bridge rises from y=0 to y=2 at (1,2,1)
         { id: 'hb', x: 1, y: 0, z: 1, walkable: true, switchRise: 2 },
-        // Horizontal Z-slider: moves from z=-2 to z=0 so it connects (1,2,1) -> (1,2,0) -> (1,2,-1)!
         { id: 'hz0', x: 1, y: 2, z: -2, walkable: true, group: 'sl8z', coral: true },
         { id: 'hz1', x: 1, y: 2, z: -3, walkable: true, group: 'sl8z', coral: true },
-        // Escher summit shifted (+1,+1,+1) from (2,2,-1) => (3,3,0)!
         { id: 'g0', x: 3, y: 3, z: 0, walkable: true, illusion: true },
         { id: 'g1', x: 3, y: 3, z: -1, walkable: true, goal: true },
         { id: 'p0', x: 3, y: 2, z: -1 }, { id: 'p1', x: 3, y: 1, z: -1 }
@@ -406,20 +562,22 @@
     {
       num: 'CHAPTER IX', title: '彭罗斯阶梯',
       hint: '转动两座金轮与折跃拱门，连续跨越两重埃舍尔视错觉天梯',
-      palette: { bgTop: '#161b33', bgBot: '#474973', top: '#f7f4ea', left: '#a69cac', right: '#585170', accent: '#f9dc5c', water: '#1e2445' },
+      // 圣殿月白·星月 (Starlit Moon-White Sanctuary)
+      palette: {
+        bgTop: '#141933', bgMid: '#3f4573', bgBot: '#b6bbd9',
+        celestial: '#f8faff', cloud: 'rgba(232, 236, 255, 0.17)', dust: '#f0f3ff',
+        top: '#f9f6ee', topShade: '#e8e3d6', left: '#aba2b6', leftShade: '#897f96',
+        right: '#564f70', rightShade: '#3d3752', accent: '#fae066', water: '#1e2447', waterBot: '#0d1024'
+      },
       blocks: [
-        // Lower court + Wheel 1
         { id: 's0', x: -3, y: 0, z: 2, walkable: true },
         { id: 'w1a', x: -2, y: 0, z: 2, walkable: true, group: 'rot9a' },
         { id: 'w1b', x: -1, y: 0, z: 2, walkable: true, group: 'rot9a' },
-        // Illusion #1 (+1,+1,+1) from (0,0,2) => (1,1,3) leading to Portal A!
         { id: 'i1', x: 1, y: 1, z: 3, walkable: true, illusion: true },
         { id: 'pa', x: 1, y: 1, z: 2, walkable: true, portalTo: 'pb' },
-        // Mid spire (Portal B) + Wheel 2
         { id: 'pb', x: -2, y: 2, z: -1, walkable: true },
         { id: 'w2a', x: -1, y: 2, z: -1, walkable: true, group: 'rot9b' },
         { id: 'w2b', x: 0,  y: 2, z: -1, walkable: true, group: 'rot9b' },
-        // Illusion #2 (+2,+2,+2) from (1,2,-1) => (3,4,1) leading to Final Goal!
         { id: 'i2', x: 3, y: 4, z: 1, walkable: true, illusion: true },
         { id: 'g0', x: 3, y: 4, z: 0, walkable: true },
         { id: 'g1', x: 3, y: 4, z: -1, walkable: true, goal: true },
@@ -434,24 +592,25 @@
     {
       num: 'CHAPTER X', title: '遗忘圣殿',
       hint: '终章：转轮踩机关 → 乘珊瑚电梯折跃拱门 → 旋转天桥登顶皇冠圣坛',
-      palette: { bgTop: '#111827', bgBot: '#7c3a50', top: '#fff7eb', left: '#eab08c', right: '#6b3b4e', accent: '#ffd166', water: '#1b2038' },
+      // 暮色紫金·圣冠 (Grand Twilight Violet-Gold)
+      palette: {
+        bgTop: '#13172b', bgMid: '#633352', bgBot: '#d98f76',
+        celestial: '#fff0c8', cloud: 'rgba(255, 228, 206, 0.16)', dust: '#ffe8ad',
+        top: '#fff8ed', topShade: '#f1e2cd', left: '#ebb28f', leftShade: '#cd8e6b',
+        right: '#6c3c50', rightShade: '#4e2839', accent: '#ffd566', water: '#221f3a', waterBot: '#0d0e1d'
+      },
       blocks: [
-        // Stage 1: Entry + Wheel A -> Switch
         { id: 's0', x: -3, y: 0, z: 2, walkable: true },
         { id: 'r1a', x: -2, y: 0, z: 2, walkable: true, group: 'rot10a' },
         { id: 'r1b', x: -1, y: 0, z: 2, walkable: true, group: 'rot10a' },
         { id: 'sw',  x: -2, y: 0, z: 4, walkable: true, isSwitch: true },
-        // Hidden bridge rises from y=-2 to y=0 at (0,0,2)
         { id: 'hb',  x: 0, y: -2, z: 2, walkable: true, switchRise: 2 },
-        // Stage 2: Coral lift at (1, 0..2, 2) -> Portal A at (2, 2, 2)
         { id: 'lf0', x: 1, y: 0, z: 2, walkable: true, group: 'sl10', coral: true },
         { id: 'lf1', x: 1, y: -1, z: 2, group: 'sl10', coral: true },
         { id: 'pa',  x: 2, y: 2, z: 2, walkable: true, portalTo: 'pb' },
-        // Stage 3: Sky Terrace (Portal B) + Wheel B -> Final Escher Summit (+2,+2,+2)!
         { id: 'pb',  x: -2, y: 2, z: -1, walkable: true },
         { id: 'r2a', x: -1, y: 2, z: -1, walkable: true, group: 'rot10b' },
         { id: 'r2b', x: 0,  y: 2, z: -1, walkable: true, group: 'rot10b' },
-        // Escher summit shifted (+2,+2,+2) from (1,2,-1) => (3,4,1)
         { id: 'g0',  x: 3, y: 4, z: 1, walkable: true, illusion: true },
         { id: 'g1',  x: 3, y: 4, z: 0, walkable: true },
         { id: 'g2',  x: 3, y: 4, z: -1, walkable: true, goal: true },
@@ -467,10 +626,26 @@
   ];
 
   // =========================================================================
-  // 4. GAME STATE, DYNAMIC ILLUSION GRAPH & BFS PATHFINDING
+  // 4. GAME STATE, AMBIENT CLOUDS/DUST, DYNAMIC ILLUSION GRAPH & BFS PATHING
   // =========================================================================
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
+
+  // Geometric clouds & floating ambient dust motes
+  const ambientClouds = [
+    { x: 0.12, y: 0.16, w: 0.42, h: 0.042, speed: 0.000018, alpha: 0.72 },
+    { x: 0.62, y: 0.25, w: 0.50, h: 0.048, speed: 0.000012, alpha: 0.58 },
+    { x: 0.25, y: 0.46, w: 0.58, h: 0.056, speed: 0.000009, alpha: 0.44 },
+    { x: 0.78, y: 0.61, w: 0.46, h: 0.045, speed: 0.000015, alpha: 0.36 }
+  ];
+
+  const ambientDust = Array.from({ length: 26 }, (_, i) => ({
+    x: (i * 0.371) % 1,
+    y: (i * 0.619) % 0.78,
+    r: 1.1 + (i % 4) * 0.55,
+    vy: 0.000045 + (i % 5) * 0.000014,
+    phase: i * 1.13
+  }));
 
   const game = {
     started: false,
@@ -480,12 +655,49 @@
     mechs: [],
     blocks: [],
     crows: [],
-    ida: { blockId: '', path: [], t: 0, fromId: '', toId: '', x: 0, y: 0, z: 0, walking: false },
+    ida: {
+      blockId: '', path: [], targetId: '',
+      t: 0, fromId: '', toId: '',
+      x: 0, y: 0, z: 0, facing: 1, walking: false
+    },
     ripples: [],
     particles: [],
+    petals: [],
     winTimer: 0,
+    drag: null,
+    hoverMechId: null,
     scale: 34, cx: 200, cy: 360
   };
+
+  function renderChapterDots() {
+    const wrap = document.getElementById('ui-dots');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chapter-dot' +
+        (progress.cleared.includes(idx) ? ' cleared' : '') +
+        (idx === game.chapIdx ? ' active' : '');
+      btn.title = `${ch.num} · ${ch.title}`;
+      btn.onclick = () => { AudioSys.ensure(); AudioSys.tap(); loadChapter(idx); };
+      wrap.appendChild(btn);
+    });
+  }
+
+  function updateOverlayProgress() {
+    const el = document.getElementById('ov-progress');
+    if (!el) return;
+    if (progress.cleared.length > 0) {
+      el.textContent = `已点亮圣坛 ${progress.cleared.length} / ${CHAPTERS.length}`;
+      const playBtn = document.getElementById('btn-play');
+      if (playBtn && progress.lastChapter > 0) {
+        playBtn.textContent = `继续第 ${progress.lastChapter + 1} 章`;
+      }
+    } else {
+      el.textContent = `共 ${CHAPTERS.length} 章 · 视错觉治愈解谜`;
+    }
+  }
 
   function loadChapter(idx) {
     game.chapIdx = ((idx % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
@@ -493,28 +705,46 @@
     game.switchOn = false;
     game.switchAnim = 0;
     game.winTimer = 0;
+    game.drag = null;
+    game.hoverMechId = null;
+    game.ripples = [];
+    game.particles = [];
+    game.petals = [];
     game.mechs = ch.mechanisms.map(m => ({
       ...m,
       curAngle: (m.step || 0) * (Math.PI / 2),
       targetAngle: (m.step || 0) * (Math.PI / 2),
       curVal: m.val || 0,
-      targetVal: m.val || 0
+      targetVal: m.val || 0,
+      _sx: 0, _sy: 0
     }));
     game.blocks = ch.blocks.map(b => ({ ...b, wx: b.x, wy: b.y, wz: b.z }));
     game.crows = (ch.crows || []).map(c => ({ blocks: c.blocks, idx: 0, t: 0, dir: 1, x: 0, y: 0, z: 0 }));
     updateBlockPositions(1.0);
     const st = game.blocks.find(b => b.id === ch.startId);
-    game.ida = { blockId: st.id, path: [], t: 0, fromId: st.id, toId: st.id, x: st.wx, y: st.wy, z: st.wz, walking: false };
+    game.ida = {
+      blockId: st.id, path: [], targetId: '',
+      t: 0, fromId: st.id, toId: st.id,
+      x: st.wx, y: st.wy, z: st.wz, facing: 1, walking: false
+    };
     document.getElementById('ui-num').textContent = ch.num;
     document.getElementById('ui-title').textContent = ch.title;
     document.getElementById('ui-hint').textContent = ch.hint;
+    const banner = document.getElementById('ui-clear');
+    if (banner) banner.classList.remove('show');
+
+    progress.lastChapter = game.chapIdx;
+    if (game.chapIdx > progress.unlocked) progress.unlocked = game.chapIdx;
+    Storage.saveProgress(progress);
+    renderChapterDots();
   }
 
   function updateBlockPositions(lerpRate = 0.16) {
     game.switchAnim += ((game.switchOn ? 1 : 0) - game.switchAnim) * lerpRate;
     for (const m of game.mechs) {
-      if (m.kind === 'rotate') m.curAngle += (m.targetAngle - m.curAngle) * lerpRate;
-      if (m.kind === 'slide')  m.curVal += (m.targetVal - m.curVal) * lerpRate;
+      const rate = (game.drag && game.drag.mech === m) ? 0.36 : lerpRate;
+      if (m.kind === 'rotate') m.curAngle += (m.targetAngle - m.curAngle) * rate;
+      if (m.kind === 'slide')  m.curVal += (m.targetVal - m.curVal) * rate;
     }
     for (const b of game.blocks) {
       let x = b.x, y = b.y, z = b.z;
@@ -536,11 +766,8 @@
   // TRUE if adjacent in 3D (dist == 1 on same Y) OR adjacent in 2D ISOMETRIC SCREEN SPACE (Optical Illusion!)
   function areConnected(a, b) {
     if (!a.walkable || !b.walkable || a.id === b.id) return false;
-    // 1. Real 3D adjacency
     const d3 = Math.abs(a.wx - b.wx) + Math.abs(a.wz - b.wz);
     if (Math.abs(a.wy - b.wy) < 0.12 && Math.abs(d3 - 1.0) < 0.15) return true;
-    // 2. Monument Valley Optical Illusion: 2D orthographic projection adjacency!
-    // Unit step along X or Z in isometric screen space has delta (+-COS30, +-SIN30)
     const pa = isoProject(a.wx, a.wy, a.wz, 1, 0, 0);
     const pb = isoProject(b.wx, b.wy, b.wz, 1, 0, 0);
     const dx = Math.abs(pa.sx - pb.sx), dy = Math.abs(pa.sy - pb.sy);
@@ -571,16 +798,129 @@
   }
 
   // =========================================================================
-  // 5. ISOMETRIC ARCHITECTURAL RENDERER (Painter's Depth Sort)
+  // 5. ATMOSPHERIC SKY, CLOUDS, DUST & ISOMETRIC ARCHITECTURAL RENDERER
   // =========================================================================
-  function drawIsoBlock(b, pal) {
+  function drawSkyAndAtmosphere(w, h, pal, now) {
+    const horizonY = h * 0.765;
+
+    // 1. Multi-stop layered sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, pal.bgTop);
+    skyGrad.addColorStop(0.52, pal.bgMid);
+    skyGrad.addColorStop(1, pal.bgBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 2);
+
+    // 2. Soft celestial sun/moon halo in upper sky
+    const sunX = w * 0.74, sunY = h * 0.21;
+    const halo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, w * 0.34);
+    halo.addColorStop(0, 'rgba(255, 250, 238, 0.34)');
+    halo.addColorStop(0.32, 'rgba(255, 245, 225, 0.11)');
+    halo.addColorStop(1, 'rgba(255, 245, 225, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, w, horizonY);
+
+    ctx.fillStyle = pal.celestial;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, Math.min(w, h) * 0.036, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 3. Slow-drifting Monument Valley geometric cloud/mist ribbons
+    for (const cl of ambientClouds) {
+      const cx = (((cl.x + now * cl.speed) % 1.45) - 0.22) * w;
+      const cy = cl.y * h;
+      const cw = cl.w * w;
+      const ch = cl.h * h;
+      const r = ch * 0.5;
+      ctx.save();
+      ctx.globalAlpha = cl.alpha;
+      const cg = ctx.createLinearGradient(cx, cy, cx + cw, cy);
+      cg.addColorStop(0, 'rgba(255,255,255,0)');
+      cg.addColorStop(0.25, pal.cloud);
+      cg.addColorStop(0.75, pal.cloud);
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.moveTo(cx + r, cy);
+      ctx.lineTo(cx + cw - r, cy);
+      ctx.arc(cx + cw - r, cy + r, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(cx + r, cy + ch);
+      ctx.arc(cx + r, cy + r, r, Math.PI / 2, -Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Floating luminous dust motes
+    ctx.save();
+    for (const d of ambientDust) {
+      const dy = ((d.y - now * d.vy) % 0.76 + 0.76) % 0.76;
+      const dx = d.x + Math.sin(now * 0.0005 + d.phase) * 0.028;
+      const pulse = 0.22 + 0.36 * (0.5 + 0.5 * Math.sin(now * 0.0018 + d.phase));
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = pal.dust;
+      ctx.beginPath();
+      ctx.arc(dx * w, dy * h, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 5. Reflective serene water plane at bottom
+    const waterGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+    waterGrad.addColorStop(0, pal.water);
+    waterGrad.addColorStop(1, pal.waterBot);
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    // Horizon mist line
+    const seamGrad = ctx.createLinearGradient(0, 0, w, 0);
+    seamGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    seamGrad.addColorStop(0.5, 'rgba(255,248,236,0.28)');
+    seamGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = seamGrad;
+    ctx.fillRect(0, horizonY - 1, w, 2);
+
+    // Subtle shimmering water ripples
+    for (let i = 0; i < 8; i++) {
+      const wy = horizonY + 14 + i * ((h - horizonY - 20) / 8);
+      const drift = Math.sin(now * 0.0009 + i * 1.4) * 20;
+      const rw = w * (0.58 - i * 0.045);
+      const rx = (w - rw) * 0.5 + drift;
+      ctx.fillStyle = `rgba(255, 248, 236, ${0.075 - i * 0.006})`;
+      ctx.fillRect(rx, wy, rw, 1.5);
+    }
+  }
+
+  function drawIsoBlock(b, pal, now) {
     const S = game.scale, cx = game.cx, cy = game.cy;
     const p = isoProject(b.wx, b.wy, b.wz, S, cx, cy);
     const dx = COS30 * S, dy = SIN30 * S;
 
-    const topCol   = b.coral ? '#f4a28c' : (b.goal ? '#fff7d6' : pal.top);
-    const leftCol  = b.coral ? '#e07a5f' : pal.left;
-    const rightCol = b.coral ? '#b85346' : pal.right;
+    const activeMechId = game.drag ? game.drag.mech.id : game.hoverMechId;
+    const isHighlighted = !!(b.group && activeMechId && b.group === activeMechId);
+
+    // Three-face soft directional lighting gradients
+    const topGrad = ctx.createLinearGradient(p.sx - dx, p.sy - dy, p.sx + dx, p.sy + dy);
+    if (b.coral) {
+      topGrad.addColorStop(0, '#f8b49d');
+      topGrad.addColorStop(1, '#ea937c');
+    } else if (b.goal) {
+      topGrad.addColorStop(0, '#fffbf0');
+      topGrad.addColorStop(1, '#f9e7be');
+    } else {
+      topGrad.addColorStop(0, pal.top);
+      topGrad.addColorStop(1, pal.topShade);
+    }
+
+    const leftGrad = ctx.createLinearGradient(p.sx - dx, p.sy, p.sx, p.sy + dy + S);
+    leftGrad.addColorStop(0, b.coral ? '#e57e63' : pal.left);
+    leftGrad.addColorStop(1, b.coral ? '#c66149' : pal.leftShade);
+
+    const rightGrad = ctx.createLinearGradient(p.sx, p.sy + dy, p.sx + dx, p.sy + S);
+    rightGrad.addColorStop(0, b.coral ? '#b65044' : pal.right);
+    rightGrad.addColorStop(1, b.coral ? '#8e3830' : pal.rightShade);
 
     // Top diamond face
     ctx.beginPath();
@@ -589,8 +929,8 @@
     ctx.lineTo(p.sx, p.sy + dy);
     ctx.lineTo(p.sx - dx, p.sy);
     ctx.closePath();
-    ctx.fillStyle = topCol; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = topGrad;
+    ctx.fill();
 
     // Left shaded face
     ctx.beginPath();
@@ -599,7 +939,8 @@
     ctx.lineTo(p.sx, p.sy + dy + S);
     ctx.lineTo(p.sx - dx, p.sy + S);
     ctx.closePath();
-    ctx.fillStyle = leftCol; ctx.fill();
+    ctx.fillStyle = leftGrad;
+    ctx.fill();
 
     // Right deep-shadow face
     ctx.beginPath();
@@ -608,104 +949,454 @@
     ctx.lineTo(p.sx, p.sy + dy + S);
     ctx.lineTo(p.sx + dx, p.sy + S);
     ctx.closePath();
-    ctx.fillStyle = rightCol; ctx.fill();
+    ctx.fillStyle = rightGrad;
+    ctx.fill();
 
-    // Golden Sacred Altar on goal block
+    // Crisp sunlit ridge highlight & subtle architectural cornice step lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.sx - dx, p.sy);
+    ctx.lineTo(p.sx, p.sy - dy);
+    ctx.lineTo(p.sx + dx, p.sy);
+    ctx.stroke();
+
+    // Subtle stone cornice groove along upper left/right faces
+    const grooveY = S * 0.16;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(p.sx - dx + 1, p.sy + grooveY);
+    ctx.lineTo(p.sx, p.sy + dy + grooveY);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(p.sx, p.sy + dy + grooveY);
+    ctx.lineTo(p.sx + dx - 1, p.sy + grooveY);
+    ctx.stroke();
+
+    // Subtle walkable tile inlaid stone step carving
+    if (b.walkable && !b.goal && !b.isSwitch && !b.portalTo) {
+      const k = 0.66;
+      ctx.strokeStyle = b.coral ? 'rgba(255, 245, 238, 0.25)' : 'rgba(120, 92, 78, 0.14)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(p.sx, p.sy - dy * k);
+      ctx.lineTo(p.sx + dx * k, p.sy);
+      ctx.lineTo(p.sx, p.sy + dy * k);
+      ctx.lineTo(p.sx - dx * k, p.sy);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Subtle fluted line on decorative pillars
+    if (!b.walkable && !b.coral) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p.sx - dx * 0.5, p.sy + dy * 0.5 + S * 0.22);
+      ctx.lineTo(p.sx - dx * 0.5, p.sy + dy * 0.5 + S * 0.85);
+      ctx.stroke();
+    }
+
+    // Luminous highlight outline when player drags/hovers this block's mechanism
+    if (isHighlighted) {
+      ctx.save();
+      ctx.strokeStyle = b.coral ? 'rgba(255, 244, 224, 0.82)' : 'rgba(255, 230, 150, 0.78)';
+      ctx.lineWidth = 1.8;
+      ctx.shadowColor = pal.accent;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(p.sx, p.sy - dy);
+      ctx.lineTo(p.sx + dx, p.sy);
+      ctx.lineTo(p.sx + dx, p.sy + S);
+      ctx.lineTo(p.sx, p.sy + dy + S);
+      ctx.lineTo(p.sx - dx, p.sy + S);
+      ctx.lineTo(p.sx - dx, p.sy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Target tile beacon while Ida is walking toward it
+    if (game.ida.walking && game.ida.targetId === b.id) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 252, 244, ${0.42 + pulse * 0.4})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(p.sx, p.sy, S * (0.24 + pulse * 0.07), S * (0.12 + pulse * 0.035), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Golden Sacred Altar on goal block (rotating rings + gentle light beam)
     if (b.goal) {
-      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.28, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = pal.accent;
-      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.12, 0, Math.PI * 2); ctx.fill();
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0032);
+      ctx.save();
+      // Vertical soft light beam
+      const beam = ctx.createLinearGradient(p.sx, p.sy, p.sx, p.sy - S * 2.1);
+      beam.addColorStop(0, 'rgba(255, 236, 170, 0.34)');
+      beam.addColorStop(0.55, 'rgba(255, 244, 206, 0.11)');
+      beam.addColorStop(1, 'rgba(255, 244, 206, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(p.sx - S * 0.24, p.sy);
+      ctx.lineTo(p.sx + S * 0.24, p.sy);
+      ctx.lineTo(p.sx + S * 0.36, p.sy - S * 2.1);
+      ctx.lineTo(p.sx - S * 0.36, p.sy - S * 2.1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rotating sacred geometric rings in isometric projection
+      ctx.translate(p.sx, p.sy);
+      ctx.scale(1, 0.56);
+      ctx.rotate(now * 0.0011);
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, S * 0.36, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.rotate(-now * 0.0024);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 250, 230, 0.85)';
+      ctx.lineWidth = 1.3;
+      const rSq = S * 0.22;
+      ctx.strokeRect(-rSq * 0.72, -rSq * 0.72, rSq * 1.44, rSq * 1.44);
+
+      // Luminous core
+      ctx.fillStyle = '#fff9e6';
+      ctx.shadowColor = pal.accent;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, S * (0.1 + pulse * 0.03), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    // Pressure switch pad
+
+    // Pressure switch pad with recessed socket & activation glow
     if (b.isSwitch) {
-      ctx.fillStyle = game.switchOn ? '#4ade80' : pal.accent;
-      ctx.beginPath(); ctx.arc(p.sx, p.sy, S * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.fillStyle = 'rgba(30, 35, 50, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(p.sx, p.sy + 1, S * 0.3, S * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const col = game.switchOn ? '#5eead4' : pal.accent;
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = game.switchOn ? 12 : 6;
+      ctx.beginPath();
+      ctx.ellipse(p.sx, p.sy - (game.switchOn ? 0 : 2), S * 0.23, S * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
     }
+
     // Monument Valley Black-Void Archway Portal
     if (b.portalTo) {
-      ctx.fillStyle = '#090d16';
-      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2;
+      ctx.save();
+      // Outer stone arch silhouette
+      ctx.fillStyle = '#080c17';
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = pal.accent;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(p.sx, p.sy - S * 0.45, S * 0.24, Math.PI, 0);
-      ctx.lineTo(p.sx + S * 0.24, p.sy);
-      ctx.lineTo(p.sx - S * 0.24, p.sy);
+      ctx.arc(p.sx, p.sy - S * 0.45, S * 0.25, Math.PI, 0);
+      ctx.lineTo(p.sx + S * 0.25, p.sy + 1);
+      ctx.lineTo(p.sx - S * 0.25, p.sy + 1);
       ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner shimmering void starlight
+      const shimmer = 0.35 + 0.35 * Math.sin(now * 0.004);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(255, 236, 178, ${shimmer})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy - S * 0.42, S * 0.14, Math.PI * 1.08, -Math.PI * 0.08);
+      ctx.stroke();
+      ctx.restore();
     }
+
     // Coral slider 3-dot tactile grip
     if (b.coral && !b.walkable) {
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillStyle = isHighlighted ? '#ffffff' : 'rgba(255,248,240,0.82)';
       for (let i = -1; i <= 1; i++) {
-        ctx.beginPath(); ctx.arc(p.sx - dx * 0.5, p.sy + S * 0.65 + i * 6, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.sx - dx * 0.5, p.sy + S * 0.65 + i * 6.5, isHighlighted ? 2.6 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
 
-  function drawIda(x, y, z) {
+  function drawIda(x, y, z, now) {
     const S = game.scale;
     const p = isoProject(x, y, z, S, game.cx, game.cy);
-    const bob = game.ida.walking ? Math.abs(Math.sin(performance.now() * 0.015)) * 4 : 0;
-    const bx = p.sx, by = p.sy - bob;
-    // Soft ground shadow
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-    ctx.beginPath(); ctx.ellipse(p.sx, p.sy, S * 0.22, S * 0.11, 0, 0, Math.PI * 2); ctx.fill();
-    // White dress / cape
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(bx, by - S * 0.55); ctx.lineTo(bx + S * 0.22, by); ctx.lineTo(bx - S * 0.22, by); ctx.closePath(); ctx.fill();
+    const ida = game.ida;
+    // Graceful stride bounce while walking + gentle breathing while idle
+    const stepArc = ida.walking ? Math.sin(ida.t * Math.PI) * (S * 0.13) : Math.sin(now * 0.003) * 1.1;
+    const lean = ida.walking ? Math.sin(ida.t * Math.PI) * 0.075 * ida.facing : 0;
+    const sway = ida.walking ? Math.sin(ida.t * Math.PI * 2) * (S * 0.025) : 0;
+
+    // Soft ground contact shadow
+    const shadowScale = ida.walking ? (1 - Math.sin(ida.t * Math.PI) * 0.22) : 1;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy + 1, S * 0.23 * shadowScale, S * 0.11 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(p.sx, p.sy - stepArc);
+    ctx.rotate(lean);
+
+    // Subtle feet peek while stepping
+    if (ida.walking) {
+      const fOff = Math.sin(ida.t * Math.PI * 2) * S * 0.06;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-S * 0.05 + fOff, 0, S * 0.036, 0, Math.PI * 2);
+      ctx.arc(S * 0.05 - fOff, 0, S * 0.036, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // White dress / cape with soft shading
+    const dressGrad = ctx.createLinearGradient(-S * 0.2, -S * 0.55, S * 0.2, 0);
+    dressGrad.addColorStop(0, '#ffffff');
+    dressGrad.addColorStop(1, '#e8e2da');
+    ctx.fillStyle = dressGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -S * 0.57);
+    ctx.lineTo(S * 0.22 + sway, 0);
+    ctx.lineTo(-S * 0.22 + sway, 0);
+    ctx.closePath();
+    ctx.fill();
+
     // Dark head
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath(); ctx.arc(bx, by - S * 0.62, S * 0.13, 0, Math.PI * 2); ctx.fill();
-    // Iconic white conical hat
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(bx, by - S * 1.15); ctx.lineTo(bx + S * 0.20, by - S * 0.64); ctx.lineTo(bx - S * 0.20, by - S * 0.64); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1b2436';
+    ctx.beginPath();
+    ctx.arc(0, -S * 0.64, S * 0.125, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iconic white conical hat with crisp rim
+    const hatGrad = ctx.createLinearGradient(-S * 0.18, -S * 1.15, S * 0.18, -S * 0.65);
+    hatGrad.addColorStop(0, '#ffffff');
+    hatGrad.addColorStop(1, '#ebe4db');
+    ctx.fillStyle = hatGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -S * 1.17);
+    ctx.lineTo(S * 0.20, -S * 0.66);
+    ctx.lineTo(-S * 0.20, -S * 0.66);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
   }
 
-  function step() {
-    updateBlockPositions(0.15);
+  function drawMechanismHandles(pal, now) {
+    const S = game.scale;
+    for (const m of game.mechs) {
+      const hx = (m.kind === 'slide' && m.axis === 'x') ? m.handle[0] + m.curVal : m.handle[0];
+      const hy = (m.kind === 'slide' && m.axis === 'y') ? m.handle[1] + m.curVal : m.handle[1];
+      const hz = (m.kind === 'slide' && m.axis === 'z') ? m.handle[2] + m.curVal : m.handle[2];
+      const hp = isoProject(hx, hy, hz, S, game.cx, game.cy);
+      m._sx = hp.sx; m._sy = hp.sy;
 
-    // Move Ida along BFS path
+      const isActive = (game.drag && game.drag.mech === m) || game.hoverMechId === m.id;
+      const idlePulse = 0.5 + 0.5 * Math.sin(now * 0.003);
+
+      // Draw subtle travel rail for coral slider when hovered or dragged
+      if (m.kind === 'slide' && isActive) {
+        const pMin = isoProject(
+          m.axis === 'x' ? m.handle[0] + m.min : m.handle[0],
+          m.axis === 'y' ? m.handle[1] + m.min : m.handle[1],
+          m.axis === 'z' ? m.handle[2] + m.min : m.handle[2],
+          S, game.cx, game.cy
+        );
+        const pMax = isoProject(
+          m.axis === 'x' ? m.handle[0] + m.max : m.handle[0],
+          m.axis === 'y' ? m.handle[1] + m.max : m.handle[1],
+          m.axis === 'z' ? m.handle[2] + m.max : m.handle[2],
+          S, game.cx, game.cy
+        );
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 240, 224, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pMin.sx, pMin.sy);
+        ctx.lineTo(pMax.sx, pMax.sy);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(hp.sx, hp.sy);
+      if (isActive) ctx.scale(1.1, 1.1);
+
+      // Soft outer halo when hovered/dragged (or subtle breathing cue)
+      ctx.beginPath();
+      ctx.arc(0, 0, S * (isActive ? 0.66 : 0.54 + idlePulse * 0.04), 0, Math.PI * 2);
+      ctx.strokeStyle = isActive
+        ? 'rgba(255, 246, 214, 0.72)'
+        : `rgba(255, 246, 214, ${0.12 + idlePulse * 0.1})`;
+      ctx.lineWidth = isActive ? 2 : 1.2;
+      ctx.stroke();
+
+      if (m.kind === 'rotate') {
+        ctx.rotate(m.curAngle);
+        if (isActive) {
+          ctx.shadowColor = pal.accent;
+          ctx.shadowBlur = 14;
+        }
+        // Center brass hub
+        ctx.fillStyle = 'rgba(20, 26, 40, 0.42)';
+        ctx.beginPath();
+        ctx.arc(0, 0, S * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = isActive ? '#fff3c4' : pal.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, S * 0.44, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * S * 0.56, Math.sin(a) * S * 0.56);
+          ctx.stroke();
+          ctx.fillStyle = '#fff9ea';
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * S * 0.58, Math.sin(a) * S * 0.58, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        if (isActive) {
+          ctx.shadowColor = '#f4a28c';
+          ctx.shadowBlur = 14;
+        }
+        ctx.fillStyle = isActive ? '#eb886d' : '#e07a5f';
+        ctx.strokeStyle = '#fff8ef';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, S * 0.37, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff9f0';
+        ctx.font = `700 ${Math.floor(S * 0.38)}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.axis === 'y' ? '↕' : '↔', 0, 1);
+      }
+      ctx.restore();
+    }
+  }
+
+  function spawnCelebrationPetals(goalBlock) {
+    const w = canvas.width || 400, h = canvas.height || 760;
+    const gp = isoProject(goalBlock.wx, goalBlock.wy, goalBlock.wz, game.scale, game.cx, game.cy);
+    for (let i = 0; i < 42; i++) {
+      const fromGoal = i < 18;
+      game.petals.push({
+        x: fromGoal ? gp.sx + (Math.random() - 0.5) * 40 : Math.random() * w,
+        y: fromGoal ? gp.sy - Math.random() * 24 : h * 0.78 + Math.random() * 40,
+        vx: (Math.random() - 0.5) * 1.1,
+        vy: -(0.8 + Math.random() * 1.6),
+        size: 3.2 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.08,
+        phase: Math.random() * Math.PI * 2,
+        life: 85 + Math.floor(Math.random() * 40),
+        maxLife: 125
+      });
+    }
+  }
+
+  // =========================================================================
+  // 6. MAIN LOOP & RENDER
+  // =========================================================================
+  function step() {
+    updateBlockPositions(0.16);
+
     const ida = game.ida;
     if (ida.walking) {
-      ida.t += 0.075;
+      ida.t += 0.072;
       const a = game.blocks.find(b => b.id === ida.fromId);
       const b = game.blocks.find(b => b.id === ida.toId);
+      if (a && b) {
+        const pa = isoProject(a.wx, a.wy, a.wz, 1, 0, 0);
+        const pb = isoProject(b.wx, b.wy, b.wz, 1, 0, 0);
+        if (Math.abs(pb.sx - pa.sx) > 0.02) ida.facing = pb.sx > pa.sx ? 1 : -1;
+      }
       if (ida.t >= 1) {
         ida.blockId = b.id; ida.x = b.wx; ida.y = b.wy; ida.z = b.wz;
         AudioSys.step();
         if (b.isSwitch && !game.switchOn) {
-          game.switchOn = true; AudioSys.illusion();
+          game.switchOn = true;
+          AudioSys.switchPress();
+          const sp = isoProject(b.wx, b.wy, b.wz, game.scale, game.cx, game.cy);
+          game.ripples.push({ x: sp.sx, y: sp.sy, r: 6, a: 0.95, iso: true, color: '94, 234, 212' });
         }
-        // Archway Portal Teleport!
         if (b.portalTo) {
           const dest = game.blocks.find(k => k.id === b.portalTo);
           if (dest) {
-            AudioSys.illusion();
+            AudioSys.portal();
             ida.blockId = dest.id; ida.x = dest.wx; ida.y = dest.wy; ida.z = dest.wz;
-            ida.path = []; ida.walking = false;
-            for (let i = 0; i < 14; i++) {
-              const ang = (i / 14) * Math.PI * 2;
-              game.particles.push({ x: dest.wx, y: dest.wy + 0.4, z: dest.wz, vx: Math.cos(ang) * 0.04, vy: 0.05, vz: Math.sin(ang) * 0.04, life: 36 });
+            ida.path = []; ida.targetId = ''; ida.walking = false;
+            const dp = isoProject(dest.wx, dest.wy, dest.wz, game.scale, game.cx, game.cy);
+            game.ripples.push({ x: dp.sx, y: dp.sy, r: 5, a: 0.95, iso: true });
+            for (let i = 0; i < 16; i++) {
+              const ang = (i / 16) * Math.PI * 2;
+              game.particles.push({ x: dest.wx, y: dest.wy + 0.4, z: dest.wz, vx: Math.cos(ang) * 0.045, vy: 0.055, vz: Math.sin(ang) * 0.045, life: 40 });
             }
           }
         }
         if (b.goal && game.winTimer === 0) {
           AudioSys.win();
-          game.winTimer = 85;
-          for (let i = 0; i < 24; i++) {
-            const ang = (i / 24) * Math.PI * 2;
-            game.particles.push({ x: b.wx, y: b.wy + 0.5, z: b.wz, vx: Math.cos(ang) * 0.06, vy: 0.07 + Math.random() * 0.05, vz: Math.sin(ang) * 0.06, life: 55 });
+          game.winTimer = 105;
+          ida.targetId = '';
+          if (!progress.cleared.includes(game.chapIdx)) {
+            progress.cleared.push(game.chapIdx);
+          }
+          progress.unlocked = Math.max(progress.unlocked, Math.min(CHAPTERS.length - 1, game.chapIdx + 1));
+          Storage.saveProgress(progress);
+          renderChapterDots();
+          const banner = document.getElementById('ui-clear');
+          if (banner) {
+            banner.textContent = game.chapIdx === CHAPTERS.length - 1 ? '终章圣坛已启 · 旅途圆满' : '圣坛已启 · 光尘引路';
+            banner.classList.add('show');
+          }
+          spawnCelebrationPetals(b);
+          for (let i = 0; i < 28; i++) {
+            const ang = (i / 28) * Math.PI * 2;
+            game.particles.push({ x: b.wx, y: b.wy + 0.5, z: b.wz, vx: Math.cos(ang) * 0.06, vy: 0.075 + Math.random() * 0.055, vz: Math.sin(ang) * 0.06, life: 60 });
           }
         }
         if (ida.path.length > 0) {
           ida.fromId = b.id; ida.toId = ida.path.shift(); ida.t = 0;
         } else {
           ida.walking = false;
+          ida.targetId = '';
         }
       } else {
-        ida.x = a.wx + (b.wx - a.wx) * ida.t;
-        ida.y = a.wy + (b.wy - a.wy) * ida.t;
-        ida.z = a.wz + (b.wz - a.wz) * ida.t;
+        // Gentle ease-in-out stride per tile
+        const u = ida.t * ida.t * (3 - 2 * ida.t);
+        ida.x = a.wx + (b.wx - a.wx) * u;
+        ida.y = a.wy + (b.wy - a.wy) * u;
+        ida.z = a.wz + (b.wz - a.wz) * u;
       }
     } else {
       const cur = game.blocks.find(b => b.id === ida.blockId);
@@ -745,133 +1436,202 @@
     game.cx = w * 0.48;
     game.cy = h * 0.54;
 
+    const now = performance.now();
     const pal = CHAPTERS[game.chapIdx].palette;
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, pal.bgTop);
-    grad.addColorStop(0.76, pal.bgBot);
-    grad.addColorStop(0.765, pal.water);
-    grad.addColorStop(1, '#0d1522');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
 
-    // Subtle shimmering water lines at bottom
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    for (let i = 0; i < 6; i++) {
-      const wy = h * 0.79 + i * 18;
-      const wx = Math.sin(performance.now() * 0.001 + i) * 18;
-      ctx.fillRect(w * 0.18 + wx, wy, w * 0.64, 2);
-    }
+    drawSkyAndAtmosphere(w, h, pal, now);
 
-    // Painter's depth sort: back-to-front by (x + z + y * 0.15)
+    // Painter's depth sort: back-to-front
     const sorted = [...game.blocks].sort((a, b) => (a.wx + a.wz + a.wy * 0.05) - (b.wx + b.wz + b.wy * 0.05));
     const idaDepth = game.ida.x + game.ida.z + game.ida.y * 0.05 + 0.15;
     let idaDrawn = false;
 
     for (const b of sorted) {
       if (!idaDrawn && (b.wx + b.wz + b.wy * 0.05) > idaDepth) {
-        drawIda(game.ida.x, game.ida.y, game.ida.z);
+        drawIda(game.ida.x, game.ida.y, game.ida.z, now);
         idaDrawn = true;
       }
-      drawIsoBlock(b, pal);
+      drawIsoBlock(b, pal, now);
     }
-    if (!idaDrawn) drawIda(game.ida.x, game.ida.y, game.ida.z);
+    if (!idaDrawn) drawIda(game.ida.x, game.ida.y, game.ida.z, now);
 
     // Draw Patrolling Crow People (乌鸦人)
     for (const c of game.crows) {
       const S = game.scale, cp = isoProject(c.x, c.y, c.z, S, game.cx, game.cy);
-      const bob = Math.abs(Math.sin(performance.now() * 0.009)) * 3;
+      const bob = Math.abs(Math.sin(now * 0.009)) * 3;
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(cp.sx, cp.sy + 1, S * 0.22, S * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = '#111622';
-      ctx.beginPath(); ctx.moveTo(cp.sx, cp.sy - S * 0.72 - bob); ctx.lineTo(cp.sx + S * 0.24, cp.sy - bob); ctx.lineTo(cp.sx - S * 0.24, cp.sy - bob); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cp.sx, cp.sy - S * 0.74 - bob);
+      ctx.lineTo(cp.sx + S * 0.24, cp.sy - bob);
+      ctx.lineTo(cp.sx - S * 0.24, cp.sy - bob);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#ff6b6b';
-      ctx.beginPath(); ctx.arc(cp.sx + S * 0.06, cp.sy - S * 0.52 - bob, 2.2, 0, Math.PI * 2); ctx.fill();
-      // Beak
+      ctx.beginPath();
+      ctx.arc(cp.sx + S * 0.06, cp.sy - S * 0.54 - bob, 2.3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#f4d35e';
-      ctx.beginPath(); ctx.moveTo(cp.sx + S * 0.14, cp.sy - S * 0.54 - bob); ctx.lineTo(cp.sx + S * 0.34, cp.sy - S * 0.48 - bob); ctx.lineTo(cp.sx + S * 0.14, cp.sy - S * 0.44 - bob); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cp.sx + S * 0.14, cp.sy - S * 0.56 - bob);
+      ctx.lineTo(cp.sx + S * 0.34, cp.sy - S * 0.50 - bob);
+      ctx.lineTo(cp.sx + S * 0.14, cp.sy - S * 0.46 - bob);
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // Draw interactive brass crank wheels & coral slider handles
-    for (const m of game.mechs) {
-      const hx = (m.kind === 'slide' && m.axis === 'x') ? m.handle[0] + m.curVal : m.handle[0];
-      const hy = (m.kind === 'slide' && m.axis === 'y') ? m.handle[1] + m.curVal : m.handle[1];
-      const hz = (m.kind === 'slide' && m.axis === 'z') ? m.handle[2] + m.curVal : m.handle[2];
-      const hp = isoProject(hx, hy, hz, game.scale, game.cx, game.cy);
-      m._sx = hp.sx; m._sy = hp.sy;
-      ctx.save();
-      ctx.translate(hp.sx, hp.sy);
-      if (m.kind === 'rotate') {
-        ctx.rotate(m.curAngle);
-        ctx.strokeStyle = pal.accent; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, game.scale * 0.44, 0, Math.PI * 2); ctx.stroke();
-        for (let k = 0; k < 4; k++) {
-          const a = (k * Math.PI) / 2;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * game.scale * 0.56, Math.sin(a) * game.scale * 0.56); ctx.stroke();
-          ctx.fillStyle = '#fff6e0';
-          ctx.beginPath(); ctx.arc(Math.cos(a) * game.scale * 0.58, Math.sin(a) * game.scale * 0.58, 4.5, 0, Math.PI * 2); ctx.fill();
-        }
-      } else {
-        ctx.fillStyle = '#e07a5f'; ctx.strokeStyle = '#fff6e8'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, game.scale * 0.36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff6e8'; ctx.font = `700 ${Math.floor(game.scale * 0.38)}px system-ui`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(m.axis === 'y' ? '↕' : '↔', 0, 1);
-      }
-      ctx.restore();
-    }
+    drawMechanismHandles(pal, now);
 
-    // Tap ripples & celebration sparkles
+    // Concentric white water-ripple tap feedback
     for (let i = game.ripples.length - 1; i >= 0; i--) {
       const rp = game.ripples[i];
-      rp.r += 1.6; rp.a -= 0.045;
-      ctx.strokeStyle = `rgba(255, 246, 232, ${Math.max(0, rp.a)})`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+      rp.r += 1.55;
+      rp.a -= 0.032;
+      const col = rp.color || '255, 250, 240';
+      const alpha = Math.max(0, rp.a);
+      ctx.save();
+      ctx.strokeStyle = `rgba(${col}, ${alpha})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (rp.iso) {
+        ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.56, 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+
+      // Soft inner secondary ring
+      if (rp.r > 8) {
+        ctx.strokeStyle = `rgba(${col}, ${alpha * 0.48})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        if (rp.iso) {
+          ctx.ellipse(rp.x, rp.y, rp.r * 0.62, rp.r * 0.62 * 0.56, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(rp.x, rp.y, rp.r * 0.62, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
       if (rp.a <= 0) game.ripples.splice(i, 1);
     }
+
+    // 3D Sparkles (portal / goal)
     for (let i = game.particles.length - 1; i >= 0; i--) {
       const pt = game.particles[i];
       pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz; pt.life--;
       const pp = isoProject(pt.x, pt.y, pt.z, game.scale, game.cx, game.cy);
-      ctx.fillStyle = pal.accent; ctx.globalAlpha = pt.life / 55;
-      ctx.beginPath(); ctx.arc(pp.sx, pp.sy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.accent;
+      ctx.globalAlpha = Math.max(0, pt.life / 60);
+      ctx.beginPath();
+      ctx.arc(pp.sx, pp.sy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
       if (pt.life <= 0) game.particles.splice(i, 1);
+    }
+
+    // Celebration floating luminous petals
+    for (let i = game.petals.length - 1; i >= 0; i--) {
+      const pe = game.petals[i];
+      pe.x += pe.vx + Math.sin(now * 0.004 + pe.phase) * 0.45;
+      pe.y += pe.vy;
+      pe.rot += pe.vrot;
+      pe.life--;
+      ctx.save();
+      ctx.translate(pe.x, pe.y);
+      ctx.rotate(pe.rot);
+      ctx.globalAlpha = Math.max(0, Math.min(0.9, pe.life / 45));
+      ctx.fillStyle = (i % 2 === 0) ? '#fff6de' : pal.accent;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, pe.size, pe.size * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (pe.life <= 0) game.petals.splice(i, 1);
     }
     ctx.globalAlpha = 1;
   }
 
   // =========================================================================
-  // 6. ONE-FINGER TAP INTERACTION (Tap Wheel/Slider OR Tap Any Walkable Tile)
+  // 7. TACTILE DRAG + SNAP & TAP INTERACTION
   // =========================================================================
+  function isMechAligned(m) {
+    if (m.kind === 'rotate') return m.step === m.targetStep;
+    if (m.kind === 'slide') return m.min < 0 ? m.val === m.min : m.val === m.max;
+    return false;
+  }
+
   function triggerMech(m) {
-    // Don't move a mechanism Ida is currently standing on if it rotates
+    if (!m) return;
     const curB = game.blocks.find(b => b.id === game.ida.blockId);
     if (m.kind === 'rotate' && curB && curB.group === m.id) return;
     if (m.kind === 'rotate') {
       m.step = (m.step + 1) % 4;
-      m.targetAngle = m.step * (Math.PI / 2);
+      // Keep shortest forward rotation angle smooth
+      const desired = m.step * (Math.PI / 2);
+      let diff = desired - m.curAngle;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      m.curAngle = desired - diff;
+      m.targetAngle = desired;
       AudioSys.crank();
-      if (m.step === m.targetStep) AudioSys.illusion();
+      if (isMechAligned(m)) AudioSys.illusion();
     } else if (m.kind === 'slide') {
       m.val = (m.val === m.max) ? m.min : m.max;
       m.targetVal = m.val;
       AudioSys.crank();
-      if (m.val === m.max) AudioSys.illusion();
+      if (isMechAligned(m)) AudioSys.illusion();
     }
+  }
+
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    return {
+      px: (e.clientX - rect.left) * dpr,
+      py: (e.clientY - rect.top) * dpr
+    };
+  }
+
+  function hitTestMech(px, py) {
+    for (const m of game.mechs) {
+      if (Math.hypot(px - m._sx, py - m._sy) < game.scale * 0.78) return m;
+    }
+    return null;
   }
 
   canvas.addEventListener('pointerdown', (e) => {
     AudioSys.ensure();
     if (!game.started || game.winTimer > 0) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const px = (e.clientX - rect.left) * dpr;
-    const py = (e.clientY - rect.top) * dpr;
-    game.ripples.push({ x: px, y: py, r: 4, a: 0.9 });
+    const { px, py } = getPointerPos(e);
 
-    // 1. Check brass wheels & coral slider handles first
-    for (const m of game.mechs) {
-      if (Math.hypot(px - m._sx, py - m._sy) < game.scale * 0.75) {
-        triggerMech(m);
+    // 1. Check brass wheels & coral slider handles first (supports both drag & tap!)
+    const hitM = hitTestMech(px, py);
+    if (hitM) {
+      const curB = game.blocks.find(b => b.id === game.ida.blockId);
+      if (hitM.kind === 'rotate' && curB && curB.group === hitM.id) {
+        game.ripples.push({ x: px, y: py, r: 4, a: 0.65, iso: false });
         return;
       }
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+      }
+      game.drag = {
+        mech: hitM,
+        pointerId: e.pointerId,
+        startX: px,
+        startY: py,
+        startPointerAngle: Math.atan2(py - hitM._sy, px - hitM._sx),
+        startAngle: hitM.curAngle,
+        startVal: hitM.curVal,
+        moved: false,
+        lastNotch: hitM.kind === 'rotate'
+          ? Math.round(hitM.curAngle / (Math.PI / 2))
+          : Math.round(hitM.curVal)
+      };
+      return;
     }
 
     // 2. Otherwise pick closest walkable tile under finger & walk via BFS!
@@ -883,27 +1643,143 @@
       if (d < bestD) { bestD = d; best = b; }
     }
     if (best) {
+      const bp = isoProject(best.wx, best.wy, best.wz, game.scale, game.cx, game.cy);
+      game.ripples.push({ x: bp.sx, y: bp.sy, r: 4, a: 0.92, iso: true });
       const path = findPath(game.ida.blockId, best.id);
       if (path && path.length > 0) {
+        AudioSys.tap();
         game.ida.path = path;
+        game.ida.targetId = best.id;
         game.ida.fromId = game.ida.blockId;
         game.ida.toId = game.ida.path.shift();
         game.ida.t = 0;
         game.ida.walking = true;
       }
+    } else {
+      game.ripples.push({ x: px, y: py, r: 4, a: 0.55, iso: false });
     }
   });
 
+  canvas.addEventListener('pointermove', (e) => {
+    if (!game.started || game.winTimer > 0) return;
+    const { px, py } = getPointerPos(e);
+
+    if (game.drag && game.drag.pointerId === e.pointerId) {
+      const d = game.drag;
+      const m = d.mech;
+      const dist = Math.hypot(px - d.startX, py - d.startY);
+      if (dist > 8) d.moved = true;
+      if (!d.moved) return;
+
+      if (m.kind === 'rotate') {
+        const radius = Math.hypot(px - m._sx, py - m._sy);
+        let deltaAng;
+        if (radius > game.scale * 0.22) {
+          deltaAng = Math.atan2(py - m._sy, px - m._sx) - d.startPointerAngle;
+          while (deltaAng < -Math.PI) deltaAng += Math.PI * 2;
+          while (deltaAng > Math.PI) deltaAng -= Math.PI * 2;
+        } else {
+          deltaAng = ((px - d.startX) / (game.scale * 1.4)) * (Math.PI / 2);
+        }
+        m.targetAngle = d.startAngle + deltaAng;
+        const notch = Math.round(m.targetAngle / (Math.PI / 2));
+        if (notch !== d.lastNotch) {
+          d.lastNotch = notch;
+          AudioSys.gearClick(1.04);
+        }
+      } else if (m.kind === 'slide') {
+        // Project 3D slide axis to 2D screen vector for natural 3-axis dragging
+        const p0 = isoProject(0, 0, 0, game.scale, 0, 0);
+        const p1 = isoProject(
+          m.axis === 'x' ? 1 : 0,
+          m.axis === 'y' ? 1 : 0,
+          m.axis === 'z' ? 1 : 0,
+          game.scale, 0, 0
+        );
+        const ax = p1.sx - p0.sx, ay = p1.sy - p0.sy;
+        const axisLenSq = ax * ax + ay * ay || 1;
+        const deltaUnits = ((px - d.startX) * ax + (py - d.startY) * ay) / axisLenSq;
+        const clamped = Math.max(m.min, Math.min(m.max, d.startVal + deltaUnits));
+        m.targetVal = clamped;
+        const notch = Math.round(clamped);
+        if (notch !== d.lastNotch) {
+          d.lastNotch = notch;
+          AudioSys.gearClick(0.96);
+        }
+      }
+      return;
+    }
+
+    // Desktop hover highlight cue
+    const hM = hitTestMech(px, py);
+    game.hoverMechId = hM ? hM.id : null;
+  });
+
+  function finishDrag(e) {
+    if (!game.drag || game.drag.pointerId !== e.pointerId) return;
+    const d = game.drag;
+    const m = d.mech;
+    game.drag = null;
+
+    if (!d.moved) {
+      triggerMech(m);
+      return;
+    }
+
+    // Smooth damped alignment snap to nearest integer notch
+    if (m.kind === 'rotate') {
+      const snappedNotch = Math.round(m.targetAngle / (Math.PI / 2));
+      m.step = ((snappedNotch % 4) + 4) % 4;
+      const canonical = m.step * (Math.PI / 2);
+      // Keep curAngle close to canonical so it never spins backward 270 deg
+      let diff = canonical - m.curAngle;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      m.curAngle = canonical - diff;
+      m.targetAngle = canonical;
+      AudioSys.snapClick();
+      if (isMechAligned(m)) AudioSys.illusion();
+    } else if (m.kind === 'slide') {
+      m.val = Math.max(m.min, Math.min(m.max, Math.round(m.targetVal)));
+      m.targetVal = m.val;
+      AudioSys.snapClick();
+      if (isMechAligned(m)) AudioSys.illusion();
+    }
+  }
+
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+  canvas.addEventListener('pointerleave', () => { if (!game.drag) game.hoverMechId = null; });
+
+  // =========================================================================
+  // 8. UI CONTROLS & VERIFICATION HOOK
+  // =========================================================================
+  const btnMute = document.getElementById('btn-mute');
+  function syncMuteUI() {
+    btnMute.textContent = AudioSys.muted ? '✕' : '♪';
+    btnMute.classList.toggle('muted', AudioSys.muted);
+  }
+  syncMuteUI();
+
   document.getElementById('btn-play').onclick = () => {
     AudioSys.ensure();
+    AudioSys.tap();
     game.started = true;
     document.getElementById('ov').classList.add('hidden');
   };
-  document.getElementById('btn-prev').onclick = () => loadChapter(game.chapIdx - 1);
-  document.getElementById('btn-next').onclick = () => loadChapter(game.chapIdx + 1);
-  document.getElementById('btn-mute').onclick = (e) => {
+  document.getElementById('btn-prev').onclick = () => {
+    AudioSys.ensure(); AudioSys.tap();
+    loadChapter(game.chapIdx - 1);
+  };
+  document.getElementById('btn-next').onclick = () => {
+    AudioSys.ensure(); AudioSys.tap();
+    loadChapter(game.chapIdx + 1);
+  };
+  btnMute.onclick = () => {
     AudioSys.muted = !AudioSys.muted;
-    e.target.style.opacity = AudioSys.muted ? '0.45' : '1';
+    Storage.saveMuted(AudioSys.muted);
+    syncMuteUI();
+    if (!AudioSys.muted) { AudioSys.ensure(); AudioSys.tap(); }
   };
 
   // Export verification hook
@@ -924,7 +1800,8 @@
     }
   };
 
-  loadChapter(0);
+  updateOverlayProgress();
+  loadChapter(progress.lastChapter || 0);
   step();
   </script>
 </body>

@@ -1,589 +1,2069 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>星园 · Star Garden</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#0a0518;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
-canvas{display:block}
-#load{position:fixed;inset:0;background:#0a0518;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;color:#a8a8c8;gap:12px}
-#load .bar{width:200px;height:3px;background:#1a1a2e;border-radius:2px;overflow:hidden}
-#load .fill{height:100%;width:0%;background:linear-gradient(90deg,#7ec8ff,#ffd34d);transition:width .3s}
-#ui{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
-#ui .chapter{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;color:#ffd34d;text-shadow:0 2px 8px #000;font-size:15px;font-weight:700;letter-spacing:2px}
-#ui .objective{position:absolute;top:44px;left:50%;transform:translateX(-50%);color:#aab;text-shadow:0 2px 6px #000;font-size:12px}
-#dialog{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);width:min(400px,90vw);background:rgba(10,8,20,.9);border:1px solid #ffffff22;border-radius:16px;padding:16px 20px;z-index:20;display:none;color:#dde;font-size:14px;line-height:1.7;text-align:center}
-#dialog .name{color:#ffd34d;font-weight:700;font-size:13px;margin-bottom:6px}
-#title{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#1a1040,#0a0518);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:30;color:#fff}
-#title h1{font-size:38px;background:linear-gradient(135deg,#ffd34d,#ff8ab0,#7ec8ff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;letter-spacing:6px}
-#title p{color:#889;font-size:13px;margin-bottom:32px;letter-spacing:2px}
-#title .go{background:linear-gradient(135deg,#ffd34d,#ff8ab0);color:#0a0518;font-size:17px;font-weight:800;padding:14px 48px;border-radius:28px;cursor:pointer;box-shadow:0 4px 24px #ffd34d44}
-#title small{margin-top:18px;color:#556;font-size:11px}
-#fade{position:fixed;inset:0;background:#0a0518;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s}
+  :root {
+    --bg-deep: #070414;
+    --glass-bg: rgba(16, 12, 38, 0.62);
+    --glass-border: rgba(186, 174, 255, 0.22);
+    --gold: #ffe08a;
+    --gold-soft: rgba(255, 224, 138, 0.35);
+    --cyan: #8ce4ff;
+    --pink: #ffa6d1;
+    --text-main: #f3f1ff;
+    --text-dim: rgba(214, 208, 245, 0.72);
+  }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+  }
+
+  /* 顶部 HUD */
+  #hud {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  #hud.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+    max-width: min(320px, 68vw);
+  }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 24px rgba(5, 2, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .stardust-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 12px rgba(255, 224, 138, 0.55);
+  }
+  .stat-sep {
+    width: 1px;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .level-tag {
+    font-size: 12px;
+    color: var(--cyan);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* 星座收藏进度条 */
+  .atlas-bar-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: pointer;
+    transition: border-color .25s ease, transform .2s ease;
+  }
+  .atlas-bar-card:hover {
+    border-color: rgba(255, 224, 138, 0.5);
+  }
+  .atlas-bar-card:active {
+    transform: scale(0.98);
+  }
+  .atlas-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .atlas-bar-head strong {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+  .progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8ce4ff, #c8a2ff, #ffe08a);
+    box-shadow: 0 0 10px rgba(255, 224, 138, 0.65);
+    transition: width .45s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  /* 右上角按钮组 */
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--text-main);
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .18s ease, border-color .25s ease, background .25s ease;
+    box-shadow: 0 6px 20px rgba(5, 2, 20, 0.4);
+  }
+  .icon-btn:hover {
+    border-color: rgba(255, 224, 138, 0.5);
+    background: rgba(30, 22, 66, 0.78);
+  }
+  .icon-btn:active {
+    transform: scale(0.92);
+  }
+  .icon-btn.muted {
+    color: rgba(214, 208, 245, 0.45);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  /* 顶部柔光提示气泡 */
+  #toast {
+    position: fixed;
+    top: max(76px, calc(env(safe-area-inset-top) + 64px));
+    left: 50%;
+    transform: translate(-50%, -10px);
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(20, 14, 48, 0.85);
+    border: 1px solid rgba(255, 224, 138, 0.38);
+    color: var(--gold);
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 224, 138, 0.2);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 35;
+    white-space: nowrap;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* 底部操作栏 */
+  #dock {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translate(-50%, 16px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 22px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px rgba(4, 2, 18, 0.55);
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .5s ease, transform .5s ease;
+    max-width: calc(100vw - 20px);
+  }
+  #dock.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+  .dock-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 72px;
+    padding: 8px 12px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform .16s ease, background .22s ease, border-color .22s ease, opacity .2s ease;
+  }
+  .dock-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 224, 138, 0.42);
+  }
+  .dock-btn:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  .dock-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .dock-btn .ico {
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .dock-btn .lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dock-btn .cost {
+    font-size: 10px;
+    color: var(--gold);
+    opacity: 0.9;
+    white-space: nowrap;
+  }
+
+  /* 轻提示引导 */
+  #hintLine {
+    position: fixed;
+    bottom: max(88px, calc(env(safe-area-inset-bottom) + 84px));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: rgba(226, 220, 255, 0.68);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+    z-index: 15;
+    text-align: center;
+    width: 92vw;
+    transition: opacity .6s ease;
+  }
+
+  /* 开场星夜浮层 */
+  #titleOverlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 45%, rgba(28, 16, 68, 0.45), rgba(7, 4, 20, 0.78));
+    z-index: 40;
+    transition: opacity .65s ease, visibility .65s ease;
+  }
+  #titleOverlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .title-badge {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    opacity: 0.85;
+    margin-bottom: 10px;
+  }
+  #titleOverlay h1 {
+    font-size: clamp(38px, 9vw, 58px);
+    font-weight: 700;
+    letter-spacing: 10px;
+    padding-left: 10px;
+    background: linear-gradient(135deg, #fff5d6 0%, #ffe08a 40%, #ffa6d1 75%, #8ce4ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(255, 214, 128, 0.28));
+    margin-bottom: 12px;
+  }
+  .title-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 34px;
+    line-height: 1.7;
+  }
+  .start-btn {
+    padding: 14px 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 240, 195, 0.55);
+    background: linear-gradient(135deg, rgba(255, 224, 138, 0.92), rgba(255, 166, 209, 0.9));
+    color: #160c30;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 8px 32px rgba(255, 196, 148, 0.35), 0 0 0 6px rgba(255, 224, 138, 0.12);
+    transition: transform .2s ease, box-shadow .25s ease;
+  }
+  .start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 38px rgba(255, 196, 148, 0.48), 0 0 0 8px rgba(255, 224, 138, 0.16);
+  }
+  .start-btn:active {
+    transform: scale(0.96);
+  }
+  .title-tips {
+    margin-top: 22px;
+    font-size: 12px;
+    color: rgba(205, 198, 238, 0.58);
+    letter-spacing: 1px;
+  }
+
+  /* 星图图鉴抽屉弹窗 */
+  #atlasModal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(6, 3, 18, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 50;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, visibility .3s ease;
+  }
+  #atlasModal.open {
+    opacity: 1;
+    visibility: visible;
+  }
+  .atlas-panel {
+    width: min(560px, 94vw);
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(22, 15, 52, 0.94), rgba(11, 8, 30, 0.96));
+    border: 1px solid rgba(198, 184, 255, 0.28);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+  .atlas-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .atlas-header h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+  }
+  .atlas-header .close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-main);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .atlas-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .const-card {
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color .25s ease;
+  }
+  .const-card.unlocked {
+    background: linear-gradient(145deg, rgba(255, 224, 138, 0.09), rgba(140, 228, 255, 0.06));
+    border-color: rgba(255, 224, 138, 0.42);
+  }
+  .const-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .const-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .const-card.unlocked .const-name {
+    color: var(--gold);
+  }
+  .const-badge {
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-dim);
+  }
+  .const-card.unlocked .const-badge {
+    background: rgba(255, 224, 138, 0.2);
+    color: var(--gold);
+  }
+  .const-svg {
+    width: 100%;
+    height: 66px;
+    border-radius: 10px;
+    background: rgba(6, 4, 20, 0.55);
+  }
+  .const-desc {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+  .const-req {
+    font-size: 11px;
+    color: var(--cyan);
+  }
+  .atlas-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .reset-btn {
+    background: none;
+    border: 1px solid rgba(255, 148, 178, 0.35);
+    color: rgba(255, 176, 198, 0.85);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 520px) {
+    .dock-btn {
+      min-width: 62px;
+      padding: 7px 8px;
+    }
+    .dock-btn .lbl {
+      font-size: 10.5px;
+    }
+    .stat-pill {
+      padding: 7px 11px;
+      gap: 7px;
+    }
+    .stardust-val {
+      font-size: 14px;
+    }
+    .atlas-body {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
 </head>
 <body>
-<div id="load"><div>✨ 培育星园…</div><div class="bar"><div class="fill" id="lf"></div></div></div>
-<div id="ui">
-  <div class="chapter" id="chTitle"></div>
-  <div class="objective" id="objective"></div>
-</div>
-<div id="dialog"><div class="name" id="dlgName"></div><div id="dlgText"></div></div>
-<div id="title">
-  <h1>星园</h1>
-  <p>一座漂浮在宇宙中的微型花园</p>
-  <div class="go" id="startBtn">开始旅程</div>
-  <div style="display:flex;gap:10px;margin-top:16px">
-    <button id="setBtn" style="background:none;border:1px solid #fff3;border-radius:12px;padding:8px 20px;color:#889;font-size:12px;cursor:pointer">⚙ 设置</button>
+<canvas id="gameCanvas"></canvas>
+
+<!-- 顶部 HUD -->
+<div id="hud">
+  <div class="hud-left">
+    <div class="stat-pill">
+      <span class="stardust-val" id="stardustText">✦ 0</span>
+      <span class="stat-sep"></span>
+      <span class="level-tag" id="gardenLevelText">星园 Lv.1</span>
+    </div>
+    <div class="atlas-bar-card" id="atlasQuickBtn" title="查看星图图鉴与星座收藏">
+      <div class="atlas-bar-head">
+        <span>星图收藏</span>
+        <strong id="atlasProgressText">0 / 6 座</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="atlasProgressFill"></div>
+      </div>
+    </div>
   </div>
-  <small style="margin-top:14px;color:#556;font-size:11px">WASD 移动 · 靠近发光物体交互 · 拖动旋转视角 · Esc 暂停</small>
+  <div class="hud-right">
+    <button class="icon-btn" id="atlasBtn" title="星图图鉴" aria-label="星图图鉴">✦</button>
+    <button class="icon-btn" id="muteBtn" title="音效开关" aria-label="音效开关">🔊</button>
+  </div>
 </div>
-<div id="fade"></div>
-<canvas id="overlay" style="position:fixed;inset:0;pointer-events:none;z-index:15"></canvas>
+
+<div id="toast"></div>
+<div id="hintLine">轻点星位播种或充能 · 轻点或滑动连线收获绽放星花</div>
+
+<!-- 底部治愈操作栏 -->
+<div id="dock">
+  <button class="dock-btn" id="btnSowAll">
+    <span class="ico">🌱</span>
+    <span class="lbl">播撒星种</span>
+    <span class="cost" id="costSow">免费</span>
+  </button>
+  <button class="dock-btn" id="btnDew">
+    <span class="ico">💧</span>
+    <span class="lbl">星辉甘露</span>
+    <span class="cost" id="costDew">✦ 18</span>
+  </button>
+  <button class="dock-btn" id="btnExpand">
+    <span class="ico">🪐</span>
+    <span class="lbl">拓展星轨</span>
+    <span class="cost" id="costExpand">✦ 35</span>
+  </button>
+  <button class="dock-btn" id="btnAffinity">
+    <span class="ico">✨</span>
+    <span class="lbl">星光亲和</span>
+    <span class="cost" id="costAffinity">✦ 25</span>
+  </button>
+</div>
+
+<!-- 开场界面 -->
+<div id="titleOverlay">
+  <div class="title-badge">STAR GARDEN · 治愈星夜收集</div>
+  <h1>星园</h1>
+  <p class="title-sub">在静谧星轨间播撒星种，以指尖连缀漫天星座<br>聆听五声风铃，收集属于你的微光夜空</p>
+  <button class="start-btn" id="startBtn">步入星园</button>
+  <div class="title-tips">点击播种 / 充能 · 按住滑动连线收获 · 自动云端本地存档</div>
+</div>
+
+<!-- 星图图鉴弹窗 -->
+<div id="atlasModal">
+  <div class="atlas-panel">
+    <div class="atlas-header">
+      <h2>✦ 星图图鉴 · 星座收藏</h2>
+      <button class="close-btn" id="closeAtlasBtn" aria-label="关闭">✕</button>
+    </div>
+    <div class="atlas-body" id="atlasList"></div>
+    <div class="atlas-footer">
+      <span id="atlasStats">累计收获 0 朵星花 · 最高连线 0</span>
+      <button class="reset-btn" id="resetBtn">重置星园</button>
+    </div>
+  </div>
+</div>
+
 <script>
-/* =====================================================================
- * 星园 · 单文件 Three.js 治愈系探索游戏
- * 设计理念（源自《小王子》3D 游戏）：
- *   简单交互 × 深度沉浸 = 情感重量
- *   环境叙事（不用对话讲故事）· 章节结构 · 微细节感动
- * ===================================================================== */
-const rnd=(a,b)=>a+Math.random()*(b-a);
-const L=document.getElementById('load'),LF=document.getElementById('lf');
-let lp=0;function prog(p){lp=Math.max(lp,p);LF.style.width=lp+'%';if(lp>=100)setTimeout(()=>L.style.display='none',300)}
-const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0x120828,0.012);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-const oCv=document.createElement('canvas');oCv.id='overlay';
-oCv.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:15';
-document.body.appendChild(oCv);
-const ctx2d=oCv.getContext('2d');
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.3;
-document.body.appendChild(renderer.domElement);
-prog(10);
-/* ===== 星空背景 ===== */
-const starGeo=new THREE.BufferGeometry();
-const starPos=[];
-for(let i=0;i<800;i++){
-  const a=rnd(0,6.28),e=rnd(-.2,1.4),r=rnd(60,150);
-  starPos.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
-starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
-const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.4,transparent:true,opacity:.7}));
-scene.add(stars);
-/* 星云 */
-const nebula=new THREE.Mesh(new THREE.SphereGeometry(80,16,12),
-  new THREE.MeshBasicMaterial({color:0x1a0a30,transparent:true,opacity:.3,side:THREE.BackSide}));
-scene.add(nebula);
-prog(20);
-/* ===== 微型星球 ===== */
-const PLANET_R=12;
-const planet=new THREE.Mesh(new THREE.SphereGeometry(PLANET_R,32,24),
-  new THREE.MeshStandardMaterial({color:0x3a6a2a,roughness:.9}));
-planet.receiveShadow=true;scene.add(planet);
-/* 地表草丛 */
-for(let i=0;i<40;i++){
-  const a=rnd(0,6.28),e=rnd(.1,1.3);
-  const x=PLANET_R*Math.cos(e)*Math.cos(a);
-  const y=PLANET_R*Math.sin(e);
-  const z=PLANET_R*Math.cos(e)*Math.sin(a);
-  const grass=new THREE.Mesh(new THREE.ConeGeometry(rnd(.1,.25),rnd(.3,.6),4),
-    new THREE.MeshStandardMaterial({color:0x4a8a3a,roughness:.9}));
-  grass.position.set(x,y,z);
-  grass.lookAt(0,0,0);grass.rotateX(Math.PI/2);
-  scene.add(grass)}
-/* 地表花朵 */
-for(let i=0;i<15;i++){
-  const a=rnd(0,6.28),e=rnd(.1,1.2);
-  const x=PLANET_R*Math.cos(e)*Math.cos(a);
-  const y=PLANET_R*Math.sin(e);
-  const z=PLANET_R*Math.cos(e)*Math.sin(a);
-  const flower=new THREE.Group();
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.3,4),
-    new THREE.MeshStandardMaterial({color:0x3a7a2a}));
-  stem.position.y=.15;flower.add(stem);
-  const petal=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),
-    new THREE.MeshStandardMaterial({color:[0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4],
-    emissive:[0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4],emissiveIntensity:.3}));
-  petal.position.y=.35;flower.add(petal);
-  flower.position.set(x,y,z);
-  flower.lookAt(0,0,0);flower.rotateX(-Math.PI/2);
-  flower.userData.ph=rnd(0,6.28);
-  scene.add(flower)}
-prog(30);
-/* ===== 环境光照：黄昏+星光 ===== */
-scene.add(new THREE.AmbientLight(0x302050,.8));
-const sunset=new THREE.DirectionalLight(0xffa050,1.8);
-sunset.position.set(20,15,-10);sunset.castShadow=true;scene.add(sunset);
-const starGlow=new THREE.PointLight(0x7ec8ff,.8,40);starGlow.position.set(-10,20,10);scene.add(starGlow);
-/* 太阳（远处发光球） */
-const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(3,16,12),
-  new THREE.MeshBasicMaterial({color:0xffc880}));
-sunMesh.position.set(40,25,-30);scene.add(sunMesh);
-const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),
-  new THREE.MeshBasicMaterial({color:0xffc880,transparent:true,opacity:.2}));
-sunHalo.position.copy(sunMesh.position);scene.add(sunHalo);
-prog(40);
-/* ===== 环境粒子：飘落星光 ===== */
-const dustGeo=new THREE.BufferGeometry();
-const dustN=60;const dustPos=new Float32Array(dustN*3);
-const dustPh=new Float32Array(dustN);
-for(let i=0;i<dustN;i++){
-  const a=rnd(0,6.28),e=rnd(.1,1.4),r=PLANET_R+rnd(1,5);
-  dustPos[i*3]=r*Math.cos(e)*Math.cos(a);
-  dustPos[i*3+1]=r*Math.sin(e);
-  dustPos[i*3+2]=r*Math.cos(e)*Math.sin(a);
-  dustPh[i]=rnd(0,6.28)}
-dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
-const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({
-  color:0xffd34d,size:.15,transparent:true,opacity:.6,blending:THREE.AdditiveBlending}));
-scene.add(dust);
-prog(50);
-/* ===== 环境丰富化 ===== */
-/* 程序化树 */
-function makeTree(scale){
-  const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.08*scale,.12*scale,.6*scale,6),
-    new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9}));
-  trunk.position.y=.3*scale;trunk.castShadow=true;g.add(trunk);
-  for(let i=0;i<3;i++){
-    const leaf=new THREE.Mesh(new THREE.ConeGeometry((.4-i*.1)*scale,(.5-i*.08)*scale,6),
-      new THREE.MeshStandardMaterial({color:[0x2a6a2a,0x3a7a3a,0x4a8a4a][i],roughness:.8}));
-    leaf.position.y=(.5+i*.3)*scale;leaf.castShadow=true;g.add(leaf)}
-  g.userData.sway=rnd(0,6.28);return g}
-/* 水晶 */
-function makeCrystal(scale){
-  const g=new THREE.Group();
-  for(let i=0;i<3;i++){
-    const c=new THREE.Mesh(new THREE.OctahedronGeometry(rnd(.08,.15)*scale,0),
-      new THREE.MeshStandardMaterial({color:[0x7ec8ff,0xda70d6,0xffd34d][i],
-        roughness:.05,metalness:.6,emissive:[0x7ec8ff,0xda70d6,0xffd34d][i],emissiveIntensity:.3,transparent:true,opacity:.8}));
-    c.position.set(rnd(-.1,.1)*scale,.1*scale+i*.08*scale,rnd(-.1,.1)*scale);
-    c.rotation.set(rnd(-.3,.3),rnd(0,3),rnd(-.3,.3));g.add(c)}
-  return g}
-/* 石头 */
-function makeRock(scale){
-  const r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.15,.3)*scale,0),
-    new THREE.MeshStandardMaterial({color:0x6a6a7a,roughness:.85}));
-  r.castShadow=true;return r}
-/* 放置装饰 */
-const decos=[];
-for(let i=0;i<12;i++){
-  const a=rnd(0,6.28),e=rnd(.2,1.2);
-  const x=PLANET_R*Math.cos(e)*Math.cos(a);
-  const y=PLANET_R*Math.sin(e);
-  const z=PLANET_R*Math.cos(e)*Math.sin(a);
-  const type=Math.random();
-  let d;
-  if(type<.4)d=makeTree(rnd(.8,1.5));
-  else if(type<.7)d=makeCrystal(rnd(.6,1.2));
-  else d=makeRock(rnd(.8,1.5));
-  d.position.set(x,y,z);
-  d.lookAt(0,0,0);d.rotateX(-Math.PI/2);
-  scene.add(d);decos.push(d)}
-/* 远处漂浮小岛 */
-for(let i=0;i<5;i++){
-  const isl=new THREE.Group();
-  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(2,4),0),
-    new THREE.MeshStandardMaterial({color:0x2a2a3a,roughness:.9}));
-  isl.add(rock);
-  const grass=new THREE.Mesh(new THREE.SphereGeometry(rnd(1.5,3),8,6,0,6.28,0,1.2),
-    new THREE.MeshStandardMaterial({color:0x3a5a3a,roughness:.85}));
-  grass.position.y=rock.geometry.parameters.radius*.5;isl.add(grass);
-  const a=rnd(0,6.28),e=rnd(-.3,.8),d=rnd(25,45);
-  isl.position.set(d*Math.cos(e)*Math.cos(a),d*Math.sin(e),d*Math.cos(e)*Math.sin(a));
-  isl.userData.orbit={a,d,sp:rnd(.02,.06)};
-  scene.add(isl);decos.push(isl)}
-/* 云环绕星球 */
-const cloudGroup=[];
-for(let i=0;i<4;i++){
-  const cl=new THREE.Group();
-  for(let k=0;k<3;k++){
-    const puff=new THREE.Mesh(new THREE.SphereGeometry(rnd(.8,1.5),8,6),
-      new THREE.MeshStandardMaterial({color:0xd0c8e8,transparent:true,opacity:.3,roughness:1}));
-    puff.position.set(rnd(-1,1),rnd(-.3,.3),rnd(-.5,.5));cl.add(puff)}
-  const a=i/4*6.28;
-  cl.userData.orbit={a,d:PLANET_R+4,sp:.03};
-  scene.add(cl);cloudGroup.push(cl)}
+(() => {
+  'use strict';
 
-/* ===== 主角（小人） ===== */
-const hero=new THREE.Group();
-const skinMat=new THREE.MeshStandardMaterial({color:0xf0c8a0,roughness:.6});
-const clothMat=new THREE.MeshStandardMaterial({color:0x4a6ad0,roughness:.7});
-const heroHead=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skinMat);
-heroHead.position.y=1.35;heroHead.castShadow=true;hero.add(heroHead);
-const heroHair=new THREE.Mesh(new THREE.SphereGeometry(.26,16,12,0,6.28,0,1.2),
-  new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9}));
-heroHair.position.y=1.4;hero.add(heroHair);
-const heroBody=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.5,10),clothMat);
-heroBody.position.y=.85;heroBody.castShadow=true;hero.add(heroBody);
-for(const s of[-1,1]){
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.35,8),clothMat);
-  arm.position.set(s*.25,.9,0);arm.rotation.z=s*.3;hero.add(arm);
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.3,8),
-    new THREE.MeshStandardMaterial({color:0x3a5a80}));
-  leg.position.set(s*.1,.35,0);hero.add(leg)}
-/* 眼睛 */
-const eyeM=new THREE.MeshBasicMaterial({color:0x222});
-const eL=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),eyeM);
-eL.position.set(-.09,1.38,.22);hero.add(eL);
-const eR=eL.clone();eR.position.x=.09;hero.add(eR);
-/* 围巾（飘动） */
-const scarf=new THREE.Mesh(new THREE.PlaneGeometry(.3,.1),
-  new THREE.MeshStandardMaterial({color:0xd0453a,side:THREE.DoubleSide}));
-scarf.position.set(0,1.15,.2);scarf.rotation.x=-.3;hero.add(scarf);
-scene.add(hero);
-prog(60);
-/* ===== 交互物体 ===== */
-const items={};
-/* 水壶 */
-function makeKettle(){
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.25,10),
-    new THREE.MeshStandardMaterial({color:0x8a7a5a,roughness:.5,metalness:.5}));
-  body.position.y=.12;g.add(body);
-  const spout=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.2,6),
-    new THREE.MeshStandardMaterial({color:0x8a7a5a,metalness:.5}));
-  spout.rotation.z=.8;spout.position.set(.16,.15,0);g.add(spout);
-  const handle=new THREE.Mesh(new THREE.TorusGeometry(.1,.015,4,10,Math.PI),
-    new THREE.MeshStandardMaterial({color:0x6a5a3a}));
-  handle.position.y=.25;g.add(handle);
-  return g}
-/* 枯萎的星花 */
-function makeStarFlower(){
-  const g=new THREE.Group();
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.8,6),
-    new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:.9}));
-  stem.position.y=.4;g.add(stem);
-  const petals=new THREE.Group();
-  for(let i=0;i<6;i++){
-    const p=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),
-      new THREE.MeshStandardMaterial({color:0x8a7a8a,roughness:.7}));
-    p.scale.set(1.5,.5,.8);
-    const a=i/6*Math.PI*2;
-    p.position.set(Math.cos(a)*.15,.8,Math.sin(a)*.15);
-    p.rotation.y=a;petals.add(p)}
-  const core=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),
-    new THREE.MeshStandardMaterial({color:0x6a5a6a}));
-  core.position.y=.82;g.add(core);
-  g.add(petals);g.userData.petals=petals;
-  return g}
-/* 灯柱 */
-function makeLantern(){
-  const g=new THREE.Group();
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,1.5,8),
-    new THREE.MeshStandardMaterial({color:0x4a3a2a,roughness:.8}));
-  pole.position.y=.75;g.add(pole);
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),
-    new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.3}));
-  lamp.position.y=1.6;g.add(lamp);
-  const inner=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),
-    new THREE.MeshBasicMaterial({color:0xffe98a}));
-  inner.position.y=1.6;g.add(inner);
-  const glow=new THREE.PointLight(0xffd34d,.5,5);
-  glow.position.y=1.6;g.add(glow);
-  g.userData.lamp=lamp;g.userData.glow=glow;
-  return g}
-/* 放置物品到星球表面 */
-function placeOnPlanet(obj,angle,elev){
-  const x=PLANET_R*Math.cos(elev)*Math.cos(angle);
-  const y=PLANET_R*Math.sin(elev);
-  const z=PLANET_R*Math.cos(elev)*Math.sin(angle);
-  obj.position.set(x,y,z);
-  obj.lookAt(0,0,0);obj.rotateX(-Math.PI/2);
-  scene.add(obj);return obj}
-items.kettle=placeOnPlanet(makeKettle(),rnd(0,6.28),rnd(.3,1.0));
-items.flower=placeOnPlanet(makeStarFlower(),rnd(0,6.28),rnd(.3,1.0));
-items.lantern=placeOnPlanet(makeLantern(),rnd(0,6.28),rnd(.3,1.0));
-prog(70);
-/* ===== 章节与对话系统 ===== */
-const CHAPTERS=[
-  {title:'第一章 · 枯萎的星花',obj:'找到水壶，给星花浇水',
-   dialog:[
-    {name:'旁白',text:'这颗小星球上，最后一朵星花正在枯萎……'},
-    {name:'旁白',text:'传说只有用星光浇灌，星花才能重新绽放。'},
-    {name:'旁白',text:'找到散落在星球上的水壶吧。'}]},
-  {title:'第二章 · 熄灭的灯',obj:'重新点亮路灯',
-   dialog:[
-    {name:'旁白',text:'星花绽放了，但路灯不知何时熄灭了。'},
-    {name:'旁白',text:'没有灯光，星星找不到回家的路。'},
-    {name:'旁白',text:'靠近路灯，用星花的种子点亮它。'}]},
-  {title:'第三章 · 新的种子',obj:'欣赏星花的礼物',
-   dialog:[
-    {name:'旁白',text:'路灯亮了，星花在光芒中轻轻摇曳。'},
-    {name:'旁白',text:'它结出了一颗新的种子，随风飘向远方……'},
-    {name:'旁白',text:'也许在宇宙的某个角落，会有一座新的星园诞生。'},
-    {name:'旁白',text:'✨ 感谢游玩 ✨'}]},
-];
-let chIdx=0,gameState='title',walkPhase=0;
-const $=id=>document.getElementById(id);
-function showChapter(){
-  const ch=CHAPTERS[chIdx];
-  $('chTitle').textContent=ch.title;
-  $('objective').textContent=ch.obj;
-  showDialog(ch.dialog,0)}
-function showDialog(lines,idx){
-  if(idx>=lines.length){$('dialog').style.display='none';gameState='play';return}
-  gameState='dialog';
-  $('dialog').style.display='block';
-  $('dlgName').textContent=lines[idx].name;
-  $('dlgText').textContent=lines[idx].text;
-  $('dialog').onclick=()=>{tone(500,.05);showDialog(lines,idx+1)}}
-prog(80);
-/* ===== 控制（WASD 星球表面移动） ===== */
-const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-let heroAngle=0; /* 在星球表面的经度角 */
-let heroElev=.8; /* 纬度角 */
-const orbit={theta:0,phi:.5,dist:25,drag:false,lx:0,ly:0};
-renderer.domElement.addEventListener('pointerdown',e=>{
-  orbit.drag=true;orbit.lx=e.clientX;orbit.ly=e.clientY;
-  if(gameState==='play')checkInteract()});
-renderer.domElement.addEventListener('pointermove',e=>{
-  if(orbit.drag){
-    orbit.theta-=(e.clientX-orbit.lx)*.005;
-    orbit.phi=Math.max(.1,Math.min(1.4,orbit.phi+(e.clientY-orbit.ly)*.004));
-    orbit.lx=e.clientX;orbit.ly=e.clientY}});
-addEventListener('pointerup',()=>orbit.drag=false);
-addEventListener('wheel',e=>{orbit.dist=Math.max(15,Math.min(40,orbit.dist+e.deltaY*.02))});
-function updateHero(dt){
-  if(gameState!=='play')return;
-  const spd=1.5;
-  if(keys['w']||keys['arrowup'])heroElev+=spd*dt*.3;
-  if(keys['s']||keys['arrowdown'])heroElev-=spd*dt*.3;
-  if(keys['a']||keys['arrowleft'])heroAngle+=spd*dt*.5;
-  if(keys['d']||keys['arrowright'])heroAngle-=spd*dt*.5;
-  heroElev=Math.max(.1,Math.min(1.3,heroElev));
-  heroAngle=(heroAngle+6.28)%6.28;
-  const r=PLANET_R+.05;
-  hero.position.set(
-    r*Math.cos(heroElev)*Math.cos(heroAngle),
-    r*Math.sin(heroElev),
-    r*Math.cos(heroElev)*Math.sin(heroAngle));
-  hero.lookAt(0,0,0);hero.rotateX(-Math.PI/2);
-  /* 走路动画 */
-  const moving=keys['w']||keys['s']||keys['a']||keys['d'];
-  if(moving){walkPhase+=dt*8;
-    hero.children.forEach((c,i)=>{if(i>=4&&i<=7)c.rotation.x=Math.sin(walkPhase+i)*.3});
-    if(Math.sin(walkPhase)>.95)tone(rnd(180,220),.04,'triangle',.015)}
-  else{hero.children.forEach(c=>{if(c.rotation)c.rotation.x*=.9})}
-  /* 围巾飘 */
-  scarf.rotation.z=Math.sin(walkPhase*.5)*.2}
-/* ===== 交互检测 ===== */
-let carrying=null;
-function dist3D(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2)}
-function checkInteract(){
-  if(gameState!=='play')return;
-  for(const[key,item]of Object.entries(items)){
-    if(!item||!item.visible)continue;
-    const d=dist3D(hero.position,item.position);
-    if(d<2.5){
-      if(chIdx===0&&key==='kettle'&&!carrying){
-        carrying='kettle';item.visible=false;
-        tone(600,.15);tone(800,.1,'triangle',.03,.1);
-        /* 拾取光效 */
-        for(let k=0;k<10;k++){
-          const spark=new THREE.Mesh(new THREE.SphereGeometry(.03,4,3),
-            new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.8}));
-          spark.position.copy(item.position);
-          spark.userData={vel:new THREE.Vector3(rnd(-1,1),rnd(1,2),rnd(-1,1)),life:.5};
-          endParts.push(spark);scene.add(spark)}
-        sayDialog('✨ 拾到了水壶！去找星花吧。');
-        $('objective').textContent='把水浇给星花'}
-      else if(chIdx===0&&key==='flower'&&carrying==='kettle'){
-        carrying=null;
-        /* 星花复活动画 */
-        const fl=item.userData.petals;
-        if(fl)fl.children.forEach((p,i)=>{
-          p.material.color.setHex([0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4]);
-          p.material.emissive.setHex([0xff6a8a,0xffd34d,0xda70d6,0x7ec8ff][i%4]);
-          p.material.emissiveIntensity=.8});
-        const core=item.children.find(c=>c.geometry&&c.geometry.parameters.radius===.08);
-        if(core){core.material.color.setHex(0xffd34d);core.material.emissive.setHex(0xffd34d);core.material.emissiveIntensity=1}
-        tone(880,.3);tone(1100,.3,'sine',.04,.2);tone(1320,.4,'sine',.03,.4);
-        /* 水流粒子 */
-        for(let k=0;k<15;k++){
-          const drop=new THREE.Mesh(new THREE.SphereGeometry(.03,4,3),
-            new THREE.MeshBasicMaterial({color:0x7ec8ff,transparent:true,opacity:.7}));
-          drop.position.copy(item.position).add(new THREE.Vector3(0,.5,0));
-          drop.userData={vel:new THREE.Vector3(rnd(-.5,.5),rnd(-1,-.5),rnd(-.5,.5)),life:.8};
-          endParts.push(drop);scene.add(drop)}
-        /* 绽放光环 */
-        const bloomRing=new THREE.Mesh(new THREE.TorusGeometry(1,.05,4,24),
-          new THREE.MeshBasicMaterial({color:0xff6a8a,transparent:true,opacity:.6}));
-        bloomRing.position.copy(item.position);
-        bloomRing.lookAt(0,0,0);
-        bloomRing.userData={ring:true,life:1};
-        endParts.push(bloomRing);scene.add(bloomRing);
-        sayDialog('🌸 星花绽放了！但路灯熄灭了……');
-        setTimeout(()=>{chIdx=1;showChapter()},2000)}
-      else if(chIdx===1&&key==='lantern'){
-        items.lantern.userData.glow.intensity=2;
-        items.lantern.userData.lamp.material.opacity=.9;
-        tone(660,.2);tone(880,.2,'sine',.04,.1);tone(1100,.3,'sine',.04,.2);
-        sayDialog('💡 路灯重新亮起来了！');
-        setTimeout(()=>{chIdx=2;showChapter()},2000)}
-      else if(chIdx===2){
-        /* 结局粒子 */
-        for(let i=0;i<30;i++){
-          const seed=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),
-            new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.8}));
-          seed.position.copy(hero.position);
-          seed.userData={vel:new THREE.Vector3(rnd(-2,2),rnd(1,4),rnd(-2,2)),life:rnd(1,3)};
-          seed.material.color.setHex([0xffd34d,0xff8ab0,0x7ec8ff,0xda70d6][i%4]);
-          endParts.push(seed);scene.add(seed)}
-        $('fade').style.opacity=1;
-        const playTime=Math.floor(clock.elapsedTime);
-        setTimeout(()=>{$('fade').style.opacity=0;
-          $('title').innerHTML=`<h1>✨ 星园</h1><p>种子随风飘向远方……</p>
-            <p style="color:#889;font-size:13px">用时 ${playTime} 秒 · 3 章 · ${endParts.length} 粒种子</p>
-            <div class="go" onclick="location.reload()">再来一次</div>`;
-          $('title').style.display='flex';musicStop()},3000)}
-      return}}}
-function sayDialog(text){
-  gameState='dialog';
-  $('dialog').style.display='block';
-  $('dlgName').textContent='';
-  $('dlgText').textContent=text;
-  $('dialog').onclick=()=>{$('dialog').style.display='none';gameState='play'}}
-prog(90);
-/* ===== 音效 ===== */
-let AC;let SET={sound:true,music:true};
-try{const s=JSON.parse(localStorage.getItem('sgSet'));if(s)SET=Object.assign(SET,s)}catch(e){}
-function saveSet(){localStorage.setItem('sgSet',JSON.stringify(SET))}
-let MUS={on:false,timer:null,step:0};
-function musicStart(){const a=AC;if(!a||MUS.on||!SET.music)return;MUS.on=true;
-  const prog=[[196,247,294],[174,220,261],[147,196,247],[164,207,247]];
-  MUS.timer=setInterval(()=>{if(!MUS.on||!AC||!SET.music)return;
-    const ch=prog[MUS.step%4];
-    ch.forEach((f,i)=>tone(f,2.5,'sine',.008,i*.6));
-    if(MUS.step%4===0)tone(98,3,'triangle',.015);
-    MUS.step++},3200)}
-function musicStop(){MUS.on=false;if(MUS.timer)clearInterval(MUS.timer)}
-function tone(f,d,t,v,dl){try{if(!AC)AC=new AudioContext();
-  if(!SET.sound&&t!=='bgm')return;
-  const tm=AC.currentTime+(dl||0);
-  const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;
-  g.gain.setValueAtTime(v||.05,tm);g.gain.exponentialRampToValueAtTime(.001,tm+d);
-  o.connect(g).connect(AC.destination);o.start(tm);o.stop(tm+d)}catch(e){}}
-/* ===== 启动 ===== */
-let endParts=[];
-$('startBtn').addEventListener('click',()=>{
-  $('title').style.display='none';
-  $('ui').style.display='block';
-  gameState='dialog';musicStart();
-  showChapter();
-  tone(660,.3);tone(880,.3,'sine',.03,.2)});
+  /* =====================================================================
+   * 1. 配置与星辰/星座图鉴数据
+   * ===================================================================== */
+  const SAVE_KEY = 'star_garden_v2_save';
 
-/* 设置 */
-let showSet=false;
-addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&gameState==='play'){
-    showSet=!showSet;
-    if(showSet){gameState='paused';musicStop()}
-    else{gameState='play';musicStart()}}});
-function drawSettings(){
-  if(!showSet)return;
-  const V={x:innerWidth/2-80,y:innerHeight*.3};
-  ctx2d.fillStyle='rgba(10,8,20,.92)';
-  ctx2d.fillRect(V.x,V.y,160,100);
-  ctx2d.strokeStyle='rgba(255,255,255,.2)';
-  ctx2d.strokeRect(V.x,V.y,160,100);
-  ctx2d.fillStyle='#ffd34d';ctx2d.font='bold 13px system-ui';ctx2d.textAlign='center';
-  ctx2d.fillText('⚙ 设置',V.x+80,V.y+22);
-  [['音效',SET.sound],['音乐',SET.music]].forEach((r,i)=>{
-    const ry=V.y+42+i*28;
-    ctx2d.fillStyle='#ccc';ctx2d.font='12px system-ui';ctx2d.textAlign='left';
-    ctx2d.fillText(r[0],V.x+18,ry+14);
-    ctx2d.fillStyle=r[1]?'#4a8e3a':'#444';
-    ctx2d.beginPath();ctx2d.roundRect(V.x+90,ry,44,18,9);ctx2d.fill();
-    ctx2d.fillStyle='#fff';
-    ctx2d.beginPath();ctx2d.arc(V.x+90+(r[1]?28:14),ry+9,7,0,6.28);ctx2d.fill()})}
-/* 设置点击 */
-renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!showSet)return;
-  const V={x:innerWidth/2-80,y:innerHeight*.3};
-  for(let i=0;i<2;i++){
-    const ry=V.y+42+i*28;
-    if(e.clientX>V.x+85&&e.clientX<V.x+140&&e.clientY>ry&&e.clientY<ry+22){
-      if(i===0)SET.sound=!SET.sound;
-      if(i===1){SET.music=!SET.music;SET.music?musicStart():musicStop()}
-      saveSet();tone(600,.05);return}}
-  showSet=false;gameState='play';musicStart()});
-prog(95);
-/* ===== 主循环 ===== */
-const clock=new THREE.Clock();
-let tGlobal=0;
-function animate(){
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.05);
-  const t=clock.elapsedTime;tGlobal=t;
-  /* 星星闪烁 */
-  stars.material.opacity=.5+.2*Math.sin(t*2);
-  /* 太阳光晕呼吸 */
-  sunHalo.scale.setScalar(1+Math.sin(t*1.5)*.1);
-  /* 花朵摇摆 */
-  scene.children.forEach(c=>{
-    if(c.userData&&c.userData.ph){
-      c.rotation.z=Math.sin(t*2+c.userData.ph)*.1}});
-  /* 星光粒子漂浮 */
-  const dp=dustGeo.attributes.position;
-  for(let i=0;i<dustN;i++){
-    dp.array[i*3+1]+=Math.sin(t+i)*.002;
-    dp.array[i*3]+=Math.cos(t*.5+i)*.001}
-  dp.needsUpdate=true;
-  dust.material.opacity=.4+.2*Math.sin(t*3);
-  /* 围巾 */
-  scarf.rotation.z=Math.sin(t*3)*.15;
-  /* 灯光闪烁 */
-  if(items.lantern&&items.lantern.userData.glow.intensity>1){
-    items.lantern.userData.glow.intensity=1.8+Math.sin(t*5)*.3}
-  /* 树摇摆 */
-  decos.forEach(d=>{if(d.userData.sway)d.rotation.z=Math.sin(t*1.5+d.userData.sway)*.03});
-  /* 小岛漂移 */
-  decos.forEach(d=>{
-    if(d.userData.orbit){
-      d.userData.orbit.a+=d.userData.orbit.sp*dt;
-      const o=d.userData.orbit;
-      d.position.set(o.d*Math.cos(o.a),d.position.y,o.d*Math.sin(o.a))}});
-  /* 云环绕 */
-  cloudGroup.forEach(c=>{
-    if(c.userData.orbit){
-      c.userData.orbit.a+=c.userData.orbit.sp*dt;
-      const o=c.userData.orbit;
-      c.position.set(o.d*Math.cos(o.a),Math.sin(o.a*.5)*3,o.d*Math.sin(o.a))}});
-  if(gameState==='play')updateHero(dt);
-  /* 结局粒子 */
-  for(const p of endParts){
-    p.userData.life-=dt;
-    p.position.addScaledVector(p.userData.vel,dt);
-    p.material.opacity=Math.max(0,p.userData.life*.5);
-    if(p.userData.life<=0){scene.remove(p);p.userData.dead=true}}
-  endParts=endParts.filter(p=>!p.userData.dead);
-  /* 相机跟随 */
-  const camR=orbit.dist;
-  const cx=hero.position.x+Math.sin(orbit.theta)*Math.cos(orbit.phi)*camR*.3;
-  const cy=hero.position.y+Math.sin(orbit.phi)*camR*.3+5;
-  const cz=hero.position.z+Math.cos(orbit.theta)*Math.cos(orbit.phi)*camR*.3;
-  camera.position.lerp(new THREE.Vector3(cx,cy,cz),.05);
-  camera.lookAt(hero.position.x,hero.position.y+1,hero.position.z);
-  /* 环形粒子扩展 */
-  endParts.forEach(p=>{
-    if(p.userData.ring){
-      p.scale.setScalar(1+(1-p.userData.life)*3);
-      p.material.opacity=p.userData.life*.5}});
-  renderer.render(scene,camera)}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-prog(100);
+  const SPECIES = [
+    { id: 'dew',    name: '晨露星花', color: '#7ad7ff', core: '#e6faff', petals: 6, yield: 10, growSec: 8,  unlockAt: 0 },
+    { id: 'amber',  name: '蜜珀星莲', color: '#ffd86b', core: '#fff8dc', petals: 6, yield: 15, growSec: 10, unlockAt: 1 },
+    { id: 'sakura', name: '绯樱星蕊', color: '#ff94c2', core: '#fff0f7', petals: 5, yield: 22, growSec: 12, unlockAt: 2 },
+    { id: 'violet', name: '紫晶星铃', color: '#c49bff', core: '#f3ebff', petals: 7, yield: 30, growSec: 14, unlockAt: 3 },
+    { id: 'aurora', name: '极光星羽', color: '#72f5d4', core: '#e8fff9', petals: 8, yield: 42, growSec: 16, unlockAt: 4 },
+    { id: 'lunar',  name: '月华星冕', color: '#fff0b8', core: '#ffffff', petals: 8, yield: 58, growSec: 18, unlockAt: 5 }
+  ];
+
+  const CONSTELLATIONS = [
+    {
+      id: 'fawn',
+      name: '微光小鹿座',
+      poem: '踏过银河浅滩，第一缕星光落在嫩芽之上。',
+      reqHarvest: 3,
+      reqStardust: 30,
+      bonusText: '星尘收益 +15%',
+      pts: [[16, 48], [36, 30], [56, 38], [76, 18], [88, 28], [62, 52]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[2,5]]
+    },
+    {
+      id: 'chime',
+      name: '风铃草座',
+      poem: '夜风拂过玻璃花萼，落下清澈的五声清响。',
+      reqHarvest: 10,
+      reqStardust: 120,
+      bonusText: '自然生长 +15%',
+      pts: [[24, 16], [42, 22], [58, 16], [46, 40], [34, 52], [62, 52]],
+      edges: [[0,1],[1,2],[1,3],[3,4],[3,5]]
+    },
+    {
+      id: 'loom',
+      name: '织梦纱座',
+      poem: '紫罗兰星云缓慢呼吸，把未完的梦织成星轨。',
+      reqHarvest: 22,
+      reqStardust: 320,
+      bonusText: '连线加成 +20%',
+      pts: [[14, 34], [34, 16], [54, 34], [74, 18], [90, 36], [54, 54]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[0,5],[5,2],[2,4]]
+    },
+    {
+      id: 'boat',
+      name: '萤舟座',
+      poem: '一叶载满萤火的小舟，静静停泊在靛蓝夜海。',
+      reqHarvest: 40,
+      reqStardust: 700,
+      bonusText: '流星奖励翻倍',
+      pts: [[16, 38], [34, 50], [66, 50], [84, 38], [50, 14], [50, 48]],
+      edges: [[0,1],[1,2],[2,3],[4,5],[4,3],[4,0]]
+    },
+    {
+      id: 'lyre',
+      name: '月琴座',
+      poem: '指尖划过连缀的星花，夜空随之轻声和鸣。',
+      reqHarvest: 65,
+      reqStardust: 1400,
+      bonusText: '星尘收益 +25%',
+      pts: [[28, 14], [24, 46], [50, 56], [76, 46], [72, 14], [50, 26]],
+      edges: [[0,1],[1,2],[2,3],[3,4],[0,5],[4,5],[5,2]]
+    },
+    {
+      id: 'lantern',
+      name: '长明星座',
+      poem: '愿每一座孤单的小星球，都有一盏永不熄灭的灯。',
+      reqHarvest: 100,
+      reqStardust: 2600,
+      bonusText: '解锁月华星冕 · 全属性共振',
+      pts: [[50, 10], [32, 28], [50, 46], [68, 28], [50, 60], [22, 54], [78, 54]],
+      edges: [[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[4,6]]
+    }
+  ];
+
+  // 三层同心星轨配置（最多 18 个星位，随拓展逐步开启）
+  const RING_DEFS = [
+    { radiusRatio: 0.20, count: 5, speed: 0.045, phaseOffset: -Math.PI / 2 },
+    { radiusRatio: 0.34, count: 6, speed: -0.032, phaseOffset: 0.2 },
+    { radiusRatio: 0.46, count: 7, speed: 0.022, phaseOffset: 0.55 }
+  ];
+
+  // 星座在星盘上的连线装饰索引（当有相邻已解锁星位时绘制微光星座纹路）
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+
+  /* =====================================================================
+   * 2. Web Audio 空灵五声风铃 / 铝板琴音效引擎
+   * ===================================================================== */
+  class WindChimeAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.delay = null;
+      this.muted = false;
+      this.comboStep = 0;
+      this.lastComboTime = 0;
+    }
+
+    ensure() {
+      if (this.muted) return false;
+      if (typeof window === 'undefined') return false;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.42;
+
+        // 轻柔回声混响，营造夜空空灵感
+        this.delay = this.ctx.createDelay(0.6);
+        this.delay.delayTime.value = 0.24;
+        const fb = this.ctx.createGain();
+        fb.gain.value = 0.28;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 2600;
+
+        this.master.connect(this.ctx.destination);
+        this.master.connect(this.delay);
+        this.delay.connect(lp);
+        lp.connect(fb);
+        fb.connect(this.delay);
+        lp.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return true;
+    }
+
+    setMuted(m) {
+      this.muted = !!m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.muted ? 0.0001 : 0.42, this.ctx.currentTime, 0.04);
+      }
+    }
+
+    // 单个风铃/铝板琴音符
+    playNote(freq, { duration = 1.2, volume = 0.16, delaySec = 0, shimmer = true } = {}) {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime + delaySec;
+
+      const osc1 = this.ctx.createOscillator();
+      const gain1 = this.ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(volume, now + 0.006);
+      gain1.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+
+      osc1.connect(gain1);
+      gain1.connect(this.master);
+      osc1.start(now);
+      osc1.stop(now + duration + 0.05);
+
+      if (shimmer) {
+        // 铝板琴特有的清脆金属泛音（约 2.756 倍频）
+        const osc2 = this.ctx.createOscillator();
+        const gain2 = this.ctx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2.756, now);
+
+        gain2.gain.setValueAtTime(0.0001, now);
+        gain2.gain.linearRampToValueAtTime(volume * 0.22, now + 0.003);
+        gain2.gain.exponentialRampToValueAtTime(0.0004, now + duration * 0.35);
+
+        osc2.connect(gain2);
+        gain2.connect(this.master);
+        osc2.start(now);
+        osc2.stop(now + duration * 0.4 + 0.03);
+      }
+    }
+
+    playSow() {
+      const f = PENTATONIC[Math.floor(Math.random() * 3)] * 0.5;
+      this.playNote(f, { duration: 0.7, volume: 0.11, shimmer: false });
+      this.playNote(f * 2, { duration: 0.85, volume: 0.08, delaySec: 0.04 });
+    }
+
+    playCharge(progress) {
+      const idx = Math.min(PENTATONIC.length - 1, Math.floor(progress * 5));
+      this.playNote(PENTATONIC[idx], { duration: 0.65, volume: 0.11 });
+    }
+
+    playHarvest(chainIndex = null) {
+      const now = performance.now();
+      let idx;
+      if (typeof chainIndex === 'number') {
+        idx = chainIndex % PENTATONIC.length;
+      } else {
+        if (now - this.lastComboTime < 1500) {
+          this.comboStep = (this.comboStep + 1) % PENTATONIC.length;
+        } else {
+          this.comboStep = 0;
+        }
+        this.lastComboTime = now;
+        idx = this.comboStep;
+      }
+      const f = PENTATONIC[idx];
+      this.playNote(f, { duration: 1.45, volume: 0.17 });
+      if (idx >= 4) {
+        this.playNote(f * 1.5, { duration: 1.1, volume: 0.07, delaySec: 0.05 });
+      }
+    }
+
+    playChord(notes = [0, 2, 4, 5, 7]) {
+      notes.forEach((n, i) => {
+        const f = PENTATONIC[n % PENTATONIC.length];
+        this.playNote(f, { duration: 1.9, volume: 0.14, delaySec: i * 0.09 });
+      });
+    }
+
+    playMeteor() {
+      [7, 5, 4, 2, 0].forEach((n, i) => {
+        this.playNote(PENTATONIC[n], { duration: 1.2, volume: 0.11, delaySec: i * 0.06 });
+      });
+    }
+  }
+
+  /* =====================================================================
+   * 3. 核心游戏状态与存档管理
+   * ===================================================================== */
+  function createDefaultState() {
+    const slots = [];
+    let id = 0;
+    RING_DEFS.forEach((ring, rIdx) => {
+      for (let i = 0; i < ring.count; i++) {
+        slots.push({
+          id: id++,
+          ring: rIdx,
+          indexInRing: i,
+          baseAngle: ring.phaseOffset + (i / ring.count) * Math.PI * 2,
+          unlocked: rIdx === 0, // 初始解锁第一圈 5 个星位
+          speciesId: null,
+          progress: 0, // 0..1 (>=1 表示已绽放)
+          bloomPulse: Math.random() * Math.PI * 2
+        });
+      }
+    });
+    // 开局预种 3 颗快成熟的晨露星花，让玩家立刻体验收获的愉悦
+    slots[0].speciesId = 'dew'; slots[0].progress = 1;
+    slots[1].speciesId = 'dew'; slots[1].progress = 0.82;
+    slots[2].speciesId = 'dew'; slots[2].progress = 0.45;
+
+    return {
+      stardust: 12,
+      totalStardust: 12,
+      totalHarvests: 0,
+      maxChain: 1,
+      unlockedRings: 1,
+      affinityLv: 1,
+      unlockedConstellations: [],
+      muted: false,
+      lastSavedAt: Date.now(),
+      slots
+    };
+  }
+
+  function loadState() {
+    const def = createDefaultState();
+    try {
+      if (typeof localStorage === 'undefined') return def;
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return def;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.slots) || data.slots.length !== def.slots.length) {
+        return def;
+      }
+      const state = Object.assign(def, {
+        stardust: Number(data.stardust) || 0,
+        totalStardust: Number(data.totalStardust) || 0,
+        totalHarvests: Number(data.totalHarvests) || 0,
+        maxChain: Math.max(1, Number(data.maxChain) || 1),
+        unlockedRings: Math.min(RING_DEFS.length, Math.max(1, Number(data.unlockedRings) || 1)),
+        affinityLv: Math.max(1, Number(data.affinityLv) || 1),
+        unlockedConstellations: Array.isArray(data.unlockedConstellations) ? data.unlockedConstellations : [],
+        muted: !!data.muted,
+        lastSavedAt: Number(data.lastSavedAt) || Date.now()
+      });
+
+      // 恢复星位状态并计算离线静默成长
+      const offlineSec = Math.min(3600, Math.max(0, (Date.now() - state.lastSavedAt) / 1000));
+      state.slots = def.slots.map((baseSlot, idx) => {
+        const saved = data.slots[idx] || {};
+        const unlocked = baseSlot.ring < state.unlockedRings;
+        const sp = SPECIES.find(s => s.id === saved.speciesId);
+        let prog = Math.max(0, Math.min(1, Number(saved.progress) || 0));
+        if (unlocked && sp && prog < 1 && offlineSec > 1) {
+          prog = Math.min(1, prog + offlineSec / (sp.growSec * 1.6));
+        }
+        return {
+          ...baseSlot,
+          unlocked,
+          speciesId: unlocked && sp ? sp.id : null,
+          progress: unlocked && sp ? prog : 0
+        };
+      });
+      return state;
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function saveState(state) {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      state.lastSavedAt = Date.now();
+      const payload = {
+        stardust: Math.floor(state.stardust),
+        totalStardust: Math.floor(state.totalStardust),
+        totalHarvests: state.totalHarvests,
+        maxChain: state.maxChain,
+        unlockedRings: state.unlockedRings,
+        affinityLv: state.affinityLv,
+        unlockedConstellations: state.unlockedConstellations,
+        muted: state.muted,
+        lastSavedAt: state.lastSavedAt,
+        slots: state.slots.map(s => ({
+          speciesId: s.speciesId,
+          progress: Number(s.progress.toFixed(3))
+        }))
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (e) {
+      // 忽略隐私模式存储限制
+    }
+  }
+
+  /* =====================================================================
+   * 4. 游戏引擎核心（渲染 + 物理粒子 + 交互 + 成长循环）
+   * ===================================================================== */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const audio = new WindChimeAudio();
+  let state = loadState();
+  audio.setMuted(state.muted);
+
+  let width = window.innerWidth || 800;
+  let height = window.innerHeight || 600;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let centerX = width / 2;
+  let centerY = height / 2;
+  let gardenRadius = Math.min(width, height) * 0.44;
+
+  // 离屏星云缓存
+  let nebulaCanvas = null;
+
+  // 视觉实体
+  const bgStars = [];
+  const meteors = [];
+  const particles = [];
+  const ripples = [];
+  const floatingTexts = [];
+  let resonanceFlash = 0;
+
+  // 交互状态（支持单击 + 按住滑动连线收获）
+  let started = false;
+  let pointerDown = false;
+  let pointerPos = { x: 0, y: 0 };
+  let dragChain = []; // 正在连线收获的 slot id 数组
+  let ringAngles = [0, 0, 0];
+  let elapsed = 0;
+  let nextMeteorIn = 3.5;
+  let saveTimer = 0;
+  let toastTimer = null;
+
+  // 缓存 DOM 引用
+  const ui = {
+    hud: document.getElementById('hud'),
+    dock: document.getElementById('dock'),
+    hintLine: document.getElementById('hintLine'),
+    titleOverlay: document.getElementById('titleOverlay'),
+    startBtn: document.getElementById('startBtn'),
+    stardustText: document.getElementById('stardustText'),
+    gardenLevelText: document.getElementById('gardenLevelText'),
+    atlasProgressText: document.getElementById('atlasProgressText'),
+    atlasProgressFill: document.getElementById('atlasProgressFill'),
+    atlasQuickBtn: document.getElementById('atlasQuickBtn'),
+    atlasBtn: document.getElementById('atlasBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    toast: document.getElementById('toast'),
+    btnSowAll: document.getElementById('btnSowAll'),
+    btnDew: document.getElementById('btnDew'),
+    btnExpand: document.getElementById('btnExpand'),
+    btnAffinity: document.getElementById('btnAffinity'),
+    costDew: document.getElementById('costDew'),
+    costExpand: document.getElementById('costExpand'),
+    costAffinity: document.getElementById('costAffinity'),
+    atlasModal: document.getElementById('atlasModal'),
+    atlasList: document.getElementById('atlasList'),
+    atlasStats: document.getElementById('atlasStats'),
+    closeAtlasBtn: document.getElementById('closeAtlasBtn'),
+    resetBtn: document.getElementById('resetBtn')
+  };
+
+  function showToast(msg) {
+    ui.toast.textContent = msg;
+    ui.toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2600);
+  }
+
+  function hasConstellation(id) {
+    return state.unlockedConstellations.includes(id);
+  }
+
+  function getYieldMultiplier() {
+    let mult = 1 + (state.affinityLv - 1) * 0.25;
+    if (hasConstellation('fawn')) mult *= 1.15;
+    if (hasConstellation('lyre')) mult *= 1.25;
+    if (hasConstellation('lantern')) mult *= 1.3;
+    return mult;
+  }
+
+  function getGrowthMultiplier() {
+    let mult = 1 + (state.affinityLv - 1) * 0.12;
+    if (hasConstellation('chime')) mult *= 1.15;
+    if (hasConstellation('lantern')) mult *= 1.2;
+    return mult;
+  }
+
+  function getChainBonusPerStep() {
+    return hasConstellation('loom') ? 0.35 : 0.2;
+  }
+
+  function getDewCost() {
+    return Math.round(18 * Math.pow(1.18, state.affinityLv - 1));
+  }
+
+  function getExpandCost() {
+    if (state.unlockedRings >= RING_DEFS.length) return null;
+    return state.unlockedRings === 1 ? 35 : 140;
+  }
+
+  function getAffinityCost() {
+    return Math.round(25 * Math.pow(1.55, state.affinityLv - 1));
+  }
+
+  function pickSpeciesForSow() {
+    const unlockedCount = state.unlockedConstellations.length;
+    const pool = SPECIES.filter(s => s.unlockAt <= unlockedCount);
+    // 偏向高阶品种但保留多样治愈配色
+    const weights = pool.map((_, idx) => 1 + idx * 0.55);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+
+  function getSlotScreenPos(slot) {
+    const ring = RING_DEFS[slot.ring];
+    const r = gardenRadius * (ring.radiusRatio / 0.46);
+    const angle = slot.baseAngle + ringAngles[slot.ring];
+    // 轻微透视感椭圆（0.90 纵横比让星盘更像悬浮在夜空中的星象仪）
+    const squash = width > height ? 0.88 : 0.96;
+    return {
+      x: centerX + Math.cos(angle) * r,
+      y: centerY + Math.sin(angle) * r * squash
+    };
+  }
+
+  function spawnParticles(x, y, color, count = 16, speed = 1.0, towardHud = false) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (28 + Math.random() * 88) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        size: 1.5 + Math.random() * 3.2,
+        color,
+        alpha: 1,
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.55,
+        towardHud
+      });
+    }
+  }
+
+  function spawnRipple(x, y, color, maxR = 54) {
+    ripples.push({ x, y, color, r: 8, maxR, alpha: 0.78 });
+  }
+
+  function spawnFloatText(x, y, text, color = '#ffe08a') {
+    floatingTexts.push({ x, y, text, color, life: 0, maxLife: 1.15 });
+  }
+
+  /* =====================================================================
+   * 5. 核心玩法动作：播种 / 充能 / 收获 / 星座解锁
+   * ===================================================================== */
+  function sowSlot(slot, silent = false) {
+    if (!slot || !slot.unlocked || slot.speciesId) return false;
+    const sp = pickSpeciesForSow();
+    slot.speciesId = sp.id;
+    slot.progress = 0.08;
+    const pos = getSlotScreenPos(slot);
+    spawnRipple(pos.x, pos.y, sp.color, 36);
+    spawnParticles(pos.x, pos.y, sp.color, 10, 0.7);
+    if (!silent) {
+      audio.playSow();
+      spawnFloatText(pos.x, pos.y - 12, `种下${sp.name}`, sp.color);
+    }
+    return true;
+  }
+
+  function chargeSlot(slot) {
+    if (!slot || !slot.unlocked || !slot.speciesId || slot.progress >= 1) return false;
+    const sp = SPECIES.find(s => s.id === slot.speciesId) || SPECIES[0];
+    slot.progress = Math.min(1, slot.progress + 0.34);
+    const pos = getSlotScreenPos(slot);
+    spawnRipple(pos.x, pos.y, sp.color, 44);
+    spawnParticles(pos.x, pos.y, sp.core, 10, 0.8);
+    audio.playCharge(slot.progress);
+    if (slot.progress >= 1) {
+      spawnFloatText(pos.x, pos.y - 16, '✦ 绽放!', '#ffe08a');
+    } else {
+      spawnFloatText(pos.x, pos.y - 14, '星光充能 +', sp.color);
+    }
+    return true;
+  }
+
+  function harvestSlot(slot, chainIndex = 0) {
+    if (!slot || !slot.unlocked || !slot.speciesId || slot.progress < 1) return 0;
+    const sp = SPECIES.find(s => s.id === slot.speciesId) || SPECIES[0];
+    const chainMult = 1 + chainIndex * getChainBonusPerStep();
+    const gain = Math.max(1, Math.round(sp.yield * getYieldMultiplier() * chainMult));
+
+    state.stardust += gain;
+    state.totalStardust += gain;
+    state.totalHarvests += 1;
+    if (chainIndex + 1 > state.maxChain) {
+      state.maxChain = chainIndex + 1;
+    }
+
+    // 收获后星位清空，等待下一次播种
+    slot.speciesId = null;
+    slot.progress = 0;
+
+    const pos = getSlotScreenPos(slot);
+    spawnRipple(pos.x, pos.y, sp.color, 68);
+    spawnRipple(pos.x, pos.y, '#ffffff', 42);
+    spawnParticles(pos.x, pos.y, sp.color, 18, 1.15, true);
+    spawnParticles(pos.x, pos.y, '#ffe08a', 8, 0.9, true);
+    const label = chainIndex > 0 ? `+${gain} ✦  连线×${chainIndex + 1}` : `+${gain} ✦`;
+    spawnFloatText(pos.x, pos.y - 16, label, chainIndex > 0 ? '#ffe08a' : sp.core);
+    audio.playHarvest(chainIndex);
+
+    checkConstellations();
+    updateHUD();
+    return gain;
+  }
+
+  function checkConstellations() {
+    let newlyUnlocked = 0;
+    for (const c of CONSTELLATIONS) {
+      if (hasConstellation(c.id)) continue;
+      if (state.totalHarvests >= c.reqHarvest && state.totalStardust >= c.reqStardust) {
+        state.unlockedConstellations.push(c.id);
+        newlyUnlocked++;
+        resonanceFlash = 1.0;
+        audio.playChord([0, 2, 4, 5, 7, 9]);
+        showToast(`✦ 点亮星座「${c.name}」· ${c.bonusText}`);
+        spawnParticles(centerX, centerY, '#ffe08a', 36, 1.8);
+      }
+    }
+    if (newlyUnlocked > 0) {
+      saveState(state);
+      renderAtlasList();
+    }
+    return newlyUnlocked;
+  }
+
+  function sowAllEmpty() {
+    let count = 0;
+    for (const slot of state.slots) {
+      if (slot.unlocked && !slot.speciesId) {
+        if (sowSlot(slot, true)) count++;
+      }
+    }
+    if (count > 0) {
+      audio.playChord([0, 2, 4]);
+      showToast(`🌱 播撒了 ${count} 颗星辰种子`);
+      saveState(state);
+      updateHUD();
+    } else {
+      showToast('星轨上已种满星辰，轻点它们充能或收获吧');
+    }
+  }
+
+  function castStarDew() {
+    const cost = getDewCost();
+    if (state.stardust < cost) {
+      showToast(`还需要 ${cost - Math.floor(state.stardust)} ✦ 星尘`);
+      return;
+    }
+    // 若全是空的先自动播撒
+    const hasSeed = state.slots.some(s => s.unlocked && s.speciesId && s.progress < 1);
+    if (!hasSeed) {
+      showToast('当前没有需要催熟的星辰');
+      return;
+    }
+    state.stardust -= cost;
+    let bloomed = 0;
+    for (const slot of state.slots) {
+      if (slot.unlocked && slot.speciesId && slot.progress < 1) {
+        slot.progress = 1;
+        bloomed++;
+        const pos = getSlotScreenPos(slot);
+        spawnRipple(pos.x, pos.y, '#8ce4ff', 58);
+        spawnParticles(pos.x, pos.y, '#8ce4ff', 14, 1.0);
+      }
+    }
+    audio.playChord([2, 4, 5, 7]);
+    showToast(`💧 星辉甘露滋润了 ${bloomed} 朵星花，全员绽放！`);
+    saveState(state);
+    updateHUD();
+  }
+
+  function expandRing() {
+    const cost = getExpandCost();
+    if (cost === null) {
+      showToast('全部星轨均已展开');
+      return;
+    }
+    if (state.stardust < cost) {
+      showToast(`拓展星轨需要 ${cost} ✦ 星尘`);
+      return;
+    }
+    state.stardust -= cost;
+    state.unlockedRings += 1;
+    for (const slot of state.slots) {
+      if (slot.ring < state.unlockedRings) {
+        slot.unlocked = true;
+      }
+    }
+    resonanceFlash = 0.85;
+    audio.playChord([0, 2, 4, 6, 8]);
+    showToast(`🪐 第 ${state.unlockedRings} 重星轨展开，更多星位亮起！`);
+    saveState(state);
+    updateHUD();
+  }
+
+  function upgradeAffinity() {
+    const cost = getAffinityCost();
+    if (state.stardust < cost) {
+      showToast(`提升星光亲和需要 ${cost} ✦ 星尘`);
+      return;
+    }
+    state.stardust -= cost;
+    state.affinityLv += 1;
+    audio.playChord([0, 3, 5, 7]);
+    showToast(`✨ 星园升至 Lv.${state.affinityLv} · 收益与生长提升`);
+    saveState(state);
+    updateHUD();
+  }
+
+  /* =====================================================================
+   * 6. 背景星云、繁星与流星生成
+   * ===================================================================== */
+  function buildNebulaCache() {
+    if (typeof document === 'undefined') return;
+    nebulaCanvas = document.createElement('canvas');
+    nebulaCanvas.width = Math.max(1, Math.floor(width));
+    nebulaCanvas.height = Math.max(1, Math.floor(height));
+    const nctx = nebulaCanvas.getContext('2d');
+
+    // 底层深邃夜空渐变（靛蓝 -> 紫罗兰 -> 午夜黑蓝）
+    const baseGrad = nctx.createRadialGradient(
+      width * 0.5, height * 0.42, 0,
+      width * 0.5, height * 0.5, Math.max(width, height) * 0.82
+    );
+    baseGrad.addColorStop(0, '#1e1348');
+    baseGrad.addColorStop(0.45, '#110a2c');
+    baseGrad.addColorStop(0.82, '#09051c');
+    baseGrad.addColorStop(1, '#04020e');
+    nctx.fillStyle = baseGrad;
+    nctx.fillRect(0, 0, width, height);
+
+    // 多层柔和星云云雾团
+    const clouds = [
+      { x: 0.22, y: 0.26, r: 0.48, color: 'rgba(130, 88, 245, 0.22)' },
+      { x: 0.78, y: 0.30, r: 0.44, color: 'rgba(72, 168, 255, 0.16)' },
+      { x: 0.52, y: 0.74, r: 0.50, color: 'rgba(218, 108, 188, 0.14)' },
+      { x: 0.50, y: 0.48, r: 0.34, color: 'rgba(255, 212, 138, 0.08)' }
+    ];
+    for (const c of clouds) {
+      const gx = width * c.x;
+      const gy = height * c.y;
+      const gr = Math.max(width, height) * c.r;
+      const grad = nctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      grad.addColorStop(0, c.color);
+      grad.addColorStop(0.55, c.color.replace(/[\d.]+\)$/, '0.04)'));
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      nctx.fillStyle = grad;
+      nctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  function initBgStars() {
+    bgStars.length = 0;
+    const starColors = ['#ffffff', '#dbeeff', '#ffe9c6', '#e8d4ff', '#ffd6ea'];
+    const count = Math.min(240, Math.max(120, Math.floor((width * height) / 5500)));
+    for (let i = 0; i < count; i++) {
+      bgStars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.55 + Math.random() * 1.65,
+        baseAlpha: 0.25 + Math.random() * 0.65,
+        speed: 0.9 + Math.random() * 2.4,
+        phase: Math.random() * Math.PI * 2,
+        cross: Math.random() < 0.11,
+        color: starColors[i % starColors.length]
+      });
+    }
+  }
+
+  function spawnMeteor() {
+    const fromLeft = Math.random() < 0.65;
+    const x = fromLeft ? Math.random() * width * 0.6 : width * (0.4 + Math.random() * 0.6);
+    const y = Math.random() * height * 0.35;
+    const angle = fromLeft ? (0.42 + Math.random() * 0.25) : (Math.PI - 0.42 - Math.random() * 0.25);
+    const speed = 380 + Math.random() * 240;
+    meteors.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      len: 75 + Math.random() * 65,
+      life: 0,
+      maxLife: 1.0 + Math.random() * 0.55,
+      caught: false
+    });
+  }
+
+  /* =====================================================================
+   * 7. 精致 Canvas 渲染（星轨、发光连线星座、多层柔光星花）
+   * ===================================================================== */
+  function drawSky(t) {
+    if (nebulaCanvas) {
+      ctx.drawImage(nebulaCanvas, 0, 0, width, height);
+    } else {
+      ctx.fillStyle = '#070414';
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // 动态星云微呼吸光晕
+    const pulse = 0.5 + 0.5 * Math.sin(t * 0.45);
+    const aura = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, gardenRadius * 1.35);
+    aura.addColorStop(0, `rgba(148, 122, 255, ${0.09 + pulse * 0.04})`);
+    aura.addColorStop(0.55, `rgba(92, 164, 255, ${0.04 + pulse * 0.02})`);
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, width, height);
+
+    // 背景闪烁繁星
+    for (const s of bgStars) {
+      const tw = 0.55 + 0.45 * Math.sin(t * s.speed + s.phase);
+      const a = s.baseAlpha * tw;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (s.cross && tw > 0.72) {
+        const len = s.r * 4.2;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(s.x - len, s.y);
+        ctx.lineTo(s.x + len, s.y);
+        ctx.moveTo(s.x, s.y - len);
+        ctx.lineTo(s.x, s.y + len);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 划过夜空的拖尾流星
+    for (const m of meteors) {
+      const progress = m.life / m.maxLife;
+      const alpha = Math.sin(progress * Math.PI);
+      const mag = Math.hypot(m.vx, m.vy) || 1;
+      const tx = m.x - (m.vx / mag) * m.len;
+      const ty = m.y - (m.vy / mag) * m.len;
+
+      const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+      grad.addColorStop(0, `rgba(255, 248, 220, ${alpha * 0.95})`);
+      grad.addColorStop(0.35, `rgba(140, 228, 255, ${alpha * 0.55})`);
+      grad.addColorStop(1, 'rgba(140, 228, 255, 0)');
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      // 流星头部微光核
+      const headGlow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 9);
+      headGlow.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+      headGlow.addColorStop(1, 'rgba(255, 224, 138, 0)');
+      ctx.fillStyle = headGlow;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawStarOrbitsAndConstellationLines(t) {
+    const squash = width > height ? 0.88 : 0.96;
+
+    // 中心星核光印
+    const corePulse = 1 + 0.08 * Math.sin(t * 1.6);
+    const coreGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 34 * corePulse);
+    coreGrad.addColorStop(0, 'rgba(255, 244, 214, 0.72)');
+    coreGrad.addColorStop(0.35, 'rgba(196, 155, 255, 0.28)');
+    coreGrad.addColorStop(1, 'rgba(140, 228, 255, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 34 * corePulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 中心四角星芒
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(t * 0.18);
+    ctx.strokeStyle = 'rgba(255, 232, 170, 0.55)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -13 * corePulse);
+      ctx.lineTo(2.4, -2.4);
+      ctx.lineTo(13 * corePulse, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 三层同心星轨
+    RING_DEFS.forEach((ring, rIdx) => {
+      const r = gardenRadius * (ring.radiusRatio / 0.46);
+      const unlocked = rIdx < state.unlockedRings;
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.scale(1, squash);
+
+      // 轨道主线
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = unlocked
+        ? `rgba(196, 184, 255, ${0.22 - rIdx * 0.03})`
+        : 'rgba(150, 140, 200, 0.07)';
+      ctx.lineWidth = unlocked ? 1.2 : 1;
+      if (!unlocked) ctx.setLineDash([4, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 轨道装饰虚线外环
+      if (unlocked) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, ringAngles[rIdx], ringAngles[rIdx] + Math.PI * 1.4);
+        ctx.strokeStyle = 'rgba(255, 224, 138, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 10]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    });
+
+    // 绘制已培育星辰间的发光星座连线纹路
+    const activeSlots = state.slots.filter(s => s.unlocked && s.speciesId);
+    for (let i = 0; i < activeSlots.length; i++) {
+      const a = activeSlots[i];
+      const pa = getSlotScreenPos(a);
+      for (let j = i + 1; j < activeSlots.length; j++) {
+        const b = activeSlots[j];
+        if (Math.abs(a.ring - b.ring) > 1) continue;
+        const pb = getSlotScreenPos(b);
+        const dist = Math.hypot(pa.x - pb.x, pa.y - pb.y);
+        if (dist < gardenRadius * 0.72) {
+          const bothBloom = a.progress >= 1 && b.progress >= 1;
+          const alpha = (bothBloom ? 0.34 : 0.14) * (1 - dist / (gardenRadius * 0.75));
+          const grad = ctx.createLinearGradient(pa.x, pa.y, pb.x, pb.y);
+          grad.addColorStop(0, bothBloom ? `rgba(255, 224, 138, ${alpha})` : `rgba(164, 202, 255, ${alpha})`);
+          grad.addColorStop(1, bothBloom ? `rgba(140, 228, 255, ${alpha})` : `rgba(196, 155, 255, ${alpha})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = bothBloom ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawStarFlower(slot, t) {
+    const pos = getSlotScreenPos(slot);
+    if (!slot.unlocked) return;
+
+    // 空星位：柔和的虚线星环与微光核心
+    if (!slot.speciesId) {
+      const hoverPulse = 0.55 + 0.45 * Math.sin(t * 2.2 + slot.bloomPulse);
+      const glow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 18);
+      glow.addColorStop(0, `rgba(186, 198, 255, ${0.18 * hoverPulse})`);
+      glow.addColorStop(1, 'rgba(186, 198, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(206, 200, 255, ${0.28 + 0.18 * hoverPulse})`;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = `rgba(235, 232, 255, ${0.5 + 0.3 * hoverPulse})`;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    const sp = SPECIES.find(s => s.id === slot.speciesId) || SPECIES[0];
+    const p = slot.progress;
+    const isBlooming = p >= 1;
+    const breath = 1 + Math.sin(t * (isBlooming ? 3.2 : 2.0) + slot.bloomPulse) * (isBlooming ? 0.09 : 0.04);
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+
+    // 1. 外层多层柔光晕
+    const outerR = (isBlooming ? 38 : 20 + p * 14) * breath;
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, outerR);
+    halo.addColorStop(0, sp.core);
+    halo.addColorStop(0.28, sp.color + (isBlooming ? '99' : '55'));
+    halo.addColorStop(0.65, sp.color + (isBlooming ? '30' : '18'));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. 成长进度弧（未绽放时）或 绽放呼吸光环（已绽放时）
+    if (!isBlooming) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = sp.color + '88';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 23 * breath, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 3. 星花多层发光花瓣几何纹路
+    const petalScale = (0.35 + p * 0.72) * breath;
+    ctx.save();
+    ctx.rotate(t * (isBlooming ? 0.38 : 0.16) + slot.bloomPulse);
+    for (let i = 0; i < sp.petals; i++) {
+      ctx.rotate((Math.PI * 2) / sp.petals);
+      ctx.beginPath();
+      const len = 15 * petalScale;
+      const wid = 4.6 * petalScale;
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(wid, -len * 0.55, 0, -len);
+      ctx.quadraticCurveTo(-wid, -len * 0.55, 0, 0);
+      ctx.fillStyle = isBlooming ? sp.color + 'cc' : sp.color + '88';
+      ctx.fill();
+      ctx.strokeStyle = sp.core + 'aa';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. 绽放时叠加旋转星芒与环绕萤火
+    if (isBlooming) {
+      ctx.save();
+      ctx.rotate(-t * 0.25 + slot.bloomPulse);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(0, -18 * breath);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 绕核微光尘粒
+      for (let k = 0; k < 2; k++) {
+        const oa = t * 1.9 + slot.bloomPulse + k * Math.PI;
+        const ox = Math.cos(oa) * 20;
+        const oy = Math.sin(oa) * 20;
+        ctx.fillStyle = sp.core;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 5. 亮白星核
+    ctx.fillStyle = sp.core;
+    ctx.beginPath();
+    ctx.arc(0, 0, (isBlooming ? 5.2 : 3.2 + p * 1.8) * breath, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawDragConstellationLine() {
+    if (!pointerDown || dragChain.length === 0) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 232, 160, 0.85)';
+    ctx.shadowColor = '#ffe08a';
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.6;
+
+    ctx.beginPath();
+    dragChain.forEach((slotId, idx) => {
+      const slot = state.slots[slotId];
+      const p = getSlotScreenPos(slot);
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.lineTo(pointerPos.x, pointerPos.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    // 柔和扩散光环
+    for (const r of ripples) {
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = Math.max(0, r.alpha);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 迸发星尘粒子
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 浮动收益文字
+    ctx.textAlign = 'center';
+    ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif';
+    for (const ft of floatingTexts) {
+      const a = 1 - Math.pow(ft.life / ft.maxLife, 1.6);
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = 'rgba(8, 4, 22, 0.65)';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // 星座点亮全屏柔光脉冲
+    if (resonanceFlash > 0.01) {
+      const grad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.max(width, height) * 0.7);
+      grad.addColorStop(0, `rgba(255, 232, 168, ${resonanceFlash * 0.28})`);
+      grad.addColorStop(1, 'rgba(140, 228, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  /* =====================================================================
+   * 8. 主更新循环
+   * ===================================================================== */
+  function update(dt) {
+    elapsed += dt;
+    const growMult = getGrowthMultiplier();
+
+    // 星轨缓慢运转
+    RING_DEFS.forEach((ring, i) => {
+      ringAngles[i] += ring.speed * dt;
+    });
+
+    // 星辰自然成长
+    for (const slot of state.slots) {
+      if (slot.unlocked && slot.speciesId && slot.progress < 1) {
+        const sp = SPECIES.find(s => s.id === slot.speciesId) || SPECIES[0];
+        slot.progress = Math.min(1, slot.progress + (dt / sp.growSec) * growMult);
+      }
+    }
+
+    // 流星刷新与移动
+    nextMeteorIn -= dt;
+    if (nextMeteorIn <= 0) {
+      spawnMeteor();
+      nextMeteorIn = 4.5 + Math.random() * 6.5;
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.life += dt;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.life >= m.maxLife) meteors.splice(i, 1);
+    }
+
+    // 光环波纹
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.r += (r.maxR - r.r) * Math.min(1, dt * 5.2);
+      r.alpha -= dt * 1.15;
+      if (r.alpha <= 0.02) ripples.splice(i, 1);
+    }
+
+    // 星尘粒子（收获粒子会温柔牵引飞向左上角星尘栏）
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      if (p.towardHud && p.life > 0.22) {
+        p.vx += (76 - p.x) * dt * 2.2;
+        p.vy += (32 - p.y) * dt * 2.2;
+      }
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.alpha = 1 - p.life / p.maxLife;
+      if (p.life >= p.maxLife) particles.splice(i, 1);
+    }
+
+    // 浮动文字
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.life += dt;
+      ft.y -= 28 * dt;
+      if (ft.life >= ft.maxLife) floatingTexts.splice(i, 1);
+    }
+
+    if (resonanceFlash > 0) {
+      resonanceFlash = Math.max(0, resonanceFlash - dt * 0.9);
+    }
+
+    // 周期自动存档
+    saveTimer += dt;
+    if (saveTimer >= 6) {
+      saveTimer = 0;
+      saveState(state);
+    }
+  }
+
+  function render() {
+    drawSky(elapsed);
+    drawStarOrbitsAndConstellationLines(elapsed);
+    for (const slot of state.slots) {
+      drawStarFlower(slot, elapsed);
+    }
+    drawDragConstellationLine();
+    drawEffects();
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+   * 9. 交互与 HUD / 图鉴 UI 更新
+   * ===================================================================== */
+  function findNearestSlot(x, y, maxDist = 38) {
+    let best = null;
+    let bestD = maxDist;
+    for (const slot of state.slots) {
+      if (!slot.unlocked) continue;
+      const p = getSlotScreenPos(slot);
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < bestD) {
+        bestD = d;
+        best = slot;
+      }
+    }
+    return best;
+  }
+
+  function checkMeteorHit(x, y) {
+    for (const m of meteors) {
+      if (m.caught) continue;
+      if (Math.hypot(x - m.x, y - m.y) < 42) {
+        m.caught = true;
+        const reward = Math.round((hasConstellation('boat') ? 40 : 20) * getYieldMultiplier());
+        state.stardust += reward;
+        state.totalStardust += reward;
+        audio.playMeteor();
+        spawnRipple(m.x, m.y, '#ffe08a', 76);
+        spawnParticles(m.x, m.y, '#ffe08a', 26, 1.35, true);
+        spawnFloatText(m.x, m.y - 12, `🌠 许愿流星 +${reward} ✦`, '#ffe08a');
+        checkConstellations();
+        updateHUD();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function handlePointerDown(x, y) {
+    if (!started) return;
+    pointerDown = true;
+    pointerPos = { x, y };
+    dragChain = [];
+
+    if (checkMeteorHit(x, y)) return;
+
+    const hit = findNearestSlot(x, y, 42);
+    if (!hit) {
+      // 点击空白处也有温柔星尘反馈
+      spawnRipple(x, y, 'rgba(186, 198, 255, 0.5)', 28);
+      spawnParticles(x, y, '#c8d6ff', 5, 0.45);
+      return;
+    }
+
+    if (!hit.speciesId) {
+      sowSlot(hit);
+      saveState(state);
+      updateHUD();
+    } else if (hit.progress < 1) {
+      chargeSlot(hit);
+      saveState(state);
+      updateHUD();
+    } else {
+      // 已绽放：启动连线收获，立刻收获首颗并允许继续拖拽串联
+      dragChain.push(hit.id);
+      harvestSlot(hit, 0);
+      saveState(state);
+    }
+  }
+
+  function handlePointerMove(x, y) {
+    pointerPos = { x, y };
+    if (!started || !pointerDown) return;
+    if (dragChain.length === 0) return;
+
+    const hit = findNearestSlot(x, y, 42);
+    if (hit && hit.speciesId && hit.progress >= 1 && !dragChain.includes(hit.id)) {
+      const chainIdx = dragChain.length;
+      dragChain.push(hit.id);
+      harvestSlot(hit, chainIdx);
+      saveState(state);
+    }
+  }
+
+  function handlePointerUp() {
+    pointerDown = false;
+    dragChain = [];
+  }
+
+  function buildConstellationSvg(c, unlocked) {
+    const stroke = unlocked ? '#ffe08a' : 'rgba(190, 185, 235, 0.25)';
+    const dot = unlocked ? '#fff7dc' : 'rgba(200, 196, 240, 0.35)';
+    const lines = c.edges.map(([a, b]) => {
+      const pa = c.pts[a], pb = c.pts[b];
+      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${stroke}" stroke-width="${unlocked ? 1.5 : 1}" stroke-linecap="round" />`;
+    }).join('');
+    const stars = c.pts.map(([px, py]) =>
+      `<circle cx="${px}" cy="${py}" r="${unlocked ? 2.6 : 1.8}" fill="${dot}" />`
+    ).join('');
+    return `<svg class="const-svg" viewBox="0 0 100 66" preserveAspectRatio="xMidYMid meet">${lines}${stars}</svg>`;
+  }
+
+  function renderAtlasList() {
+    ui.atlasList.innerHTML = CONSTELLATIONS.map(c => {
+      const unlocked = hasConstellation(c.id);
+      const reqText = unlocked
+        ? `✦ 加成生效：${c.bonusText}`
+        : `点亮条件：收获 ${Math.min(state.totalHarvests, c.reqHarvest)}/${c.reqHarvest} 朵 · 累计星尘 ${Math.min(Math.floor(state.totalStardust), c.reqStardust)}/${c.reqStardust}`;
+      return `
+        <div class="const-card ${unlocked ? 'unlocked' : ''}">
+          <div class="const-top">
+            <span class="const-name">${c.name}</span>
+            <span class="const-badge">${unlocked ? '已点亮' : '未点亮'}</span>
+          </div>
+          ${buildConstellationSvg(c, unlocked)}
+          <div class="const-desc">${c.poem}</div>
+          <div class="const-req">${reqText}</div>
+        </div>
+      `;
+    }).join('');
+    ui.atlasStats.textContent = `累计收获 ${state.totalHarvests} 朵星花 · 最高连线 ×${state.maxChain}`;
+  }
+
+  function updateHUD() {
+    ui.stardustText.textContent = `✦ ${Math.floor(state.stardust)}`;
+    ui.gardenLevelText.textContent = `星园 Lv.${state.affinityLv}`;
+
+    const unlockedCount = state.unlockedConstellations.length;
+    ui.atlasProgressText.textContent = `${unlockedCount} / ${CONSTELLATIONS.length} 座`;
+    ui.atlasProgressFill.style.width = `${(unlockedCount / CONSTELLATIONS.length) * 100}%`;
+
+    ui.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+    ui.muteBtn.classList.toggle('muted', state.muted);
+
+    const dewCost = getDewCost();
+    ui.costDew.textContent = `✦ ${dewCost}`;
+    ui.btnDew.disabled = state.stardust < dewCost;
+
+    const expandCost = getExpandCost();
+    if (expandCost === null) {
+      ui.costExpand.textContent = '已满阶';
+      ui.btnExpand.disabled = true;
+    } else {
+      ui.costExpand.textContent = `✦ ${expandCost}`;
+      ui.btnExpand.disabled = state.stardust < expandCost;
+    }
+
+    const affCost = getAffinityCost();
+    ui.costAffinity.textContent = `✦ ${affCost}`;
+    ui.btnAffinity.disabled = state.stardust < affCost;
+  }
+
+  function resize() {
+    width = window.innerWidth || 800;
+    height = window.innerHeight || 600;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    centerX = width / 2;
+    centerY = height * 0.48;
+    gardenRadius = Math.min(width * 0.43, height * 0.34, 290);
+    buildNebulaCache();
+    initBgStars();
+  }
+
+  // 事件绑定
+  canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    handlePointerDown(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  window.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    handlePointerMove(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', handlePointerUp);
+  window.addEventListener('resize', resize);
+
+  ui.startBtn.addEventListener('click', () => {
+    started = true;
+    ui.titleOverlay.classList.add('hidden');
+    ui.hud.classList.add('visible');
+    ui.dock.classList.add('visible');
+    audio.ensure();
+    audio.playChord([0, 2, 4, 5]);
+    updateHUD();
+    renderAtlasList();
+    setTimeout(() => { ui.hintLine.style.opacity = '0.45'; }, 7000);
+  });
+
+  ui.btnSowAll.addEventListener('click', sowAllEmpty);
+  ui.btnDew.addEventListener('click', castStarDew);
+  ui.btnExpand.addEventListener('click', expandRing);
+  ui.btnAffinity.addEventListener('click', upgradeAffinity);
+
+  ui.muteBtn.addEventListener('click', () => {
+    state.muted = !state.muted;
+    audio.setMuted(state.muted);
+    saveState(state);
+    updateHUD();
+    if (!state.muted) audio.playNote(PENTATONIC[4], { duration: 0.7, volume: 0.12 });
+  });
+
+  function openAtlas() {
+    renderAtlasList();
+    ui.atlasModal.classList.add('open');
+  }
+  ui.atlasBtn.addEventListener('click', openAtlas);
+  ui.atlasQuickBtn.addEventListener('click', openAtlas);
+  ui.closeAtlasBtn.addEventListener('click', () => ui.atlasModal.classList.remove('open'));
+  ui.atlasModal.addEventListener('click', e => {
+    if (e.target === ui.atlasModal) ui.atlasModal.classList.remove('open');
+  });
+
+  let resetConfirm = false;
+  ui.resetBtn.addEventListener('click', () => {
+    if (!resetConfirm) {
+      resetConfirm = true;
+      ui.resetBtn.textContent = '再次点击确认重置';
+      setTimeout(() => {
+        resetConfirm = false;
+        ui.resetBtn.textContent = '重置星园';
+      }, 3000);
+      return;
+    }
+    resetConfirm = false;
+    ui.resetBtn.textContent = '重置星园';
+    state = createDefaultState();
+    audio.setMuted(false);
+    saveState(state);
+    updateHUD();
+    renderAtlasList();
+    ui.atlasModal.classList.remove('open');
+    showToast('✨ 已重新开启一片崭新的星园');
+  });
+
+  // 如果存在历史存档，标题按钮改为“继续漫游星园”
+  if (state.totalHarvests > 0 || state.totalStardust > 12) {
+    ui.startBtn.textContent = '继续漫游星园';
+  }
+
+  // 暴露轻量测试钩子（便于自动化验证）
+  window.__STAR_GARDEN__ = {
+    getState: () => state,
+    sowSlot,
+    chargeSlot,
+    harvestSlot,
+    sowAllEmpty,
+    castStarDew,
+    expandRing,
+    upgradeAffinity,
+    checkConstellations,
+    saveState: () => saveState(state)
+  };
+
+  resize();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>

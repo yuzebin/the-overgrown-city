@@ -649,6 +649,19 @@ function buildTileAtlas() {
   tf(10, 3, 3, 10, 1, 4); tf(10, 3, 12, 10, 1, 4);
   tf(10, 3, 4, 1, 8, 4); tf(10, 12, 4, 1, 8, 4);
   tf(10, 6, 6, 4, 4, 4); tp(10, 6, 6, 6);
+
+  // Tile 15: Dedicated Cracked Crumbling Floor Slab (distinct from breakable wall Tile 7)
+  tf(15, 0, 0, 16, 16, 4);
+  tf(15, 0, 1, 16, 5, 5);
+  tf(15, 1, 1, 14, 2, 6);
+  tf(15, 1, 0, 14, 1, 7);
+  tf(15, 2, 6, 3, 4, 5);
+  tf(15, 11, 6, 3, 5, 5);
+  // Amber/dark hairline fault cracks warning of collapse
+  for (const [cx, cy] of [[4,1],[4,2],[5,3],[5,4],[5,5],[10,1],[10,2],[9,3],[9,4],[10,5]]) {
+    tp(15, cx, cy, 4);
+  }
+  tp(15, 5, 2, 24); tp(15, 9, 2, 24); tp(15, 7, 3, 24);
 }
 buildTileAtlas();
 
@@ -797,6 +810,31 @@ function renderParallaxBack(camX, camY, biome, tick, timeOfDay) {
         setPxClipped(x, cy, 26, VIEW_H, palMain);
         if ((wx % 47) === 1) setPxClipped(x, cy - 1, 27, VIEW_H, palMain);
       }
+      // Hanging subterranean roots from cavern ceiling
+      if ((biome === 'roots' || biome === 'temple') && (wx % 29) < 2) {
+        const rLen = 14 + ((wx * 19) % 28);
+        for (let y = topH; y < topH + rLen; y++) {
+          setPxClipped(x, y, (wx % 29) === 0 ? 12 : 13, VIEW_H, palNear);
+        }
+      }
+    }
+    // Mid-depth glowing crystal clusters & cavern stone arches (0.28x parallax)
+    const midScroll = (camX * 0.28) | 0;
+    for (let i = 0; i < 8; i++) {
+      const ax = (((i * 112 - midScroll) % (8 * 112)) + 8 * 112) % (8 * 112) - 48;
+      if (ax < -56 || ax > INTERNAL_W + 56) continue;
+      // Stone arch rib
+      fillRectPx(ax, 18, 8, VIEW_H - 18, 4, palMid, VIEW_H);
+      fillRectPx(ax + 44, 18, 8, VIEW_H - 18, 4, palMid, VIEW_H);
+      for (let dx = 4; dx <= 48; dx++) {
+        const ay = 42 - Math.round(Math.sin((dx - 4) / 44 * Math.PI) * 24);
+        fillRectPx(ax + dx, ay, 1, 7, 5, palMid, VIEW_H);
+        setPxClipped(ax + dx, ay, 6, VIEW_H, palMid);
+      }
+      if (biome === 'crystal' || biome === 'temple') {
+        fillRectPx(ax + 2, 74 + (i & 1) * 24, 3, 6, 26, palMain, VIEW_H);
+        setPxClipped(ax + 3, 73 + (i & 1) * 24, 28, VIEW_H, palMain);
+      }
     }
   } else {
     // Open sky (Canopy, Terraces, Flooded skylights) with Bayer ordered dithering
@@ -836,6 +874,24 @@ function renderParallaxBack(camX, camY, biome, tick, timeOfDay) {
         if (d2 <= 64) setPxClipped(sunX + dx, sunY + dy, 3, VIEW_H, palMain);
         else if (d2 <= 196 && bayerPass(sunX + dx, sunY + dy, 0.35)) {
           setPxClipped(sunX + dx, sunY + dy, 3, VIEW_H, palMain);
+        }
+      }
+    }
+
+    // Dithered diagonal sun-shafts in surface biomes during day/dawn/dusk
+    if (tMod < 1.35 || tMod > 3.1) {
+      const shaftOff = (camX * 0.06) | 0;
+      for (let s = 0; s < 3; s++) {
+        const bx = 75 + s * 145 - (shaftOff % 145);
+        for (let y = 0; y < VIEW_H - 36; y += 2) {
+          const sx0 = bx - (y >> 2);
+          const sw = 12 + (y >> 4);
+          for (let dx = 0; dx < sw; dx += 2) {
+            const px = sx0 + dx;
+            if (px >= 0 && px < INTERNAL_W && bayerPass(px, y, 0.24)) {
+              setPxClipped(px, y, 3, VIEW_H, palMain);
+            }
+          }
         }
       }
     }
@@ -888,11 +944,20 @@ function renderParallaxBack(camX, camY, biome, tick, timeOfDay) {
   const nearYOff = (camY * 0.22) | 0;
   if (!isUnderground) {
     // Near ruined wall silhouettes
+    const tModNear = ((timeOfDay % 4) + 4) % 4;
+    const ruinLit = tModNear > 0.85 && tModNear < 3.4;
     for (let x = 0; x < INTERNAL_W; x++) {
       const wx = (x + nearScroll) & 511;
       const h = NEAR_RUINS[wx] - nearYOff;
       for (let y = Math.max(0, h); y < VIEW_H; y++) {
         setPxClipped(x, y, (y - h < 2) ? 9 : 8, VIEW_H, palNear);
+      }
+      // Distant ruin beacon/window lights at dusk/night
+      if (ruinLit && (wx % 53) === 12 && h < VIEW_H - 18) {
+        const wy = h + 10 + ((wx * 7) % 12);
+        const blink = ((tick + wx) >> 4) & 1;
+        setPxClipped(x, wy, (wx & 1) ? 24 : 27, VIEW_H, palMain);
+        if (blink) setPxClipped(x + 1, wy, (wx & 1) ? 25 : 28, VIEW_H, palMain);
       }
     }
     // Traveling-wave foliage trees (trunks fixed, leaf clusters sway by downwind delay)
@@ -925,12 +990,18 @@ function renderParallaxBack(camX, camY, biome, tick, timeOfDay) {
       }
     }
   } else {
-    // Underground giant background columns & roots (0.45x parallax)
+    // Underground giant background columns, arches & roots (0.45x parallax)
     for (let i = 0; i < 12; i++) {
       const px = (((i * 88 - nearScroll) % (12 * 88)) + 12 * 88) % (12 * 88) - 40;
       if (px < -30 || px > INTERNAL_W + 30) continue;
       fillRectPx(px, 0, 16, VIEW_H, 4, palNear, VIEW_H);
       fillRectPx(px + 2, 0, 4, VIEW_H, 5, palNear, VIEW_H);
+      // Connecting stone arch header
+      for (let dx = 16; dx < 88; dx++) {
+        const ay = 26 - Math.round(Math.sin((dx - 16) / 72 * Math.PI) * 18);
+        fillRectPx(px + dx, 0, 1, ay, 4, palNear, VIEW_H);
+        setPxClipped(px + dx, ay, 5, VIEW_H, palNear);
+      }
       if (biome === 'temple') {
         for (let ry = 20; ry < VIEW_H; ry += 32) {
           fillRectPx(px + 1, ry, 14, 2, 6, palNear, VIEW_H);
@@ -1842,6 +1913,30 @@ const AudioEngine = {
     src.start(t, simRng(), 0.08);
   },
 
+  playPlayerHurt() {
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(52, t + 0.19);
+    g.gain.setValueAtTime(0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + 0.22);
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'lowpass'; flt.frequency.value = 820;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.20, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    src.connect(flt); flt.connect(ng); ng.connect(this.master);
+    src.start(t, simRng(), 0.13);
+  },
+
   playGrapple(latch = false) {
     if (!this.ready()) return;
     const t = this.ctx.currentTime;
@@ -2107,6 +2202,7 @@ const game = {
   shakeFrames: 0,
   shakeMaxFrames: 1,
   shakeMag: 0,
+  hurtFlash: 0,
   bayerTrans: 0,         // >0 plays Bayer dither transition (Save Shrine / Respawn)
   bayerTransDir: 0,
   toastText: '',
@@ -2126,6 +2222,8 @@ const game = {
     hp: 5, maxHp: 5,
     grounded: false,
     wallSlide: 0,        // -1 left wall, 1 right wall, 0 none
+    wallCoyote: 0,
+    lastWallDir: 0,
     onVine: false,
     coyote: 0,
     jumpBuf: 0,
@@ -2137,12 +2235,17 @@ const game = {
     // Combat
     attackTimer: 0,
     attackCD: 0,
+    atkBuf: 0,
+    atkCombo: 0,
+    atkPogo: false,
+    hitSet: new Set(),
     invuln: 0,
     flash: 0,
     kbTimer: 0,
     kbVx: 0,
     // Grapple pendulum state
     grappleState: 0,     // 0=off, 1=shooting, 2=attached
+    gMinHold: 0,
     gx: 0, gy: 0,        // hook tip / anchor pos
     gvx: 0, gvy: 0,
     gLen: 0,
@@ -2151,6 +2254,8 @@ const game = {
     // Animation
     walkPhase: 0,
     stepTimer: 0,
+    squashFrames: 0,
+    squashMode: 0,
     scarf: null,
     cloak: null
   },
@@ -2160,6 +2265,10 @@ const game = {
   projectiles: [],
   particles: [],
   lightFlashes: [],      // { x, y, r, ttl, maxTtl, mode }
+  slashSparks: [],       // { x, y, dir, size, ttl, maxTtl, col }
+  floatNums: [],         // { x, y, vy, text, ttl, maxTtl, col }
+  afterimages: [],       // { x, y, facing, col, ttl, maxTtl }
+  shockwaves: [],        // { x, y, r, maxR, ttl, maxTtl, col }
   crumbles: [],          // { tx, ty, state: 0=solid, 1=shaking, 2=gone, timer }
   vines: [],             // { ax, ay, chain }
   flags: []              // { ax, ay, chain, col }
@@ -2187,6 +2296,7 @@ function getControls() {
   let down  = isKeyDown('ArrowDown') || isKeyDown('KeyS') || isKeyDown('down');
   let jump  = isKeyDown('Space') || isKeyDown('KeyW') || isKeyDown('ArrowUp') || isKeyDown('jump');
   let jumpP = isKeyPressed('Space') || isKeyPressed('KeyW') || isKeyPressed('ArrowUp') || isKeyPressed('jump');
+  let spaceJumpP = isKeyPressed('Space') || isKeyPressed('jump');
   let atkP  = isKeyPressed('KeyJ') || isKeyPressed('KeyZ') || isKeyPressed('attack');
   let grp   = isKeyDown('KeyK') || isKeyDown('KeyX') || isKeyDown('grapple');
   let grpP  = isKeyPressed('KeyK') || isKeyPressed('KeyX') || isKeyPressed('grapple');
@@ -2201,7 +2311,7 @@ function getControls() {
     if (gp.axes[1] < -0.35 || gp.buttons[12]?.pressed) up = true;
     if (gp.axes[1] > 0.35 || gp.buttons[13]?.pressed) down = true;
     if (gp.buttons[0]?.pressed) jump = true;
-    if (gp.buttons[0]?.pressed && !gp._prevJump) jumpP = true;
+    if (gp.buttons[0]?.pressed && !gp._prevJump) { jumpP = true; spaceJumpP = true; }
     if ((gp.buttons[2]?.pressed || gp.buttons[1]?.pressed) && !gp._prevAtk) atkP = true;
     if (gp.buttons[5]?.pressed || gp.buttons[3]?.pressed) grp = true;
     if ((gp.buttons[5]?.pressed || gp.buttons[3]?.pressed) && !gp._prevGrp) grpP = true;
@@ -2209,7 +2319,7 @@ function getControls() {
     gp._prevAtk = !!(gp.buttons[2]?.pressed || gp.buttons[1]?.pressed);
     gp._prevGrp = !!(gp.buttons[5]?.pressed || gp.buttons[3]?.pressed);
   }
-  return { left, right, up, down, jump, jumpP, atkP, grp, grpP, interactP };
+  return { left, right, up, down, jump, jumpP, spaceJumpP, atkP, grp, grpP, interactP };
 }
 
 function startPlayMode() {
@@ -2440,7 +2550,12 @@ function loadRoom(roomId, spawnX, spawnY) {
     game.p.y = spawnY;
   }
   game.p.grappleState = 0;
+  game.p.gMinHold = 0;
   game.p.onVine = false;
+  game.p.atkBuf = 0;
+  game.p.wallCoyote = 0;
+  game.p.squashFrames = 0;
+  game.p.hitSet.clear();
   // Reset Verlet scarf & cloak to avoid snapping across rooms
   game.p.scarf = createVerletChain(5, game.p.x + 5, game.p.y + 6, 2.3);
   game.p.cloak = createVerletChain(4, game.p.x + 5, game.p.y + 8, 2.8);
@@ -2491,6 +2606,10 @@ function loadRoom(roomId, spawnX, spawnY) {
   game.projectiles = [];
   game.particles = [];
   game.lightFlashes = [];
+  game.slashSparks = [];
+  game.floatNums = [];
+  game.afterimages = [];
+  game.shockwaves = [];
 
   // Snap camera cleanly into room bounds
   snapCameraToRoom(r, true);
@@ -2500,11 +2619,16 @@ function snapCameraToRoom(r, instant = false) {
   const maxCamX = Math.max(0, r.w * TILE - INTERNAL_W);
   const maxCamY = Math.max(0, r.h * TILE - VIEW_H);
   const targetX = Math.max(0, Math.min(maxCamX, game.p.x + PLAYER_W * 0.5 - INTERNAL_W * 0.5 + game.p.facing * 24));
-  const targetY = Math.max(0, Math.min(maxCamY, game.p.y + PLAYER_H * 0.5 - VIEW_H * 0.5));
+  const rawTargetY = Math.max(0, Math.min(maxCamY, game.p.y + PLAYER_H * 0.5 - VIEW_H * 0.5));
   if (instant) {
     game.camX = targetX;
-    game.camY = targetY;
+    game.camY = rawTargetY;
   } else {
+    let targetY = game.camY;
+    const dy = rawTargetY - game.camY;
+    if (Math.abs(dy) > 20) {
+      targetY = Math.max(0, Math.min(maxCamY, rawTargetY - Math.sign(dy) * 20));
+    }
     game.camX += (targetX - game.camX) * 0.14;
     game.camY += (targetY - game.camY) * 0.14;
   }
@@ -2594,9 +2718,33 @@ function getAttractControls() {
     left: dir < 0, right: dir > 0, up: false, down: false,
     jump: shouldJump || p.vy < -1.2,
     jumpP: shouldJump,
+    spaceJumpP: shouldJump,
     atkP: (game.tick % 110 === 50),
     grp: false, grpP: false, interactP: false
   };
+}
+
+function findBestGrappleRing(r, p) {
+  const pcx = p.x + PLAYER_W * 0.5, pcy = p.y + 7;
+  let ax = p.facing * 0.72, ay = -0.7;
+  let bestRing = null, bestScore = 1e9;
+  for (const rg of r.rings) {
+    const rx = rg.tx * TILE + 8, ry = rg.ty * TILE + 8;
+    const dx = rx - pcx, dy = ry - pcy;
+    const d = Math.hypot(dx, dy);
+    if (d > GRAPPLE_MAX_LEN || d < 12) continue;
+    const dot = (dx * ax + dy * ay) / (d * Math.hypot(ax, ay));
+    if (dot > 0.25 && d * (1.4 - dot) < bestScore) {
+      bestScore = d * (1.4 - dot);
+      bestRing = { rx, ry };
+    }
+  }
+  return bestRing;
+}
+
+function spawnAfterimage(p, col = 27) {
+  if (game.afterimages.length >= 24) game.afterimages.shift();
+  game.afterimages.push({ x: p.x, y: p.y, facing: p.facing, col, ttl: 10, maxTtl: 10 });
 }
 
 function hitEnemy(e, dmg, fromX, heavy = false) {
@@ -2614,6 +2762,8 @@ function hitEnemy(e, dmg, fromX, heavy = false) {
 
   const cx = e.x + e.w * 0.5, cy = e.y + e.h * 0.5;
   game.lightFlashes.push({ x: cx, y: cy, r: killed ? 36 : 22, ttl: 5, maxTtl: 5, mode: e.type === 'boss' ? 'cyan' : 'warm' });
+  game.slashSparks.push({ x: cx, y: cy, dir: (cx >= fromX ? 1 : -1), size: killed ? 11 : 7, ttl: 7, maxTtl: 7, col: e.type === 'boss' ? 28 : 25 });
+  game.floatNums.push({ x: cx - 3, y: e.y - 4, vy: -0.75, text: `-${dmg}`, ttl: 24, maxTtl: 24, col: killed ? 25 : 31 });
   burstParticles(cx, cy, killed ? 18 : 9, 31, e.type === 'boss' ? 27 : 30, killed ? 3.0 : 2.1, 0.14, 24);
 
   if (killed) {
@@ -2641,8 +2791,9 @@ function hurtPlayer(dmg, fromX) {
   p.vy = -2.8;
   p.grappleState = 0;
   game.hitstop = HITSTOP_NORMAL;
+  game.hurtFlash = 10;
   triggerShake(SHAKE_HIT_PX + 1, SHAKE_HIT_FRAMES);
-  AudioEngine.playHit(false, false);
+  AudioEngine.playPlayerHurt();
   burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H * 0.5, 10, 31, 21, 2.2, 0.14, 20);
   if (p.hp <= 0) {
     game.gameOver = true;
@@ -2657,16 +2808,24 @@ function updatePlayer(r, ctrl) {
   if (p.flash > 0) p.flash--;
   if (p.attackCD > 0) p.attackCD--;
   if (p.attackTimer > 0) p.attackTimer--;
+  if (p.squashFrames > 0) p.squashFrames--;
+  if (p.gMinHold > 0) p.gMinHold--;
 
-  // Coyote time & jump buffer (6 frames each)
+  // Coyote time, wall-coyote & jump/attack buffers
   if (p.grounded) {
     p.coyote = COYOTE_FRAMES;
+    p.wallCoyote = 0;
     p.doubleJumpLeft = p.hasDoubleJump ? 1 : 0;
   } else if (p.coyote > 0) {
     p.coyote--;
   }
-  if (ctrl.jumpP) p.jumpBuf = JUMP_BUFFER_FRAMES;
+  // Suppress jumpP (including KeyW/ArrowUp) while grappling so W reels up cleanly; Space detaches
+  if (ctrl.jumpP && p.grappleState !== 2) p.jumpBuf = JUMP_BUFFER_FRAMES;
   else if (p.jumpBuf > 0) p.jumpBuf--;
+  if (p.grappleState === 2) p.jumpBuf = 0;
+
+  if (ctrl.atkP) p.atkBuf = 6;
+  else if (p.atkBuf > 0) p.atkBuf--;
 
   // --- GRAPPLING HOOK (Found in Sunken Temple R19) ---
   if (p.hasGrapple && ctrl.grpP && p.grappleState === 0) {
@@ -2697,15 +2856,17 @@ function updatePlayer(r, ctrl) {
       ax /= d; ay /= d;
     }
     p.grappleState = 1;
+    p.gMinHold = 10;
     p.gx = pcx; p.gy = pcy;
     p.gvx = ax * GRAPPLE_SPEED; p.gvy = ay * GRAPPLE_SPEED;
     AudioEngine.playGrapple(false);
   }
-  if (!ctrl.grp && p.grappleState === 2) {
+  if (!ctrl.grp && p.grappleState === 2 && p.gMinHold <= 0) {
     // Release grapple with pendulum tangential momentum!
     p.grappleState = 0;
     p.vx *= GRAPPLE_LAUNCH_BOOST;
     p.vy = Math.min(p.vy, -2.0);
+    spawnAfterimage(p, 28);
   }
 
   if (p.grappleState === 1) {
@@ -2723,6 +2884,7 @@ function updatePlayer(r, ctrl) {
     }
     if (latched) {
       p.grappleState = 2;
+      p.gMinHold = Math.max(p.gMinHold, 8);
       p.gLen = Math.max(GRAPPLE_MIN_LEN, Math.min(GRAPPLE_MAX_LEN, Math.hypot(pcx - p.gx, pcy - p.gy)));
       p.gAngle = Math.atan2(pcx - p.gx, pcy - p.gy); // 0 = straight down
       // Convert linear velocity into angular velocity
@@ -2751,11 +2913,13 @@ function updatePlayer(r, ctrl) {
     p.vy = ny - p.y;
     if (Math.abs(p.vx) > 0.15) p.facing = p.vx > 0 ? 1 : -1;
 
-    // Jump out of swing with momentum boost!
-    if (ctrl.jumpP) {
+    // Jump out of swing with Space (decoupled from W/ArrowUp reel-up!)
+    if (ctrl.spaceJumpP) {
       p.grappleState = 0;
       p.vx = p.vx * 1.25;
       p.vy = Math.min(JUMP_VEL * 0.92, p.vy - 2.6);
+      p.squashFrames = 6; p.squashMode = 1;
+      spawnAfterimage(p, 28);
       AudioEngine.playJump(false);
     }
   } else {
@@ -2773,6 +2937,7 @@ function updatePlayer(r, ctrl) {
       if (ctrl.jumpP) {
         p.onVine = false;
         p.vy = JUMP_VEL * 0.92;
+        p.squashFrames = 6; p.squashMode = 1;
         AudioEngine.playJump(false);
       }
     } else {
@@ -2804,7 +2969,7 @@ function updatePlayer(r, ctrl) {
         p.vy *= JUMP_CUT_MULT;
       }
 
-      // Wall-slide check
+      // Wall-slide check + wall-coyote (7 frames)
       p.wallSlide = 0;
       if (!p.grounded && p.vy > 0) {
         const leftWall = isSolidAt(r, Math.floor((p.x - 1) / TILE), Math.floor((p.y + 4) / TILE)) &&
@@ -2813,36 +2978,51 @@ function updatePlayer(r, ctrl) {
                           isSolidAt(r, Math.floor((p.x + PLAYER_W + 1) / TILE), Math.floor((p.y + PLAYER_H - 4) / TILE));
         if (leftWall && ctrl.left) p.wallSlide = -1;
         else if (rightWall && ctrl.right) p.wallSlide = 1;
-        if (p.wallSlide !== 0 && p.vy > WALL_SLIDE_SPEED) {
-          p.vy = WALL_SLIDE_SPEED;
-          if (game.tick % 5 === 0) {
-            spawnParticle({ kind: 'dust', x: p.wallSlide < 0 ? p.x : p.x + PLAYER_W, y: p.y + 10,
-              vx: -p.wallSlide * 0.3, vy: -0.2, g: 0.05, col: 7, life: 12, maxLife: 12 });
+        if (p.wallSlide !== 0) {
+          p.wallCoyote = 7;
+          p.lastWallDir = p.wallSlide;
+          if (p.vy > WALL_SLIDE_SPEED) {
+            p.vy = WALL_SLIDE_SPEED;
+            if (game.tick % 5 === 0) {
+              spawnParticle({ kind: 'dust', x: p.wallSlide < 0 ? p.x : p.x + PLAYER_W, y: p.y + 10,
+                vx: -p.wallSlide * 0.3, vy: -0.2, g: 0.05, col: 7, life: 12, maxLife: 12 });
+            }
           }
+        } else if (p.wallCoyote > 0) {
+          p.wallCoyote--;
         }
+      } else if (p.wallCoyote > 0) {
+        p.wallCoyote--;
       }
 
-      // Jump execution: Ground/Coyote -> Wall-Jump -> Double Jump
+      // Jump execution: Ground/Coyote -> Wall-Jump (with wallCoyote) -> Double Jump
       if (p.jumpBuf > 0) {
         if (p.coyote > 0) {
           p.vy = JUMP_VEL;
           p.grounded = false;
           p.coyote = 0;
           p.jumpBuf = 0;
+          p.squashFrames = 6; p.squashMode = 1;
           AudioEngine.playJump(false);
           burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 5, 7, 10, 1.1, 0.08, 12);
-        } else if (p.wallSlide !== 0) {
-          p.vx = -p.wallSlide * WALL_JUMP_VX;
+        } else if (p.wallSlide !== 0 || p.wallCoyote > 0) {
+          const wDir = p.wallSlide !== 0 ? p.wallSlide : p.lastWallDir;
+          p.vx = -wDir * WALL_JUMP_VX;
           p.vy = WALL_JUMP_VY;
-          p.facing = -p.wallSlide;
+          p.facing = -wDir;
           p.wallSlide = 0;
+          p.wallCoyote = 0;
           p.jumpBuf = 0;
+          p.squashFrames = 6; p.squashMode = 1;
+          spawnAfterimage(p, 7);
           AudioEngine.playJump(false);
           burstParticles(p.x + PLAYER_W * 0.5, p.y + 10, 6, 7, 31, 1.3, 0.08, 12);
         } else if (p.doubleJumpLeft > 0) {
           p.doubleJumpLeft--;
           p.vy = DOUBLE_JUMP_VEL;
           p.jumpBuf = 0;
+          p.squashFrames = 6; p.squashMode = 1;
+          spawnAfterimage(p, 27);
           AudioEngine.playJump(true);
           burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 9, 28, 27, 1.7, 0.05, 16);
         }
@@ -2905,7 +3085,8 @@ function updatePlayer(r, ctrl) {
       if (!wasGrounded && p.vy > 2.2) {
         const surf = (r.waterY > 0 && by >= r.waterY) ? 'water' : (r.get(lT, by) === 1 ? 'moss' : 'stone');
         AudioEngine.playStep(surf);
-        burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 5, surf === 'water' ? 17 : 7, 10, 1.0, 0.1, 11);
+        p.squashFrames = 6; p.squashMode = -1;
+        burstParticles(p.x + PLAYER_W * 0.5, p.y + PLAYER_H, 6, surf === 'water' ? 17 : 7, 10, 1.15, 0.1, 12);
       }
       p.vy = 0;
       p.grounded = true;
@@ -2950,51 +3131,68 @@ function updatePlayer(r, ctrl) {
   updateVerletChain(p.scarf, p.x + PLAYER_W * 0.5 - p.facing * 1, p.y + 6, windForceX, 0.14, 0.84, 3);
   updateVerletChain(p.cloak, p.x + PLAYER_W * 0.5 - p.facing * 2, p.y + 8, windForceX * 0.8, 0.22, 0.82, 3);
 
-  // --- STAFF MELEE ATTACK (J) ---
-  if (ctrl.atkP && p.attackCD === 0) {
+  // --- STAFF MELEE ATTACK (J) with atkBuf, active hitbox window (f2-f6) & air-pogo ---
+  if (p.atkBuf > 0 && p.attackCD === 0) {
+    p.atkBuf = 0;
     p.attackTimer = STAFF_DURATION;
     p.attackCD = STAFF_COOLDOWN;
+    p.atkCombo = (p.atkCombo + 1) & 1;
+    p.atkPogo = !!(ctrl.down && !p.grounded);
+    p.hitSet.clear();
     AudioEngine.playStaffSwing();
-    const hx = p.facing > 0 ? p.x + PLAYER_W : p.x - STAFF_REACH;
-    const hy = p.y - 2;
-    const hw = STAFF_REACH, hh = PLAYER_H + 4;
+  }
 
-    // Hit enemies
-    for (let i = game.enemies.length - 1; i >= 0; i--) {
-      const e = game.enemies[i];
-      if (rectsOverlap(hx, hy, hw, hh, e.x, e.y, e.w, e.h)) {
-        hitEnemy(e, STAFF_DAMAGE, p.x + PLAYER_W * 0.5);
-      }
-    }
-    // Hit breakable cracked walls (Tile 7)
-    const tx0 = Math.max(0, Math.floor(hx / TILE)), tx1 = Math.min(r.w - 1, Math.floor((hx + hw) / TILE));
-    const ty0 = Math.max(0, Math.floor(hy / TILE)), ty1 = Math.min(r.h - 1, Math.floor((hy + hh) / TILE));
-    let brokeAny = false;
-    for (let ty = ty0; ty <= ty1; ty++) {
-      for (let tx = tx0; tx <= tx1; tx++) {
-        if (r.get(tx, ty) === 7) {
-          r.set(tx, ty, 0);
-          game.brokenWalls.add(`${r.id}:${tx},${ty}`);
-          brokeAny = true;
-          burstParticles(tx * TILE + 8, ty * TILE + 8, 12, 6, 7, 2.2, 0.16, 24);
+  if (p.attackTimer > 0) {
+    const swingAge = STAFF_DURATION - p.attackTimer;
+    if (swingAge >= 2 && swingAge <= 6) {
+      const hx = p.atkPogo ? p.x - 4 : (p.facing > 0 ? p.x + PLAYER_W : p.x - STAFF_REACH);
+      const hy = p.atkPogo ? p.y + PLAYER_H - 2 : p.y - 2;
+      const hw = p.atkPogo ? PLAYER_W + 8 : STAFF_REACH;
+      const hh = p.atkPogo ? STAFF_REACH : PLAYER_H + 4;
+
+      // Hit enemies (per-swing deduplication via p.hitSet)
+      for (let i = game.enemies.length - 1; i >= 0; i--) {
+        const e = game.enemies[i];
+        if (!p.hitSet.has(e.id) && rectsOverlap(hx, hy, hw, hh, e.x, e.y, e.w, e.h)) {
+          p.hitSet.add(e.id);
+          hitEnemy(e, STAFF_DAMAGE, p.x + PLAYER_W * 0.5);
+          if (p.atkPogo) {
+            p.vy = JUMP_VEL * 0.85;
+            p.doubleJumpLeft = p.hasDoubleJump ? 1 : 0;
+            p.squashFrames = 5; p.squashMode = 1;
+          }
         }
       }
-    }
-    if (brokeAny) {
-      game.hitstop = HITSTOP_NORMAL;
-      triggerShake(SHAKE_HIT_PX + 1, SHAKE_HIT_FRAMES);
-      AudioEngine.playHit(true, false);
-      showToast('SECRET PASSAGE REVEALED!', 130);
-    }
-    // Hit levers
-    for (const lv of r.levers) {
-      const lx = lv.tx * TILE, ly = lv.ty * TILE;
-      if (!game.openedGates.has(lv.gateId) && rectsOverlap(hx, hy, hw, hh, lx, ly, TILE, TILE)) {
-        game.openedGates.add(lv.gateId);
-        triggerShake(SHAKE_HIT_PX + 2, SHAKE_HIT_FRAMES + 4);
-        AudioEngine.playRelicFanfare(false);
-        burstParticles(lx + 8, ly + 8, 12, 24, 25, 2.0, 0.12, 22);
-        showToast('ANCIENT GATE OPENED!', 150);
+      // Hit breakable cracked walls (Tile 7)
+      const tx0 = Math.max(0, Math.floor(hx / TILE)), tx1 = Math.min(r.w - 1, Math.floor((hx + hw) / TILE));
+      const ty0 = Math.max(0, Math.floor(hy / TILE)), ty1 = Math.min(r.h - 1, Math.floor((hy + hh) / TILE));
+      let brokeAny = false;
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          if (r.get(tx, ty) === 7) {
+            r.set(tx, ty, 0);
+            game.brokenWalls.add(`${r.id}:${tx},${ty}`);
+            brokeAny = true;
+            burstParticles(tx * TILE + 8, ty * TILE + 8, 12, 6, 7, 2.2, 0.16, 24);
+          }
+        }
+      }
+      if (brokeAny) {
+        game.hitstop = HITSTOP_NORMAL;
+        triggerShake(SHAKE_HIT_PX + 1, SHAKE_HIT_FRAMES);
+        AudioEngine.playHit(true, false);
+        showToast('SECRET PASSAGE REVEALED!', 130);
+      }
+      // Hit levers
+      for (const lv of r.levers) {
+        const lx = lv.tx * TILE, ly = lv.ty * TILE;
+        if (!game.openedGates.has(lv.gateId) && rectsOverlap(hx, hy, hw, hh, lx, ly, TILE, TILE)) {
+          game.openedGates.add(lv.gateId);
+          triggerShake(SHAKE_HIT_PX + 2, SHAKE_HIT_FRAMES + 4);
+          AudioEngine.playRelicFanfare(false);
+          burstParticles(lx + 8, ly + 8, 12, 24, 25, 2.0, 0.12, 22);
+          showToast('ANCIENT GATE OPENED!', 150);
+        }
       }
     }
   }
@@ -3168,6 +3366,7 @@ function updateEnemies(r) {
             AudioEngine.playHit(true, true);
             const cx = e.x + e.w * 0.5, cy = e.y + e.h;
             game.lightFlashes.push({ x: cx, y: cy - 10, r: 58, ttl: 10, maxTtl: 10, mode: 'cyan' });
+            game.shockwaves.push({ x: cx, y: cy, r: 6, maxR: 46, ttl: 16, maxTtl: 16, col: 28 });
             burstParticles(cx, cy, 20, 28, 27, 2.8, 0.12, 26);
             // Spawn ground shockwave projectiles left & right + arcing crystal shards
             for (const sd of [-1, 1]) {
@@ -3222,21 +3421,38 @@ function stepSimulation() {
   if (game.controlCardTimer > 0) game.controlCardTimer--;
   if (game.toastTimer > 0) game.toastTimer--;
   if (game.bayerTrans > 0) game.bayerTrans--;
-  if (game.shakeFrames > 0) game.shakeFrames--;
 
   const r = WORLD_ROOMS[game.roomId];
   AudioEngine.tickAudio(r.biome, r.biome === 'canopy' && game.isRaining,
     game.enemies.some(e => e.type === 'boss'));
 
-  // Update light flashes
-  for (let i = game.lightFlashes.length - 1; i >= 0; i--) {
-    if (--game.lightFlashes[i].ttl <= 0) game.lightFlashes.splice(i, 1);
-  }
-
-  // Hitstop freeze (freezes player & enemies for 5 or 9 frames on impact!)
+  // Hitstop freeze (freezes player, enemies, shake & hit flashes so impact stays visible!)
   if (game.hitstop > 0) {
     game.hitstop--;
     return;
+  }
+
+  if (game.shakeFrames > 0) game.shakeFrames--;
+  if (game.hurtFlash > 0) game.hurtFlash--;
+  for (let i = game.lightFlashes.length - 1; i >= 0; i--) {
+    if (--game.lightFlashes[i].ttl <= 0) game.lightFlashes.splice(i, 1);
+  }
+  for (let i = game.slashSparks.length - 1; i >= 0; i--) {
+    if (--game.slashSparks[i].ttl <= 0) game.slashSparks.splice(i, 1);
+  }
+  for (let i = game.afterimages.length - 1; i >= 0; i--) {
+    if (--game.afterimages[i].ttl <= 0) game.afterimages.splice(i, 1);
+  }
+  for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+    const sw = game.shockwaves[i];
+    sw.r = sw.maxR * (1 - sw.ttl / sw.maxTtl);
+    if (--sw.ttl <= 0) game.shockwaves.splice(i, 1);
+  }
+  for (let i = game.floatNums.length - 1; i >= 0; i--) {
+    const fn = game.floatNums[i];
+    fn.y += fn.vy;
+    fn.vy *= 0.92;
+    if (--fn.ttl <= 0) game.floatNums.splice(i, 1);
   }
 
   if (game.showMap || game.gameOver) return;
@@ -3274,12 +3490,24 @@ function stepSimulation() {
 // ============================================================================
 function drawExplorer(cx, cy) {
   const p = game.p;
+  // 0. Pixel Afterimages (double-jump / wall-jump / grapple-launch)
+  for (const ai of game.afterimages) {
+    const ax = Math.round(ai.x - cx), ay = Math.round(ai.y - cy);
+    const ratio = ai.ttl / ai.maxTtl;
+    fillRectDither(ax + 2, ay, 6, 14, ai.col, ratio * 0.65, palMain, VIEW_H);
+    fillRectDither(ax, ay - 2, 10, 3, ai.col, ratio * 0.5, palMain, VIEW_H);
+  }
+
   if (p.invuln > 0 && ((p.invuln >> 1) & 1) && p.flash === 0) return; // blink when invulnerable
   const fw = p.flash > 0;
   const sx = Math.round(p.x - cx);
   const sy = Math.round(p.y - cy);
   const dir = p.facing;
   const pxCol = (c) => fw ? 31 : c;
+
+  // 1px jump stretch / landing squash
+  const sqY = p.squashFrames > 0 ? (p.squashMode > 0 ? -1 : 1) : 0;
+  const sqW = p.squashFrames > 0 && p.squashMode < 0 ? 1 : 0;
 
   // 1. Short Cloak (Verlet chain behind body)
   const cl = p.cloak.nodes;
@@ -3307,10 +3535,10 @@ function drawExplorer(cx, cy) {
 
   // 3. Torso + Satchel/Crossbody Bag (total height ~24px including hat/hood)
   const bob = p.grounded && Math.abs(p.vx) > 0.3 ? (Math.sin(p.walkPhase * 2) > 0 ? -1 : 0) : 0;
-  const by = sy + bob;
+  const by = sy + bob + sqY;
   // Outline + tunic
-  fillRectPx(sx + 2, by + 6, 6, 8, pxCol(18), palMain, VIEW_H);
-  fillRectPx(sx + 3, by + 7, 4, 6, pxCol(19), palMain, VIEW_H);
+  fillRectPx(sx + 2 - sqW, by + 6, 6 + sqW * 2, 8 - sqY, pxCol(18), palMain, VIEW_H);
+  fillRectPx(sx + 3, by + 7, 4 + sqW, 6 - sqY, pxCol(19), palMain, VIEW_H);
   // Satchel bag on hip & strap
   const bagX = dir > 0 ? sx + 1 : sx + 7;
   fillRectPx(bagX, by + 10, 3, 4, pxCol(14), palMain, VIEW_H);
@@ -3337,19 +3565,51 @@ function drawExplorer(cx, cy) {
   }
   fillRectPx(sx + 2, by + 5, 6, 2, pxCol(21), palMain, VIEW_H);
 
-  // 6. Short Staff (carried or swinging in crisp arc!)
+  // 6. Short Staff (carried or swinging in thick tapered 2-color Bayer-edged pixel crescent arc!)
   if (p.attackTimer > 0) {
     const t = 1 - p.attackTimer / STAFF_DURATION;
-    const ax = sx + 5 + dir * Math.round(6 + Math.sin(t * Math.PI) * 16);
-    const ay = by + 9 + Math.round((t - 0.5) * 16);
-    drawLinePx(sx + 5, by + 9, ax, ay, 14);
-    drawLinePx(sx + 5, by + 8, ax, ay - 1, 25);
-    // Crisp stepped crescent slash arc
-    for (let k = -4; k <= 4; k++) {
-      const arcX = sx + 5 + dir * (15 + Math.round(Math.cos(k * 0.35) * 6));
-      const arcY = by + 9 + k * 2;
-      setPxClipped(arcX, arcY, 31);
-      setPxClipped(arcX - dir, arcY, 25);
+    if (p.atkPogo) {
+      // Downward air-pogo thrust + bottom crescent arc
+      const ay = by + PLAYER_H + Math.round(Math.sin(t * Math.PI) * 14);
+      drawLinePx(sx + 5, by + 11, sx + 5, ay, 14);
+      drawLinePx(sx + 6, by + 11, sx + 6, ay, 25);
+      for (let k = -8; k <= 8; k++) {
+        const arcX = sx + 5 + k;
+        const curve = Math.round(Math.cos(k * 0.19) * 5);
+        const arcY = by + PLAYER_H + 8 + curve;
+        const thick = 3 - Math.floor(Math.abs(k) / 3);
+        setPxClipped(arcX, arcY, 31);
+        for (let w = 1; w <= thick; w++) {
+          if (w < thick || bayerPass(arcX, arcY - w, 0.65)) {
+            setPxClipped(arcX, arcY - w, w === 1 ? 25 : 24);
+          }
+        }
+      }
+    } else {
+      const rev = (p.atkCombo & 1) === 1;
+      const sweep = rev ? (0.5 - t) : (t - 0.5);
+      const ax = sx + 5 + dir * Math.round(6 + Math.sin(t * Math.PI) * 16);
+      const ay = by + 9 + Math.round(sweep * 18);
+      drawLinePx(sx + 5, by + 9, ax, ay, 14);
+      drawLinePx(sx + 5, by + 8, ax, ay - 1, 25);
+      // Thick tapered 2-color Bayer-edged crescent slash arc
+      const headK = Math.round(-4 + t * 8);
+      for (let k = -5; k <= 5; k++) {
+        const kk = rev ? -k : k;
+        const arcX = sx + 5 + dir * (13 + Math.round(Math.cos(kk * 0.28) * 8));
+        const arcY = by + 9 + kk * 2;
+        const distFromHead = Math.abs(k - headK);
+        if (distFromHead > 5) continue;
+        const thick = Math.max(1, 4 - Math.floor(distFromHead * 0.7));
+        setPxClipped(arcX, arcY, 31);
+        setPxClipped(arcX, arcY + (rev ? -1 : 1), 31);
+        for (let w = 1; w <= thick; w++) {
+          const px = arcX - dir * w;
+          if (w < thick || bayerPass(px, arcY, 0.72 - distFromHead * 0.1)) {
+            setPxClipped(px, arcY, w <= 1 ? 25 : 24);
+          }
+        }
+      }
     }
   } else {
     // Staff angled behind back
@@ -3618,6 +3878,17 @@ function renderWorld() {
       drawRectOutline(rx - 4, ry - 2, 9, 7, 14);
       setPxClipped(rx, ry + 1, 11);
     }
+    if (game.p.hasGrapple) {
+      const dist = Math.hypot((rg.tx * TILE + 8) - (game.p.x + PLAYER_W * 0.5), (rg.ty * TILE + 8) - (game.p.y + PLAYER_H * 0.5));
+      if (dist <= GRAPPLE_MAX_LEN) {
+        const bCol = ((game.tick >> 3) & 1) ? 31 : 28;
+        const o = 7 + ((game.tick >> 4) & 1);
+        setPxClipped(rx - o, ry - o, bCol); setPxClipped(rx - o + 1, ry - o, bCol); setPxClipped(rx - o, ry - o + 1, bCol);
+        setPxClipped(rx + o, ry - o, bCol); setPxClipped(rx + o - 1, ry - o, bCol); setPxClipped(rx + o, ry - o + 1, bCol);
+        setPxClipped(rx - o, ry + o, bCol); setPxClipped(rx - o + 1, ry + o, bCol); setPxClipped(rx - o, ry + o - 1, bCol);
+        setPxClipped(rx + o, ry + o, bCol); setPxClipped(rx + o - 1, ry + o, bCol); setPxClipped(rx + o, ry + o - 1, bCol);
+      }
+    }
   }
 
   // Swinging Verlet Vines & Banners
@@ -3777,9 +4048,8 @@ function renderWorld() {
     drawRectOutline(tx, 74, tw, 36, 24);
     drawRectOutline(tx + 2, 76, tw - 4, 32, 6);
     drawTextPx(title, (INTERNAL_W - measureTextPx(title)) >> 1, 84, 25, 4);
-    if ((game.tick >> 4) & 1) {
-      drawTextPx(sub, (INTERNAL_W - measureTextPx(sub)) >> 1, 98, 28, 4);
-    }
+    const subCol = ((game.tick >> 4) & 1) ? 28 : 25;
+    drawTextPx(sub, (INTERNAL_W - measureTextPx(sub)) >> 1, 98, subCol, 4);
   }
 
   // Initial On-Screen Control Card (when play starts, ~6 lines, until keypress or 8s)

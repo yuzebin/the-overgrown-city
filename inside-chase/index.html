@@ -32,7 +32,7 @@
   #titleOverlay {
     position: absolute; inset: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 48%, rgba(16, 24, 32, 0.55) 0%, rgba(4, 6, 8, 0.94) 78%);
+    background: radial-gradient(circle at 50% 48%, rgba(16, 24, 34, 0.34) 0%, rgba(5, 8, 12, 0.80) 82%);
     z-index: 20;
     transition: opacity 0.9s ease;
     cursor: pointer;
@@ -43,35 +43,38 @@
     font-weight: 700;
     letter-spacing: 0.42em;
     text-indent: 0.42em;
-    color: #dce4ea;
-    text-shadow: 0 0 36px rgba(155, 38, 44, 0.35), 0 4px 20px rgba(0, 0, 0, 0.9);
+    color: #eef4f8;
+    text-shadow: 0 0 38px rgba(210, 48, 58, 0.48), 0 6px 24px rgba(0, 0, 0, 0.95);
     margin-bottom: 14px;
   }
   .title-sub {
     font-size: clamp(12px, 1.5vw, 15px);
     letter-spacing: 0.35em;
-    color: #8494a2;
-    margin-bottom: 44px;
+    color: #a6b7c6;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    margin-bottom: 40px;
   }
   .title-prompt {
     font-size: 13px;
     letter-spacing: 0.25em;
-    color: #b9353c;
-    border: 1px solid rgba(185, 53, 60, 0.45);
-    padding: 10px 28px;
-    background: rgba(155, 38, 44, 0.08);
+    color: #f4f7fa;
+    border: 1px solid rgba(226, 72, 82, 0.78);
+    padding: 11px 30px;
+    background: rgba(168, 36, 46, 0.34);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border-radius: 3px;
     animation: pulsePrompt 2.2s ease-in-out infinite;
   }
   .controls-bar {
     position: absolute;
     bottom: 28px;
     display: flex; gap: 22px; flex-wrap: wrap; justify-content: center;
-    font-size: 11px; letter-spacing: 0.14em; color: #5b6a77;
+    font-size: 11px; letter-spacing: 0.14em; color: #7e90a0;
   }
-  .controls-bar span b { color: #9aaab6; font-weight: 600; }
+  .controls-bar span b { color: #c4d2de; font-weight: 600; }
   @keyframes pulsePrompt {
-    0%, 100% { opacity: 0.6; border-color: rgba(185, 53, 60, 0.35); }
-    50% { opacity: 1; border-color: rgba(217, 43, 58, 0.85); }
+    0%, 100% { opacity: 0.84; border-color: rgba(226, 72, 82, 0.65); }
+    50% { opacity: 1; border-color: rgba(246, 98, 108, 0.96); box-shadow: 0 6px 28px rgba(196, 42, 54, 0.35); }
   }
   #endOverlay {
     position: absolute; inset: 0;
@@ -312,6 +315,10 @@
       this.suffocationFilter = null;
       this.master = null;
       this.analyser = null;
+      this.lockOsc = null;
+      this.lockGain = null;
+      this.lockFilter = null;
+      this._crateDragCd = 0;
     }
 
     init() {
@@ -387,6 +394,21 @@
         this.droneGain.connect(this.master); // bypass suffocation so bass always presses chest
         this.droneOsc1.start();
         this.droneOsc2.start();
+
+        // Rising-pitch spotlight lock warning hum
+        this.lockOsc = ctx.createOscillator();
+        this.lockOsc.type = 'sawtooth';
+        this.lockOsc.frequency.value = 180;
+        this.lockFilter = ctx.createBiquadFilter();
+        this.lockFilter.type = 'bandpass';
+        this.lockFilter.frequency.value = 340;
+        this.lockFilter.Q.value = 2.4;
+        this.lockGain = ctx.createGain();
+        this.lockGain.gain.value = 0.0001;
+        this.lockOsc.connect(this.lockFilter);
+        this.lockFilter.connect(this.lockGain);
+        this.lockGain.connect(this.master);
+        this.lockOsc.start();
 
         this.ready = true;
         window.__audio = { ctx, analyser: this.analyser, master: this.master };
@@ -632,6 +654,92 @@
       src.connect(flt); flt.connect(g); g.connect(this.suffocationFilter);
       src.start(now);
     }
+
+    playSlideWhoosh(surfaceType) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const dur = 0.28;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * (1 - t * 0.35);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      const fStart = surfaceType === 'water' ? 1900 : (surfaceType === 'metal' ? 1200 : 780);
+      flt.frequency.setValueAtTime(fStart, now);
+      flt.frequency.exponentialRampToValueAtTime(fStart * 0.38, now + dur);
+      flt.Q.value = surfaceType === 'water' ? 0.9 : 1.5;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.26, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.suffocationFilter);
+      src.start(now);
+    }
+
+    playJumpWhoosh() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const dur = 0.14;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 1.5);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(420, now);
+      flt.frequency.exponentialRampToValueAtTime(1100, now + dur);
+      flt.Q.value = 1.1;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.suffocationFilter);
+      src.start(now);
+    }
+
+    playCrateDrag() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now < this._crateDragCd) return;
+      this._crateDragCd = now + 0.11;
+      const dur = 0.11;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 320 + Math.random() * 140;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.16;
+      src.connect(flt); flt.connect(g); g.connect(this.suffocationFilter);
+      src.start(now);
+    }
+
+    updateSpotlightHum(active, ratio) {
+      if (!this.ready || !this.lockOsc || !this.lockGain) return;
+      const now = this.ctx.currentTime;
+      if (!active || this.muted || ratio <= 0.01) {
+        this.lockGain.gain.setTargetAtTime(0.0001, now, 0.04);
+        return;
+      }
+      const freq = lerp(185, 620, clamp(ratio, 0, 1));
+      this.lockOsc.frequency.setTargetAtTime(freq, now, 0.04);
+      this.lockFilter.frequency.setTargetAtTime(freq * 1.6, now, 0.04);
+      this.lockGain.gain.setTargetAtTime(lerp(0.03, 0.15, ratio), now, 0.04);
+    }
   }
 
   // =========================================================================
@@ -739,14 +847,18 @@
     });
   }
 
-  // Rain streaks & drifting mist dust
-  for (let i = 0; i < 185; i++) {
+  // Multi-depth rain streaks (far + near parallax) & drifting mist dust
+  const RAIN_SPLASHES = [];
+  for (let i = 0; i < 210; i++) {
+    const near = i >= 100;
     RAIN.push({
       x: rand() * P.canvasW,
       y: rand() * P.canvasH,
-      len: 10 + rand() * 16,
-      spd: 460 + rand() * 250,
-      alpha: 0.09 + rand() * 0.14,
+      layer: near ? 1 : 0,
+      len: near ? (13 + rand() * 15) : (7 + rand() * 9),
+      spd: near ? (560 + rand() * 240) : (340 + rand() * 140),
+      alpha: near ? (0.14 + rand() * 0.14) : (0.06 + rand() * 0.08),
+      parallax: near ? 0.88 : 0.36,
     });
   }
   for (let i = 0; i < 55; i++) {
@@ -850,7 +962,12 @@
     actBannerText: '',
     camX: 0,
     camY: 0,
+    camLookAhead: 70,
     camZoom: 1,
+    timeScale: 1,
+    slowmoTimer: 0,
+    _floodgateCloseCallDone: false,
+    _lockBreakSlowmoDone: false,
     particles: [],
     ripples: [],
     exhaustTimer: 0,
@@ -859,20 +976,21 @@
     guards: [],
     truck: { x: -280, active: true, rumble: 0 },
     act2GateClosed: false,
+    act2GateAnim: 0,
     floodgate: { triggered: false, progress: 0, clearance: BLUEPRINT.events.floodgateOpenClearance, sealed: false },
     spotlightLock: { active: false, timer: 0, sourceX: 0, sourceY: 0 },
     player: {
       x: 90, y: terrainY(90), vx: 0, vy: 0,
       w: P.playerW, h: P.playerStandH,
       facing: 1, onGround: true,
-      coyote: 0, jumpBuf: 0,
+      coyote: 0, jumpBuf: 0, slideBuf: 0,
       crouching: false, sliding: false, slideTimer: 0,
       skidTimer: 0, skidDir: 1,
-      landCrouchTimer: 0, landImpact: 0,
+      landCrouchTimer: 0, landImpact: 0, takeoffStretch: 0,
       inCover: false, breath: P.maxBreath,
       gasping: 0,
       animPhase: 0, stepDist: 0, lookBack: 0,
-      pushingCrate: null,
+      pushingCrate: null, grabbingCrate: null, grabSide: 0,
       alive: true,
     },
   };
@@ -892,22 +1010,29 @@
     pl.h = P.playerStandH;
     pl.facing = 1;
     pl.onGround = true;
-    pl.coyote = 0; pl.jumpBuf = 0;
+    pl.coyote = 0; pl.jumpBuf = 0; pl.slideBuf = 0;
     pl.crouching = false; pl.sliding = false; pl.slideTimer = 0;
     pl.skidTimer = 0; pl.skidDir = 1;
-    pl.landCrouchTimer = 0; pl.landImpact = 0;
+    pl.landCrouchTimer = 0; pl.landImpact = 0; pl.takeoffStretch = 0;
     pl.inCover = false; pl.breath = P.maxBreath; pl.gasping = 0;
     pl.alive = true;
     pl.pushingCrate = null;
+    pl.grabbingCrate = null;
+    pl.grabSide = 0;
 
     if (resetCrates) game.crates = cloneCrates();
     game.particles = [];
     game.ripples = [];
+    RAIN_SPLASHES.length = 0;
     game.exhaustTimer = 0;
     game.spotlightLock = { active: false, timer: 0, sourceX: 0, sourceY: 0 };
     game.respawnTimer = 0;
     game.deathCause = '';
     game.hitstop = 0;
+    game.timeScale = 1;
+    game.slowmoTimer = 0;
+    game._floodgateCloseCallDone = false;
+    game._lockBreakSlowmoDone = false;
     game.danger = 0;
     game.suffocation = 0;
     game.minHoundDist = 9999;
@@ -917,6 +1042,7 @@
     game.guards = [];
     game.hounds = [];
     game.act2GateClosed = act.id >= 3;
+    game.act2GateAnim = game.act2GateClosed ? 1 : 0;
     game.floodgate = {
       triggered: false, progress: 0,
       clearance: BLUEPRINT.events.floodgateOpenClearance, sealed: false,
@@ -942,8 +1068,15 @@
     }
 
     game.camX = clamp(pl.x - P.canvasW * 0.34, 0, P.worldWidth - P.canvasW);
+    game.camY = clamp((terrainY(pl.x) - P.baseGroundY) * 0.45, -24, 24);
+    game.camLookAhead = pl.facing * 70;
     game.actBannerText = `ACT ${act.id} · ${act.name}`;
     game.actBannerTimer = 2.6;
+  }
+
+  function triggerSlowmo(scale = 0.45, duration = 0.26) {
+    game.timeScale = Math.min(game.timeScale, scale);
+    game.slowmoTimer = Math.max(game.slowmoTimer, duration);
   }
 
   function spawnHounds(startX) {
@@ -1162,7 +1295,14 @@
     return true;
   }
 
-  function stepSimulation(dt) {
+  function stepSimulation(rawDt) {
+    if (game.slowmoTimer > 0) {
+      game.slowmoTimer = Math.max(0, game.slowmoTimer - rawDt);
+    } else if (game.timeScale < 0.999) {
+      game.timeScale = lerp(game.timeScale, 1, Math.min(1, rawDt * 12));
+      if (game.timeScale > 0.995) game.timeScale = 1;
+    }
+    const dt = rawDt * game.timeScale;
     game.time += dt;
 
     // Update screen-space bokeh lens drops (slow stick-slip gravity slide even on title screen)
@@ -1236,17 +1376,23 @@
     if (jumpPressed) pl.jumpBuf = P.jumpBuffer;
     else pl.jumpBuf = Math.max(0, pl.jumpBuf - dt);
 
+    if (downPressed) pl.slideBuf = 0.14;
+    else pl.slideBuf = Math.max(0, pl.slideBuf - dt);
+
     const rects = getSolidRects();
     const surf = surfaceAt(pl.x);
     const inWater = surf.type === 'water' && pl.onGround;
 
-    // Slide initiation: pressing down while running fast on ground
-    if (downPressed && pl.onGround && !pl.sliding && Math.abs(pl.vx) > 155) {
+    // Slide initiation: pressing down (or buffered 0.14s landing slide) while running fast on ground
+    if ((downPressed || pl.slideBuf > 0) && pl.onGround && !pl.sliding && Math.abs(pl.vx) > 155) {
       pl.sliding = true;
+      pl.slideBuf = 0;
       pl.slideTimer = P.slideDuration;
       pl.skidTimer = 0;
+      pl.grabbingCrate = null;
       pl.vx = Math.sign(pl.vx) * P.slideSpeed;
-      sound.playFootstep(surf.type, 0.28);
+      sound.playSlideWhoosh(surf.type);
+      sound.playFootstep(surf.type, 0.22);
       emitSplash(pl.x, pl.y, inWater ? 11 : 7, inWater ? '#9cc4da' : '#3a342c', inWater ? 135 : 95);
       if (inWater) emitRipple(pl.x, pl.y, 38, 0.72);
     }
@@ -1298,10 +1444,65 @@
     if (pl.landCrouchTimer > 0) {
       pl.landCrouchTimer = Math.max(0, pl.landCrouchTimer - dt);
     }
+    if (pl.takeoffStretch > 0) {
+      pl.takeoffStretch = Math.max(0, pl.takeoffStretch - dt);
+    }
 
-    if (moveDir !== 0 && !pl.sliding) pl.facing = moveDir;
+    // Crate Grab Latch (E key) supporting both pushing and pulling crates
+    if (keys.grab && pl.onGround && !pl.crouching && !pl.sliding) {
+      if (!pl.grabbingCrate) {
+        const hwGrab = pl.w * 0.5;
+        for (const cr of game.crates) {
+          const gy = terrainY(cr.x + cr.w * 0.5);
+          if (Math.abs(pl.y - gy) <= 10) {
+            const dLeft = Math.abs((pl.x + hwGrab) - cr.x);
+            const dRight = Math.abs((pl.x - hwGrab) - (cr.x + cr.w));
+            if (dLeft <= 12) {
+              pl.grabbingCrate = cr;
+              pl.grabSide = -1;
+              break;
+            } else if (dRight <= 12) {
+              pl.grabbingCrate = cr;
+              pl.grabSide = 1;
+              break;
+            }
+          }
+        }
+      } else {
+        const cr = pl.grabbingCrate;
+        const gy = terrainY(cr.x + cr.w * 0.5);
+        const edgeX = pl.grabSide < 0 ? cr.x - pl.w * 0.5 : cr.x + cr.w + pl.w * 0.5;
+        if (Math.abs(pl.y - gy) > 14 || Math.abs(pl.x - edgeX) > 22) {
+          pl.grabbingCrate = null;
+        }
+      }
+    } else {
+      pl.grabbingCrate = null;
+    }
 
-    if (!pl.sliding) {
+    if (pl.grabbingCrate) {
+      pl.facing = -pl.grabSide;
+    } else if (moveDir !== 0 && !pl.sliding) {
+      pl.facing = moveDir;
+    }
+
+    if (pl.grabbingCrate) {
+      const cr = pl.grabbingCrate;
+      const pullSpd = 122;
+      const newCx = clamp(cr.x + moveDir * pullSpd * dt, cr.minX, cr.maxX);
+      const moved = newCx - cr.x;
+      cr.x = newCx;
+      cr.y = terrainY(cr.x + cr.w * 0.5);
+      pl.pushingCrate = cr;
+      const crateRect = rects.find(r => r.crateRef === cr);
+      if (crateRect) { crateRect.x = cr.x; crateRect.y = cr.y - cr.h; }
+      pl.vx = dt > 0 ? moved / dt : 0;
+      pl.x = pl.grabSide < 0 ? cr.x - pl.w * 0.5 : cr.x + cr.w + pl.w * 0.5;
+      if (Math.abs(moved) > 0.02) {
+        sound.playCrateDrag();
+        if (Math.random() < dt * 10) emitSplash(cr.x + cr.w * 0.5, cr.y, 1, '#342c24', 42);
+      }
+    } else if (!pl.sliding) {
       let maxSpd = P.runSpeed;
       if (pl.crouching) maxSpd = P.crouchSpeed;
       else if (inWater) maxSpd = P.waterSpeed;
@@ -1323,24 +1524,44 @@
       pl.sliding = false;
       pl.skidTimer = 0;
       pl.landCrouchTimer = 0;
+      pl.takeoffStretch = 0.14;
+      pl.grabbingCrate = null;
       pl.crouching = false;
       pl.h = P.playerStandH;
       sound.playFootstep(surf.type, 0.22);
+      sound.playJumpWhoosh();
       emitSplash(pl.x, pl.y, 6, inWater ? '#8ab3c9' : '#4a4338', 110);
     }
 
-    // Gravity
-    pl.vy += P.gravity * dt;
+    // Variable jump height cut & subtle apex hang gravity reduction
+    let grav = P.gravity;
+    if (!keys.jump && pl.vy < -180) {
+      grav *= 2.35;
+    } else if (!pl.onGround && Math.abs(pl.vy) < 75) {
+      grav *= 0.62;
+    }
+    pl.vy += grav * dt;
     if (pl.vy > 860) pl.vy = 860;
 
-    // Horizontal integrate + obstacle & crate push resolution
+    // Horizontal integrate + obstacle & crate push resolution (with 8px top-edge auto-mantle)
     const oldX = pl.x;
-    pl.x = clamp(pl.x + pl.vx * dt, 18, P.worldWidth - 20);
-    pl.pushingCrate = null;
+    if (!pl.grabbingCrate) {
+      pl.x = clamp(pl.x + pl.vx * dt, 18, P.worldWidth - 20);
+      pl.pushingCrate = null;
+    }
 
     const hw = pl.w * 0.5;
     for (const r of rects) {
+      if (pl.grabbingCrate && r.crateRef === pl.grabbingCrate) continue;
       if (rectOverlap(pl.x - hw, pl.y - pl.h + 3, pl.w, pl.h - 6, r.x, r.y, r.w, r.h)) {
+        // 8px top-edge auto-mantle / step-up forgiveness on obstacles & crates
+        const stepDepth = pl.y - r.y;
+        if (r.kind !== 'overhead' && r.kind !== 'floodgate' && stepDepth > 0 && stepDepth <= 8 && pl.vy >= -90 && canStandAt(pl.x, r.y, rects)) {
+          pl.y = r.y;
+          pl.vy = Math.min(0, pl.vy);
+          pl.onGround = true;
+          continue;
+        }
         // Pushable crate logic
         if (r.kind === 'crate' && pl.onGround && !pl.crouching && !pl.sliding) {
           const c = r.crateRef;
@@ -1354,8 +1575,8 @@
           pl.vx = pushDir * pushSpd;
           if (pushDir > 0) pl.x = c.x - hw;
           else pl.x = c.x + c.w + hw;
-          if (Math.abs(moved) > 0.01 && Math.random() < 0.15) {
-            sound.playFootstep('mud', 0.1);
+          if (Math.abs(moved) > 0.01) {
+            sound.playCrateDrag();
           }
         } else {
           // Solid wall/obstacle stop
@@ -1396,24 +1617,37 @@
       pl.onGround = true;
     }
 
-    // Trigger landing knee-bend absorption & heavy mud/water splash on high drops (crate/wall/jump)
-    if (!wasOnGround && pl.onGround && preLandVy > 220) {
-      const impact = clamp((preLandVy - 220) / 360, 0.25, 1.0);
-      pl.landImpact = impact;
-      pl.landCrouchTimer = lerp(0.11, 0.22, impact);
-      const landInWater = surf.type === 'water' && Math.abs(pl.y - groundY) < 4;
-      sound.playFootstep(surf.type, 0.24 + impact * 0.14);
-      if (impact > 0.55) {
-        sound.playImpact(false);
-        game.shake = Math.max(game.shake, impact * 4.2);
-      }
-      const splashCount = landInWater ? Math.round(12 + impact * 10) : Math.round(6 + impact * 10);
-      emitSplash(pl.x, pl.y, splashCount, landInWater ? '#9ec6dc' : '#3a332b', landInWater ? (125 + impact * 55) : (95 + impact * 50));
-      if (landInWater) {
-        emitSplash(pl.x, pl.y, Math.round(4 + impact * 5), '#d0e8f5', 145 + impact * 40);
-        emitRipple(pl.x, pl.y, 38 + impact * 20, 0.82);
-      } else if (impact > 0.45) {
-        emitSplash(pl.x, pl.y, Math.round(3 + impact * 4), '#1f1b17', 70 + impact * 35);
+    // Trigger landing buffered slide OR landing knee-bend absorption & heavy mud/water splash
+    if (!wasOnGround && pl.onGround) {
+      if (pl.slideBuf > 0 && canStandAt(pl.x, pl.y, rects)) {
+        pl.slideBuf = 0;
+        pl.sliding = true;
+        pl.slideTimer = P.slideDuration;
+        pl.skidTimer = 0;
+        const slideDir = Math.abs(pl.vx) > 40 ? Math.sign(pl.vx) : pl.facing;
+        pl.vx = slideDir * P.slideSpeed;
+        const landInWater = surf.type === 'water' && Math.abs(pl.y - groundY) < 4;
+        sound.playSlideWhoosh(surf.type);
+        emitSplash(pl.x, pl.y, landInWater ? 11 : 7, landInWater ? '#9cc4da' : '#3a342c', landInWater ? 135 : 95);
+        if (landInWater) emitRipple(pl.x, pl.y, 38, 0.72);
+      } else if (preLandVy > 220) {
+        const impact = clamp((preLandVy - 220) / 360, 0.25, 1.0);
+        pl.landImpact = impact;
+        pl.landCrouchTimer = lerp(0.11, 0.22, impact);
+        const landInWater = surf.type === 'water' && Math.abs(pl.y - groundY) < 4;
+        sound.playFootstep(surf.type, 0.24 + impact * 0.14);
+        if (impact > 0.55) {
+          sound.playImpact(false);
+          game.shake = Math.max(game.shake, impact * 4.2);
+        }
+        const splashCount = landInWater ? Math.round(12 + impact * 10) : Math.round(6 + impact * 10);
+        emitSplash(pl.x, pl.y, splashCount, landInWater ? '#9ec6dc' : '#3a332b', landInWater ? (125 + impact * 55) : (95 + impact * 50));
+        if (landInWater) {
+          emitSplash(pl.x, pl.y, Math.round(4 + impact * 5), '#d0e8f5', 145 + impact * 40);
+          emitRipple(pl.x, pl.y, 38 + impact * 20, 0.82);
+        } else if (impact > 0.45) {
+          emitSplash(pl.x, pl.y, Math.round(3 + impact * 4), '#1f1b17', 70 + impact * 35);
+        }
       }
     }
 
@@ -1487,14 +1721,21 @@
         if (act.id === 3) {
           // Slam Act 2 chainlink gate behind player, blocking hounds!
           game.act2GateClosed = true;
+          game.act2GateAnim = 0.01;
           game.hounds = [];
           sound.playImpact(true);
+          game.shake = Math.max(game.shake, 9);
+          triggerSlowmo(0.45, 0.26);
+          emitSplash(BLUEPRINT.events.act2GateX, terrainY(BLUEPRINT.events.act2GateX), 12, '#3c4852', 120);
           game.guards = [{
             id: 'guard_3', x: 2520, y: terrainY(2520), vx: 0, speed: 90,
             alert: false, searchAngle: 0.12, phase: 0, stopX: 3980,
           }];
         }
       }
+    }
+    if (game.act2GateClosed && game.act2GateAnim < 1) {
+      game.act2GateAnim = Math.min(1, game.act2GateAnim + dt * 5.8);
     }
 
     // Act 1 Truck approach
@@ -1538,6 +1779,11 @@
         game.floodgate.clearance = 0;
         game.shake = 14;
         sound.playImpact(true);
+      }
+      // Close-call slow-mo when sliding under floodgate with < 40px clearance
+      if (!game._floodgateCloseCallDone && game.floodgate.clearance > 14 && game.floodgate.clearance < 40 && Math.abs(pl.x - BLUEPRINT.events.floodgateX) < 32) {
+        game._floodgateCloseCallDone = true;
+        triggerSlowmo(0.45, 0.26);
       }
     }
 
@@ -1656,6 +1902,7 @@
       }
     }
 
+    const prevLockRatio = game.spotlightLock.timer / P.spotlightLockTime;
     if (detectedByLight) {
       if (!game.spotlightLock.active) sound.playAlarmBeep(940);
       game.spotlightLock.active = true;
@@ -1666,9 +1913,17 @@
         killPlayer('spotlight');
       }
     } else {
+      if (game.spotlightLock.active && prevLockRatio > 0.65 && !game._lockBreakSlowmoDone) {
+        game._lockBreakSlowmoDone = true;
+        triggerSlowmo(0.45, 0.26);
+      }
       game.spotlightLock.active = false;
       game.spotlightLock.timer = Math.max(0, game.spotlightLock.timer - dt * 2.4);
+      if (game.spotlightLock.timer / P.spotlightLockTime < 0.2) {
+        game._lockBreakSlowmoDone = false;
+      }
     }
+    sound.updateSpotlightHum(game.spotlightLock.active, game.spotlightLock.timer / P.spotlightLockTime);
 
     // Escape Goal check
     if (pl.x >= BLUEPRINT.events.escapeGoalX) {
@@ -1725,11 +1980,26 @@
       if (rp.life <= 0) { game.ripples.splice(i, 1); continue; }
       rp.r = lerp(rp.maxR, 2.5, rp.life / rp.maxLife);
     }
+    for (let i = RAIN_SPLASHES.length - 1; i >= 0; i--) {
+      RAIN_SPLASHES[i].life -= dt;
+      if (RAIN_SPLASHES[i].life <= 0) RAIN_SPLASHES.splice(i, 1);
+    }
+    if (RAIN_SPLASHES.length < 36 && Math.random() < dt * 78) {
+      const sx = game.camX + Math.random() * P.canvasW;
+      let sy = terrainY(sx);
+      for (const cr of game.crates) {
+        if (sx >= cr.x && sx <= cr.x + cr.w) { sy = Math.min(sy, cr.y - cr.h); break; }
+      }
+      RAIN_SPLASHES.push({ x: sx, y: sy, life: 0.13, maxLife: 0.13, size: 2.2 + Math.random() * 1.8 });
+    }
 
-    // Cinematic camera with look-ahead & danger tightening
-    const lookAhead = pl.facing * (70 + Math.abs(pl.vx) * 0.32);
-    const targetCamX = clamp(pl.x + lookAhead - P.canvasW * 0.42, 0, P.worldWidth - P.canvasW);
+    // Smooth look-ahead + subtle camY follow & danger tightening
+    const desiredLookAhead = pl.facing * (70 + Math.abs(pl.vx) * 0.32);
+    game.camLookAhead = lerp(game.camLookAhead, desiredLookAhead, 1 - Math.exp(-3.4 * dt));
+    const targetCamX = clamp(pl.x + game.camLookAhead - P.canvasW * 0.42, 0, P.worldWidth - P.canvasW);
     game.camX = lerp(game.camX, targetCamX, 1 - Math.exp(-5.2 * dt));
+    const targetCamY = clamp((terrainY(pl.x) - P.baseGroundY) * 0.48 + (pl.y - terrainY(pl.x)) * 0.24, -28, 28);
+    game.camY = lerp(game.camY, targetCamY, 1 - Math.exp(-4.5 * dt));
     const targetZoom = 1 + game.danger * 0.075 + breathSuff * 0.05;
     game.camZoom = lerp(game.camZoom, targetZoom, 1 - Math.exp(-4.0 * dt));
   }
@@ -1883,6 +2153,7 @@
     const f = pl.facing;
     const speedRatio = clamp(Math.abs(pl.vx) / P.runSpeed, 0, 1);
     const rim = isReflection ? null : computeLightOnPoint(x, y - pl.h * 0.55);
+    const stealthFade = (!isReflection && pl.inCover) ? 0.28 : 1.0;
 
     // Ground contact shadow (skip in reflection pass)
     if (!isReflection) {
@@ -1892,12 +2163,23 @@
       ctx.fill();
     }
 
+    const stretchAmt = (pl.takeoffStretch > 0 && !pl.onGround) ? clamp(pl.takeoffStretch / 0.14, 0, 1) : 0;
     const idleBreath = speedRatio < 0.08 ? Math.sin(game.time * (2.4 + game.danger * 4.2)) * 0.85 : 0;
     const isSkidding = pl.skidTimer > 0 && pl.onGround && !pl.sliding && !pl.crouching;
     const skidAmt = isSkidding ? clamp(pl.skidTimer / 0.24, 0, 1) : 0;
     const landSquash = (pl.landCrouchTimer > 0 && pl.onGround && !pl.sliding)
       ? Math.sin(clamp(pl.landCrouchTimer / 0.22, 0, 1) * Math.PI) * pl.landImpact
       : 0;
+
+    ctx.save();
+    if (stretchAmt > 0 || landSquash > 0.02) {
+      const sxScale = 1 - stretchAmt * 0.08 + landSquash * 0.08;
+      const syScale = 1 + stretchAmt * 0.11 - landSquash * 0.09;
+      ctx.translate(x, y);
+      ctx.scale(sxScale, syScale);
+      ctx.translate(-x, -y);
+    }
+
     const hipOffY = pl.sliding
       ? -8
       : (pl.crouching
@@ -1906,14 +2188,18 @@
     const hipX = x;
     const hipY = y + hipOffY;
 
+    const airLean = !pl.onGround ? clamp(pl.vy * 0.00055, -0.22, 0.28) * f : 0;
     const lean = pl.sliding
       ? -0.95 * f
       : (isSkidding
         ? -0.42 * pl.skidDir * skidAmt + 0.08 * f * (1 - skidAmt)
-        : (pl.crouching ? 0.52 * f : (0.06 + speedRatio * 0.28 + landSquash * 0.28) * f));
-    const torsoLen = pl.sliding ? 17 : 18 + idleBreath * 0.4;
+        : (pl.crouching ? 0.52 * f : ((0.06 + speedRatio * 0.28 + landSquash * 0.28) * f + airLean)));
+    const torsoLen = pl.sliding ? 17 : 18 + idleBreath * 0.4 + stretchAmt * 1.6;
     const shX = hipX + Math.sin(lean) * torsoLen;
     const shY = hipY - Math.cos(lean) * torsoLen;
+
+    // Velocity-mapped airborne leg & arm pose factor
+    const airVyNorm = !pl.onGround ? clamp(pl.vy / 460, -1, 1) : 0;
 
     // 2-bone IK legs
     const drawLeg = (phaseOff, shade) => {
@@ -1926,8 +2212,15 @@
         fx = x + pl.skidDir * (phaseOff === 0 ? 10.5 : -6.5);
         fy = y - (phaseOff === 0 ? 0.5 : 1.5);
       } else if (!pl.onGround) {
-        fx = hipX + f * (phaseOff > 0 ? 8 : -7);
-        fy = hipY + (phaseOff > 0 ? 19 : 23);
+        if (phaseOff === 0) {
+          // Lead leg tucks high on rise, reaches forward/down on fall
+          fx = hipX + f * lerp(9.5, 5.5, (airVyNorm + 1) * 0.5);
+          fy = hipY + lerp(13.5, 24.5, (airVyNorm + 1) * 0.5);
+        } else {
+          // Trail leg extends on takeoff, tucks slightly on descent
+          fx = hipX - f * lerp(5.5, 8.5, (airVyNorm + 1) * 0.5);
+          fy = hipY + lerp(24.5, 19.5, (airVyNorm + 1) * 0.5);
+        }
       } else {
         const ph = pl.animPhase + phaseOff;
         const stride = (pl.crouching ? 6 : 12.5) * speedRatio;
@@ -1951,27 +2244,42 @@
       ctx.fill();
     };
 
+    // 2-bone IK arm helper
+    const drawArmIK = (hx, hy, shade, lw, bendSign) => {
+      const { kx, ky } = solveTwoBoneIK(shX, shY + 2, hx, hy, 7.6, 7.6, bendSign);
+      ctx.strokeStyle = shade;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shX, shY + 2);
+      ctx.lineTo(kx, ky);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+    };
+
     // Back leg
     drawLeg(Math.PI, '#101419');
 
-    // Back arm (flings out for balance during skid stumble or landing absorption)
-    const armSwing = Math.sin(pl.animPhase) * 9 * speedRatio;
-    ctx.strokeStyle = '#67191e';
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(shX, shY + 2);
-    if (isSkidding) {
-      ctx.lineTo(shX - pl.skidDir * 10, shY + 7);
+    // Back arm (2-bone IK: balances air flight, crate grab, skid stumble, or landing absorption)
+    const armSwing = Math.sin(pl.animPhase) * 9.5 * speedRatio;
+    let bHandX, bHandY;
+    if (pl.grabbingCrate) {
+      bHandX = shX + f * 12.5; bHandY = shY + 5.5;
+    } else if (isSkidding) {
+      bHandX = shX - pl.skidDir * 11; bHandY = shY + 6;
+    } else if (!pl.onGround) {
+      bHandX = shX - f * lerp(7, 10, (airVyNorm + 1) * 0.5);
+      bHandY = shY + lerp(11, -3, (airVyNorm + 1) * 0.5);
     } else if (landSquash > 0.18) {
-      ctx.lineTo(shX - f * (5 + landSquash * 5), shY + 11);
+      bHandX = shX - f * (5 + landSquash * 5); bHandY = shY + 11;
     } else {
-      ctx.lineTo(shX - armSwing * f, shY + 12);
+      bHandX = shX - armSwing * f; bHandY = shY + 13 - Math.abs(armSwing) * 0.25;
     }
-    ctx.stroke();
+    drawArmIK(bHandX, bHandY, pl.inCover && !isReflection ? '#4a1216' : '#67191e', 3.4, -f);
 
-    // Red hoodie torso (iconic INSIDE focal point with layered creases)
-    ctx.strokeStyle = '#9b262c';
+    // Red hoodie torso (iconic INSIDE focal point with layered creases; muted in cover shadow)
+    ctx.strokeStyle = (pl.inCover && !isReflection) ? '#6e1c21' : '#9b262c';
     ctx.lineWidth = 9.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1980,7 +2288,7 @@
     ctx.stroke();
 
     // Hoodie lower hem flare & shadow crease fold
-    ctx.fillStyle = '#731a20';
+    ctx.fillStyle = (pl.inCover && !isReflection) ? '#501318' : '#731a20';
     ctx.beginPath();
     ctx.moveTo(hipX - 4.4, hipY - 4);
     ctx.lineTo(hipX + 4.4, hipY - 4);
@@ -2000,23 +2308,23 @@
     ctx.stroke();
 
     // Draped hood cowl behind neck/shoulders
-    ctx.fillStyle = '#841f25';
+    ctx.fillStyle = (pl.inCover && !isReflection) ? '#5e161b' : '#841f25';
     ctx.beginPath();
     ctx.ellipse(shX - f * 3.4, shY + 1.2, 4.6, 3.2, -0.35 * f, 0, Math.PI * 2);
     ctx.fill();
 
     // Warm fabric highlight along front shoulder drape
-    ctx.strokeStyle = 'rgba(214, 98, 98, 0.34)';
+    ctx.strokeStyle = `rgba(214, 98, 98, ${(0.34 * stealthFade).toFixed(3)})`;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(shX + f * 2.2, shY + 2.5);
     ctx.lineTo(hipX + f * 2.5, hipY - 6);
     ctx.stroke();
 
-    // Dynamic cold Rim Light along hoodie back & shoulder contour
+    // Dynamic cold Rim Light along hoodie back & shoulder contour (attenuates in stealth cover)
     if (rim) {
       const rSide = rim.dirX;
-      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.22 + rim.intensity * 0.62).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${((0.22 + rim.intensity * 0.62) * stealthFade).toFixed(3)})`;
       ctx.lineWidth = 1.4 + rim.intensity * 0.9;
       ctx.beginPath();
       ctx.moveTo(shX + rSide * 4.2, shY - 0.5);
@@ -2035,7 +2343,7 @@
     // Head (subtly glances back when lookBack > 0.3)
     const headX = shX + Math.sin(lean) * 7 - pl.lookBack * f * 2.2;
     const headY = shY - Math.cos(lean) * 7;
-    ctx.fillStyle = '#c9b3a2';
+    ctx.fillStyle = (pl.inCover && !isReflection) ? '#9a887a' : '#c9b3a2';
     ctx.beginPath();
     ctx.arc(headX, headY, 5.4, 0, Math.PI * 2);
     ctx.fill();
@@ -2047,7 +2355,7 @@
 
     // Rim Light glint on hair crown & cheek edge
     if (rim) {
-      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.25 + rim.intensity * 0.65).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${((0.25 + rim.intensity * 0.65) * stealthFade).toFixed(3)})`;
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       if (rim.dirX < 0) ctx.arc(headX, headY - 0.6, 5.8, Math.PI * 0.95, Math.PI * 1.62);
@@ -2055,36 +2363,37 @@
       ctx.stroke();
     }
 
-    // Front arm (reaches forward if pushing crate, braces during skid/landing)
-    ctx.strokeStyle = '#ad2e34';
-    ctx.lineWidth = 3.9;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(shX, shY + 2);
-    if (pl.pushingCrate) {
-      ctx.lineTo(shX + f * 12, shY + 4);
+    // Front arm (2-bone IK: reaches for crate, braces skid/landing, or reaches in air)
+    let fHandX, fHandY;
+    if (pl.grabbingCrate || pl.pushingCrate) {
+      fHandX = shX + f * 13; fHandY = shY + 3.5;
     } else if (pl.sliding) {
-      ctx.lineTo(shX - f * 8, shY + 9);
+      fHandX = shX - f * 9; fHandY = shY + 8.5;
     } else if (isSkidding) {
-      ctx.lineTo(shX + pl.skidDir * 9, shY + 5);
+      fHandX = shX + pl.skidDir * 10; fHandY = shY + 5;
+    } else if (!pl.onGround) {
+      fHandX = shX + f * lerp(10, 8, (airVyNorm + 1) * 0.5);
+      fHandY = shY + lerp(-4, -8, (airVyNorm + 1) * 0.5);
     } else if (landSquash > 0.18) {
-      ctx.lineTo(shX + f * (6 + landSquash * 5), shY + 10);
+      fHandX = shX + f * (6 + landSquash * 5); fHandY = shY + 10;
     } else {
-      ctx.lineTo(shX + armSwing * f, shY + 12);
+      fHandX = shX + armSwing * f; fHandY = shY + 13 - Math.abs(armSwing) * 0.25;
     }
-    ctx.stroke();
+    drawArmIK(fHandX, fHandY, (pl.inCover && !isReflection) ? '#782024' : '#ad2e34', 3.7, -f);
+    ctx.restore();
   }
 
   function drawHound(h, isReflection = false) {
     const x = h.x, y = h.y;
     const ph = h.phase;
-    const lungeLift = h.lunging ? -5 : 0;
+    const lungeStretch = h.lunging ? 5.5 : 0;
+    const lungeLift = h.lunging ? -5.5 : Math.sin(ph * 2) * 1.1;
 
     // Contact shadow
     if (!isReflection) {
       ctx.fillStyle = 'rgba(0,0,0,0.54)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 2, 19, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 2, 19 + lungeStretch * 0.6, 4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -2092,8 +2401,8 @@
     const drawPaw = (ox, phaseShift, col) => {
       const sx = x + ox;
       const sy = y - 14 + lungeLift;
-      const px = sx + Math.cos(ph + phaseShift) * 14;
-      const py = y - Math.max(0, -Math.sin(ph + phaseShift)) * 9;
+      const px = sx + Math.cos(ph + phaseShift) * (14 + lungeStretch * 0.45);
+      const py = y - Math.max(0, -Math.sin(ph + phaseShift)) * 9.5;
       ctx.strokeStyle = col;
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
@@ -2103,67 +2412,88 @@
       ctx.lineTo(px, py);
       ctx.stroke();
     };
-    drawPaw(-12, Math.PI, '#07090b');
-    drawPaw(12, Math.PI + 0.6, '#07090b');
+    drawPaw(-12 - lungeStretch * 0.3, Math.PI, '#07090b');
+    drawPaw(12 + lungeStretch * 0.4, Math.PI + 0.6, '#07090b');
 
     // Whipping tail
     ctx.strokeStyle = '#0c1014';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x - 15, y - 16 + lungeLift);
-    ctx.quadraticCurveTo(x - 23, y - 21 + Math.sin(ph) * 4 + lungeLift, x - 27, y - 14 + Math.cos(ph) * 3 + lungeLift);
+    ctx.moveTo(x - 16 - lungeStretch * 0.4, y - 16 + lungeLift);
+    ctx.quadraticCurveTo(x - 24 - lungeStretch * 0.4, y - 21 + Math.sin(ph) * 4 + lungeLift, x - 29 - lungeStretch * 0.4, y - 14 + Math.cos(ph) * 3 + lungeLift);
     ctx.stroke();
 
-    // Muscular dark body
+    // Tapered muscular chest -> tucked waist -> haunch silhouette
+    const by = y - 15 + lungeLift;
+    const rearX = x - 16 - lungeStretch * 0.45;
+    const chestX = x + 13 + lungeStretch * 0.55;
     ctx.fillStyle = '#0c1014';
     ctx.beginPath();
-    ctx.ellipse(x, y - 15 + lungeLift, 17.5, 7.2, h.lunging ? -0.18 : 0.04, 0, Math.PI * 2);
+    ctx.moveTo(rearX, by - 3.5);
+    ctx.quadraticCurveTo(x - 4, by - 8.2, chestX, by - 8.8);
+    ctx.quadraticCurveTo(chestX + 6, by - 4, chestX + 3, by + 5.5);
+    ctx.quadraticCurveTo(x + 2, by + 6.5, x - 5, by + 3.2); // tucked narrow loin
+    ctx.quadraticCurveTo(rearX + 1, by + 6.8, rearX - 2, by + 1.5);
+    ctx.closePath();
     ctx.fill();
 
-    // Subtle cold moonlight rim along predator spine
+    // Subtle cold moonlight rim along tapered spine
     if (!isReflection) {
       const rim = computeLightOnPoint(x, y - 20);
       ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.18 + rim.intensity * 0.36).toFixed(3)})`;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.arc(x, y - 15 + lungeLift, 16.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.moveTo(rearX + 2, by - 3.5);
+      ctx.quadraticCurveTo(x, by - 8.4, chestX - 1, by - 8.5);
       ctx.stroke();
     }
 
-    // Head + snapping snout
-    const hx = x + 18, hy = y - 19 + lungeLift;
+    // Head + snapping snout (stretches forward on lunge)
+    const hx = x + 18 + lungeStretch * 0.75, hy = y - 19.5 + lungeLift;
     ctx.fillStyle = '#0d1116';
     ctx.beginPath();
-    ctx.ellipse(hx, hy, 7.8, 5.2, 0.12, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy, 7.8 + lungeStretch * 0.18, 5.1, 0.10, 0, Math.PI * 2);
     ctx.fill();
     // Parted jaws when lunging
     if (h.lunging) {
       ctx.beginPath();
       ctx.moveTo(hx + 4, hy + 1);
-      ctx.lineTo(hx + 11, hy + 4.5);
+      ctx.lineTo(hx + 11.5, hy + 4.8);
       ctx.lineTo(hx + 3, hy + 4.8);
       ctx.closePath();
       ctx.fill();
     }
     // Pinned-back ears
     ctx.beginPath();
-    ctx.moveTo(hx - 4, hy - 3); ctx.lineTo(hx - 8, hy - 10); ctx.lineTo(hx, hy - 5);
+    ctx.moveTo(hx - 4, hy - 3); ctx.lineTo(hx - 9, hy - 10); ctx.lineTo(hx, hy - 5);
     ctx.fill();
 
-    // Glowing red predator eye
-    ctx.fillStyle = '#e5303e';
+    // Red-eye motion smear + glowing predator eye
+    const eyeX = hx + 3, eyeY = hy - 1;
     if (!isReflection) {
+      const smearLen = h.lunging ? 15 : 8.5;
+      const smearGrad = ctx.createLinearGradient(eyeX - smearLen, eyeY, eyeX, eyeY);
+      smearGrad.addColorStop(0, 'rgba(229, 48, 62, 0)');
+      smearGrad.addColorStop(1, 'rgba(229, 48, 62, 0.72)');
+      ctx.strokeStyle = smearGrad;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(eyeX - smearLen, eyeY + (h.lunging ? 1.2 : 0.4));
+      ctx.lineTo(eyeX, eyeY);
+      ctx.stroke();
       ctx.shadowColor = '#e5303e';
       ctx.shadowBlur = 9;
     }
+    ctx.fillStyle = '#e5303e';
     ctx.beginPath();
-    ctx.arc(hx + 3, hy - 1, 1.8, 0, Math.PI * 2);
+    ctx.arc(eyeX, eyeY, 1.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    drawPaw(-10, 0, '#13181e');
-    drawPaw(12, 0.7, '#13181e');
+    drawPaw(-10 - lungeStretch * 0.3, 0, '#13181e');
+    drawPaw(12 + lungeStretch * 0.4, 0.7, '#13181e');
   }
 
   function drawGuard(g, isReflection = false) {
@@ -2175,15 +2505,26 @@
       ctx.fill();
     }
 
-    // Tall ominous silhouette
-    const stride = Math.sin(g.phase) * 10;
-    ctx.strokeStyle = '#090c10';
-    ctx.lineWidth = 5.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x, y - 34); ctx.lineTo(x + stride, y);
-    ctx.moveTo(x, y - 34); ctx.lineTo(x - stride, y);
-    ctx.stroke();
+    // Articulated 2-bone IK legs with knees
+    const drawGuardLeg = (phaseOff, shade) => {
+      const ph = g.phase + phaseOff;
+      const footX = x + Math.sin(ph) * 10.5;
+      const footY = y - Math.max(0, -Math.cos(ph)) * 4.5;
+      const { kx, ky } = solveTwoBoneIK(x, y - 33, footX, footY, 17, 17, 1);
+      ctx.strokeStyle = shade;
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 33); ctx.lineTo(kx, ky); ctx.lineTo(footX, footY);
+      ctx.stroke();
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.ellipse(footX + 2, footY - 0.8, 3.6, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawGuardLeg(Math.PI, '#070a0d');
+    drawGuardLeg(0, '#0d1117');
 
     // Raincoat / heavy torso
     ctx.fillStyle = '#10151b';
@@ -2195,21 +2536,54 @@
     ctx.closePath();
     ctx.fill();
 
+    // Torso rim lighting
+    if (!isReflection) {
+      const rim = computeLightOnPoint(x, y - 46);
+      ctx.strokeStyle = `rgba(${rim.r}, ${rim.g}, ${rim.b}, ${(0.18 + rim.intensity * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - 61);
+      ctx.lineTo(x - 11, y - 28);
+      ctx.stroke();
+    }
+
     // Helmeted head + visor rim
+    ctx.fillStyle = '#10151b';
     ctx.beginPath();
     ctx.arc(x + 1, y - 68, 7.2, 0, Math.PI * 2);
     ctx.fill();
     if (!isReflection) {
-      ctx.strokeStyle = 'rgba(182, 212, 232, 0.34)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(182, 212, 232, 0.38)';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.arc(x + 1, y - 68, 7.2, Math.PI * 1.05, Math.PI * 1.85);
       ctx.stroke();
     }
 
-    // Handheld volumetric flashlight beam (drawn full in normal pass, faint reflection in reflection pass)
-    const fx = x + 12, fy = y - 48;
+    // Connected arm + flashlight housing + handheld volumetric beam
     const ang = g.searchAngle;
+    const shX = x + 3, shY = y - 55;
+    const handX = x + 11 + Math.cos(ang) * 3, handY = y - 47 + Math.sin(ang) * 3;
+    const fx = handX + Math.cos(ang) * 6, fy = handY + Math.sin(ang) * 6;
+    const armIK = solveTwoBoneIK(shX, shY, handX, handY, 8.5, 8.5, -1);
+    ctx.strokeStyle = '#151c24';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shX, shY);
+    ctx.lineTo(armIK.kx, armIK.ky);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // Flashlight cylinder pointing directly into beam origin
+    ctx.strokeStyle = '#24303a';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(handX - Math.cos(ang) * 2, handY - Math.sin(ang) * 2);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+
     const beamLen = 260;
     const spread = 0.22;
     const lr = g.alert ? 255 : 212;
@@ -2846,14 +3220,18 @@
       ctx.restore();
     };
 
-    // Reflect overhead searchlight cones softly on the wet ground & puddles
-    const refSearchY = terrainY(clamp(game.player.x, 0, P.worldWidth));
-    ctx.save();
-    ctx.globalAlpha = 0.24;
-    ctx.translate(Math.sin(game.time * 4.2) * 1.8, refSearchY * 2);
-    ctx.scale(1, -0.52);
-    drawSearchlights(true);
-    ctx.restore();
+    // Reflect overhead searchlight cones softly on the wet ground & puddles (aligned per-tower terrainY)
+    for (const sl of BLUEPRINT.searchlights) {
+      if (sl.pivotX < game.camX - 520 || sl.pivotX > game.camX + W + 520) continue;
+      const slY = terrainY(sl.pivotX);
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.translate(Math.sin(game.time * 4.2) * 1.8, slY * 2);
+      ctx.scale(1, -0.52);
+      drawSearchlights(true);
+      ctx.restore();
+      break; // drawSearchlights renders all visible towers; use local tower ground Y when active
+    }
 
     // Reflect guards, hounds, and red-hoodie boy
     for (const g of game.guards) {
@@ -2864,14 +3242,61 @@
     }
     drawMirroredEntity(game.player.x, 0.46, () => drawBoy(game.player, true));
 
-    // Horizontal water-ripple scanlines over reflected zone for authentic wet distortion
-    for (let i = 0; i < 6; i++) {
-      const yOff = 4 + i * 7.5;
-      const shim = 0.05 + 0.03 * Math.sin(game.time * 4.5 + i * 1.7);
-      ctx.fillStyle = `rgba(6, 10, 14, ${(0.22 + i * 0.11).toFixed(3)})`;
-      ctx.fillRect(startIdxX, refSearchY + yOff, endIdxX - startIdxX, 3.2);
-      ctx.fillStyle = `rgba(110, 148, 172, ${shim.toFixed(3)})`;
-      ctx.fillRect(startIdxX, refSearchY + yOff + 3.2, endIdxX - startIdxX, 1);
+    // Slope-aligned horizontal water-ripple scanlines following terrainY(x)
+    for (let x = startIdxX; x < endIdxX; x += 28) {
+      const gy0 = terrainY(x);
+      const gy1 = terrainY(x + 28);
+      for (let i = 0; i < 6; i++) {
+        const yOff = 4 + i * 7.5;
+        const shim = 0.05 + 0.03 * Math.sin(game.time * 4.5 + i * 1.7 + x * 0.02);
+        ctx.fillStyle = `rgba(6, 10, 14, ${(0.22 + i * 0.11).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(x, gy0 + yOff);
+        ctx.lineTo(x + 29, gy1 + yOff);
+        ctx.lineTo(x + 29, gy1 + yOff + 3.2);
+        ctx.lineTo(x, gy0 + yOff + 3.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(110, 148, 172, ${shim.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, gy0 + yOff + 3.4);
+        ctx.lineTo(x + 29, gy1 + yOff + 3.4);
+        ctx.stroke();
+      }
+    }
+
+    // Surface micro-detail along terrain contour (mud tufts, concrete expansion seams, metal floor grates)
+    for (let x = startIdxX; x < endIdxX; x += 26) {
+      const sType = surfaceAt(x + 8).type;
+      const gy = terrainY(x + 8);
+      if (sType === 'mud') {
+        ctx.strokeStyle = 'rgba(24, 34, 38, 0.65)';
+        ctx.lineWidth = 1.2;
+        const h1 = 4 + ((x * 13) % 5);
+        ctx.beginPath();
+        ctx.moveTo(x + 4, gy + 1); ctx.lineTo(x + 2, gy - h1);
+        ctx.moveTo(x + 8, gy + 1); ctx.lineTo(x + 9, gy - h1 + 1.5);
+        ctx.moveTo(x + 12, gy + 1); ctx.lineTo(x + 14, gy - h1 * 0.7);
+        ctx.stroke();
+      } else if (sType === 'concrete') {
+        if (((x / 26) | 0) % 2 === 0) {
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x + 6, gy + 1); ctx.lineTo(x + 6, gy + 18);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(152, 180, 198, 0.10)';
+          ctx.fillRect(x + 7, gy + 1, 2, 10);
+        }
+      } else if (sType === 'metal') {
+        ctx.fillStyle = 'rgba(120, 152, 172, 0.12)';
+        ctx.fillRect(x + 2, gy + 1, 20, 3);
+        ctx.fillStyle = 'rgba(4, 6, 8, 0.55)';
+        for (let gx = x + 4; gx < x + 20; gx += 4) {
+          ctx.fillRect(gx, gy + 1.5, 2, 2.2);
+        }
+      }
     }
 
     // Wet rain-slicked puddle sheen patches outside the main marsh ditch
@@ -3159,7 +3584,7 @@
 
     // === WORLD SPACE LAYER (1.0x) ===
     ctx.save();
-    ctx.translate(-game.camX, 0);
+    ctx.translate(-game.camX, -game.camY);
 
     // Detailed chainlink fence with diagonal mesh, barbed wire & warning lights (Acts 2–4)
     drawChainlinkFence(W);
@@ -3254,29 +3679,91 @@
         }
         ctx.stroke();
       } else {
-        ctx.fillStyle = o.kind === 'wall' ? '#151c23' : '#1b1714';
-        ctx.fillRect(o.x, gy - o.h, o.w, o.h + 4);
         if (o.kind === 'wall') {
-          // Concrete wall mortar lines & rust drip
-          ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+          // Concrete wall mortar lines, coping cap & rust drip
+          ctx.fillStyle = '#151c23';
+          ctx.fillRect(o.x, gy - o.h, o.w, o.h + 4);
+          ctx.fillStyle = '#1c252d';
+          ctx.fillRect(o.x - 2, gy - o.h, o.w + 4, 5);
+          ctx.strokeStyle = 'rgba(0,0,0,0.34)';
           ctx.lineWidth = 1;
           for (let wy = gy - o.h + 18; wy < gy; wy += 18) {
             ctx.beginPath();
             ctx.moveTo(o.x, wy); ctx.lineTo(o.x + o.w, wy);
             ctx.stroke();
           }
-        } else {
-          // Wood grain / pipe ribs
+          ctx.fillStyle = 'rgba(200, 218, 232, 0.16)';
+          ctx.fillRect(o.x - 2, gy - o.h, o.w + 4, 2);
+        } else if (o.id && o.id.startsWith('log')) {
+          // Felled forest timber log with bark grain, knots & broken stub
+          ctx.fillStyle = '#1d1712';
+          ctx.beginPath();
+          ctx.moveTo(o.x + 2, gy - o.h + 3);
+          ctx.lineTo(o.x + o.w - 3, gy - o.h + 1);
+          ctx.lineTo(o.x + o.w, gy + 4);
+          ctx.lineTo(o.x, gy + 4);
+          ctx.closePath();
+          ctx.fill();
+          // Broken upper snag stub
+          ctx.beginPath();
+          ctx.moveTo(o.x + o.w * 0.25, gy - o.h + 2);
+          ctx.lineTo(o.x + o.w * 0.16, gy - o.h - 7);
+          ctx.lineTo(o.x + o.w * 0.34, gy - o.h + 2);
+          ctx.fill();
           ctx.strokeStyle = 'rgba(255,255,255,0.06)';
           ctx.lineWidth = 1;
-          for (let ly = gy - o.h + 8; ly < gy; ly += 8) {
+          for (let ly = gy - o.h + 8; ly < gy; ly += 7) {
             ctx.beginPath();
-            ctx.moveTo(o.x + 2, ly); ctx.lineTo(o.x + o.w - 2, ly);
+            ctx.moveTo(o.x + 3, ly); ctx.lineTo(o.x + o.w - 3, ly + 1);
             ctx.stroke();
           }
+          ctx.fillStyle = 'rgba(176, 198, 184, 0.14)';
+          ctx.fillRect(o.x + 2, gy - o.h + 1, o.w - 5, 2.2);
+        } else if (o.id && o.id.startsWith('pipe')) {
+          // Heavy cylindrical industrial iron pipe with bolted flange collars
+          ctx.fillStyle = '#141c23';
+          ctx.fillRect(o.x + 2, gy - o.h, o.w - 4, o.h + 4);
+          // Specular cylindrical sheen
+          ctx.fillStyle = 'rgba(148, 184, 206, 0.14)';
+          ctx.fillRect(o.x + 2, gy - o.h + 4, o.w - 4, 5);
+          // Flanged collars on left & right
+          ctx.fillStyle = '#1f2a33';
+          ctx.fillRect(o.x - 2, gy - o.h - 2, 6, o.h + 4);
+          ctx.fillRect(o.x + o.w - 4, gy - o.h - 2, 6, o.h + 4);
+          ctx.fillStyle = 'rgba(210, 228, 240, 0.20)';
+          ctx.fillRect(o.x - 2, gy - o.h - 2, o.w + 4, 2);
+        } else if (o.id && o.id.startsWith('block')) {
+          // Chamfered reinforced concrete block with tie-holes
+          ctx.fillStyle = '#192128';
+          ctx.beginPath();
+          ctx.moveTo(o.x + 4, gy - o.h);
+          ctx.lineTo(o.x + o.w - 4, gy - o.h);
+          ctx.lineTo(o.x + o.w, gy - o.h + 5);
+          ctx.lineTo(o.x + o.w, gy + 4);
+          ctx.lineTo(o.x, gy + 4);
+          ctx.lineTo(o.x, gy - o.h + 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath();
+          ctx.arc(o.x + 11, gy - o.h + 13, 2, 0, Math.PI * 2);
+          ctx.arc(o.x + o.w - 11, gy - o.h + 13, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(192, 212, 226, 0.18)';
+          ctx.fillRect(o.x + 4, gy - o.h, o.w - 8, 2.2);
+        } else {
+          // Static abandoned crate silhouette
+          ctx.fillStyle = '#241e18';
+          ctx.fillRect(o.x, gy - o.h, o.w, o.h + 4);
+          ctx.strokeStyle = '#3d3328';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(o.x + 1, gy - o.h + 1, o.w - 2, o.h + 1);
+          ctx.beginPath();
+          ctx.moveTo(o.x + 3, gy - o.h + 3); ctx.lineTo(o.x + o.w - 3, gy - 3);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(205, 194, 178, 0.16)';
+          ctx.fillRect(o.x, gy - o.h, o.w, 2);
         }
-        ctx.fillStyle = 'rgba(200, 218, 232, 0.14)';
-        ctx.fillRect(o.x, gy - o.h, o.w, 2.5);
       }
     }
 
@@ -3304,11 +3791,44 @@
       ctx.fillRect(c.x, gy - c.h, c.w, 2);
     }
 
-    // Act 2 Gate
+    // Act 2 Security Gate (steel gantry frame, animated slam drop, status lamp)
     const g2x = BLUEPRINT.events.act2GateX;
     const g2y = terrainY(g2x);
-    ctx.fillStyle = game.act2GateClosed ? '#1c252d' : 'rgba(28, 36, 43, 0.35)';
-    ctx.fillRect(g2x - 4, g2y - 115, 8, 115);
+    const gateH = 122;
+    // Outer steel gantry frame
+    ctx.fillStyle = '#11181f';
+    ctx.fillRect(g2x - 8, g2y - gateH - 14, 16, 14);
+    ctx.fillRect(g2x - 7, g2y - gateH, 4, gateH + 4);
+    ctx.fillRect(g2x + 3, g2y - gateH, 4, gateH + 4);
+    // Animated drop shutter
+    const dropT = game.act2GateClosed ? clamp(game.act2GateAnim, 0, 1) : 0;
+    const shutterDrop = dropT * dropT * (3 - 2 * dropT) * gateH;
+    if (shutterDrop > 2) {
+      ctx.fillStyle = '#1a232b';
+      ctx.fillRect(g2x - 4, g2y - gateH, 8, shutterDrop);
+      ctx.strokeStyle = 'rgba(148, 174, 192, 0.24)';
+      ctx.lineWidth = 1;
+      for (let sy = g2y - gateH + 12; sy < g2y - gateH + shutterDrop; sy += 14) {
+        ctx.beginPath();
+        ctx.moveTo(g2x - 3, sy); ctx.lineTo(g2x + 3, sy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#8b262d';
+      ctx.fillRect(g2x - 4, g2y - gateH + shutterDrop - 6, 8, 6);
+    }
+    // Status lamp on gantry header
+    const gLampCol = game.act2GateClosed ? 'rgba(226, 48, 56, 0.92)' : 'rgba(116, 196, 148, 0.65)';
+    ctx.fillStyle = gLampCol;
+    ctx.beginPath();
+    ctx.arc(g2x, g2y - gateH - 7, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    const gGlow = ctx.createRadialGradient(g2x, g2y - gateH - 7, 1, g2x, g2y - gateH - 7, 18);
+    gGlow.addColorStop(0, game.act2GateClosed ? 'rgba(226, 48, 56, 0.36)' : 'rgba(116, 196, 148, 0.20)');
+    gGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gGlow;
+    ctx.beginPath();
+    ctx.arc(g2x, g2y - gateH - 7, 18, 0, Math.PI * 2);
+    ctx.fill();
 
     // Act 4 Closing Steel Floodgate (hydraulic blast door + emergency beacon)
     const fgx = BLUEPRINT.events.floodgateX;
@@ -3372,19 +3892,40 @@
     }
     ctx.globalAlpha = 1;
 
+    // Rain V-splash ticks on terrain & crate tops
+    ctx.strokeStyle = 'rgba(188, 218, 236, 0.34)';
+    ctx.lineWidth = 1;
+    for (const sp of RAIN_SPLASHES) {
+      const a = clamp(sp.life / sp.maxLife, 0, 1);
+      const s = sp.size * (1.2 - a * 0.4);
+      ctx.globalAlpha = a * 0.48;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - s, sp.y - s * 1.1);
+      ctx.lineTo(sp.x, sp.y);
+      ctx.lineTo(sp.x + s, sp.y - s * 1.1);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // Overhead Searchlights (multi-layer volumetric cones + Tyndall dust + ground spot ellipses)
     drawSearchlights(false);
 
-    // Subtle diegetic world hints
-    ctx.font = '500 12px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    for (const h of BLUEPRINT.hints) {
-      const dist = Math.abs(game.player.x - h.x);
-      if (dist < 220) {
-        const alpha = clamp(1 - dist / 220, 0, 1) * 0.78;
-        ctx.fillStyle = `rgba(202, 218, 230, ${alpha})`;
-        ctx.fillText(h.text, h.x, terrainY(h.x) - 108);
-      }
+    // Spotlight lock targeting ring on boy when lock is active
+    if (game.spotlightLock.active && game.player.alive) {
+      const ratio = clamp(game.spotlightLock.timer / P.spotlightLockTime, 0, 1);
+      const lx = game.player.x;
+      const ly = game.player.y - game.player.h * 0.56;
+      const rad = lerp(22, 8.5, ratio) + Math.sin(game.time * 26) * 1.2;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 58, 66, ${(0.38 + ratio * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 1.4 + ratio * 0.8;
+      ctx.beginPath();
+      ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(lx, ly, rad + 4, -Math.PI * 0.5, -Math.PI * 0.5 + ratio * Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore(); // end world space
@@ -3412,15 +3953,90 @@
       ctx.restore();
     }
 
-    // Slanted rain & drifting mist specks
-    ctx.lineWidth = 1;
+    // Diegetic world hints rendered above foreground silhouettes so trees never slice text
+    ctx.save();
+    ctx.font = '500 12px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    for (const h of BLUEPRINT.hints) {
+      const dist = Math.abs(game.player.x - h.x);
+      if (dist < 220) {
+        const ratio = clamp(1 - dist / 220, 0, 1);
+        const alpha = ratio * 0.92;
+        const sx = h.x - game.camX;
+        const sy = terrainY(h.x) - game.camY - 108;
+        const tw = ctx.measureText ? ctx.measureText(h.text).width : h.text.length * 10;
+        ctx.fillStyle = `rgba(6, 10, 14, ${(ratio * 0.72).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(176, 198, 214, ${(ratio * 0.25).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(sx - tw * 0.5 - 12, sy - 14, tw + 24, 22, 5);
+        else ctx.rect(sx - tw * 0.5 - 12, sy - 14, tw + 24, 22);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = `rgba(222, 234, 244, ${alpha.toFixed(3)})`;
+        ctx.fillText(h.text, sx, sy + 1);
+      }
+    }
+    ctx.restore();
+
+    // Multi-depth slanted rain (far/near parallax) + bright glint inside light cones
     for (const r of RAIN) {
-      const rx = ((r.x - game.time * 135 - game.camX * 0.5) % W + W) % W;
+      const rx = ((r.x - game.time * (r.layer ? 155 : 95) - game.camX * r.parallax) % W + W) % W;
       const ry = ((r.y + game.time * r.spd) % H + H) % H;
-      ctx.strokeStyle = `rgba(182, 210, 228, ${r.alpha.toFixed(3)})`;
+      let litAlpha = r.alpha;
+      let cr = 182, cg = 210, cb = 228;
+      if (r.layer === 1) {
+        const wx = rx + game.camX;
+        const wy = ry + game.camY;
+        // Check tower searchlight cones
+        for (const sl of BLUEPRINT.searchlights) {
+          const dx = wx - sl.pivotX, dy = wy - sl.pivotY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < sl.range) {
+            const ang = sl.currentAngle ?? sl.centerAngle;
+            const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - ang), Math.cos(Math.atan2(dy, dx) - ang)));
+            if (diff < sl.halfSpread) {
+              const lockedHere = game.spotlightLock.active && Math.abs(game.spotlightLock.sourceX - sl.pivotX) < 5;
+              litAlpha = Math.min(0.68, r.alpha + 0.34);
+              if (lockedHere) { cr = 255; cg = 148; cb = 154; }
+              else { cr = 228; cg = 246; cb = 255; }
+              break;
+            }
+          }
+        }
+        // Check Act 1 truck headlight cone
+        if (litAlpha === r.alpha && game.truck.active) {
+          const hx = game.truck.x + 99;
+          const hy = terrainY(Math.max(0, game.truck.x + 90)) - 34;
+          const dx = wx - hx;
+          if (dx > 0 && dx < 430 && Math.abs(wy - hy) < 12 + dx * 0.17) {
+            litAlpha = Math.min(0.66, r.alpha + 0.32);
+            cr = 232; cg = 246; cb = 255;
+          }
+        }
+        // Check guard flashlights
+        if (litAlpha === r.alpha) {
+          for (const gd of game.guards) {
+            const fx = gd.x + 14, fy = gd.y - 47;
+            const dx = wx - fx, dy = wy - fy;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 250) {
+              const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - gd.searchAngle), Math.cos(Math.atan2(dy, dx) - gd.searchAngle)));
+              if (diff < 0.22) {
+                litAlpha = Math.min(0.62, r.alpha + 0.28);
+                if (gd.alert) { cr = 255; cg = 178; cb = 168; }
+                else { cr = 224; cg = 242; cb = 255; }
+                break;
+              }
+            }
+          }
+        }
+      }
+      ctx.lineWidth = r.layer === 1 ? (litAlpha > 0.3 ? 1.35 : 1.05) : 0.75;
+      ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${litAlpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 4.2, ry + r.len);
+      ctx.lineTo(rx - (r.layer ? 4.6 : 2.8), ry + r.len);
       ctx.stroke();
     }
 
@@ -3473,9 +4089,13 @@
       }
     }
 
-    // Impact crimson flash on capture
+    // Peripheral crimson capture vignette (keeps center silhouette visible!)
     if (game.deathFlash > 0) {
-      ctx.fillStyle = `rgba(145, 16, 22, ${game.deathFlash * 0.65})`;
+      const dVig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.18, W * 0.5, H * 0.5, W * 0.62);
+      dVig.addColorStop(0, 'rgba(145, 16, 22, 0)');
+      dVig.addColorStop(0.55, `rgba(155, 18, 24, ${(game.deathFlash * 0.28).toFixed(3)})`);
+      dVig.addColorStop(1, `rgba(175, 16, 24, ${(game.deathFlash * 0.78).toFixed(3)})`);
+      ctx.fillStyle = dVig;
       ctx.fillRect(0, 0, W, H);
     }
 
@@ -3487,11 +4107,14 @@
     // Ultra-minimal diegetic Act title fade & breath whisper bar (only when holding breath)
     if (game.actBannerTimer > 0 && game.started) {
       const a = Math.min(1, game.actBannerTimer) * 0.72;
+      ctx.save();
       ctx.font = '500 13px -apple-system, "PingFang SC", sans-serif';
       ctx.letterSpacing = '4px';
       ctx.textAlign = 'left';
       ctx.fillStyle = `rgba(198, 212, 222, ${a})`;
       ctx.fillText(game.actBannerText, 34, 62);
+      ctx.letterSpacing = '0px';
+      ctx.restore();
     }
 
     if (game.player.breath < P.maxBreath - 0.05) {
@@ -3567,7 +4190,6 @@
     btn.addEventListener('pointerdown', e => { e.preventDefault(); set(true); });
     btn.addEventListener('pointerup', e => { e.preventDefault(); set(false); });
     btn.addEventListener('pointercancel', () => set(false));
-    btn.addEventListener('pointerleave', () => set(false));
   });
 
   // Fixed-timestep main loop
