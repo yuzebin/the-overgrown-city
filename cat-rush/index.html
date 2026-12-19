@@ -100,6 +100,39 @@
       opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 12;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.boss-shift { top: 186px; }
+    .boss-hud {
+      position: absolute; left: 16px; right: 16px; top: 126px;
+      padding: 5px 10px 6px; border-radius: 14px;
+      border: 2px solid #ffcf5c;
+      background: linear-gradient(180deg, rgba(56,16,42,0.96) 0%, rgba(28,8,28,0.98) 100%);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.52), inset 0 1px 1px rgba(255,224,150,0.4);
+      pointer-events: none; z-index: 11;
+    }
+    .boss-hud.hidden { display: none; }
+    .boss-hud-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 3px; font-size: 11.5px; font-weight: 900; color: #ffe99c;
+    }
+    .boss-enrage {
+      padding: 1px 6px; border-radius: 999px; margin-left: 5px;
+      background: linear-gradient(90deg, #ff3858, #ff8f2e);
+      color: #fff; font-size: 9.5px; font-weight: 900; display: none;
+    }
+    .boss-enrage.show { display: inline-block; }
+    .boss-hp-track {
+      position: relative; height: 11px; border-radius: 7px;
+      background: #14081a; border: 1.5px solid #ffd875; overflow: hidden;
+    }
+    .boss-hp-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+      background: linear-gradient(90deg, #ff2e58 0%, #ff7b2e 55%, #ffd94a 100%);
+      transition: width 0.08s linear;
+    }
+    .boss-hp-tick {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+      background: rgba(255,255,255,0.65); z-index: 2;
+    }
 
     .modal-backdrop {
       position: absolute; inset: 0; background: rgba(6,20,38,0.56); backdrop-filter: blur(5px);
@@ -195,6 +228,16 @@
           <div class="mini-pill">兵团 <b id="hudSquad">18</b></div>
           <div class="mini-pill">武器 <b id="hudWeapon">Lv.1</b></div>
           <div class="mini-pill">★ <b id="hudScore">0</b></div>
+        </div>
+      </div>
+      <div class="boss-hud hidden" id="bossHud">
+        <div class="boss-hud-row">
+          <span><span id="bossName">👑 紫冠海盗猫王</span><span class="boss-enrage" id="bossEnrage">狂暴</span></span>
+          <span id="bossHpText">850 / 850</span>
+        </div>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="bossHpFill"></div>
+          <div class="boss-hp-tick"></div>
         </div>
       </div>
       <div class="toast" id="toast"></div>
@@ -488,6 +531,8 @@
   let gates = [];
   let horde = [];
   let titans = [];
+  let elites = [];
+  let bossShots = [];
   let crates = [];
   let coinPickups = [];
   let bullets = [];
@@ -500,11 +545,24 @@
   let armyTilt = 0;
   let speedBoostT = 0;
   let boss = null;
-  let nextGateDist = 0, nextHordeDist = 0, nextRightDist = 0;
-  let nextCrateDist = 0, nextCoinDist = 0, nextMilestoneDist = 500, nextBossDist = 1500;
-  let gateSeq = 0, rightSeq = 0;
+  let nextGateDist = 0, nextHordeDist = 0, nextRightDist = 0, nextEliteDist = 320;
+  let nextCrateDist = 0, nextCoinDist = 0, nextMilestoneDist = 500, nextBossDist = 1100;
+  let gateSeq = 0, rightSeq = 0, eliteSeq = 0, hordeRowSeq = 0, zoneStartDist = 0;
 
   const SURPRISE_KINDS = ['weapon', 'fever', 'ally', 'coins', 'thunder'];
+
+  const ELITE_TYPES = [
+    { key: 'crusher', name: '铁甲巨蟹喵', body: '#b83c2e', trim: '#ffd24a', hpMul: 1.0, reward: 'squad18' },
+    { key: 'bomber',  name: '海盗炮舰将', body: '#243c6b', trim: '#f5b841', hpMul: 1.15, reward: 'surprise', shoots: true },
+    { key: 'shield',  name: '黄金盾卫喵', body: '#2864b8', trim: '#ffe47a', hpMul: 1.4, reward: 'boost' },
+  ];
+
+  const BOSS_TYPES = [
+    { key: 'pirate', emblem: '👑', name: '紫冠海盗猫王', primary: '#692eb8', accent: '#ffcf38', glow: '#ff4d6d', cape: '#c92a4e' },
+    { key: 'crab',   emblem: '🦀', name: '珊瑚熔岩巨蟹王', primary: '#d9482e', accent: '#ffaa38', glow: '#ffe966', cape: '#7d1e14' },
+    { key: 'kraken', emblem: '🐙', name: '翡翠深海章鱼皇', primary: '#1a8c7d', accent: '#72ffd8', glow: '#fff2a0', cape: '#0e4c4a' },
+    { key: 'mecha',  emblem: '🤖', name: '极光机甲星猫帝', primary: '#2b5eb8', accent: '#7af0ff', glow: '#ff70e0', cape: '#162c60' },
+  ];
 
   function showToast(msg, dur = 1.9) {
     const el = document.getElementById('toast');
@@ -532,13 +590,30 @@
   }
 
   function spawnHordeRowAt(wz) {
-    const r = Math.floor(wz / 32);
+    const r = hordeRowSeq++;
     const cols = 5 + (r % 2);
     const hp = 1 + Math.floor((zone - 1) * 0.65) + Math.floor(stageIdx * 0.25);
+    const bruiserRow = r > 0 && r % 4 === 0;
+    const bIdx1 = Math.floor(cols / 2);
+    const bIdx2 = (zone >= 2 && cols >= 6) ? bIdx1 - 1 : -1;
     for (let c = 0; c < cols; c++) {
       const wx = -0.25 + (c / Math.max(1, cols - 1)) * 0.50 + (Math.random() - 0.5) * 0.04;
-      horde.push({ wx, wz, hp, maxHp: hp, hitT: 0, phase: Math.random() * 6 });
+      const isBruiser = bruiserRow && (c === bIdx1 || c === bIdx2);
+      const uHp = isBruiser ? hp * 4 : hp;
+      horde.push({ wx, wz, hp: uHp, maxHp: uHp, hitT: 0, phase: Math.random() * 6, isBruiser });
     }
+  }
+
+  function spawnEliteAt(wz, forcedIdx = null) {
+    const st = STAGES[stageIdx];
+    const tIdx = forcedIdx !== null ? forcedIdx : (eliteSeq++ % ELITE_TYPES.length);
+    const tpl = ELITE_TYPES[tIdx];
+    const hp = Math.round(st.titanHp * 0.92 * tpl.hpMul * (1 + (zone - 1) * 0.38));
+    const wx = (Math.random() - 0.5) * 0.28;
+    elites.push({
+      typeIdx: tIdx, wx, wz, hp, maxHp: hp,
+      hitFlash: 0, shootAcc: 1.5, phase: Math.random() * 6.28,
+    });
   }
 
   function spawnRightEventAt(wz) {
@@ -592,6 +667,10 @@
       spawnRightEventAt(nextRightDist - distTraveled);
       nextRightDist += 560 + Math.floor(Math.random() * 100);
     }
+    while (nextEliteDist < horizon && elites.length < 6) {
+      spawnEliteAt(nextEliteDist - distTraveled);
+      nextEliteDist += 360 + Math.floor(Math.random() * 60);
+    }
     while (nextCrateDist < horizon && crates.length < 12) {
       spawnMysteryCrateAt(nextCrateDist - distTraveled);
       nextCrateDist += 300 + Math.floor(Math.random() * 65);
@@ -611,11 +690,11 @@
     playerWX = 0; targetWX = 0; fireAcc = 0; playerRecoil = 0;
     weaponLv = 1; fireRateMul = 1.0; feverT = 0;
     allyT = 0; allyAcc = 0; coinStreak = 0; coinStreakT = 0; lastSurpriseKind = '';
-    gates = []; horde = []; titans = []; crates = []; coinPickups = [];
+    gates = []; horde = []; titans = []; elites = []; bossShots = []; crates = []; coinPickups = [];
     bullets = []; smoke = []; coins = []; popups = []; groundRings = []; thunderBolts = [];
     armyBounceT = 0; armyTilt = 0; speedBoostT = 0;
     boss = null;
-    gateSeq = 0; rightSeq = 0;
+    gateSeq = 0; rightSeq = 0; eliteSeq = 0; hordeRowSeq = 0;
 
     buildHorizon(stageIdx % BIOMES.length);
 
@@ -623,10 +702,12 @@
     nextGateDist = 72;
     nextHordeDist = 140;
     nextRightDist = 235;
+    nextEliteDist = 320;
     nextCrateDist = 260;
     nextCoinDist = 180;
     nextMilestoneDist = 500;
-    nextBossDist = st.dist;
+    zoneStartDist = 0;
+    nextBossDist = 1100;
     streamWorld();
 
     if (startPlaying) {
@@ -641,7 +722,7 @@
   // =========================================================================
   function syncHUD() {
     document.getElementById('hudStage').textContent = `第 ${zone} 段`;
-    const span = zone === 1 ? STAGES[stageIdx].dist : (1500 + Math.min(900, (zone - 1) * 140));
+    const span = Math.max(100, nextBossDist - zoneStartDist);
     const remain = Math.max(0, Math.ceil(nextBossDist - distTraveled));
     const pct = boss ? 100 : Math.max(0, Math.min(100, Math.round((1 - remain / span) * 100)));
     const fill = document.getElementById('progFill');
@@ -650,12 +731,26 @@
       ? 'linear-gradient(90deg, #ff5ec4 0%, #ffe26a 50%, #5ce1ff 100%)'
       : 'linear-gradient(90deg, #ffba38 0%, #6cf058 100%)';
     document.getElementById('progText').textContent = boss
-      ? `BOSS ${Math.max(0, Math.ceil(boss.hp))}`
+      ? `BOSS 战`
       : (feverT > 0 ? `🌈 狂热 ${feverT.toFixed(1)}s` : `距猫王 ${remain}m`);
     document.getElementById('hudDist').textContent = `${Math.floor(distTraveled)}m`;
     document.getElementById('hudSquad').textContent = squad;
     document.getElementById('hudWeapon').textContent = `Lv.${weaponLv}`;
     document.getElementById('hudScore').textContent = score.toLocaleString();
+    const bossHud = document.getElementById('bossHud');
+    const toastEl = document.getElementById('toast');
+    if (boss) {
+      const bt = BOSS_TYPES[boss.typeIdx];
+      bossHud.classList.remove('hidden');
+      toastEl.classList.add('boss-shift');
+      document.getElementById('bossName').textContent = `${bt.emblem} ${bt.name}`;
+      document.getElementById('bossEnrage').classList.toggle('show', !!boss.enraged);
+      document.getElementById('bossHpText').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+      document.getElementById('bossHpFill').style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+    } else {
+      bossHud.classList.add('hidden');
+      toastEl.classList.remove('boss-shift');
+    }
     const on = !saveData.muted;
     document.getElementById('muteOn').style.display = on ? 'block' : 'none';
     document.getElementById('muteOff').style.display = on ? 'none' : 'block';
@@ -821,14 +916,30 @@
     syncHUD();
   }
 
+  function spawnBossNow(forcedType = null) {
+    const st = STAGES[stageIdx];
+    const tIdx = forcedType !== null ? (forcedType % BOSS_TYPES.length) : ((zone - 1) % BOSS_TYPES.length);
+    const bt = BOSS_TYPES[tIdx];
+    const baseBhp = Math.max(st.bossHp * 2.2, squad * (weaponLv * 18 + 14));
+    const bhp = Math.round(baseBhp * Math.pow(1.22, zone - 1));
+    boss = {
+      typeIdx: tIdx, wx: 0, wz: 295, hp: bhp, maxHp: bhp,
+      hitFlash: 0, enraged: false, shotAcc: 0.9, summonAcc: 1.8,
+    };
+    bossShots = [];
+    showToast(`⚠ ${bt.emblem} ${bt.name} 降临！躲避红球全军集火！`, 2.6);
+  }
+
   function handleZoneBossDefeat() {
     bossesDefeated++;
     const bonus = 2500 * zone;
     score += bonus;
     const oldBz = boss.wz;
-    spawnGoldChips(0, oldBz, 36);
+    const oldName = BOSS_TYPES[boss.typeIdx].name;
+    spawnGoldChips(0, oldBz, 40);
     spawnSmoke(0, oldBz, 14, '#ffe99c');
     boss = null;
+    bossShots = [];
 
     if (score > saveData.bestScore) saveData.bestScore = score;
     if (distTraveled > (saveData.bestDist || 0)) saveData.bestDist = Math.floor(distTraveled);
@@ -845,14 +956,15 @@
     feverT = Math.max(feverT, 5.5);
     speedBoostT = Math.max(speedBoostT, 5.5);
     horde = horde.filter(e => e.wz > 180);
-    nextBossDist = distTraveled + 1500 + Math.min(900, (zone - 1) * 140);
+    zoneStartDist = distTraveled;
+    nextBossDist = distTraveled + 1150 + Math.min(600, (zone - 1) * 100);
 
     const newBiome = (stageIdx + zone - 1) % BIOMES.length;
     buildHorizon(newBiome);
     const p = project(playerWX, 0);
     addRing(p.x, p.y + 4, 20, 150, '#ffe866', 0.65);
     popup(W / 2, 260, `第 ${zone} 段开启!`, '#ffe966', 26);
-    showToast(`🏆 击破猫王！+${bonus}分 · 进入【${BIOMES[newBiome].name}】`, 2.8);
+    showToast(`🏆 击破 ${oldName}！+${bonus}分 · 进入【${BIOMES[newBiome].name}】`, 2.8);
     sfxVictory();
     streamWorld();
     syncHUD();
@@ -947,19 +1059,44 @@
 
     // Zone Boss Trigger (never ends the game on kill!)
     if (distTraveled >= nextBossDist && !boss) {
-      const bhp = Math.round(st.bossHp * Math.pow(1.42, zone - 1));
-      boss = { wx: 0, wz: 310, hp: bhp, maxHp: bhp, hitFlash: 0 };
-      showToast(`⚠ 第 ${zone} 段巨猫王拦路！全军集火！`, 2.4);
+      spawnBossNow();
     }
     if (boss) {
-      boss.wz -= 16 * dt;
-      boss.wx = Math.sin(timeSec * 0.9) * 0.22;
-      if (boss.wz <= 26) {
+      boss.wz -= 11 * dt;
+      boss.wx = Math.sin(timeSec * (boss.enraged ? 1.35 : 0.9)) * 0.28;
+      if (!boss.enraged && boss.hp <= boss.maxHp * 0.5) {
+        boss.enraged = true; shakeT = 0.26;
+        const bp = project(boss.wx, boss.wz);
+        addRing(bp.x, bp.y - 18 * bp.scale, 18, 120 * bp.scale, '#ff4d6d', 0.5);
+        popup(W / 2, 240, '🔥 巨猫王狂暴!', '#ff708a', 22);
+        showToast(`🔥 ${BOSS_TYPES[boss.typeIdx].name} 进入狂暴阶段！`, 2.2);
+      }
+      boss.shotAcc += dt;
+      const shotCd = boss.enraged ? 1.55 : 2.2;
+      if (boss.shotAcc >= shotCd) {
+        boss.shotAcc -= shotCd;
+        const lanes = boss.enraged ? [-0.26, 0, 0.26] : [-0.22, 0.22];
+        lanes.forEach(ox => {
+          if (bossShots.length >= 20) bossShots.shift();
+          bossShots.push({ wx: Math.max(-0.72, Math.min(0.72, boss.wx + ox)), wz: boss.wz - 18, speed: 165, dmg: 6, r: 15, col: '#ff4270' });
+        });
+      }
+      boss.summonAcc += dt;
+      if (boss.summonAcc >= 4.4 && horde.length < 220) {
+        boss.summonAcc -= 4.4;
+        const bp = project(boss.wx, boss.wz);
+        addRing(bp.x, bp.y - 8 * bp.scale, 12, 86 * bp.scale, '#b86cff', 0.45);
+        for (let m = 0; m < 4; m++) {
+          const mwx = Math.max(-0.4, Math.min(0.4, boss.wx + (m - 1.5) * 0.16));
+          horde.push({ wx: mwx, wz: boss.wz - 30, hp: 1 + Math.floor(zone * 0.5), maxHp: 1 + Math.floor(zone * 0.5), hitT: 0, phase: Math.random() * 6, isBruiser: m === 1 });
+        }
+      }
+      if (boss.wz <= 28) {
         const loss = Math.max(12, Math.floor(squad * 0.3));
         squad = Math.max(0, squad - loss);
-        boss.wz = 220; shakeT = 0.32;
+        boss.wz = 240; shakeT = 0.32;
         const p = project(playerWX, 0);
-        popup(p.x, p.y - 44, `-${loss} 喵`, '#ff7b7b', 20);
+        popup(p.x, p.y - 68, `-${loss} 喵`, '#ff7b7b', 20);
         if (squad <= 0) { openEnd(false); return; }
       }
     }
@@ -1070,6 +1207,58 @@
     }
     titans = titans.filter(t => !t.dead && t.wz > -50);
 
+    // Mid-Run Elite Mini-Bosses
+    for (let i = elites.length - 1; i >= 0; i--) {
+      const el = elites[i];
+      el.wz -= (dz + 16 * dt);
+      el.wx += Math.sin(timeSec * 1.4 + el.phase) * 0.08 * dt;
+      if (el.hitFlash > 0) el.hitFlash = Math.max(0, el.hitFlash - dt * 8);
+      const tpl = ELITE_TYPES[el.typeIdx];
+      if (tpl.shoots && el.wz > 70 && el.wz < 600) {
+        el.shootAcc += dt;
+        if (el.shootAcc >= 2.9) {
+          el.shootAcc = 0;
+          if (bossShots.length >= 20) bossShots.shift();
+          bossShots.push({ wx: el.wx, wz: el.wz - 14, speed: 150, dmg: 4, r: 12, col: '#ff8a38' });
+        }
+      }
+      if (el.wz <= 16) {
+        if (Math.abs(playerWX - el.wx) < 0.30) {
+          if (allyT > 0) {
+            kills += 2; score += 180; spawnSmoke(el.wx, 18, 6, '#ffe99c');
+          } else {
+            squad = Math.max(0, squad - 10); shakeT = 0.26;
+            const p = project(playerWX, 0);
+            popup(p.x, p.y - 68, '-10 喵', '#ff8c78', 18);
+            if (squad <= 0) { openEnd(false); return; }
+          }
+        }
+        elites.splice(i, 1);
+      }
+    }
+
+    // Dodgeable Boss / Bomber Energy Orbs
+    for (let i = bossShots.length - 1; i >= 0; i--) {
+      const s = bossShots[i];
+      s.wz -= s.speed * dt;
+      if (s.wz <= 16) {
+        if (Math.abs(s.wx - playerWX) < 0.22) {
+          const p = project(playerWX, 0);
+          if (allyT > 0) {
+            spawnSmoke(s.wx, 18, 3, '#ffe99c');
+            popup(p.x, p.y - 68, '护盾格挡!', '#ffe966', 15);
+          } else {
+            squad = Math.max(0, squad - s.dmg); shakeT = 0.22;
+            popup(p.x, p.y - 68, `-${s.dmg} 喵`, '#ff7b8a', 17);
+            if (squad <= 0) { openEnd(false); return; }
+          }
+        }
+        bossShots.splice(i, 1);
+        continue;
+      }
+      if (s.wz < -40) bossShots.splice(i, 1);
+    }
+
     // Horde
     for (let i = horde.length - 1; i >= 0; i--) {
       const e = horde[i];
@@ -1096,8 +1285,10 @@
 
       // Boss check
       if (boss && Math.abs(b.wz - boss.wz) < 36 && Math.abs(b.wx - boss.wx) < 0.44) {
-        boss.hp -= b.dmg; boss.hitFlash = 1; score += 12;
-        spawnSmoke(b.wx, boss.wz - 10, 2, '#fff5cc');
+        boss.hp -= b.dmg;
+        if (Math.random() < 0.22) boss.hitFlash = 1;
+        score += 12;
+        if (Math.random() < 0.4) spawnSmoke(b.wx, boss.wz - 10, 2, '#fff5cc');
         if (boss.hp <= 0) { handleZoneBossDefeat(); return; }
         bullets.splice(i, 1); continue;
       }
@@ -1121,6 +1312,39 @@
               popup(pt.x, pt.y - 44, '碎金破像!', '#ffe866', 18);
               sfxJackpot(); shakeT = 0.24;
               showToast(`碎金破像！前方 +${t.jackpot} 金门已敞开！`);
+            }
+          }
+          bullets.splice(i, 1); removed = true; break;
+        }
+      }
+      if (removed) continue;
+
+      // Mid-Run Elite Mini-Boss check
+      for (let ei = elites.length - 1; ei >= 0; ei--) {
+        const el = elites[ei];
+        if (Math.abs(b.wz - el.wz) < 30 && Math.abs(b.wx - el.wx) < 0.26) {
+          el.hp -= b.dmg; el.hitFlash = 1; score += 15;
+          spawnSmoke(b.wx, el.wz - 8, 1, '#fff0c8');
+          if (el.hp <= 0) {
+            const tpl = ELITE_TYPES[el.typeIdx];
+            elites.splice(ei, 1); kills += 3; score += 380;
+            const ep = project(el.wx, el.wz);
+            addRing(ep.x, ep.y, 12, 76 * ep.scale + 22, tpl.trim, 0.45);
+            spawnSmoke(el.wx, el.wz, 8, '#ffe99c');
+            if (tpl.reward === 'surprise') {
+              spawnGoldChips(el.wx, el.wz, 16);
+              popup(ep.x, ep.y - 40, `击破 ${tpl.name}!`, '#ffdf78', 17);
+              triggerSurprise();
+            } else if (tpl.reward === 'boost') {
+              squad = Math.min(999, squad + 24); if (squad > peakSquad) peakSquad = squad;
+              spawnGoldChips(el.wx, el.wz, 18);
+              popup(ep.x, ep.y - 40, '+24 喵 & 强化!', '#88f0ff', 17);
+              triggerSurprise(weaponLv < 5 ? 'weapon' : 'fever');
+            } else {
+              squad = Math.min(999, squad + 18); if (squad > peakSquad) peakSquad = squad;
+              spawnGoldChips(el.wx, el.wz, 14);
+              popup(ep.x, ep.y - 40, `击破 ${tpl.name}! +18喵`, '#a8ffaa', 17);
+              sfxJackpot();
             }
           }
           bullets.splice(i, 1); removed = true; break;
@@ -1166,8 +1390,9 @@
         if (Math.abs(b.wz - e.wz) < 24 && Math.abs(b.wx - e.wx) < 0.11) {
           e.hp -= b.dmg; e.hitT = 0.1;
           if (e.hp <= 0) {
-            horde.splice(j, 1); kills++; score += 15;
-            if (Math.random() < 0.52) spawnSmoke(e.wx, e.wz, 2, '#fffdf5');
+            horde.splice(j, 1); kills++; score += e.isBruiser ? 45 : 15;
+            if (e.isBruiser) { spawnGoldChips(e.wx, e.wz, 3); spawnSmoke(e.wx, e.wz, 3, '#ffe99c'); }
+            else if (Math.random() < 0.52) spawnSmoke(e.wx, e.wz, 2, '#fffdf5');
           }
           if (b.splash) {
             spawnSmoke(b.wx, b.wz, 3, '#ffe99c');
@@ -1202,7 +1427,7 @@
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i]; p.life -= dt; p.y -= 42 * dt; if (p.life <= 0) popups.splice(i, 1);
     }
-    if (boss) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 8);
+    if (boss) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 12);
     syncHUD();
   }
 
@@ -1415,27 +1640,144 @@
   function drawHordeUnit(g, e) {
     if (e.wz < -10 || e.wz > 1500) return;
     const p = project(e.wx, e.wz);
-    const r = Math.max(2.2, 8.5 * p.scale);
+    const scaleMul = e.isBruiser ? 1.65 : 1.0;
+    const r = Math.max(2.2, 8.5 * p.scale * scaleMul);
     g.save(); g.translate(p.x, p.y - r * 0.8 + Math.sin(timeSec * 11 + e.phase) * 1.5 * p.scale);
-    g.fillStyle = e.hitT > 0 ? '#ffffff' : '#3a4652';
-    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = e.hitT > 0 ? '#ffe99c' : '#232c36';
-    g.beginPath(); g.moveTo(-r * 0.8, -r * 0.4); g.lineTo(-r * 0.9, -r * 1.3); g.lineTo(-r * 0.2, -r * 0.8); g.fill();
-    g.beginPath(); g.moveTo(r * 0.8, -r * 0.4); g.lineTo(r * 0.9, -r * 1.3); g.lineTo(r * 0.2, -r * 0.8); g.fill();
+    if (e.isBruiser) {
+      // Spiky bronze-armored Bruiser Captain inside horde!
+      g.fillStyle = e.hitT > 0 ? '#ffffff' : '#523438'; g.strokeStyle = '#241418'; g.lineWidth = Math.max(1, 1.8 * p.scale);
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+      // Bronze helmet dome + horns
+      g.fillStyle = e.hitT > 0 ? '#fff5c0' : '#c98838';
+      g.beginPath(); g.arc(0, -r * 0.15, r * 0.92, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ffe99c';
+      g.beginPath(); g.moveTo(-r * 0.85, -r * 0.45); g.lineTo(-r * 1.25, -r * 1.15); g.lineTo(-r * 0.45, -r * 0.72); g.fill();
+      g.beginPath(); g.moveTo(r * 0.85, -r * 0.45); g.lineTo(r * 1.25, -r * 1.15); g.lineTo(r * 0.45, -r * 0.72); g.fill();
+      // Crimson bandana & glowing eyes
+      g.fillStyle = '#d9384e'; g.fillRect(-r * 0.86, -r * 0.15, r * 1.72, r * 0.28);
+      g.fillStyle = '#ffe866';
+      g.beginPath(); g.arc(-r * 0.32, r * 0.22, r * 0.16, 0, Math.PI * 2); g.arc(r * 0.32, r * 0.22, r * 0.16, 0, Math.PI * 2); g.fill();
+    } else {
+      g.fillStyle = e.hitT > 0 ? '#ffffff' : '#3a4652';
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = e.hitT > 0 ? '#ffe99c' : '#232c36';
+      g.beginPath(); g.moveTo(-r * 0.8, -r * 0.4); g.lineTo(-r * 0.9, -r * 1.3); g.lineTo(-r * 0.2, -r * 0.8); g.fill();
+      g.beginPath(); g.moveTo(r * 0.8, -r * 0.4); g.lineTo(r * 0.9, -r * 1.3); g.lineTo(r * 0.2, -r * 0.8); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawEliteMiniBoss(g, el) {
+    if (el.wz < -20 || el.wz > 1450) return;
+    const tpl = ELITE_TYPES[el.typeIdx];
+    const p = project(el.wx, el.wz);
+    const s = p.scale;
+    const bob = Math.sin(timeSec * 6 + el.phase) * 3 * s;
+    g.save(); g.translate(p.x, p.y - 36 * s + bob);
+    // Ground shadow
+    g.fillStyle = 'rgba(20,12,24,0.36)'; g.beginPath(); g.ellipse(0, 36 * s, 44 * s, 11 * s, 0, 0, Math.PI * 2); g.fill();
+
+    if (tpl.key === 'crusher') {
+      // Giant crab pincers
+      g.fillStyle = el.hitFlash > 0.72 ? '#fff4d6' : '#d94832'; g.strokeStyle = '#38100a'; g.lineWidth = Math.max(1.2, 2.2 * s);
+      g.beginPath(); g.ellipse(-42 * s, 6 * s, 18 * s, 12 * s, -0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(42 * s, 6 * s, 18 * s, 12 * s, 0.4, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (tpl.key === 'bomber') {
+      // Twin brass shoulder cannons
+      g.fillStyle = '#5c4228'; g.strokeStyle = '#241408'; g.lineWidth = Math.max(1, 2 * s);
+      g.fillRect(-46 * s, -10 * s, 18 * s, 26 * s); g.strokeRect(-46 * s, -10 * s, 18 * s, 26 * s);
+      g.fillRect(28 * s, -10 * s, 18 * s, 26 * s); g.strokeRect(28 * s, -10 * s, 18 * s, 26 * s);
+    } else if (tpl.key === 'shield') {
+      // Gleaming kite shield in front!
+      g.fillStyle = '#ffd238'; g.strokeStyle = '#4a2b04'; g.lineWidth = Math.max(1.2, 2.4 * s);
+      g.beginPath(); g.moveTo(14 * s, -8 * s); g.lineTo(42 * s, -8 * s); g.lineTo(40 * s, 22 * s); g.lineTo(28 * s, 34 * s); g.lineTo(16 * s, 22 * s); g.closePath(); g.fill(); g.stroke();
+    }
+
+    // Main armored mini-boss body
+    g.fillStyle = el.hitFlash > 0.72 ? '#fff4d6' : tpl.body; g.strokeStyle = '#221028'; g.lineWidth = Math.max(1.4, 2.6 * s);
+    g.beginPath(); g.ellipse(0, 4 * s, 34 * s, 28 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // Sharp ears
+    g.beginPath(); g.moveTo(-26 * s, -14 * s); g.lineTo(-32 * s, -40 * s); g.lineTo(-10 * s, -22 * s); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(26 * s, -14 * s); g.lineTo(32 * s, -40 * s); g.lineTo(10 * s, -22 * s); g.closePath(); g.fill(); g.stroke();
+    if (tpl.key === 'bomber') {
+      g.fillStyle = '#18243c'; g.beginPath(); g.moveTo(-36 * s, -24 * s); g.quadraticCurveTo(0, -56 * s, 36 * s, -24 * s); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = tpl.trim; g.beginPath(); g.moveTo(-18 * s, -22 * s); g.lineTo(0, -44 * s); g.lineTo(18 * s, -22 * s); g.closePath(); g.fill(); g.stroke();
+    }
+    // Fierce eyes
+    g.fillStyle = '#ffe966';
+    g.beginPath(); g.arc(-11 * s, 0, 5.2 * s, 0, Math.PI * 2); g.arc(11 * s, 0, 5.2 * s, 0, Math.PI * 2); g.fill();
+
+    // Name pill + HP bar above mini-boss
+    const bw = Math.max(44, 78 * s);
+    g.fillStyle = 'rgba(18,10,28,0.88)'; g.fillRect(-bw / 2, -56 * s, bw, 8 * s);
+    g.fillStyle = tpl.trim; g.fillRect(-bw / 2 + 1, -55 * s, (bw - 2) * Math.max(0, el.hp / el.maxHp), 6 * s);
+    if (s > 0.36) {
+      g.font = `900 ${Math.max(9, Math.round(12 * s))}px "PingFang SC", sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.strokeStyle = '#1c0c24'; g.lineWidth = Math.max(1.5, 3 * s);
+      g.strokeText(`${tpl.name} ${Math.ceil(el.hp)}`, 0, -59 * s);
+      g.fillStyle = '#fff5cc'; g.fillText(`${tpl.name} ${Math.ceil(el.hp)}`, 0, -59 * s);
+    }
     g.restore();
   }
 
   function drawBossCat(g, b) {
+    const bt = BOSS_TYPES[b.typeIdx];
     const p = project(b.wx, b.wz);
     const s = p.scale;
-    g.save(); g.translate(p.x, p.y - 46 * s);
-    g.fillStyle = b.hitFlash > 0.3 ? '#fff' : '#692eb8'; g.strokeStyle = '#240c45'; g.lineWidth = 3 * s;
-    g.beginPath(); g.ellipse(0, 0, 64 * s, 50 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#ffcf38';
-    g.beginPath(); g.moveTo(-42 * s, -36 * s); g.lineTo(-50 * s, -72 * s); g.lineTo(-16 * s, -48 * s); g.lineTo(0, -82 * s); g.lineTo(16 * s, -48 * s); g.lineTo(50 * s, -72 * s); g.lineTo(42 * s, -36 * s); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(-22 * s, -4 * s, 8 * s, 0, Math.PI * 2); g.arc(22 * s, -4 * s, 8 * s, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#1b1424'; g.fillRect(-60 * s, -104 * s, 120 * s, 14 * s);
-    g.fillStyle = '#ff5278'; g.fillRect(-58 * s, -102 * s, 116 * s * Math.max(0, b.hp / b.maxHp), 10 * s);
+    const bob = Math.sin(timeSec * (b.enraged ? 7 : 4)) * 5 * s;
+    g.save(); g.translate(p.x, p.y - 54 * s + bob);
+
+    // Enrage pulsing crimson aura!
+    if (b.enraged) {
+      g.fillStyle = `rgba(255,58,92,${0.25 + Math.sin(timeSec * 12) * 0.1})`;
+      g.beginPath(); g.arc(0, 0, 96 * s, 0, Math.PI * 2); g.fill();
+    }
+
+    // Flowing Cape / Energy Wings / Tentacles
+    if (bt.key === 'kraken') {
+      g.strokeStyle = bt.primary; g.lineWidth = Math.max(3, 13 * s); g.lineCap = 'round';
+      for (let i = -3; i <= 3; i++) {
+        if (i === 0) continue;
+        const sway = Math.sin(timeSec * 5 + i) * 14 * s;
+        g.beginPath(); g.moveTo(i * 14 * s, 26 * s); g.quadraticCurveTo(i * 22 * s + sway, 46 * s, i * 28 * s - sway, 62 * s); g.stroke();
+      }
+    } else if (bt.key === 'mecha') {
+      g.fillStyle = bt.accent; g.strokeStyle = '#183868'; g.lineWidth = 2.4 * s;
+      g.beginPath(); g.moveTo(-48 * s, -16 * s); g.lineTo(-108 * s, -58 * s); g.lineTo(-88 * s, 14 * s); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(48 * s, -16 * s); g.lineTo(108 * s, -58 * s); g.lineTo(88 * s, 14 * s); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = bt.cape;
+      g.beginPath(); g.moveTo(-58 * s, -18 * s); g.lineTo(-78 * s, 54 * s); g.lineTo(78 * s, 54 * s); g.lineTo(58 * s, -18 * s); g.closePath(); g.fill();
+    }
+
+    // Giant Crab Claws
+    if (bt.key === 'crab') {
+      g.fillStyle = '#ff6a38'; g.strokeStyle = '#3d100a'; g.lineWidth = 3 * s;
+      g.beginPath(); g.ellipse(-78 * s, 12 * s, 30 * s, 20 * s, -0.35, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(78 * s, 12 * s, 30 * s, 20 * s, 0.35, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (bt.key === 'pirate') {
+      g.fillStyle = '#3a4a68'; g.strokeStyle = '#1a1c28'; g.lineWidth = 2.6 * s;
+      g.fillRect(-84 * s, -14 * s, 26 * s, 40 * s); g.strokeRect(-84 * s, -14 * s, 26 * s, 40 * s);
+      g.fillRect(58 * s, -14 * s, 26 * s, 40 * s); g.strokeRect(58 * s, -14 * s, 26 * s, 40 * s);
+    }
+
+    // Main Boss Torso/Head (gentle pulse highlight so armor stays vivid under rapid fire!)
+    g.fillStyle = b.hitFlash > 0.78 ? '#fff4d6' : bt.primary;
+    g.strokeStyle = '#1c0c2e'; g.lineWidth = 3.5 * s;
+    g.beginPath(); g.ellipse(0, 0, 68 * s, 54 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+
+    // Crown / Crest
+    g.fillStyle = bt.accent;
+    g.beginPath(); g.moveTo(-44 * s, -38 * s); g.lineTo(-54 * s, -78 * s); g.lineTo(-16 * s, -50 * s); g.lineTo(0, -88 * s); g.lineTo(16 * s, -50 * s); g.lineTo(54 * s, -78 * s); g.lineTo(44 * s, -38 * s); g.closePath(); g.fill(); g.stroke();
+
+    // Glowing Eyes + Mecha core
+    g.fillStyle = bt.glow;
+    g.beginPath(); g.arc(-22 * s, -4 * s, 9 * s, 0, Math.PI * 2); g.arc(22 * s, -4 * s, 9 * s, 0, Math.PI * 2); g.fill();
+    if (bt.key === 'mecha') {
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 22 * s, 11 * s, 0, Math.PI * 2); g.fill();
+    }
     g.restore();
   }
 
@@ -1507,16 +1849,31 @@
     ctx.drawImage(bgCanvas, 0, 0, W, Y_HORIZON + 18);
     drawBridgeAndSea(ctx);
 
-    // Depth-sorted draw list (gates, coins, crates, horde, titans, boss)
+    // Depth-sorted draw list (gates, coins, crates, horde, elites, titans, boss)
     const items = [];
     gates.forEach(g => items.push({ z: g.wz, fn: () => drawGate(ctx, g) }));
     coinPickups.forEach(cp => items.push({ z: cp.wz, fn: () => drawCoinPickup(ctx, cp) }));
     crates.forEach(c => items.push({ z: c.wz, fn: () => drawMysteryCrate(ctx, c) }));
     horde.forEach(e => items.push({ z: e.wz, fn: () => drawHordeUnit(ctx, e) }));
+    elites.forEach(el => items.push({ z: el.wz, fn: () => drawEliteMiniBoss(ctx, el) }));
     titans.forEach(t => items.push({ z: t.wz, fn: () => drawGoldenTitan(ctx, t) }));
     if (boss) items.push({ z: boss.wz, fn: () => drawBossCat(ctx, boss) });
     items.sort((a, b) => b.z - a.z);
     items.forEach(it => it.fn());
+
+    // Dodgeable Boss / Bomber Energy Orbs + red telegraph strip
+    for (const bs of bossShots) {
+      const p = project(bs.wx, bs.wz);
+      const p0 = project(bs.wx, 12);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,66,112,0.34)'; ctx.lineWidth = Math.max(4, 18 * p.scale); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p0.x, p0.y); ctx.stroke();
+      ctx.fillStyle = bs.col; ctx.strokeStyle = '#fff5b0'; ctx.lineWidth = Math.max(1.4, 2.8 * p.scale);
+      ctx.beginPath(); ctx.arc(p.x, p.y - 10 * p.scale, Math.max(4, bs.r * p.scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(p.x - 3 * p.scale, p.y - 13 * p.scale, Math.max(1.5, bs.r * 0.34 * p.scale), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     // Weapon-evolved bullet curtain!
     const rbCols = ['#ff66b8', '#ffcf40', '#58f29c', '#58d2ff', '#c27dff'];
@@ -1667,17 +2024,24 @@
       feverT: +feverT.toFixed(2), allyT: +allyT.toFixed(2),
       bossesDefeated, surprisesOpened, flips, kills, score,
       bullets: bullets.length, gates: gates.length, horde: horde.length,
+      bruisers: horde.filter(e => e.isBruiser).length,
+      elites: elites.length, bossShots: bossShots.length,
       crates: crates.length, coinPickups: coinPickups.length,
       titanHp: titans[0]?.hp ?? 0, bossActive: !!boss,
+      bossName: boss ? BOSS_TYPES[boss.typeIdx].name : null,
+      bossEnraged: !!boss?.enraged,
     }),
     startLevel: (i) => { loadStage(i, true); render(); },
     setWX: (x) => { playerWX = targetWX = x; hasMoved = true; },
     step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); render(); },
     triggerSurprise: (kind) => { triggerSurprise(kind); render(); },
+    spawnElite: (idx = 0) => { spawnEliteAt(240, idx); render(); },
+    spawnBoss: (typeIdx = null) => { spawnBossNow(typeIdx); syncHUD(); render(); },
     spawnAndKillBoss: () => {
       distTraveled = Math.max(distTraveled, nextBossDist);
-      boss = { wx: 0, wz: 280, hp: 1, maxHp: 500, hitFlash: 0 };
-      bullets.push({ wx: 0, wz: 270, vx: 0, dmg: 99, style: 5, pierce: 1 });
+      spawnBossNow(null);
+      boss.hp = 1;
+      bullets.push({ wx: boss.wx, wz: boss.wz - 10, vx: 0, dmg: 99, style: 5, pierce: 1 });
       stepSim(1 / 60);
       render();
     },
@@ -1686,7 +2050,8 @@
       squad = 38; weaponLv = 3; hasMoved = true;
       playerWX = targetWX = 0.0;
       for (let i = 0; i < 38; i++) stepSim(1 / 60);
-      spawnSmoke(0, 200, 12, '#ffffff');
+      spawnEliteAt(250, 0);
+      spawnSmoke(0, 200, 10, '#ffffff');
       spawnGoldChips(0.64, 210, 10);
       crates.push({ wx: -0.58, wz: 175, hp: 3, maxHp: 3, hitFlash: 0, phase: 0 });
       gates.filter(g => g.side === 'left').slice(0, 2).forEach(g => { g.val = 4; g.op = 'add'; g.special = null; });
