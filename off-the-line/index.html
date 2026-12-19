@@ -69,9 +69,33 @@
     .card p { font-size: 13px; line-height: 1.65; color: #bfd6e2; margin-bottom: 18px; }
     .card button {
       background: #143642; color: #e8fcff; border: 1px solid #5ce1e6;
-      padding: 10px 28px; font: inherit; letter-spacing: 0.16em; cursor: pointer;
+      padding: 10px 24px; font: inherit; letter-spacing: 0.14em; cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
     }
     .card button:hover { background: #1e5061; }
+    .card button:active { transform: scale(0.96); }
+    .card button.alt { background: #1a2433; border-color: rgba(255, 209, 102, 0.55); color: #ffd166; }
+    .stage-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 16px;
+    }
+    .stage-chip {
+      background: rgba(14, 28, 42, 0.85); border: 1px solid rgba(92, 225, 230, 0.28);
+      color: #a8dce4; padding: 6px 2px; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .stage-chip:hover { border-color: #5ce1e6; }
+    .stage-chip.perf { border-color: #ffd166; color: #ffe89e; }
+    .stage-chip small { font-size: 9px; opacity: 0.75; }
+    .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    #shield-pips { display: flex; gap: 4px; align-items: center; }
+    #shield-pips .sp {
+      width: 7px; height: 7px; border: 1px solid rgba(92, 225, 230, 0.55); border-radius: 50%;
+    }
+    #shield-pips .sp.on { background: #5ce1e6; box-shadow: 0 0 6px #5ce1e6; }
+    #shield-pips .sh-tag {
+      font-size: 10px; color: #5ce1e6; font-weight: 700; margin-left: 3px; letter-spacing: 0.06em;
+    }
+    #score-text { color: #e6f2f8; font-size: 12px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -82,21 +106,27 @@
       <div id="stage-dots"></div>
     </div>
     <div class="right-grp">
+      <div id="shield-pips"></div>
       <div id="coin-pips"></div>
       <span id="combo-badge"></span>
-      <span class="meta" id="meta-text">DEATHS 0</span>
+      <span id="score-text">0</span>
+      <span class="meta" id="meta-text">D:0</span>
     </div>
   </div>
-  <div id="bar">SPACE / CLICK: JUMP OFF THE LINE &nbsp;·&nbsp; R: RESTART STAGE &nbsp;·&nbsp; <span id="mute-ind">M: AUDIO ON</span></div>
+  <div id="bar">SPACE / CLICK: JUMP &nbsp;·&nbsp; GRAZE ×3: SHIELD &nbsp;·&nbsp; P: PAUSE &nbsp;·&nbsp; R: RETRY &nbsp;·&nbsp; <span id="mute-ind">M: AUDIO ON</span></div>
 
   <div id="overlay">
     <div class="card">
       <h1 id="ov-title">OFF THE LINE</h1>
       <p id="ov-desc">
-        You glide automatically along glowing tracks.<br>
-        Press <strong>SPACE</strong> or <strong>CLICK</strong> to launch perpendicular off the line, collect every <span style="color:#ffd166">GOLD COIN</span>, and avoid <span style="color:#ff4d6d">RED HAZARDS</span>.
+        Glide along glowing tracks. Press <strong>SPACE</strong> or <strong>CLICK</strong> to launch perpendicular.<br>
+        Collect <span style="color:#ffd166">COINS</span> · Graze <span style="color:#ff4d6d">HAZARDS ×3</span> for a Shield!
       </p>
-      <button type="button" id="btn-play">PLAY</button>
+      <div class="stage-grid" id="stage-grid"></div>
+      <div class="btn-row">
+        <button type="button" id="btn-play">PLAY</button>
+        <button type="button" class="alt" id="btn-overdrive">OVERDRIVE ∞</button>
+      </div>
     </div>
   </div>
 
@@ -118,8 +148,13 @@
   // =========================================================================
   // 2. PROCEDURAL WEB AUDIO (Compressor, Filtered Swoosh/Shatter, Fifth Chimes)
   // =========================================================================
+  const SAVE_KEY = 'offtheline_v1';
+  let saveData = { bestScore: 0, bestStageDeaths: {}, bestStageTime: {}, muted: false };
+  try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+  const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
+
   const Sfx = {
-    ctx: null, comp: null, muted: false, combo: 0,
+    ctx: null, comp: null, muted: !!saveData.muted, combo: 0, bgmTimer: null, bgmStep: 0,
     ensure() {
       if (this.muted) return null;
       if (!this.ctx) {
@@ -130,10 +165,25 @@
           this.comp.threshold.value = -16;
           this.comp.ratio.value = 6;
           this.comp.connect(this.ctx.destination);
+          this.startBeat();
         }
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
+    },
+    startBeat() {
+      if (this.bgmTimer) return;
+      const bass = [55, 55, 65.41, 55, 73.42, 65.41, 55, 49];
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running' || game.mode !== 'play') return;
+        const f = bass[this.bgmStep % bass.length] * (game.overdrive ? 1.12 : 1.0);
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.connect(g).connect(this.out()); o.start(t); o.stop(t + 0.22);
+        this.bgmStep++;
+      }, 280);
     },
     out() { return this.comp || (this.ctx && this.ctx.destination); },
     tone(freq, dur = 0.14, type = 'triangle', vol = 0.12, slideTo = null) {
@@ -299,6 +349,20 @@
       startSeg: 0, startT: 0.2, normalSide: 1,
       coins: [{ x: 400, y: 135 }, { x: 515, y: 250 }, { x: 400, y: 365 }, { x: 285, y: 250 }, { x: 400, y: 250 }],
       orbs: [{ seg: 2, t: 0.5, speed: 0.01 }, { seg: 4, t: 0.5, speed: 0.012 }]
+    },
+    {
+      name: 'TWIN TURBINE', rotSpeed: -0.009,
+      segs: [...rectSegs(400, 250, 440, 290, [0, 2]), ...polySegs(400, 250, 132, 6, 0.2, [1, 4]), ...polySegs(400, 250, 56, 4)],
+      startSeg: 1, startT: 0.25, normalSide: -1,
+      coins: [{ x: 245, y: 250 }, { x: 555, y: 250 }, { x: 400, y: 155 }, { x: 400, y: 345 }, { x: 400, y: 250 }],
+      orbs: [{ seg: 3, t: 0.5, speed: 0.012 }, { seg: 4, t: 0.4, speed: 0.011 }]
+    },
+    {
+      name: 'PRISM NEXUS', rotSpeed: 0.0105,
+      segs: [...polySegs(400, 250, 200, 8, 0, [1, 5]), ...polySegs(400, 250, 116, 4, Math.PI / 4), ...rectSegs(400, 250, 86, 86)],
+      startSeg: 0, startT: 0.35, normalSide: 1,
+      coins: [{ x: 400, y: 100 }, { x: 550, y: 250 }, { x: 400, y: 400 }, { x: 250, y: 250 }, { x: 400, y: 170 }, { x: 400, y: 330 }],
+      orbs: [{ seg: 8, t: 0.3, speed: 0.012 }, { seg: 10, t: 0.7, speed: 0.013 }, { seg: 13, t: 0.5, speed: 0.012 }]
     }
   ];
 
@@ -319,10 +383,20 @@
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
 
+  const stars = Array.from({ length: 48 }, (_, i) => ({
+    x: (i * 173.3) % ARENA_W, y: (i * 97.7) % ARENA_H, r: 0.8 + (i % 3) * 0.55, spd: 0.08 + (i % 4) * 0.05
+  }));
+
   const game = {
-    mode: 'title', // 'title' | 'play' | 'win'
+    mode: 'title', // 'title' | 'play' | 'paused' | 'win'
+    overdrive: false,
     levelIdx: 0,
     deaths: 0,
+    stageDeaths: 0,
+    stageTicks: 0,
+    score: 0,
+    grazeCharge: 0,
+    shield: 0,
     rot: 0,
     tick: 0,
     hitstop: 0,
@@ -340,7 +414,7 @@
     trail: [],
     p: {
       state: 'glide', segIdx: 0, t: 0.2, dir: 1, x: 0, y: 0, vx: 0, vy: 0,
-      normalSide: 1, lastSegIdx: -1, jumpBuf: 0, grazeCd: 0, angle: 0, sx: 1, sy: 1
+      normalSide: 1, lastSegIdx: -1, jumpBuf: 0, grazeCd: 0, invuln: 0, angle: 0, sx: 1, sy: 1
     }
   };
 
@@ -366,6 +440,8 @@
     game.levelIdx = idx;
     const lv = LEVELS[idx];
     game.rot = 0;
+    game.stageDeaths = 0;
+    game.stageTicks = 0;
     game.transition = null;
     game.wipe = 18;
     game.stageSplash = 54;
@@ -382,7 +458,7 @@
       x: s.ax + s.dx * s.len * lv.startT,
       y: s.ay + s.dy * s.len * lv.startT,
       vx: 0, vy: 0, normalSide: lv.normalSide,
-      lastSegIdx: -1, jumpBuf: 0, grazeCd: 0,
+      lastSegIdx: -1, jumpBuf: 0, grazeCd: 0, invuln: 0,
       angle: Math.atan2(s.dy, s.dx), sx: 1, sy: 1
     };
     updateHud();
@@ -397,8 +473,15 @@
 
   function updateHud() {
     const lv = LEVELS[game.levelIdx];
-    document.getElementById('lvl-text').textContent = `${String(game.levelIdx + 1).padStart(2, '0')} / ${LEVELS.length} — ${lv.name}`;
-    document.getElementById('meta-text').textContent = `DEATHS ${game.deaths}`;
+    document.getElementById('lvl-text').textContent = `${game.overdrive ? '∞ ' : ''}${String(game.levelIdx + 1).padStart(2, '0')} / ${LEVELS.length} — ${lv.name}`;
+    document.getElementById('meta-text').textContent = `D:${game.deaths}`;
+    const scEl = document.getElementById('score-text');
+    if (scEl) scEl.textContent = String(game.score);
+
+    const shEl = document.getElementById('shield-pips');
+    if (shEl) {
+      shEl.innerHTML = [0, 1, 2].map(i => `<span class="sp${i < game.grazeCharge || game.shield > 0 ? ' on' : ''}"></span>`).join('') + (game.shield > 0 ? '<span class="sh-tag">SHD</span>' : '');
+    }
 
     const dotsEl = document.getElementById('stage-dots');
     if (dotsEl) {
@@ -420,6 +503,41 @@
       }
     }
     updateBar();
+  }
+
+  function renderStageGrid() {
+    const el = document.getElementById('stage-grid');
+    if (!el) return;
+    el.innerHTML = LEVELS.map((lv, i) => {
+      const bd = saveData.bestStageDeaths[i];
+      const bt = saveData.bestStageTime[i];
+      const perf = bd === 0;
+      const meta = bt ? `${bt.toFixed(1)}s${perf ? ' ★' : ''}` : '—';
+      return `<button type="button" class="stage-chip${perf ? ' perf' : ''}" data-idx="${i}"><strong>${String(i + 1).padStart(2, '0')}</strong><small>${meta}</small></button>`;
+    }).join('');
+    el.querySelectorAll('.stage-chip').forEach(btn => {
+      btn.onclick = () => startGame(Number(btn.dataset.idx), false);
+    });
+  }
+
+  function rewardGraze(x, y) {
+    game.grazeCharge++;
+    game.score += 150;
+    if (game.score > saveData.bestScore) { saveData.bestScore = game.score; persistSave(); }
+    Sfx.graze();
+    game.hitstop = 2;
+    game.camZoom = 1.022;
+    burst(x, y, '#ffd166', 8, 2.9, true);
+    if (game.grazeCharge >= 3 && game.shield < 1) {
+      game.grazeCharge = 0;
+      game.shield = 1;
+      addRing(x, y, '#5ce1e6', 54, 2.6);
+      addPopup(x, y - 16, 'SHIELD READY!', '#5ce1e6');
+      Sfx.tone(660, 0.2, 'triangle', 0.14, 1120);
+    } else {
+      addPopup(x, y - 14, 'GRAZE +150', '#ffd166');
+    }
+    updateHud();
   }
 
   function burst(x, y, col, n = 12, spd = 3.6, shard = false) {
@@ -466,9 +584,32 @@
     addRing(p.x, p.y, '#5ce1e6', 32, 1.8);
   }
 
-  function killPlayer() {
+  function killPlayer(forceDie = false) {
     if (game.transition) return;
+    if (!forceDie && game.p.invuln > 0) return;
+    if (!forceDie && game.shield > 0) {
+      game.shield--;
+      game.p.invuln = 60;
+      game.hitstop = 4;
+      game.shake = 8;
+      Sfx.tone(420, 0.18, 'sawtooth', 0.12, 160);
+      addRing(game.p.x, game.p.y, '#5ce1e6', 64, 3.0);
+      burst(game.p.x, game.p.y, '#5ce1e6', 18, 4.4, true);
+      addPopup(game.p.x, game.p.y - 16, 'SHIELD BREAK', '#5ce1e6');
+      // Safely return player to level start segment
+      const lv = LEVELS[game.levelIdx];
+      const s = game.segs[lv.startSeg];
+      game.p.state = 'glide';
+      game.p.segIdx = lv.startSeg;
+      game.p.t = lv.startT;
+      game.p.x = s.ax + s.dx * s.len * lv.startT;
+      game.p.y = s.ay + s.dy * s.len * lv.startT;
+      game.p.normalSide = lv.normalSide;
+      updateHud();
+      return;
+    }
     game.deaths++;
+    game.stageDeaths++;
     game.hitstop = 5;
     game.shake = 13;
     game.camZoom = 1.04;
@@ -537,6 +678,7 @@
     }
 
     if (game.mode !== 'play') return;
+    game.stageTicks++;
 
     if (game.transition) {
       game.transition.timer--;
@@ -546,13 +688,24 @@
         if (type === 'dying') {
           loadLevel(game.levelIdx);
         } else if (type === 'clearing') {
+          const sec = game.stageTicks / 60;
+          if (!saveData.bestStageTime[game.levelIdx] || sec < saveData.bestStageTime[game.levelIdx]) saveData.bestStageTime[game.levelIdx] = sec;
+          if (saveData.bestStageDeaths[game.levelIdx] === undefined || game.stageDeaths < saveData.bestStageDeaths[game.levelIdx]) saveData.bestStageDeaths[game.levelIdx] = game.stageDeaths;
+          if (game.score > saveData.bestScore) saveData.bestScore = game.score;
+          persistSave();
+
           if (game.levelIdx + 1 < LEVELS.length) {
             loadLevel(game.levelIdx + 1);
+          } else if (game.overdrive) {
+            game.score += 1000;
+            loadLevel(0);
           } else {
             game.mode = 'win';
-            document.getElementById('ov-title').textContent = 'ALL 10 STAGES CLEAR';
-            document.getElementById('ov-desc').innerHTML = `Pure geometric mastery.<br>Total deaths: <strong>${game.deaths}</strong>.`;
+            const rank = game.deaths <= 3 ? 'S' : (game.deaths <= 10 ? 'A' : 'B');
+            document.getElementById('ov-title').textContent = `CLEAR · RANK ${rank}`;
+            document.getElementById('ov-desc').innerHTML = `Score <strong>${game.score}</strong> (Best ${saveData.bestScore}) · Deaths <strong>${game.deaths}</strong>`;
             document.getElementById('btn-play').textContent = 'PLAY AGAIN';
+            renderStageGrid();
             document.getElementById('overlay').classList.remove('hidden');
           }
         }
@@ -561,14 +714,16 @@
     }
 
     const lv = LEVELS[game.levelIdx];
+    const rotMul = game.overdrive ? 1.28 : 1.0;
     if (lv.rotSpeed !== 0) {
-      game.rot += lv.rotSpeed;
+      game.rot += lv.rotSpeed * rotMul;
       updateTransformedSegs();
     }
 
     const p = game.p;
     if (p.jumpBuf > 0) p.jumpBuf--;
     if (p.grazeCd > 0) p.grazeCd--;
+    if (p.invuln > 0) p.invuln--;
     p.sx += (1 - p.sx) * 0.22;
     p.sy += (1 - p.sy) * 0.22;
 
@@ -630,13 +785,9 @@
           if (!best || res.u < best.res.u - 1e-4 || (Math.abs(res.u - best.res.u) <= 1e-4 && res.dist < best.res.dist)) {
             best = { idx: i, seg: s, res };
           }
-        } else if (s.spike && res.dist < SNAP_RADIUS + 10 && p.grazeCd === 0) {
-          p.grazeCd = 18;
-          game.hitstop = 1;
-          game.camZoom = 1.018;
-          Sfx.graze();
-          burst(p.x, p.y, '#ffd166', 6, 2.4, true);
-          addPopup(p.x, p.y - 12, 'GRAZE', '#ffd166');
+        } else if (s.spike && res.dist < SNAP_RADIUS + 15 && p.grazeCd === 0) {
+          p.grazeCd = 22;
+          rewardGraze(p.x, p.y);
         }
       }
 
@@ -685,12 +836,8 @@
       const dOrb = Math.hypot(p.x - ox, p.y - oy);
       if (dOrb < HAZARD_RADIUS + 5) { killPlayer(); return; }
       if (dOrb < HAZARD_RADIUS + 18 && p.grazeCd === 0) {
-        p.grazeCd = 18;
-        game.hitstop = 1;
-        game.camZoom = 1.02;
-        Sfx.graze();
-        burst(p.x, p.y, '#ffd166', 7, 2.8, true);
-        addPopup(p.x, p.y - 14, 'GRAZE', '#ffd166');
+        p.grazeCd = 22;
+        rewardGraze(p.x, p.y);
       }
     }
 
@@ -701,11 +848,14 @@
       if (Math.hypot(p.x - c.x, p.y - c.y) < COIN_RADIUS + 7) {
         c.got = true;
         Sfx.coin();
+        const mult = Math.max(1, Sfx.combo);
+        game.score += 100 * mult;
+        if (game.score > saveData.bestScore) saveData.bestScore = game.score;
         game.hitstop = 2;
         game.camZoom = 1.035;
         burst(c.x, c.y, '#ffd166', 14, 3.6, true);
         addRing(c.x, c.y, '#ffd166', 44, 2.2);
-        addPopup(c.x, c.y - 12, Sfx.combo > 1 ? `×${Sfx.combo}` : '+1', '#ffd166');
+        addPopup(c.x, c.y - 12, mult > 1 ? `+${100 * mult} ×${mult}` : '+100', '#ffd166');
         updateHud();
       } else remaining++;
     }
@@ -751,6 +901,17 @@
     ctx.lineWidth = 1;
     for (let x = 0; x <= ARENA_W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA_H); ctx.stroke(); }
     for (let y = 0; y <= ARENA_H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA_W, y); ctx.stroke(); }
+
+    // Parallax geometric ambient dust + subtle combo radar wave
+    ctx.fillStyle = 'rgba(92, 225, 230, 0.16)';
+    for (const st of stars) {
+      const sy = (st.y + game.tick * st.spd) % ARENA_H;
+      ctx.fillRect(st.x, sy, st.r * 1.4, st.r * 1.4);
+    }
+    const pulseR = ((game.tick * (1.2 + Math.min(3, Sfx.combo) * 0.45)) % 360) + 40;
+    ctx.strokeStyle = `rgba(92, 225, 230, ${(0.09 * (1 - pulseR / 400)).toFixed(3)})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(400, 250, pulseR, 0, Math.PI * 2); ctx.stroke();
 
     // Subtle concentric radar rings on rotating levels
     const lv = LEVELS[game.levelIdx];
@@ -945,11 +1106,25 @@
 
       ctx.save();
       ctx.translate(p.x, p.y);
+      if (game.shield > 0) {
+        ctx.save();
+        ctx.rotate(game.tick * 0.05);
+        ctx.strokeStyle = 'rgba(92, 225, 230, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * 15, Math.sin(a) * 15);
+          else ctx.lineTo(Math.cos(a) * 15, Math.sin(a) * 15);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+      }
       ctx.rotate(p.angle);
       ctx.scale(p.sx, p.sy);
       ctx.shadowColor = '#5ce1e6';
       ctx.shadowBlur = 12;
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = p.invuln > 0 && Math.floor(game.tick / 4) % 2 ? '#5ce1e6' : '#ffffff';
       ctx.fillRect(-7, -7, 14, 14);
       ctx.strokeStyle = '#5ce1e6';
       ctx.lineWidth = 2;
@@ -1026,36 +1201,62 @@
     ctx.restore();
   }
 
-  function startGame() {
+  function startGame(startIdx = 0, overdrive = false) {
     Sfx.ensure();
     game.mode = 'play';
+    game.overdrive = overdrive;
     game.deaths = 0;
+    game.score = 0;
+    game.grazeCharge = 0;
+    game.shield = overdrive ? 1 : 0;
     document.getElementById('overlay').classList.add('hidden');
-    loadLevel(0);
+    loadLevel(startIdx);
   }
 
-  document.getElementById('btn-play').onclick = startGame;
+  function togglePause() {
+    if (game.mode === 'play') {
+      game.mode = 'paused';
+      document.getElementById('ov-title').textContent = 'PAUSED';
+      document.getElementById('ov-desc').innerHTML = `Score <strong>${game.score}</strong> · Deaths <strong>${game.deaths}</strong>`;
+      document.getElementById('btn-play').textContent = 'RESUME';
+      renderStageGrid();
+      document.getElementById('overlay').classList.remove('hidden');
+    } else if (game.mode === 'paused') {
+      game.mode = 'play';
+      document.getElementById('overlay').classList.add('hidden');
+    }
+  }
+
+  document.getElementById('btn-play').onclick = () => {
+    if (game.mode === 'paused') togglePause();
+    else startGame(0, false);
+  };
+  document.getElementById('btn-overdrive').onclick = () => startGame(0, true);
   window.addEventListener('keydown', (e) => {
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && (game.mode === 'play' || game.mode === 'paused')) {
+      togglePause(); return;
+    }
     if (e.code === 'Space' || e.code === 'Enter') {
       if (game.mode !== 'play') {
         e.preventDefault();
-        if (!e.repeat) startGame();
+        if (!e.repeat) { if (game.mode === 'paused') togglePause(); else startGame(0, false); }
         return;
       }
     }
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) triggerJump(); }
     if (e.code === 'KeyR' && game.mode === 'play') loadLevel(game.levelIdx);
-    if (e.code === 'KeyM' && !e.repeat) { Sfx.muted = !Sfx.muted; updateBar(); }
+    if (e.code === 'KeyM' && !e.repeat) { Sfx.muted = !Sfx.muted; saveData.muted = Sfx.muted; persistSave(); updateBar(); }
   });
   canvas.addEventListener('pointerdown', () => { Sfx.ensure(); triggerJump(); });
 
   window.__game = {
     validation: VALIDATION,
-    get state() { return { mode: game.mode, level: game.levelIdx + 1, deaths: game.deaths, p: { ...game.p } }; },
+    get state() { return { mode: game.mode, level: game.levelIdx + 1, totalLevels: LEVELS.length, score: game.score, shield: game.shield, deaths: game.deaths, p: { ...game.p } }; },
     step(n = 1) { for (let i = 0; i < n; i++) stepSim(); render(); return this.state; },
-    input(k = {}) { if (k.start) { game.mode = 'play'; loadLevel(0); } if (k.jump) triggerJump(); return this.state; }
+    input(k = {}) { if (k.start) startGame(k.level || 0, !!k.overdrive); if (k.jump) triggerJump(); if (k.pause) togglePause(); return this.state; }
   };
 
+  renderStageGrid();
   loadLevel(0);
   let last = performance.now(), acc = 0;
   function loop(now) {

@@ -27,7 +27,7 @@
       display: grid; place-content: center; gap: 20px;
       text-align: center; color: #f2e6d8;
       background: linear-gradient(#111c2e 0%, #2b3a55 52%, #6a5560 63%, #101a24 64%, #0a1118 100%);
-      transition: opacity 1.0s ease;
+      transition: opacity 0.45s ease;
     }
     #loader.gone { opacity: 0; pointer-events: none; }
     #loader .title {
@@ -83,6 +83,46 @@
     .fbtn:hover { background: rgba(246, 236, 218, 0.16); }
     .fbtn.active { background: rgba(242, 198, 144, 0.24); color: #fff; }
     .sep { width: 1px; height: 11px; background: rgba(246, 236, 218, 0.2); }
+    #rally-pill {
+      position: fixed; top: 18px; right: 22px; pointer-events: none;
+      padding: 6px 14px; border-radius: 99px;
+      background: rgba(8, 14, 24, 0.62); border: 1px solid rgba(242, 198, 144, 0.35);
+      backdrop-filter: blur(8px); color: #f6ecda; font-size: 11px; letter-spacing: 0.1em;
+      display: none; align-items: center; gap: 10px;
+    }
+    #rally-pill.show { display: flex; }
+    #rally-pill b { color: #ffd470; }
+    #compass {
+      position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
+      padding: 3px 10px; border-radius: 99px; pointer-events: none;
+      background: rgba(8, 14, 24, 0.5); color: #ffe08a; font-size: 11px; letter-spacing: 0.1em;
+      opacity: 0; transition: opacity 0.25s;
+    }
+    #compass.show { opacity: 0.92; }
+    body.director #rally-pill, body.director #compass { opacity: 0 !important; }
+    #modal {
+      position: fixed; inset: 0; z-index: 25; display: none; place-content: center;
+      background: rgba(6, 12, 20, 0.62); backdrop-filter: blur(6px); text-align: center;
+    }
+    #modal.show { display: grid; }
+    .m-card {
+      width: min(390px, 90vw); padding: 26px 28px; border-radius: 14px;
+      background: rgba(12, 20, 32, 0.92); border: 1px solid rgba(242, 198, 144, 0.45);
+      color: #f6ecda; box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+    }
+    .m-card h2 { font: 400 24px/1.2 "Palatino Linotype", Georgia, serif; letter-spacing: 0.08em; margin-bottom: 6px; color: #f2c690; }
+    .m-card p { font-size: 12px; opacity: 0.82; margin-bottom: 16px; line-height: 1.5; }
+    .m-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .m-stat { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 4px; }
+    .m-stat strong { display: block; font-size: 17px; color: #ffd470; }
+    .m-stat span { font-size: 9.5px; letter-spacing: 0.1em; opacity: 0.7; }
+    .m-actions { display: flex; gap: 8px; justify-content: center; }
+    .m-btn {
+      padding: 8px 18px; border-radius: 99px; cursor: pointer; font: inherit; font-size: 12px; letter-spacing: 0.08em;
+      border: 1px solid #f2c690; background: rgba(242, 198, 144, 0.2); color: #fff;
+    }
+    .m-btn:hover { background: rgba(242, 198, 144, 0.35); }
+    .m-btn.alt { border-color: rgba(246, 236, 218, 0.28); background: transparent; }
   </style>
 </head>
 <body>
@@ -94,7 +134,27 @@
   </div>
 
   <div id="status"></div>
+  <div id="rally-pill"><span>RALLY <b id="r-time">90s</b></span><span>SCORE <b id="r-score">0</b></span><span id="r-combo"></span></div>
+  <div id="compass"></div>
+  <div id="modal">
+    <div class="m-card">
+      <h2 id="m-title">Paused</h2>
+      <p id="m-sub">Nordic air awaits.</p>
+      <div class="m-stats">
+        <div class="m-stat"><strong id="ms-score">0</strong><span>SCORE</span></div>
+        <div class="m-stat"><strong id="ms-rings">0</strong><span>RINGS</span></div>
+        <div class="m-stat"><strong id="ms-best">0</strong><span>BEST</span></div>
+      </div>
+      <div class="m-actions">
+        <button type="button" class="m-btn" id="m-resume">Resume</button>
+        <button type="button" class="m-btn alt" id="m-rally">New Rally</button>
+        <button type="button" class="m-btn alt" id="m-scenic">Scenic</button>
+      </div>
+    </div>
+  </div>
   <div id="hud">
+    <button class="fbtn" id="b-rally" type="button">RALLY 90S</button>
+    <span class="sep"></span>
     <button class="fbtn" id="b-view" type="button">1–5 CHASE</button>
     <span class="sep"></span>
     <button class="fbtn" id="b-dir" type="button">C DIRECTOR</button>
@@ -103,7 +163,9 @@
     <span class="sep"></span>
     <button class="fbtn" id="b-mute" type="button">M AUDIO</button>
     <span class="sep"></span>
-    <span style="opacity:0.7;padding:0 4px">W/S SPD · A/D BANK · Q/E ALT</span>
+    <button class="fbtn" id="b-pause" type="button">P PAUSE</button>
+    <span class="sep"></span>
+    <span style="opacity:0.7;padding:0 4px">SPACE: ROLL · A/D BANK · Q/E ALT</span>
   </div>
 
   <script type="module">
@@ -290,7 +352,7 @@
             float a1 = vnoise(auv + vec2(uTime * 0.03, -uTime * 0.015));
             float a2 = vnoise(auv * 2.1 - vec2(uTime * 0.025, uTime * 0.035));
             float band = smoothstep(0.45, 0.80, a1 * 0.6 + a2 * 0.4) * smoothstep(0.06, 0.32, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
-            col += mix(vec3(0.10, 0.86, 0.54), vec3(0.28, 0.45, 0.95), a2) * band * uNightAmt * 0.72;
+            col += mix(vec3(0.10, 0.92, 0.60), vec3(0.38, 0.42, 0.98), a2) * band * uNightAmt * 1.12;
           }
 
           if (d.y > 0.03) {
@@ -563,13 +625,14 @@
         chunk.village.visible = false;
       }
 
-      // Wind ring every 2 chunks ahead
+      // Wind ring every 2 chunks ahead with varied scenic altitude
       if (chunkId >= 1 && chunkId % 2 === 0) {
         const wz = worldCenterZ;
-        const wx = fjordCenterX(wz) + (hash2(chunkId, 4.2) - 0.5) * 44;
-        chunk.ring.position.set(wx, 44, 0);
+        const wx = fjordCenterX(wz) + (hash2(chunkId, 4.2) - 0.5) * 48;
+        const wy = 24 + hash2(chunkId, 9.7) * 42;
+        chunk.ring.position.set(wx, wy, 0);
         chunk.ring.rotation.y = -Math.atan(fjordCenterSlope(wz));
-        chunk.ringWorldX = wx; chunk.ringWorldZ = wz;
+        chunk.ringWorldX = wx; chunk.ringWorldY = wy; chunk.ringWorldZ = wz;
         chunk.ringActive = true; chunk.ringCleared = false;
       } else {
         chunk.ringActive = false; chunk.ring.visible = false;
@@ -880,14 +943,87 @@
     // =========================================================================
     // 8. FLIGHT SIMULATION, FLOATING-ORIGIN REBASE & 5 CAMERAS
     // =========================================================================
+    const SAVE_KEY = 'fjord_flight_v1';
+    let saveData = { bestScore: 0, bestCombo: 0, bestDistKm: 0, muted: false };
+    try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+    const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
+    if (saveData.muted) AudioSys.muted = true;
+
     const VIEWS = ['chase', 'skim', 'wide', 'cockpit', 'spray'];
     const state = {
+      mode: 'scenic', // 'scenic' | 'rally'
+      paused: false,
+      rallyOver: false,
+      rallyTime: 90,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      comboTimer: 0,
+      rollTimer: 0,
+      rollCd: 0,
+      camShake: 0,
       worldZ: 0, originZ: 0, speed: 52, boostTimer: 0,
       lateralOff: 0, cruiseAlt: 44, bank: 0, pitch: 0, yaw: 0,
       timeOfDay: 0.06, daySpeed: 0.008,
       viewIdx: 0, director: false, directorTimer: 7.5,
       lookYaw: 0, lookPitch: 0, ringsCleared: 0, distanceKm: 0
     };
+
+    const rallyPill = document.getElementById('rally-pill');
+    const compassEl = document.getElementById('compass');
+    const modalEl = document.getElementById('modal');
+
+    function startRally() {
+      state.mode = 'rally';
+      state.paused = false;
+      state.rallyOver = false;
+      state.rallyTime = 90;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.comboTimer = 0;
+      state.ringsCleared = 0;
+      state.boostTimer = 0;
+      state.rollCd = 0;
+      modalEl.classList.remove('show');
+      rallyPill.classList.add('show');
+      document.getElementById('b-rally').classList.add('active');
+      for (const ch of chunks) ch.ringCleared = false;
+      pingHud();
+    }
+
+    function openModal(kind) {
+      if (kind === 'pause') {
+        document.getElementById('m-title').textContent = 'Paused';
+        document.getElementById('m-sub').textContent = state.mode === 'rally' ? `Rally time left: ${Math.ceil(state.rallyTime)}s` : 'Scenic flight across the Nordic fjord.';
+        document.getElementById('m-resume').style.display = '';
+      } else {
+        const rank = state.score >= 3200 ? 'S' : (state.score >= 1600 ? 'A' : 'B');
+        document.getElementById('m-title').textContent = `Rally Complete · Rank ${rank}`;
+        document.getElementById('m-sub').textContent = `Cleared ${state.ringsCleared} wind rings · Max combo ×${state.maxCombo}`;
+        document.getElementById('m-resume').style.display = 'none';
+      }
+      document.getElementById('ms-score').textContent = String(Math.floor(state.score));
+      document.getElementById('ms-rings').textContent = String(state.ringsCleared);
+      document.getElementById('ms-best').textContent = String(Math.floor(saveData.bestScore));
+      modalEl.classList.add('show');
+    }
+
+    function togglePause() {
+      if (state.rallyOver) return;
+      state.paused = !state.paused;
+      if (state.paused) openModal('pause');
+      else modalEl.classList.remove('show');
+    }
+
+    function triggerBarrelRoll() {
+      if (state.paused || state.rallyOver || state.rollCd > 0) return;
+      state.rollTimer = 0.72;
+      state.rollCd = 6.0;
+      state.boostTimer = Math.max(state.boostTimer, 2.2);
+      state.camShake = 0.25;
+      AudioSys.chime();
+    }
 
     const keys = Object.create(null);
     let idleTimer = null;
@@ -912,10 +1048,16 @@
       state.directorTimer = 6.0;
     }
 
+    document.getElementById('b-rally').onclick = () => { AudioSys.start(); startRally(); };
     document.getElementById('b-view').onclick = () => { AudioSys.start(); setView(state.viewIdx + 1); };
     document.getElementById('b-dir').onclick = () => { AudioSys.start(); toggleDirector(); };
     document.getElementById('b-time').onclick = () => { AudioSys.start(); setTimeOfDay(state.timeOfDay + 0.18); };
-    document.getElementById('b-mute').onclick = () => { AudioSys.start(); AudioSys.toggleMute(); document.getElementById('b-mute').textContent = AudioSys.muted ? 'M MUTED' : 'M AUDIO'; };
+    document.getElementById('b-mute').onclick = () => { AudioSys.start(); AudioSys.toggleMute(); saveData.muted = AudioSys.muted; persistSave(); document.getElementById('b-mute').textContent = AudioSys.muted ? 'M MUTED' : 'M AUDIO'; };
+    document.getElementById('b-pause').onclick = () => togglePause();
+    document.getElementById('m-resume').onclick = () => togglePause();
+    document.getElementById('m-rally').onclick = () => { AudioSys.start(); startRally(); };
+    document.getElementById('m-scenic').onclick = () => { state.mode = 'scenic'; state.paused = false; state.rallyOver = false; rallyPill.classList.remove('show'); document.getElementById('b-rally').classList.remove('active'); modalEl.classList.remove('show'); };
+    if (AudioSys.muted) document.getElementById('b-mute').textContent = 'M MUTED';
 
     window.addEventListener('keydown', (e) => {
       AudioSys.start(); pingHud();
@@ -923,6 +1065,8 @@
       if (e.code === 'KeyC' && !e.repeat) toggleDirector();
       if (e.code === 'KeyM' && !e.repeat) document.getElementById('b-mute').click();
       if (e.code === 'KeyT' && !e.repeat) setTimeOfDay(state.timeOfDay + 0.18);
+      if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) togglePause();
+      if (e.code === 'Space' && !e.repeat) { e.preventDefault(); triggerBarrelRoll(); }
       if (e.code >= 'Digit1' && e.code <= 'Digit5') setView(parseInt(e.code.slice(5), 10) - 1);
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -975,14 +1119,17 @@
       atmo.uSkyHorizon.value.setRGB(0.10 + dayT * 0.44 + goldT * 0.44, 0.13 + dayT * 0.48 + goldT * 0.18, 0.22 + dayT * 0.46 - goldT * 0.08);
       atmo.uFogColor.value.copy(atmo.uSkyHorizon.value).lerp(atmo.uSkyZenith.value, 0.28);
       atmo.uSunColor.value.setRGB(0.95 + goldT * 0.05, 0.58 + dayT * 0.34 - goldT * 0.10, 0.34 + dayT * 0.48 - goldT * 0.16);
-      atmo.uAmbient.value.copy(atmo.uSkyZenith.value).lerp(atmo.uSkyHorizon.value, 0.45);
+      atmo.uAmbient.value.copy(atmo.uSkyZenith.value).lerp(atmo.uSkyHorizon.value, 0.55);
+      atmo.uAmbient.value.r = Math.max(atmo.uAmbient.value.r, 0.22);
+      atmo.uAmbient.value.g = Math.max(atmo.uAmbient.value.g, 0.30);
+      atmo.uAmbient.value.b = Math.max(atmo.uAmbient.value.b, 0.44);
 
       const sunVis = computeSunVisibility(px, py, pz, atmo.uSunDir.value);
       sunLight.color.copy(atmo.uSunColor.value);
-      sunLight.intensity = (0.25 + dayT * 2.3) * (0.35 + 0.65 * sunVis);
+      sunLight.intensity = (0.55 + dayT * 2.1) * (0.45 + 0.55 * sunVis);
       hemiLight.color.copy(atmo.uSkyZenith.value);
-      hemiLight.groundColor.setRGB(0.08 + dayT * 0.12, 0.11 + dayT * 0.14, 0.15 + dayT * 0.15);
-      hemiLight.intensity = 0.45 + dayT * 0.65;
+      hemiLight.groundColor.setRGB(0.14 + dayT * 0.12, 0.18 + dayT * 0.14, 0.25 + dayT * 0.15);
+      hemiLight.intensity = 0.78 + dayT * 0.55;
 
       const lamp = 1.0 - smoothstep(0.06, 0.24, elev * (0.4 + 0.6 * sunVis));
       atmo.uLampGlow.value = lamp;
@@ -1013,8 +1160,25 @@
     let camInitialized = false;
 
     function stepSimulation(dt) {
+      if (state.paused || state.rallyOver) return;
       elapsed += dt;
       atmo.uTime.value = elapsed;
+      if (state.rollCd > 0) state.rollCd = Math.max(0, state.rollCd - dt);
+      if (state.rollTimer > 0) state.rollTimer = Math.max(0, state.rollTimer - dt);
+      if (state.camShake > 0) state.camShake = Math.max(0, state.camShake - dt * 1.4);
+      if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+      if (state.mode === 'rally') {
+        state.rallyTime -= dt;
+        if (state.rallyTime <= 0) {
+          state.rallyTime = 0; state.rallyOver = true;
+          saveData.bestScore = Math.max(saveData.bestScore, Math.floor(state.score));
+          saveData.bestCombo = Math.max(saveData.bestCombo, state.maxCombo);
+          saveData.bestDistKm = Math.max(saveData.bestDistKm, state.distanceKm);
+          persistSave();
+          openModal('finish');
+          return;
+        }
+      }
 
       if (keys['KeyW'] || keys['ArrowUp'])   state.speed = Math.min(96, state.speed + 26 * dt);
       if (keys['KeyS'] || keys['ArrowDown']) state.speed = Math.max(26, state.speed - 26 * dt);
@@ -1050,14 +1214,18 @@
 
       plane.root.position.set(px, py, localZ);
       plane.root.rotation.order = 'YXZ';
-      plane.root.rotation.set(state.pitch, state.yaw, state.bank);
+      const rollSpin = state.rollTimer > 0 ? (1 - state.rollTimer / 0.72) * Math.PI * 2 : 0;
+      plane.root.rotation.set(state.pitch, state.yaw, state.bank + rollSpin);
       plane.propGroup.rotation.z += dt * (28 + effSpeed * 0.45);
       plane.horizonNeedle.rotation.z = -state.bank;
       plane.spdNeedle.rotation.z = 1.8 - ((effSpeed - 26) / 70) * 3.6;
       plane.altNeedle.rotation.z = 1.8 - (py / 130) * 3.6;
 
-      // Low-altitude water spray + wingtip contrails
+      // Low-altitude water spray + wingtip contrails + water skim stunt bonus
       const skimAmt = Math.max(0, 1 - (py - 8) / 10);
+      if (skimAmt > 0.35 && state.mode === 'rally') {
+        state.score += dt * 45;
+      }
       if (skimAmt > 0.1 && Math.random() < 0.75) {
         for (const s of [-1.4, 1.4]) {
           emitSpray(px + s, 0.35, localZ + 1.2, s * 2.8 + (Math.random() - 0.5) * 2, 2.5 + skimAmt * 3.5, 6, 0.42);
@@ -1079,16 +1247,47 @@
         sp.mesh.scale.setScalar(1 + (1 - k) * 1.6);
       }
 
-      // Wind ring visibility & pass-through check
+      // Wind ring visibility, compass & pass-through burst
+      let nextRing = null;
       for (const ch of chunks) {
         if (!ch.ringActive) continue;
         ch.ring.visible = !state.director && !ch.ringCleared;
         ch.ring.rotation.z += dt * 0.8;
-        if (!ch.ringCleared && Math.abs(state.worldZ - ch.ringWorldZ) < 14 && Math.hypot(px - ch.ringWorldX, py - 44) < 16) {
+        if (!ch.ringCleared && ch.ringWorldZ < state.worldZ) {
+          if (!nextRing || ch.ringWorldZ > nextRing.ringWorldZ) nextRing = ch;
+        }
+        if (!ch.ringCleared && Math.abs(state.worldZ - ch.ringWorldZ) < 16 && Math.hypot(px - ch.ringWorldX, py - (ch.ringWorldY || 44)) < 18) {
           ch.ringCleared = true; ch.ring.visible = false;
-          state.ringsCleared++; state.boostTimer = 2.2;
+          state.ringsCleared++;
+          state.combo++;
+          state.comboTimer = 14;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          state.score += 200 * Math.min(6, state.combo);
+          if (state.mode === 'rally') state.rallyTime += 4;
+          state.boostTimer = 2.4;
+          state.camShake = 0.28;
+          for (let b = 0; b < 14; b++) {
+            const ba = (b / 14) * Math.PI * 2;
+            emitSpray(px + Math.cos(ba) * 4, py + Math.sin(ba) * 4, localZ - 2, Math.cos(ba) * 16, Math.sin(ba) * 16, -6, 0.55);
+          }
           AudioSys.chime();
         }
+      }
+      if (nextRing && !state.director) {
+        const dx = nextRing.ringWorldX - px;
+        const dy = (nextRing.ringWorldY || 44) - py;
+        const distR = Math.round(state.worldZ - nextRing.ringWorldZ);
+        const hArrow = Math.abs(dx) < 12 ? '●' : (dx > 0 ? '→' : '←');
+        const vArrow = Math.abs(dy) < 8 ? '' : (dy > 0 ? ' ↑' : ' ↓');
+        compassEl.textContent = `RING ${hArrow}${vArrow} · ${distR}m`;
+        compassEl.classList.add('show');
+      } else {
+        compassEl.classList.remove('show');
+      }
+      if (state.mode === 'rally') {
+        document.getElementById('r-time').textContent = `${Math.ceil(state.rallyTime)}s`;
+        document.getElementById('r-score').textContent = String(Math.floor(state.score));
+        document.getElementById('r-combo').textContent = state.combo >= 2 ? `×${Math.min(6, state.combo)}` : '';
       }
 
       skyMesh.position.set(px, 0, localZ);
@@ -1142,11 +1341,20 @@
         camTarget.set(px - 2, py - 1.0 + lookY * 0.5, localZ - 35);
       }
 
+      const targetFov = state.boostTimer > 0 ? 68 : 58;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-5 * dt));
+        camera.updateProjectionMatrix();
+      }
       if (!camInitialized || isCockpit) {
         camera.position.copy(camPos);
         camInitialized = true;
       } else {
         camera.position.lerp(camPos, 1 - Math.exp(-6.5 * dt));
+      }
+      if (state.camShake > 0) {
+        camera.position.x += (Math.random() - 0.5) * state.camShake * 1.4;
+        camera.position.y += (Math.random() - 0.5) * state.camShake * 1.0;
       }
       camera.lookAt(camTarget);
 
@@ -1165,8 +1373,8 @@
     }
 
     window.__game = {
-      state, setView, setTimeOfDay, toggleDirector,
-      step: (n = 1) => { for (let i = 0; i < n; i++) stepSimulation(1 / 60); renderer.render(scene, camera); }
+      state, setView, setTimeOfDay, toggleDirector, startRally, togglePause, roll: triggerBarrelRoll,
+      step: (n = 1) => { for (let i = 0; i < n; i++) stepSimulation(1 / 60); renderer.render(scene, camera); return { mode: state.mode, score: Math.floor(state.score), rings: state.ringsCleared, paused: state.paused }; }
     };
 
     function animate() {

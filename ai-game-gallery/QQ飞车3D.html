@@ -253,6 +253,7 @@
   </div>
   <div class="hud-actions">
     <button class="hud-pill" id="btn-mute" type="button">音效 开 (M)</button>
+    <button class="hud-pill" id="btn-pause" type="button">暂停 (P)</button>
     <button class="hud-pill" id="btn-menu" type="button">赛道菜单</button>
   </div>
   <canvas id="minimap" width="132" height="132"></canvas>
@@ -366,6 +367,17 @@
       this.driftGain.gain.value = 0.0;
       src.connect(this.driftFilt); this.driftFilt.connect(this.driftGain); this.driftGain.connect(this.master);
       src.start();
+
+      // Upbeat arcade synth pulse BGM
+      if (!this._bgm) {
+        const arp = [130.81, 164.81, 196.0, 261.63, 196.0, 164.81, 146.83, 220.0];
+        this._bstep = 0;
+        this._bgm = setInterval(() => {
+          if (!this.ready || this.muted || G.state !== 'play' || this.ctx.state !== 'running') return;
+          const f = arp[this._bstep++ % arp.length] * (G.isBoosting ? 1.122 : 1.0);
+          this.tone(f, f * 0.99, 0.14, 'triangle', 0.042);
+        }, 210);
+      }
     }
     toggleMute() {
       this.muted = !this.muted;
@@ -942,8 +954,58 @@
     return { root, bodyTilt, wheelPivots, wheelSpin, tailMat, nitroMat, nitroFlames };
   }
 
-  const playerKart = createKart(0xe83b35, 0xffbe3b, true);
+  const CAR_SPECS = [
+    { id: 'aurora', name: '极光 GT', paint: 0xe83b35, accent: 0xffbe3b, maxSpeed: 37.5, accel: 23.5, boostGain: 29, driftSteer: 2.58, tag: '均衡' },
+    { id: 'zephyr', name: '苍蓝疾风', paint: 0x1ea8ff, accent: 0xe8fbff, maxSpeed: 36.2, accel: 24.5, boostGain: 37, driftSteer: 2.86, tag: '漂移' },
+    { id: 'inferno', name: '烈焰猛兽', paint: 0xff7b1c, accent: 0xa855f7, maxSpeed: 39.8, accel: 22.0, boostGain: 25, driftSteer: 2.40, tag: '极速' }
+  ];
+  const DIFF_SPECS = [
+    { id: 'easy', name: '休闲', mul: 0.90 },
+    { id: 'normal', name: '标准', mul: 1.00 },
+    { id: 'pro', name: '极速', mul: 1.08 }
+  ];
+  let curCarIdx = 0, curDiffIdx = 1;
+  let playerKart = createKart(CAR_SPECS[0].paint, CAR_SPECS[0].accent, true);
   scene.add(playerKart.root);
+
+  function applyCarSpec(idx) {
+    curCarIdx = ((idx % CAR_SPECS.length) + CAR_SPECS.length) % CAR_SPECS.length;
+    const sp = CAR_SPECS[curCarIdx];
+    const oldPos = playerKart.root.position.clone();
+    const oldRot = playerKart.root.rotation.y;
+    scene.remove(playerKart.root);
+    playerKart = createKart(sp.paint, sp.accent, true);
+    playerKart.root.position.copy(oldPos);
+    playerKart.root.rotation.y = oldRot;
+    scene.add(playerKart.root);
+    G.maxSpeed = sp.maxSpeed;
+    G.accel = sp.accel;
+    G.boostGain = sp.boostGain;
+    G.driftSteer = sp.driftSteer;
+  }
+
+  // Glowing rotating Nitro Crystals scattered along track
+  const crystalGroup = new THREE.Group();
+  scene.add(crystalGroup);
+  const crystals = [];
+  const crystalGeo = new THREE.OctahedronGeometry(0.55, 0);
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0x38f2ff, emissive: 0x10a8d8, emissiveIntensity: 1.1, roughness: 0.15, metalness: 0.35 });
+  function rebuildCrystals() {
+    while (crystalGroup.children.length) crystalGroup.remove(crystalGroup.children[0]);
+    crystals.length = 0;
+    for (let i = 0; i < 10; i++) {
+      const t = (i + 0.5) / 10;
+      const p = curve.getPointAt(t);
+      const tan = curve.getTangentAt(t);
+      const n = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+      const off = ((i % 3) - 1) * 2.8;
+      const m = new THREE.Mesh(crystalGeo, crystalMat);
+      m.position.set(p.x + n.x * off, 0.95, p.z + n.z * off);
+      crystalGroup.add(m);
+      crystals.push({ mesh: m, x: m.position.x, z: m.position.z, cd: 0 });
+    }
+  }
+  rebuildCrystals();
 
   // Drift tire skid marks pool (120 dual-wheel strips)
   const skidPool = [];
@@ -995,18 +1057,52 @@
   // 6. GAME STATE, DRIFT / MINI-TURBO / COUNTDOWN / MINIMAP
   // =========================================================================
   const G = {
-    state: 'title', // title | countdown | play | over
+    state: 'title', // title | countdown | play | paused | over
     countdown: 3.2,
-    speed: 0, maxSpeed: 37, accel: 23, brake: 34, friction: 0.55,
-    steer: 1.65, driftSteer: 2.55,
-    boost: 0, boostMax: 100, boostGain: 28, boostUse: 42,
+    speed: 0, maxSpeed: 37.5, accel: 23.5, brake: 34, friction: 0.55,
+    steer: 1.65, driftSteer: 2.58,
+    boost: 0, boostMax: 100, boostGain: 29, boostUse: 42,
     isDrifting: false, driftDir: 0, driftTime: 0,
     miniTurboTimer: 0, isBoosting: false,
     lap: 1, totalLaps: 3, trackT: 0, prevT: 0, progress: 0,
-    raceTime: 0, visualSlip: 0, rollAngle: 0,
-    rank: 1, padCooldown: 0, bestTimes: {}
+    raceTime: 0, score: 0, visualSlip: 0, rollAngle: 0,
+    rank: 1, prevRank: 1, slipTimer: 0, padCooldown: 0, bestTimes: {}, bestScore: 0
   };
-  try { G.bestTimes = JSON.parse(localStorage.getItem('qq_speed_best_v1') || '{}'); } catch (_) {}
+  try {
+    G.bestTimes = JSON.parse(localStorage.getItem('qq_speed_best_v1') || '{}');
+    const pref = JSON.parse(localStorage.getItem('qq_speed_pref_v1') || '{}');
+    if (pref.carIdx !== undefined) curCarIdx = pref.carIdx;
+    if (pref.diffIdx !== undefined) curDiffIdx = pref.diffIdx;
+    if (pref.bestScore) G.bestScore = pref.bestScore;
+  } catch (_) {}
+  applyCarSpec(curCarIdx);
+
+  function savePrefs() {
+    try { localStorage.setItem('qq_speed_pref_v1', JSON.stringify({ carIdx: curCarIdx, diffIdx: curDiffIdx, bestScore: G.bestScore })); } catch (_) {}
+  }
+
+  function togglePause() {
+    if (G.state === 'play') {
+      G.state = 'paused';
+      panelEl.innerHTML = `
+        <div class="badge">${TRACKS[curTrack].nm} · 已暂停</div>
+        <h1>暂停休息</h1>
+        <div class="finish-stats">
+          <div class="stat-box"><div class="lbl">当前排名</div><div class="val">${G.rank} / 4</div></div>
+          <div class="stat-box"><div class="lbl">漂移积分</div><div class="val">${G.score}</div></div>
+        </div>
+        <div class="cta-row">
+          <button type="button" class="cta" id="btn-resume">继续竞速</button>
+          <button type="button" class="cta secondary" id="btn-restart-p">重新发车</button>
+        </div>`;
+      document.getElementById('btn-resume').onclick = () => togglePause();
+      document.getElementById('btn-restart-p').onclick = () => startRace();
+      overlay.classList.remove('hidden');
+    } else if (G.state === 'paused') {
+      G.state = 'play';
+      overlay.classList.add('hidden');
+    }
+  }
 
   const keys = Object.create(null);
   const touch = { left: false, right: false, drift: false, nitro: false };
@@ -1014,6 +1110,7 @@
     audio.init();
     keys[e.code] = true;
     if (e.code === 'KeyM' && !e.repeat) audio.toggleMute();
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat && (G.state === 'play' || G.state === 'paused')) togglePause();
     if (e.code === 'KeyR' && !e.repeat && G.state === 'play') resetCarToTrack();
     if ((e.code === 'Enter' || e.code === 'Space') && G.state === 'title') startRace();
   });
@@ -1055,31 +1152,48 @@
 
   function renderTitleOverlay() {
     const best = G.bestTimes[curTrack];
-    const bestStr = best ? `赛道最佳记录 · ${formatTime(best)}` : '尚无完赛记录 · 3 圈竞速赛';
+    const bestStr = best ? `赛道最佳 · ${formatTime(best)} · 历史最高分 ${G.bestScore}` : '尚无完赛记录 · 3 圈极速漂移赛';
     const trackBtns = Object.keys(TRACKS).map((id) =>
       `<button type="button" class="track-btn ${id === curTrack ? 'active' : ''}" data-track="${id}">${TRACKS[id].nm}</button>`
+    ).join('');
+    const carBtns = CAR_SPECS.map((c, i) =>
+      `<button type="button" class="track-btn ${i === curCarIdx ? 'active' : ''}" data-car="${i}">${c.name}<br><small style="opacity:.75">${c.tag}</small></button>`
+    ).join('');
+    const diffBtns = DIFF_SPECS.map((d, i) =>
+      `<button type="button" class="track-btn ${i === curDiffIdx ? 'active' : ''}" data-diff="${i}">AI ${d.name}</button>`
     ).join('');
     panelEl.innerHTML = `
       <div class="badge">3D DRIFT RACING</div>
       <h1>QQ 飞车 3D</h1>
-      <p class="subtitle">三阶漂移蓄能 · 出弯小喷 · 四车同场竞速</p>
+      <p class="subtitle">三阶漂移小喷 · 尾流吸气 · 晶石氮气 · 实体碰撞</p>
       <div class="track-grid">${trackBtns}</div>
+      <div class="track-grid" style="margin-top:8px">${carBtns}</div>
+      <div class="track-grid" style="margin-top:8px">${diffBtns}</div>
       <div class="record-line">${bestStr}</div>
       <div class="cta-row"><button type="button" class="cta" id="btn-start">开始竞速</button></div>
       <div class="keys-row">
         <span>WASD / 方向键 驾驶</span>
-        <span>Shift 漂移 + 松开小喷</span>
+        <span>Shift 漂移小喷</span>
         <span>Ctrl / Space 氮气</span>
-        <span>R 复位</span>
+        <span>P 暂停 · R 复位</span>
       </div>
     `;
-    panelEl.querySelectorAll('.track-btn').forEach((btn) => {
+    panelEl.querySelectorAll('[data-track]').forEach((btn) => {
       btn.onclick = () => {
-        audio.init();
-        curTrack = btn.dataset.track;
-        buildEnv();
-        renderTitleOverlay();
+        audio.init(); curTrack = btn.dataset.track; buildEnv(); rebuildCrystals(); renderTitleOverlay();
         audio.tone(620, 740, 0.07, 'triangle', 0.08);
+      };
+    });
+    panelEl.querySelectorAll('[data-car]').forEach((btn) => {
+      btn.onclick = () => {
+        audio.init(); applyCarSpec(Number(btn.dataset.car)); savePrefs(); renderTitleOverlay();
+        audio.tone(540, 680, 0.07, 'triangle', 0.08);
+      };
+    });
+    panelEl.querySelectorAll('[data-diff]').forEach((btn) => {
+      btn.onclick = () => {
+        audio.init(); curDiffIdx = Number(btn.dataset.diff); savePrefs(); renderTitleOverlay();
+        audio.tone(480, 560, 0.06, 'sine', 0.08);
       };
     });
     document.getElementById('btn-start').onclick = () => startRace();
@@ -1090,13 +1204,16 @@
 
   function renderFinishOverlay() {
     const rankStr = ['1st · 冠军', '2nd · 亚军', '3rd · 季军', '4th · 第四'][G.rank - 1] || `${G.rank}th`;
+    const tier = G.rank === 1 && G.score >= 2200 ? 'S' : (G.rank <= 2 ? 'A' : 'B');
     const best = G.bestTimes[curTrack];
+    if (G.score > G.bestScore) { G.bestScore = G.score; savePrefs(); }
     panelEl.innerHTML = `
-      <div class="badge">${TRACKS[curTrack].nm} · 完赛</div>
+      <div class="badge">${TRACKS[curTrack].nm} · 评级 ${tier}</div>
       <h1>${rankStr}</h1>
       <div class="finish-stats">
         <div class="stat-box"><div class="lbl">完赛用时</div><div class="val">${formatTime(G.raceTime)}</div></div>
         <div class="stat-box"><div class="lbl">赛道最佳</div><div class="val">${best ? formatTime(best) : '--:--'}</div></div>
+        <div class="stat-box"><div class="lbl">赛事积分</div><div class="val">${G.score}</div></div>
       </div>
       <div class="cta-row">
         <button type="button" class="cta" id="btn-retry">再来一局</button>
@@ -1146,10 +1263,11 @@
     G.state = 'countdown';
     G.countdown = 3.1;
     lastCdStep = 4;
-    G.lap = 1; G.raceTime = 0; G.speed = 0; G.boost = 0;
-    G.trackT = 0; G.prevT = 0; G.progress = 0;
+    G.lap = 1; G.raceTime = 0; G.speed = 0; G.boost = 0; G.score = 0;
+    G.trackT = 0; G.prevT = 0; G.progress = 0; G.rank = 1; G.prevRank = 1;
     G.isDrifting = false; G.driftTime = 0; G.miniTurboTimer = 0; G.isBoosting = false;
-    G.visualSlip = 0; G.rollAngle = 0; G.padCooldown = 0;
+    G.visualSlip = 0; G.rollAngle = 0; G.padCooldown = 0; G.slipTimer = 0;
+    rebuildCrystals();
     positionAllStart();
     overlay.classList.add('hidden');
     hudEl.classList.add('visible');
@@ -1158,6 +1276,7 @@
   }
 
   document.getElementById('btn-mute').onclick = () => { audio.init(); audio.toggleMute(); };
+  document.getElementById('btn-pause').onclick = () => togglePause();
   document.getElementById('btn-menu').onclick = () => { G.state = 'title'; renderTitleOverlay(); };
 
   function findNearestT(pos) {
@@ -1175,8 +1294,9 @@
     if (G.state !== 'play') return;
     rivals.forEach((rv) => {
       const gap = G.progress - rv.progress;
+      const diffMul = (DIFF_SPECS[curDiffIdx] || DIFF_SPECS[1]).mul;
       const rubber = clamp(gap * 4.5, -2.5, 4.0);
-      const spd = rv.baseSpeed + rubber;
+      const spd = rv.baseSpeed * diffMul + rubber;
       rv.t = (rv.t + (spd * dt) / 340) % 1;
       if (rv.t < 0.1 && rv.prevT > 0.9) rv.lap++;
       rv.prevT = rv.t;
@@ -1218,7 +1338,6 @@
     if (G.state !== 'play') return;
 
     G.raceTime += dt;
-    const fwd = keys['KeyW'] || keys['ArrowUp'] || touch.drift || touch.nitro || true && (keys['KeyW'] || keys['ArrowUp'] || (('ontouchstart' in window) && !keys['KeyS']));
     const accelIn = keys['KeyW'] || keys['ArrowUp'];
     const brakeIn = keys['KeyS'] || keys['ArrowDown'];
     const leftIn = keys['KeyA'] || keys['ArrowLeft'] || touch.left;
@@ -1272,12 +1391,50 @@
       if (G.driftTime >= 0.45) {
         const tier = G.driftTime >= 1.6 ? 3 : (G.driftTime >= 0.95 ? 2 : 1);
         G.miniTurboTimer = 0.55 + tier * 0.28;
+        G.score += tier * 180;
         camShake = 0.14;
         showBanner(tier === 3 ? '三阶超级小喷！' : (tier === 2 ? '二阶双喷！' : '出弯小喷！'), 1.1);
         audio.tone(420 + tier * 120, 880 + tier * 180, 0.22, 'triangle', 0.15);
       }
       G.isDrifting = false; G.driftTime = 0;
     }
+
+    // Nitro Crystals pickup
+    for (const cr of crystals) {
+      cr.mesh.rotation.y += dt * 2.2;
+      if (cr.cd > 0) { cr.cd -= dt; cr.mesh.visible = cr.cd <= 0; continue; }
+      if (Math.hypot(playerKart.root.position.x - cr.x, playerKart.root.position.z - cr.z) < 2.2) {
+        cr.cd = 12; cr.mesh.visible = false;
+        G.boost = Math.min(G.boostMax, G.boost + 16);
+        G.score += 150;
+        showBanner('晶石充能 +16%', 0.85);
+        audio.tone(720, 1180, 0.16, 'sine', 0.12);
+      }
+    }
+
+    // Solid Rival Collision + Slipstream Drafting
+    let drafting = false;
+    for (const rv of rivals) {
+      const dx = playerKart.root.position.x - rv.kart.root.position.x;
+      const dz = playerKart.root.position.z - rv.kart.root.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 2.15 && dist > 0.01) {
+        const push = (2.15 - dist) * 0.6;
+        playerKart.root.position.x += (dx / dist) * push;
+        playerKart.root.position.z += (dz / dist) * push;
+        G.speed *= 0.94;
+        camShake = Math.max(camShake, 0.14);
+        emitSpark(playerKart.root.position.x - dx * 0.4, 0.45, playerKart.root.position.z - dz * 0.4, rnd(-4, 4), rnd(2, 5), rnd(-4, 4), 0xffe066);
+      } else if (rv.progress > G.progress && dist > 4.0 && dist < 14.0) {
+        drafting = true;
+      }
+    }
+    if (drafting) {
+      G.boost = Math.min(G.boostMax, G.boost + dt * 10);
+      G.speed += dt * 4.5;
+      if (G.slipTimer <= 0) { showBanner('尾流吸气！加速蓄能', 1.0); G.slipTimer = 2.6; }
+    }
+    if (G.slipTimer > 0) G.slipTimer -= dt;
 
     const steerRate = (G.isDrifting ? G.driftSteer : G.steer) * dt * Math.min(G.speed / 11, 1);
     const activeSteer = G.isDrifting ? (steer * 0.65 + G.driftDir * 0.45) : steer;
@@ -1322,6 +1479,12 @@
 
     let rnk = 1;
     rivals.forEach((rv) => { if (rv.progress > G.progress) rnk++; });
+    if (rnk < G.prevRank && G.raceTime > 2.5) {
+      G.score += 500;
+      showBanner('超车！ +500', 1.1);
+      audio.tone(660, 1080, 0.18, 'triangle', 0.13);
+    }
+    G.prevRank = rnk;
     G.rank = rnk;
     document.getElementById('rank').textContent = `${['1st','2nd','3rd','4th'][rnk - 1]} / 4`;
 
@@ -1518,9 +1681,11 @@
   window.__game = {
     state: G,
     startRace,
-    selectTrack: (id) => { if (TRACKS[id]) { curTrack = id; buildEnv(); renderTitleOverlay(); } },
+    selectTrack: (id) => { if (TRACKS[id]) { curTrack = id; buildEnv(); rebuildCrystals(); renderTitleOverlay(); } },
+    selectCar: (idx) => { applyCarSpec(idx); renderTitleOverlay(); },
+    togglePause,
     resetCar: resetCarToTrack,
-    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); renderer.render(scene, camera); }
+    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); renderer.render(scene, camera); return { state: G.state, rank: G.rank, score: G.score, boost: Math.round(G.boost) }; }
   };
 
   renderTitleOverlay();
