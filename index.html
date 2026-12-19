@@ -195,12 +195,61 @@
 
   .hero-switcher {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
     margin-top: 28px;
     padding-top: 18px;
     border-top: 1px solid var(--line);
   }
+  .btn-random {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn-random:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .recent-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 0 0;
+  }
+  .recent-bar.show { display: flex; }
+  .recent-lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .recent-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .recent-pill:hover { color: var(--ink); border-color: var(--line-strong); }
+  .fav-btn {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--dim);
+    font-size: 13px;
+    line-height: 1;
+    padding: 2px 5px;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.12s;
+  }
+  .fav-btn:hover { color: var(--ink); transform: scale(1.12); }
+  .fav-btn.on { color: #ffbe3b; }
   .hero-tab {
     background: none;
     border: none;
@@ -441,13 +490,16 @@
     <div class="header-right">
       <div class="search-box">
         <svg class="search-icon" viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input type="text" id="searchInput" placeholder="搜索游戏名 / 玩法..." autocomplete="off">
+        <input type="text" id="searchInput" placeholder="搜索游戏名 / 玩法... (/)" autocomplete="off">
       </div>
+      <button type="button" class="btn-random" id="randomPlayBtn">随机试玩</button>
       <a class="archive-link" href="./ai-game-gallery/作品库.html">旧版作品库 ↗</a>
     </div>
   </header>
 
   <section class="hero" id="heroSection"></section>
+
+  <section class="recent-bar" id="recentBar"></section>
 
   <section class="toolbar">
     <div class="filters" id="catFilters"></div>
@@ -505,6 +557,7 @@
     brick: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#161412"/><g fill="#b84b39" stroke="#0b0c0e" stroke-width="2"><rect x="130" y="176" width="140" height="24"/><rect x="138" y="150" width="124" height="24" fill="#c95b45"/><rect x="148" y="124" width="104" height="24" fill="#d96e52"/><rect x="160" y="98" width="80" height="24" fill="#e8b84b"/></g></svg>`,
     pelican: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141a1e"/><line x1="0" y1="196" x2="400" y2="196" stroke="#2d3840" stroke-width="2"/><circle cx="154" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="246" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M154 176L194 142L246 176" fill="none" stroke="#46b89c" stroke-width="3"/><polygon points="184,112 222,124 192,136" fill="#e8b84b"/><circle cx="182" cy="118" r="12" fill="#ece9e2"/></svg>`,
     shinjuku: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sjk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c1134"/><stop offset="65%" stop-color="#4e2e6d"/><stop offset="100%" stop-color="#1b2b1f"/></linearGradient></defs><rect width="400" height="250" fill="url(#sjk)"/><circle cx="205" cy="105" r="76" fill="none" stroke="#b86dff" stroke-width="2" opacity=".36"/><circle cx="205" cy="105" r="108" fill="none" stroke="#b86dff" stroke-width="1.5" opacity=".22"/><rect x="193" y="0" width="24" height="175" fill="#f6e9ff" opacity=".92"/><rect x="183" y="0" width="44" height="175" fill="#b86dff" opacity=".32"/><path d="M0 176 Q105 144 210 172 T400 156 V250 H0 Z" fill="#4f7c3a"/><rect x="118" y="128" width="26" height="44" fill="#7c756c"/><circle cx="72" cy="196" r="3" fill="#ff3b3b"/><circle cx="148" cy="206" r="3" fill="#ff3b3b"/><circle cx="310" cy="186" r="3" fill="#ff3b3b"/><g fill="#1b1d29" stroke="#f1d9a4" stroke-width="2"><rect x="64" y="182" width="42" height="32" rx="8"/><rect x="294" y="182" width="42" height="32" rx="8"/></g><circle cx="104" cy="196" r="10" fill="#ff3448" opacity=".88"/><circle cx="296" cy="196" r="10" fill="#32a8ff" opacity=".88"/></svg>`,
+    catbubble: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="cbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a9be0"/><stop offset="28%" stop-color="#69caf0"/><stop offset="30%" stop-color="#1e8eb8"/><stop offset="100%" stop-color="#0a284e"/></linearGradient></defs><rect width="400" height="250" fill="url(#cbSky)"/><rect x="78" y="24" width="12" height="46" fill="#f5efe2"/><rect x="78" y="38" width="12" height="10" fill="#d94d48"/><polygon points="75,24 84,12 93,24" fill="#c83e3a"/><g stroke="#f0c050" stroke-width="4"><line x1="66" y1="78" x2="66" y2="232"/><line x1="334" y1="78" x2="334" y2="232"/></g><circle cx="145" cy="108" r="24" fill="#2d9fff" stroke="#d4f6ff" stroke-width="2"/><circle cx="200" cy="108" r="24" fill="#ffbf2e" stroke="#fff4c4" stroke-width="2"/><circle cx="255" cy="108" r="24" fill="#4ad657" stroke="#dcffc8" stroke-width="2"/><circle cx="173" cy="150" r="24" fill="#f44b76" stroke="#ffd8e4" stroke-width="2"/><circle cx="228" cy="150" r="24" fill="#a45bf5" stroke="#f0d9ff" stroke-width="2"/><g fill="#fff5fa" stroke="#5c2848" stroke-width="1.2"><circle cx="173" cy="152" r="12"/><polygon points="163,144 162,133 171,141"/><polygon points="183,144 184,133 175,141"/></g><circle cx="169" cy="151" r="1.8" fill="#2d1c30"/><circle cx="177" cy="151" r="1.8" fill="#2d1c30"/><line x1="200" y1="226" x2="180" y2="174" stroke="#ffe59e" stroke-width="3" stroke-dasharray="7 6"/><circle cx="200" cy="226" r="18" fill="#ff5a88" stroke="#f0c050" stroke-width="3.5"/></svg>`,
   };
 
   const GAMES = [
@@ -520,8 +573,8 @@
     { id: 'mecha', num: '04', featured: true, title: '铁拳机甲 · Kaiju Mecha', cat: 'action', catLabel: '3D 卡通机甲格斗', plat: 'desktop', platLabel: 'DESKTOP',
       desc: '零素材纯代码动漫硬描边 + Bloom 泛光 3D 机甲大战怪兽。发射火箭飞拳击晕敌人、三连重拳、胸口光束炮与可破坏霓虹都市。',
       url: './kaiju-mecha/index.html', doc: './kaiju-mecha/README.md', art: ART.mecha },
-    { id: 'citadel', num: '05', title: '古堡秘境 · Citadel of Mists', cat: 'sim3d', catLabel: '3D 电影古堡探索', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: '战锤奇幻风电影级丛林古堡：三层空气透视、GLSL 波纹反光河面、“PRESS ANY BUTTON” 3A 片头与 4 座烽火台探索。',
+    { id: 'citadel', num: '05', title: '古堡秘境 · Citadel of Mists', cat: 'sim3d', catLabel: '3D 电影古堡探索', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '战锤奇幻风电影级丛林古堡：三层空气透视、体积晨光束、天际罗盘引导、Shift 疾跑挥剑引燃 4 座烽火台与滚轮/纯净视角。',
       url: './citadel-of-mists/index.html', doc: './citadel-of-mists/README.md', art: ART.citadel },
     { id: 'endless', num: '06', title: '无尽之路 · Endless Road', cat: 'action', catLabel: 'Q版3D 丧尸沙盒', plat: 'desktop', platLabel: 'DESKTOP',
       desc: 'Q 版低多边形 3D 丧尸冒险半沙盒。AI 队友协同、3 把武器、可驾驶升级的武装吉普撞飞丧尸与营地交易商店。',
@@ -563,10 +616,10 @@
       desc: '移动端优先 9:16 单指拖拽蓄力弹射碰撞地牢。',
       url: './sling-bounce/index.html', doc: './sling-bounce/TUTORIAL.md', art: ART.sling },
     { id: 'fjord', num: '19', title: 'Fjord Flight', cat: 'sim3d', catLabel: '3D 峡湾飞行', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: 'Three.js + GLSL 无限程序化挪威峡湾 3D 飞行模拟。',
+      desc: 'Three.js + GLSL 无限程序化挪威峡湾飞行：3D 驾驶舱与机械水平仪、低空掠水喷雾、翼尖尾迹、极光夜航与风环探索。',
       url: './fjord-flight/index.html', doc: './fjord-flight/TUTORIAL.md', art: ART.fjord },
     { id: 'elevated', num: '20', title: 'ELEVATED', cat: 'sim3d', catLabel: '4KB GLSL 演示', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: 'Demoscene 4KB 传奇复刻：单三角形纯 GLSL 光线步进阿尔卑斯雪山日出。',
+      desc: 'Demoscene 4KB 传奇单三角形纯 GLSL 光线步进：Terrain AO、24 步湖面山影反射、体积晨光、5 时段极光星空与 4 机位导演视角。',
       url: './elevated/index.html', doc: './elevated/TUTORIAL.md', art: ART.elevated },
     { id: 'slottd', num: '21', title: '三分天命 · 雁门守备图', cat: 'strategy', catLabel: '汉代画卷老虎塔防', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '汉代矿物彩 60/30/10 宋元青绿长卷重绘：天命转盘抽令牌 + 披麻皴山水城楼 + 连弩/火油池/雷鼓声波/武圣动态立绘。',
@@ -574,8 +627,8 @@
     { id: 'farm3d', num: '22', title: '农场故事 3D', cat: 'sim3d', catLabel: '3D 农场经营', plat: 'desktop', platLabel: 'DESKTOP',
       desc: '3D 温馨小镇农场种植、收获与扩建模拟。',
       url: './ai-game-gallery/农场故事3D.html', doc: './ai-game-gallery/农场故事3D-小镇教程.md', art: ART.farm3d },
-    { id: 'qqspeed', num: '23', title: 'QQ 飞车 3D', cat: 'sim3d', catLabel: '3D 漂移竞速', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: '3D 氮气喷射、过弯漂移与高速赛道竞速。',
+    { id: 'qqspeed', num: '23', title: 'QQ 飞车 3D', cat: 'sim3d', catLabel: '3D 漂移竞速', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '7 大主题赛道 3D 漂移竞速：三阶漂移蓄能+出弯小喷、3 台 AI 对手同场、起跑倒计时、实时小地图与分层引擎胎啸音效。',
       url: './ai-game-gallery/QQ飞车3D.html', art: ART.racing },
     { id: 'kart', num: '24', title: '卡丁车比赛', cat: 'sim3d', catLabel: '3D 卡丁车', plat: 'desktop', platLabel: 'DESKTOP',
       desc: '多对手同场竞技的 3D 卡丁车绕圈竞速赛。',
@@ -589,12 +642,15 @@
     { id: 'brick', num: '27', title: '我是搬砖王', cat: 'mobile', catLabel: '单手节奏挑战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '极速节拍叠砖搬运，考验反应与手感的小游戏。',
       url: './ai-game-gallery/我是搬砖王-复刻.html', doc: './ai-game-gallery/我是搬砖王-教程.md', art: ART.brick },
-    { id: 'pelican', num: '28', title: 'Pelican Bicycle', cat: 'sim3d', catLabel: '单车物理小品', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: '鹈鹕骑单车的趣味平衡与物理交互实验。',
+    { id: 'pelican', num: '28', title: 'Pelican Bicycle', cat: 'sim3d', catLabel: '海岸骑行绘本', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '纯 SVG 治愈系海岸骑行绘本：4 时段光影与星夜灯塔、轻盈跳跃接小鱼、水洼溅水花、叮铃车铃与五声音阶木琴音效。',
       url: './ai-game-gallery/pelican-bicycle.html', art: ART.pelican },
     { id: 'shinjuku', num: '29', featured: true, title: '新宿决战 · Shinjuku Showdown', cat: 'action', catLabel: '3D 连续出拳咒术沙盒', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: 'Three.js 连续出拳咒术动作沙盒：摄像头或键鼠左右交替挥拳，积攒黑闪节奏并施放解、伏魔御厨子、苍、赫、茈、无量空处，切开并摧毁野花村庄。',
       url: './shinjuku-showdown/index.html', doc: './shinjuku-showdown/README.md', art: ART.shinjuku },
+    { id: 'catbubble', num: '30', featured: true, title: '喵喵泡泡湾 · Cat Bubble Rescue', cat: 'mobile', catLabel: '竖屏泡泡龙救猫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '阳光海湾灯塔与海底礁石 9:16 泡泡龙：五色被困猫猫眨眼贴泡壁，双折反弹瞄准、连锁坠落猫爪降落伞救援、彩虹星光弹与 6 关手工阵型。',
+      url: './cat-bubble/index.html', doc: './cat-bubble/README.md', art: ART.catbubble },
   ];
 
   const CATS = [
@@ -603,10 +659,40 @@
     { id: 'strategy', label: '叙事策略' },
     { id: 'mobile', label: '竖屏休闲' },
     { id: 'sim3d', label: '3D 与着色器' },
+    { id: 'fav', label: '收藏' },
   ];
+
+  const FAV_KEY = 'arcade_fav_v1';
+  const RECENT_KEY = 'arcade_recent_v1';
+  let favSet = new Set();
+  let recentIds = [];
+  try { favSet = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (_) {}
+  try { recentIds = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (_) {}
+
+  function recordPlay(id) {
+    recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 5);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentIds)); } catch (_) {}
+    renderRecent();
+  }
+  function toggleFav(id) {
+    if (favSet.has(id)) favSet.delete(id); else favSet.add(id);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...favSet])); } catch (_) {}
+    renderFilters();
+    renderGrid();
+  }
+  function renderRecent() {
+    const bar = document.getElementById('recentBar');
+    const items = recentIds.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
+    if (items.length === 0) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
+    bar.classList.add('show');
+    bar.innerHTML = `<span class="recent-lbl">最近游玩</span>` + items.map(g =>
+      `<a class="recent-pill" href="${g.url}" data-id="${g.id}">${g.title}</a>`
+    ).join('');
+  }
 
   const state = { cat: 'all', plat: 'all', q: '', featuredIdx: 0 };
   const featuredList = GAMES.filter(g => g.featured);
+  let heroHover = false;
 
   function renderHero() {
     const g = featuredList[state.featuredIdx] || featuredList[0];
@@ -626,7 +712,7 @@
           <h2 class="hero-title">${g.title}</h2>
           <p class="hero-desc">${g.desc}</p>
           <div class="hero-actions">
-            <a class="btn-play" href="${g.url}">开始游玩 →</a>
+            <a class="btn-play" href="${g.url}" data-play-id="${g.id}">开始游玩 →</a>
             ${g.doc ? `<a class="btn-ghost" href="${g.doc}">文档</a>` : ''}
             ${g.extraUrl ? `<a class="btn-ghost" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
           </div>
@@ -647,12 +733,14 @@
         renderHero();
       });
     });
+    const hp = hero.querySelector('[data-play-id]');
+    if (hp) hp.addEventListener('click', () => recordPlay(hp.dataset.playId));
   }
 
   function renderFilters() {
     const el = document.getElementById('catFilters');
     el.innerHTML = CATS.map(c => {
-      const cnt = c.id === 'all' ? GAMES.length : GAMES.filter(g => g.cat === c.id).length;
+      const cnt = c.id === 'all' ? GAMES.length : (c.id === 'fav' ? favSet.size : GAMES.filter(g => g.cat === c.id).length);
       return `<button class="filter-btn ${state.cat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}<span>${cnt}</span></button>`;
     }).join('');
     el.querySelectorAll('.filter-btn').forEach(btn => {
@@ -664,15 +752,20 @@
     });
   }
 
-  function renderGrid() {
+  function getFilteredList() {
     const q = state.q.trim().toLowerCase();
-    const list = GAMES.filter(g => {
-      if (state.cat !== 'all' && g.cat !== state.cat) return false;
+    return GAMES.filter(g => {
+      if (state.cat === 'fav' && !favSet.has(g.id)) return false;
+      if (state.cat !== 'all' && state.cat !== 'fav' && g.cat !== state.cat) return false;
       if (state.plat === 'desktop' && g.plat === 'mobile') return false;
       if (state.plat === 'mobile' && g.plat === 'desktop') return false;
       if (q && !(g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.catLabel.toLowerCase().includes(q))) return false;
       return true;
     });
+  }
+
+  function renderGrid() {
+    const list = getFilteredList();
 
     const grid = document.getElementById('gameGrid');
     if (list.length === 0) {
@@ -692,8 +785,9 @@
           <h3 class="card-title"><a href="${g.url}">${g.title}</a></h3>
           <p class="card-desc">${g.desc}</p>
           <div class="card-foot">
-            <a class="card-play" href="${g.url}">PLAY →</a>
+            <a class="card-play" href="${g.url}" data-play-id="${g.id}">PLAY →</a>
             <div class="card-links">
+              <button type="button" class="fav-btn ${favSet.has(g.id) ? 'on' : ''}" data-fav-id="${g.id}" title="收藏">${favSet.has(g.id) ? '★' : '☆'}</button>
               ${g.extraUrl ? `<a class="card-doc" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
               ${g.doc ? `<a class="card-doc" href="${g.doc}">DOC</a>` : ''}
               <a class="card-doc" href="${g.url}" target="_blank" rel="noopener" title="新窗口打开">↗</a>
@@ -702,6 +796,13 @@
         </div>
       </article>
     `).join('');
+
+    grid.querySelectorAll('[data-fav-id]').forEach(btn => {
+      btn.addEventListener('click', () => toggleFav(btn.dataset.favId));
+    });
+    grid.querySelectorAll('[data-play-id]').forEach(a => {
+      a.addEventListener('click', () => recordPlay(a.dataset.playId));
+    });
   }
 
   document.querySelectorAll('.plat-btn').forEach(btn => {
@@ -712,12 +813,37 @@
     });
   });
 
-  document.getElementById('searchInput').addEventListener('input', e => {
+  const searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('input', e => {
     state.q = e.target.value;
     renderGrid();
   });
+  window.addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault(); searchInput.focus();
+    } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.value = ''; state.q = ''; searchInput.blur(); renderGrid();
+    }
+  });
+  document.getElementById('randomPlayBtn').addEventListener('click', () => {
+    const list = getFilteredList();
+    const pool = list.length ? list : GAMES;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    recordPlay(pick.id);
+    window.location.href = pick.url;
+  });
+  const heroEl = document.getElementById('heroSection');
+  heroEl.addEventListener('mouseenter', () => { heroHover = true; });
+  heroEl.addEventListener('mouseleave', () => { heroHover = false; });
+  setInterval(() => {
+    if (!heroHover && featuredList.length > 1) {
+      state.featuredIdx = (state.featuredIdx + 1) % featuredList.length;
+      renderHero();
+    }
+  }, 6500);
 
   renderHero();
+  renderRecent();
   renderFilters();
   renderGrid();
 })();
