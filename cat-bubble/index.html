@@ -1500,6 +1500,9 @@
   let nextColor = 1;
   let aimAngle = -Math.PI / 2;
   let cannonRecoil = 0;
+  let swapSpring = 0;
+  let prismFlash = 0;
+  let shotBufferT = 0;
   let shot = null; // { x, y, vx, vy, color, bounces, trail: [] }
   let pendingMatches = null; // { cells: [], timer: 0, isRainbow: false, originColor: 0 }
   let fallingCats = []; // Happy rescued cats with parachutes!
@@ -1942,7 +1945,12 @@
   // 11. SHOOTING, RESCUE CASCADE & VFX
   // =========================================================================
   function fireShot() {
-    if (mode !== 'playing' || shot || pendingMatches) return;
+    if (mode !== 'playing') return;
+    if (shot || pendingMatches) {
+      shotBufferT = 0.14;
+      return;
+    }
+    shotBufferT = 0;
     ensureAudio();
     const a = clampAimAngle(aimAngle);
     const sx = CANNON_X + Math.cos(a) * MUZZLE_DIST;
@@ -1987,6 +1995,7 @@
     const tmp = activeColor;
     activeColor = nextColor;
     nextColor = tmp;
+    swapSpring = 1.0;
     playClick();
     syncHUD();
   }
@@ -2127,6 +2136,18 @@
     fever += totalNow;
     if (!pm.isRainbow) rainbowCharge += totalNow;
 
+    if (pm.isRainbow || combo >= 2 || totalNow >= 5) {
+      prismFlash = Math.min(1, 0.45 + (pm.isRainbow ? 0.55 : combo * 0.18));
+      particles.push({
+        type: 'ring',
+        x: pm.origin.x, y: pm.origin.y,
+        r: BUBBLE_R * 0.9,
+        maxR: BUBBLE_R * (pm.isRainbow ? 4.8 : 3.4),
+        color: pm.isRainbow ? '#fff4a8' : '#80f5ff',
+        life: 0.42, maxLife: 0.42,
+      });
+    }
+
     const mult = Math.min(5, combo);
     const pts = (poppedHere * 100 + floats.length * 160) * mult;
     score += pts;
@@ -2259,6 +2280,12 @@
       if (toastTimer <= 0) document.getElementById('toastPill').classList.remove('show');
     }
     if (cannonRecoil > 0) cannonRecoil = Math.max(0, cannonRecoil - dt * 6.5);
+    if (swapSpring > 0) swapSpring = Math.max(0, swapSpring - dt * 5.2);
+    if (prismFlash > 0) prismFlash = Math.max(0, prismFlash - dt * 2.8);
+    if (shotBufferT > 0) {
+      shotBufferT = Math.max(0, shotBufferT - dt);
+      if (mode === 'playing' && !shot && !pendingMatches) fireShot();
+    }
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 22);
     if (hintTarget) {
       hintTarget.timer -= dt;
@@ -2313,10 +2340,20 @@
           shot.x = BOARD_L + BUBBLE_R;
           shot.vx = -shot.vx;
           playBounce();
+          particles.push({ type: 'ring', x: BOARD_L + 2, y: shot.y, r: 4, maxR: 26, color: '#fff0a8', life: 0.24, maxLife: 0.24 });
+          for (let b = 0; b < 5; b++) {
+            const ang = (Math.random() - 0.5) * Math.PI * 0.85;
+            particles.push({ type: 'spark', x: BOARD_L + 4, y: shot.y, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, r: 2.2 + Math.random() * 2, color: '#ffe994', life: 0.24, maxLife: 0.24 });
+          }
         } else if (shot.x > BOARD_R - BUBBLE_R) {
           shot.x = BOARD_R - BUBBLE_R;
           shot.vx = -shot.vx;
           playBounce();
+          particles.push({ type: 'ring', x: BOARD_R - 2, y: shot.y, r: 4, maxR: 26, color: '#fff0a8', life: 0.24, maxLife: 0.24 });
+          for (let b = 0; b < 5; b++) {
+            const ang = Math.PI + (Math.random() - 0.5) * Math.PI * 0.85;
+            particles.push({ type: 'spark', x: BOARD_R - 4, y: shot.y, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, r: 2.2 + Math.random() * 2, color: '#ffe994', life: 0.24, maxLife: 0.24 });
+          }
         }
 
         let hitCell = null;
@@ -3058,7 +3095,19 @@
     const bob = Math.sin(timeSec * 3.1) * 2.2;
     const recoilY = cannonRecoil * 8;
     g.save();
+    const sScale = 1 + Math.sin(swapSpring * Math.PI) * 0.16;
     g.translate(CANNON_X, CANNON_Y + bob + recoilY);
+    g.scale(sScale, 1 / Math.sqrt(sScale));
+
+    // Pulsing golden prism halo when Rainbow Star Ball is loaded
+    if (activeColor === RAINBOW) {
+      const rGlow = g.createRadialGradient(0, -4, 14, 0, -4, 62);
+      rGlow.addColorStop(0, `rgba(255, 245, 168, ${0.42 + Math.sin(timeSec * 6) * 0.16})`);
+      rGlow.addColorStop(0.6, 'rgba(110, 240, 255, 0.18)');
+      rGlow.addColorStop(1, 'rgba(255, 245, 168, 0)');
+      g.fillStyle = rGlow;
+      g.beginPath(); g.arc(0, -4, 62, 0, Math.PI * 2); g.fill();
+    }
 
     // Sculpted layered wings (turquoise + coral + gold trim)
     const drawWing = (side) => {
@@ -3274,6 +3323,18 @@
       ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+    // 12. Subtle prism rim flash on combo / rainbow rescue
+    if (prismFlash > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const pf = ctx.createRadialGradient(W / 2, H * 0.42, W * 0.24, W / 2, H * 0.42, W * 0.85);
+      pf.addColorStop(0, 'rgba(255,244,170,0)');
+      pf.addColorStop(1, `rgba(110,240,255,${prismFlash * 0.24})`);
+      ctx.fillStyle = pf;
+      ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
 

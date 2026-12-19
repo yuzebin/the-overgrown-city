@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>喵喵冲锋湾 · Cat Crowd Rush</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --gold-hi: #fff0a8;
+      --gold: #f0c050;
+      --gold-dk: #6b4310;
+      --navy: #0e2544;
+      --plum: #5c2a4d;
+      --cream: #fff9ec;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 0%, #2a8fb8 0%, #0d3a5c 48%, #07192d 100%);
+      font-family: "PingFang SC", "SF Pro Rounded", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--cream);
+      user-select: none; -webkit-user-select: none; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .app-shell {
+      position: relative; width: 100%; height: 100dvh; max-height: 920px;
+      overflow: hidden; background: #0d315c;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(240,192,80,0.22);
+    }
+    @media (min-width: 500px) {
+      .app-shell {
+        height: min(96dvh, 880px);
+        aspect-ratio: 420 / 760;
+        width: auto;
+        border-radius: 26px;
+        box-shadow:
+          0 28px 90px rgba(0,0,0,0.72),
+          0 0 0 3px rgba(201,143,43,0.55),
+          0 0 0 6px rgba(10,32,56,0.85);
+      }
+    }
+    canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: ew-resize; }
+    .stage-overlay {
+      position: absolute; left: 0; top: 0; width: 420px; height: 760px;
+      transform-origin: 0 0; pointer-events: none; z-index: 5;
+    }
+    .hud-top {
+      position: absolute; left: 10px; right: 10px; top: 58px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .hud-row-main { display: flex; align-items: center; gap: 7px; }
+    .orb-btn {
+      pointer-events: auto;
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+      border: 2.5px solid var(--gold);
+      background: radial-gradient(circle at 35% 28%, #ffe99e 0%, #57b5cf 28%, #1d648b 78%, #0e3857 100%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(6,22,40,0.65), 0 0 0 1.5px var(--gold-dk);
+      display: grid; place-items: center; cursor: pointer; color: #fff6dc;
+    }
+    .orb-btn.sound-btn { background: radial-gradient(circle at 35% 28%, #fff1a8 0%, #f0b143 32%, #a65c14 82%, #5c2e06 100%); }
+    .orb-btn svg { width: 19px; height: 19px; }
+    .orb-btn:active { transform: translateY(2px) scale(0.92); }
+    .stage-banner {
+      flex: 1; min-width: 0; height: 38px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 11px; gap: 8px; border-radius: 20px; border: 2px solid var(--gold);
+      background: linear-gradient(180deg, #7d3a68 0%, #562448 56%, #3d1834 100%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 1.5px 1px rgba(255,232,185,0.45), 0 0 0 1.5px var(--gold-dk);
+    }
+    .stage-title { font-size: 13px; font-weight: 900; color: #ffe99c; white-space: nowrap; }
+    .prog-wrap {
+      flex: 1; height: 16px; position: relative; border-radius: 9px;
+      border: 1.5px solid var(--gold-hi); background: #0b2442; overflow: hidden;
+    }
+    .prog-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: linear-gradient(90deg, #ffba38 0%, #6cf058 100%);
+      transition: width 0.2s ease;
+    }
+    .prog-text {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+    }
+    .hud-row-sub { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mini-pill {
+      height: 22px; display: inline-flex; align-items: center; gap: 4px;
+      padding: 0 9px; border-radius: 12px; border: 1.6px solid var(--gold);
+      background: linear-gradient(180deg, #0b2442 0%, #10355b 100%);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.38);
+      font-size: 11px; font-weight: 800; color: #fff6dc; font-variant-numeric: tabular-nums;
+    }
+    .mini-pill b { color: #ffe99c; }
+    .toast {
+      position: absolute; left: 50%; top: 138px; transform: translate(-50%, -6px);
+      padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--gold);
+      background: linear-gradient(180deg, rgba(16,48,84,0.94) 0%, rgba(9,27,48,0.96) 100%);
+      color: #ffe99c; font-size: 12px; font-weight: 800; white-space: nowrap;
+      box-shadow: 0 5px 14px rgba(0,0,0,0.42);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 12;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(6,20,38,0.56); backdrop-filter: blur(5px);
+      display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; transition: opacity 0.25s;
+    }
+    .modal-backdrop.hidden { opacity: 0; pointer-events: none; }
+    .modal-card {
+      width: 100%; max-width: 344px; border-radius: 24px; border: 3px solid var(--gold);
+      background: linear-gradient(180deg, #1a4773 0%, #0f2c4e 52%, #0a1f3a 100%);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65), inset 0 2px 2px rgba(255,240,180,0.4), 0 0 0 2px var(--gold-dk);
+      padding: 22px 18px 18px; text-align: center;
+    }
+    .modal-crest {
+      width: 64px; height: 64px; margin: -44px auto 8px; border-radius: 50%;
+      border: 3px solid var(--gold-hi);
+      background: radial-gradient(circle at 35% 28%, #ffe99e 0%, #f59e0b 54%, #8a4312 100%);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55), 0 0 0 2px var(--gold-dk);
+      display: grid; place-items: center;
+    }
+    .modal-crest svg { width: 38px; height: 38px; }
+    .modal-title { font-size: 22px; font-weight: 900; color: #ffe99c; margin-bottom: 4px; text-shadow: 0 2px 4px rgba(0,0,0,0.7); }
+    .modal-sub { font-size: 11.5px; color: #d6ecff; margin-bottom: 12px; }
+    .best-bar {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 13px; border-radius: 999px;
+      border: 1.5px solid rgba(240,192,80,0.55); background: rgba(8,24,44,0.6);
+      font-size: 11px; font-weight: 700; color: #ffe8a0; margin-bottom: 13px;
+    }
+    .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 14px; }
+    .lvl-chip {
+      border-radius: 12px; border: 2px solid rgba(240,192,80,0.45);
+      background: linear-gradient(180deg, #1b4a76 0%, #0e2c4d 100%);
+      padding: 7px 3px; cursor: pointer; color: #fff6dc;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .lvl-chip.selected { border-color: var(--gold-hi); background: linear-gradient(180deg, #7d3a68 0%, #522042 100%); box-shadow: 0 0 10px rgba(255,224,110,0.4); }
+    .lvl-chip:disabled { opacity: 0.42; cursor: not-allowed; }
+    .lvl-num { font-size: 11px; font-weight: 800; }
+    .lvl-stars { font-size: 11px; color: #ffcf40; }
+    .btn-primary {
+      width: 100%; height: 44px; border-radius: 22px; border: 2.5px solid var(--gold-hi);
+      background: linear-gradient(180deg, #ffda6e 0%, #f0a422 58%, #ba6c08 100%);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,255,255,0.65), 0 0 0 2px var(--gold-dk);
+      color: #3f1d00; font-size: 15.5px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer;
+    }
+    .btn-primary:active { transform: translateY(2px) scale(0.97); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .btn-sec {
+      height: 38px; border-radius: 19px; border: 2px solid var(--gold);
+      background: linear-gradient(180deg, #275e91 0%, #143658 100%);
+      color: #fff3d2; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .stars-big { font-size: 28px; color: #ffcf40; letter-spacing: 6px; margin: 4px 0 8px; }
+    .end-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 13px;
+      padding: 9px 6px; border-radius: 14px; background: rgba(6,20,38,0.55);
+      border: 1px solid rgba(240,192,80,0.3); font-size: 11px; color: #d8eeff;
+    }
+    .end-stats b { display: block; font-size: 15px; color: #ffe99c; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="stage-overlay" id="stageOverlay">
+      <div class="hud-top">
+        <div class="hud-row-main">
+          <button type="button" class="orb-btn" id="btnPause" aria-label="暂停" title="暂停 (P)">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4.5" width="4.4" height="15" rx="1.8"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.8"/>
+            </svg>
+          </button>
+          <div class="stage-banner">
+            <span class="stage-title" id="hudStage">第 3 关</span>
+            <div class="prog-wrap">
+              <div class="prog-fill" id="progFill"></div>
+              <div class="prog-text" id="progText">0%</div>
+            </div>
+          </div>
+          <button type="button" class="orb-btn sound-btn" id="btnMute" aria-label="音效" title="音效 (M)">
+            <svg id="muteOn" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 9.5h4l5-4.2v13.4l-5-4.2H4z"/>
+              <path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <svg id="muteOff" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+              <path d="M4 9.5h4l5-4.2v13.4l-5-4.2H4z"/>
+              <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="hud-row-sub">
+          <div class="mini-pill">兵团 <b id="hudSquad">18</b></div>
+          <div class="mini-pill">已翻蓝 <b id="hudFlips">0</b></div>
+          <div class="mini-pill">击破 <b id="hudKills">0</b></div>
+          <div class="mini-pill">★ <b id="hudScore">0</b></div>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="modal-backdrop" id="titleModal">
+      <div class="modal-card">
+        <div class="modal-crest">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="19" r="10" fill="#ffefc2" stroke="#6b3406" stroke-width="2"/>
+            <path d="M10 14L8.5 5.5l7 4.2M26 14l1.5-8.5-7 4.2" fill="#ffe29a" stroke="#6b3406" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="14.5" cy="18" r="1.6" fill="#2d1c30"/><circle cx="21.5" cy="18" r="1.6" fill="#2d1c30"/>
+            <circle cx="18" cy="21" r="1.2" fill="#e86a8d"/>
+          </svg>
+        </div>
+        <div class="modal-title">喵喵冲锋湾</div>
+        <div class="modal-sub">连射翻蓝多米诺门 · 粉碎黄金巨像抢 +99 金门</div>
+        <div class="best-bar">
+          <span>最高分 <strong id="titleBest">0</strong></span><span>·</span>
+          <span>星数 <strong id="titleStars">0/18</strong></span>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+        <button type="button" class="btn-primary" id="btnStart">率队冲锋 →</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="pauseModal">
+      <div class="modal-card">
+        <div class="modal-title">冲锋暂停</div>
+        <div class="modal-sub" id="pauseSub">第 3 关 · 黄金巨像湾</div>
+        <button type="button" class="btn-primary" id="btnResume">继续冲锋</button>
+        <div class="btn-row">
+          <button type="button" class="btn-sec" id="btnRestart">重玩本关</button>
+          <button type="button" class="btn-sec" id="btnToTitle">返回选关</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="endModal">
+      <div class="modal-card">
+        <div class="modal-title" id="endTitle">冲锋大捷！</div>
+        <div class="modal-sub" id="endSub">成功击倒巨猫王占领栈桥</div>
+        <div class="stars-big" id="endStars">★★★</div>
+        <div class="end-stats" id="endStats"></div>
+        <div class="best-bar" style="margin-bottom:12px">
+          <span>得分 <strong id="endScore">0</strong></span><span>·</span>
+          <span>最佳 <strong id="endBest">0</strong></span>
+        </div>
+        <button type="button" class="btn-primary" id="btnEndPrimary">下一关 →</button>
+        <div class="btn-row">
+          <button type="button" class="btn-sec" id="btnEndRetry">再战本关</button>
+          <button type="button" class="btn-sec" id="btnEndMenu">选关目录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. 3D-TO-2D PERSPECTIVE PROJECTION (Single Source of Spatial Truth)
+  // =========================================================================
+  const W = 420;
+  const H = 760;
+  const Y_HORIZON = 148;
+  const Y_PLAYER = 656;
+  const FOCAL = 260;
+  const SAVE_KEY = 'cat_crowd_rush_v1';
+
+  function project(wx, wz) {
+    const z = Math.max(-60, wz);
+    const scale = FOCAL / (FOCAL + z);
+    const sy = Y_HORIZON + (Y_PLAYER - Y_HORIZON) * scale;
+    const halfRoad = 194 * scale;
+    return { x: W / 2 + wx * halfRoad, y: sy, scale, halfRoad };
+  }
+
+  const STAGES = [
+    { name: '灯塔栈道', dist: 1650, scroll: 82, startSquad: 12, titanHp: 60,  jackpot: 50, gateBase: -2, bossHp: 420 },
+    { name: '珊瑚快道', dist: 1850, scroll: 90, startSquad: 14, titanHp: 80,  jackpot: 66, gateBase: -3, bossHp: 650 },
+    { name: '黄金巨像湾', dist: 2050, scroll: 96, startSquad: 18, titanHp: 85,  jackpot: 99, gateBase: -2, bossHp: 900 },
+    { name: '双门狂潮', dist: 2200, scroll: 102, startSquad: 20, titanHp: 130, jackpot: 99, gateBase: -4, bossHp: 1200 },
+    { name: '雷霆猫军团', dist: 2400, scroll: 108, startSquad: 22, titanHp: 180, jackpot: 99, gateBase: -3, bossHp: 1550 },
+    { name: '终极喵王桥', dist: 2600, scroll: 114, startSquad: 26, titanHp: 240, jackpot: 99, gateBase: -5, bossHp: 2000 },
+  ];
+
+  // =========================================================================
+  // 2. SAVE & WEB AUDIO
+  // =========================================================================
+  const defaultSave = () => ({ bestScore: 0, unlocked: 3, stars: {}, muted: false });
+  let saveData = defaultSave();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      saveData = Object.assign(defaultSave(), p);
+      saveData.stars = p.stars || {};
+    }
+  } catch (_) {}
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
+
+  let audioCtx = null, masterGain = null, lastShotSfx = 0, lastFlipSfx = 0;
+  function ensureAudio() {
+    if (saveData.muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 6;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.5;
+      masterGain.connect(comp); comp.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f0, f1, dur, type = 'triangle', vol = 0.13, delay = 0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g).connect(masterGain); osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  function sfxShoot() { const n = performance.now(); if (n - lastShotSfx < 80) return; lastShotSfx = n; tone(460, 660, 0.04, 'triangle', 0.075); }
+  function sfxFlip() { const n = performance.now(); if (n - lastFlipSfx < 70) return; lastFlipSfx = n; tone(660, 990, 0.08, 'sine', 0.11); }
+  function sfxJackpot() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, f * 1.06, 0.34, 'triangle', 0.16, i * 0.045)); }
+  function sfxCoin() { const n = performance.now(); if (n - lastFlipSfx < 70) return; lastFlipSfx = n; tone(1100, 1480, 0.07, 'sine', 0.1); }
+  function sfxVictory() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, f, 0.42, 'triangle', 0.18, i * 0.085)); }
+  function sfxLose() { [392, 349.23, 311.13, 246.94].forEach((f, i) => tone(f, f * 0.94, 0.28, 'sine', 0.16, i * 0.12)); }
+
+  // =========================================================================
+  // 3. CANVAS, DPR & SUNLIT COASTAL HORIZON BACKDROP (cat-bubble DNA)
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const bgCanvas = document.createElement('canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const stageOverlay = document.getElementById('stageOverlay');
+  let dpr = 1, viewRect = { x: 0, y: 0, w: W, h: H, s: 1 };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const r = canvas.getBoundingClientRect();
+    const cw = Math.max(1, Math.round(r.width * dpr));
+    const ch = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    const s = Math.min(r.width / W, r.height / H);
+    viewRect = { w: r.width, h: r.height, s, x: (r.width - W * s) / 2, y: (r.height - H * s) / 2 };
+    stageOverlay.style.transform = `translate(${viewRect.x}px, ${viewRect.y}px) scale(${s})`;
+    buildHorizon();
+  }
+
+  function buildHorizon() {
+    bgCanvas.width = Math.round(W * dpr);
+    bgCanvas.height = Math.round((Y_HORIZON + 18) * dpr);
+    const g = bgCtx;
+    g.save(); g.scale(dpr, dpr);
+    const sky = g.createLinearGradient(0, 0, 0, Y_HORIZON);
+    sky.addColorStop(0, '#2a8fe0'); sky.addColorStop(0.55, '#68c3f2'); sky.addColorStop(1, '#d8f4ff');
+    g.fillStyle = sky; g.fillRect(0, 0, W, Y_HORIZON + 18);
+
+    const sun = g.createRadialGradient(210, 42, 6, 210, 42, 165);
+    sun.addColorStop(0, 'rgba(255,252,225,0.95)'); sun.addColorStop(0.35, 'rgba(255,244,196,0.42)'); sun.addColorStop(1, 'rgba(255,244,196,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, W, Y_HORIZON);
+
+    const cloud = (cx, cy, r, col = '#fffdf6') => {
+      g.fillStyle = col;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx - r * 0.9, cy + r * 0.25, r * 0.72, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx + r * 0.95, cy + r * 0.22, r * 0.78, 0, Math.PI * 2); g.fill();
+    };
+    cloud(106, 48, 16, '#fff8e8'); cloud(276, 42, 18, '#fef4e3'); cloud(362, 64, 15, '#eef9ff');
+
+    // Distant turquoise islands
+    g.fillStyle = '#5c9aa6'; g.beginPath();
+    g.moveTo(-4, Y_HORIZON); g.quadraticCurveTo(54, 108, 118, 128); g.quadraticCurveTo(164, 104, 212, Y_HORIZON); g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(234, Y_HORIZON); g.quadraticCurveTo(312, 104, 378, 124); g.quadraticCurveTo(408, 108, 428, Y_HORIZON); g.closePath(); g.fill();
+
+    // Red-white coastal lighthouse near left horizon headland
+    g.fillStyle = '#539e4c'; g.beginPath();
+    g.moveTo(-4, Y_HORIZON + 2); g.quadraticCurveTo(58, 114, 128, Y_HORIZON + 2); g.closePath(); g.fill();
+    g.fillStyle = '#f8f2e4'; g.beginPath(); g.moveTo(54, 134); g.lineTo(59, 86); g.lineTo(71, 86); g.lineTo(76, 134); g.closePath(); g.fill();
+    g.fillStyle = '#d94d48';
+    g.beginPath(); g.moveTo(56, 120); g.lineTo(74, 120); g.lineTo(72.5, 108); g.lineTo(57.5, 108); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(58, 98); g.lineTo(72, 98); g.lineTo(71, 90); g.lineTo(59, 90); g.closePath(); g.fill();
+    g.fillStyle = '#334e63'; g.fillRect(55, 83, 20, 4);
+    g.fillStyle = '#ffe994'; g.fillRect(59, 75, 12, 8);
+    g.fillStyle = '#c83e3a'; g.beginPath(); g.moveTo(57, 76); g.quadraticCurveTo(65, 64, 73, 76); g.closePath(); g.fill();
+
+    // Coral cat-ear cottage right horizon
+    g.fillStyle = '#f5e6cc'; g.beginPath(); g.roundRect(334, 118, 36, 22, 4); g.fill();
+    g.fillStyle = '#e07a66'; g.beginPath();
+    g.moveTo(328, 121); g.quadraticCurveTo(338, 104, 346, 108); g.lineTo(350, 102); g.lineTo(354, 107);
+    g.lineTo(358, 102); g.lineTo(362, 108); g.quadraticCurveTo(370, 104, 378, 121); g.closePath(); g.fill();
+    g.fillStyle = '#ffe48f'; g.beginPath(); g.arc(344, 128, 3.2, 0, Math.PI * 2); g.arc(360, 128, 3.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  // =========================================================================
+  // 4. GAME STATE
+  // =========================================================================
+  let mode = 'title';
+  let stageIdx = 2;
+  let timeSec = 0, shakeT = 0, toastT = 0;
+  let distTraveled = 0, score = 0, flips = 0, kills = 0;
+  let squad = 18, playerWX = 0, targetWX = 0, moveDir = 0, hasMoved = false;
+  let fireAcc = 0, playerRecoil = 0;
+  let gates = [];
+  let horde = [];
+  let titans = [];
+  let bullets = [];
+  let smoke = [];
+  let coins = [];
+  let popups = [];
+  let groundRings = [];
+  let armyBounceT = 0;
+  let armyTilt = 0;
+  let speedBoostT = 0;
+  let boss = null;
+
+  function showToast(msg, dur = 1.7) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show'); toastT = dur;
+  }
+
+  function loadStage(idx, startPlaying = true) {
+    stageIdx = Math.max(0, Math.min(STAGES.length - 1, idx));
+    const st = STAGES[stageIdx];
+    distTraveled = 0; score = 0; flips = 0; kills = 0;
+    squad = st.startSquad; playerWX = 0; targetWX = 0; fireAcc = 0; playerRecoil = 0;
+    gates = []; horde = []; titans = []; bullets = []; smoke = []; coins = []; popups = [];
+    groundRings = []; armyBounceT = 0; armyTilt = 0; speedBoostT = 0;
+    boss = null;
+
+    // 1. Left Lane: Endless receding Domino Shoot-to-Flip Gates (coral -2 -> blue +2/+8!)
+    for (let i = 0; i < 20; i++) {
+      const wz = 72 + i * 86;
+      const isMul = (i === 11 || i === 18);
+      const val = isMul ? 2 : (i < 5 ? st.gateBase : (i % 3 === 0 ? 2 : st.gateBase));
+      gates.push({
+        side: 'left', wx0: -0.94, wx1: -0.34, wz,
+        op: isMul ? 'mul' : 'add',
+        val, hitFlash: 0, passed: false,
+      });
+    }
+
+    // 2. Right Lane: Towering Golden Coin-Block Titan guarding massive Golden +99 Jackpot Gate!
+    titans.push({
+      wx: 0.64, wz: 235, hp: st.titanHp, maxHp: st.titanHp,
+      hitFlash: 0, dead: false, jackpot: st.jackpot,
+    });
+    gates.push({
+      side: 'right', wx0: 0.34, wx1: 0.94, wz: 345,
+      op: 'add', val: st.jackpot, isJackpot: true, hitFlash: 0, passed: false,
+    });
+    titans.push({
+      wx: 0.64, wz: 980, hp: Math.round(st.titanHp * 1.9), maxHp: Math.round(st.titanHp * 1.9),
+      hitFlash: 0, dead: false, jackpot: 99,
+    });
+    gates.push({
+      side: 'right', wx0: 0.34, wx1: 0.94, wz: 1120,
+      op: 'add', val: 99, isJackpot: true, hitFlash: 0, passed: false,
+    });
+
+    // 3. Center Lane: Dense carpet of dark shadow pirate-kittens!
+    for (let r = 0; r < 52; r++) {
+      const wz = 140 + r * 32;
+      const cols = 5 + (r % 2);
+      for (let c = 0; c < cols; c++) {
+        const wx = -0.25 + (c / Math.max(1, cols - 1)) * 0.50 + (Math.random() - 0.5) * 0.04;
+        horde.push({
+          wx, wz, hp: 1 + Math.floor(stageIdx * 0.4), maxHp: 1 + Math.floor(stageIdx * 0.4),
+          hitT: 0, phase: Math.random() * 6,
+        });
+      }
+    }
+
+    // Seed initial soaring bullet curtain & iconic white-gold impact smoke so Frame 1 looks alive!
+    if (startPlaying) {
+      mode = 'playing'; hideAllModals(); ensureAudio();
+      showToast(`第 ${stageIdx + 1} 关 · ${st.name}`);
+    }
+    syncHUD();
+  }
+
+  // =========================================================================
+  // 5. HUD & MODALS
+  // =========================================================================
+  function syncHUD() {
+    const st = STAGES[stageIdx];
+    document.getElementById('hudStage').textContent = `第 ${stageIdx + 1} 关`;
+    const pct = Math.min(100, Math.round((distTraveled / st.dist) * 100));
+    document.getElementById('progFill').style.width = `${pct}%`;
+    document.getElementById('progText').textContent = boss ? 'BOSS' : `${pct}%`;
+    document.getElementById('hudSquad').textContent = squad;
+    document.getElementById('hudFlips').textContent = flips;
+    document.getElementById('hudKills').textContent = kills;
+    document.getElementById('hudScore').textContent = score.toLocaleString();
+    const on = !saveData.muted;
+    document.getElementById('muteOn').style.display = on ? 'block' : 'none';
+    document.getElementById('muteOff').style.display = on ? 'none' : 'block';
+  }
+
+  function renderLevelGrid() {
+    const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
+    document.getElementById('titleBest').textContent = saveData.bestScore.toLocaleString();
+    document.getElementById('titleStars').textContent = `${totalStars}/${STAGES.length * 3}`;
+    const el = document.getElementById('levelGrid');
+    el.innerHTML = STAGES.map((st, i) => {
+      const ok = i + 1 <= saveData.unlocked;
+      const s = saveData.stars[i] || 0;
+      return `<button type="button" class="lvl-chip ${i === stageIdx ? 'selected' : ''}" data-lv="${i}" ${ok ? '' : 'disabled'}>
+        <span class="lvl-num">${i + 1}. ${st.name}</span>
+        <span class="lvl-stars">${ok ? '★'.repeat(s) + '☆'.repeat(3 - s) : '🔒'}</span>
+      </button>`;
+    }).join('');
+    el.querySelectorAll('.lvl-chip').forEach(b => b.onclick = () => {
+      stageIdx = Number(b.dataset.lv); loadStage(stageIdx, false); renderLevelGrid();
+    });
+  }
+  function hideAllModals() {
+    document.getElementById('titleModal').classList.add('hidden');
+    document.getElementById('pauseModal').classList.add('hidden');
+    document.getElementById('endModal').classList.add('hidden');
+  }
+  function openPause() {
+    if (mode !== 'playing') return;
+    mode = 'paused';
+    document.getElementById('pauseSub').textContent = `第 ${stageIdx + 1} 关 · ${STAGES[stageIdx].name}`;
+    document.getElementById('pauseModal').classList.remove('hidden');
+  }
+  function openEnd(won) {
+    mode = won ? 'victory' : 'gameover';
+    if (score > saveData.bestScore) saveData.bestScore = score;
+    const stars = won ? (squad >= 60 ? 3 : (squad >= 25 ? 2 : 1)) : 0;
+    if (won) {
+      saveData.stars[stageIdx] = Math.max(saveData.stars[stageIdx] || 0, stars);
+      if (stageIdx + 2 > saveData.unlocked && stageIdx + 1 < STAGES.length) saveData.unlocked = stageIdx + 2;
+      sfxVictory();
+    } else sfxLose();
+    persist();
+    document.getElementById('endTitle').textContent = won ? '冲锋大捷！' : '兵团耗尽';
+    document.getElementById('endSub').textContent = won ? `巨猫王已被 ${squad} 只猫猫军团击退！` : '先扫射左侧红门翻蓝攒兵力！';
+    document.getElementById('endStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('endStats').innerHTML = `
+      <div>剩余兵团<b>${squad} 只</b></div>
+      <div>翻蓝门数<b>${flips}</b></div>
+      <div>击破敌喵<b>${kills}</b></div>`;
+    document.getElementById('endScore').textContent = score.toLocaleString();
+    document.getElementById('endBest').textContent = saveData.bestScore.toLocaleString();
+    const prim = document.getElementById('btnEndPrimary');
+    prim.textContent = (won && stageIdx + 1 < STAGES.length) ? `下一关 · ${STAGES[stageIdx + 1].name} →` : (won ? '重返第 1 关 →' : '重新冲锋 →');
+    prim.onclick = () => loadStage(won ? ((stageIdx + 1) % STAGES.length) : stageIdx, true);
+    document.getElementById('endModal').classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // 6. VFX, SHOOTING & SIMULATION
+  // =========================================================================
+  function spawnSmoke(wx, wz, count = 4, col = '#ffffff') {
+    for (let i = 0; i < count; i++) {
+      smoke.push({
+        wx: wx + (Math.random() - 0.5) * 0.14,
+        wz: wz + (Math.random() - 0.5) * 18,
+        r: 12 + Math.random() * 16,
+        vy: -20 - Math.random() * 25,
+        col, life: 0.34 + Math.random() * 0.2, maxLife: 0.54,
+      });
+    }
+  }
+  function spawnGoldChips(wx, wz, count = 5) {
+    for (let i = 0; i < count; i++) {
+      coins.push({
+        wx, wz, vx: (Math.random() - 0.5) * 0.9, vy: 50 + Math.random() * 75,
+        yOff: 22 + Math.random() * 44, life: 0.6 + Math.random() * 0.25, maxLife: 0.85,
+      });
+    }
+  }
+  function popup(x, y, text, col = '#ffe99c', size = 15) {
+    popups.push({ x, y, text, col, size, life: 0.72, maxLife: 0.72 });
+  }
+
+  function fireCurtain() {
+    const streams = Math.min(8, Math.max(3, Math.floor(Math.sqrt(squad)) + 1));
+    const spread = Math.min(0.46, 0.12 + streams * 0.04);
+    for (let i = 0; i < streams; i++) {
+      const ox = streams === 1 ? 0 : (i / (streams - 1) - 0.5) * spread;
+      bullets.push({ wx: playerWX + ox, wz: 12, dmg: Math.max(1, Math.ceil(squad / 16)) });
+    }
+    playerRecoil = 1;
+    sfxShoot();
+  }
+
+  function stepSim(rawDt) {
+    const dt = Math.min(0.05, rawDt);
+    timeSec += dt;
+    if (toastT > 0) { toastT -= dt; if (toastT <= 0) document.getElementById('toast').classList.remove('show'); }
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+    if (mode !== 'playing') return;
+
+    const st = STAGES[stageIdx];
+    if (moveDir !== 0) { targetWX = Math.max(-0.78, Math.min(0.78, targetWX + moveDir * 1.45 * dt)); hasMoved = true; }
+    const dwx = targetWX - playerWX;
+    playerWX += dwx * Math.min(1, dt * 15);
+    armyTilt += (Math.max(-0.14, Math.min(0.14, dwx * 0.4)) - armyTilt) * Math.min(1, dt * 12);
+    if (armyBounceT > 0) armyBounceT = Math.max(0, armyBounceT - dt * 3.5);
+    if (speedBoostT > 0) speedBoostT = Math.max(0, speedBoostT - dt);
+    if (playerRecoil > 0) playerRecoil = Math.max(0, playerRecoil - dt * 8);
+
+    // Advance bridge scroll (slight adrenaline rush boost after +99 / ×2!)
+    const boostMul = speedBoostT > 0 ? 1.24 : 1.0;
+    const dz = boss ? 0 : st.scroll * boostMul * dt;
+    distTraveled = Math.min(st.dist, distTraveled + dz);
+    if (distTraveled >= st.dist && !boss) {
+      boss = { wx: 0, wz: 300, hp: st.bossHp, maxHp: st.bossHp, hitFlash: 0 };
+      showToast('⚠ 海盗巨猫王拦路！全军集火！', 2.2);
+    }
+
+    // Sweeping rapid bullet curtain
+    fireAcc += dt * (squad >= 30 ? 11.5 : 8.8);
+    if (fireAcc >= 1) { fireAcc -= 1; fireCurtain(); }
+
+    // Scroll world entities
+    for (const g of gates) {
+      g.wz -= dz;
+      if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt * 8);
+      if (!g.passed && g.wz <= 12) {
+        if (playerWX >= g.wx0 - 0.1 && playerWX <= g.wx1 + 0.1) {
+          g.passed = true;
+          const p = project(playerWX, 0);
+          if (g.op === 'mul') {
+            squad = Math.min(240, squad * g.val);
+            popup(p.x, p.y - 36, `兵团 ×${g.val}!`, '#b8f0ff', 18);
+            groundRings.push({ x: p.x, y: p.y + 4, r: 16, maxR: 84, col: '#80e5ff', life: 0.42, maxLife: 0.42 });
+            armyBounceT = 1.0; speedBoostT = 2.5; sfxJackpot();
+          } else {
+            squad = Math.max(0, squad + g.val);
+            if (g.val > 0) {
+              popup(p.x, p.y - 36, `+${g.val} 喵!`, g.isJackpot ? '#fff280' : '#a8ffaa', g.isJackpot ? 22 : 17);
+              groundRings.push({ x: p.x, y: p.y + 4, r: 14, maxR: g.isJackpot ? 110 : 66, col: g.isJackpot ? '#ffe26a' : '#80f5a0', life: 0.4, maxLife: 0.4 });
+              armyBounceT = 1.0;
+              if (g.isJackpot) { speedBoostT = 2.8; sfxJackpot(); showToast(`★ 夺得黄金 +${g.val} 兵团！`); } else sfxFlip();
+            } else { popup(p.x, p.y - 36, `${g.val} 喵`, '#ff9980', 16); shakeT = 0.2; }
+          }
+          if (squad <= 0) { openEnd(false); return; }
+          syncHUD();
+        }
+      }
+    }
+    gates = gates.filter(g => g.wz > -50 && !g.passed);
+
+    for (const t of titans) {
+      t.wz -= dz;
+      if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 8);
+      if (!t.dead && t.wz <= 16) {
+        if (Math.abs(playerWX - t.wx) < 0.34) {
+          squad = Math.max(0, squad - 12); shakeT = 0.25; t.dead = true;
+          if (squad <= 0) { openEnd(false); return; }
+        }
+      }
+    }
+    titans = titans.filter(t => !t.dead && t.wz > -50);
+
+    for (let i = horde.length - 1; i >= 0; i--) {
+      const e = horde[i];
+      e.wz -= (dz + 38 * dt);
+      if (e.hitT > 0) e.hitT -= dt;
+      if (e.wz <= 8) {
+        if (Math.abs(e.wx - playerWX) < 0.24) {
+          squad = Math.max(0, squad - 1); shakeT = 0.08;
+          if (squad <= 0) { openEnd(false); return; }
+        }
+        horde.splice(i, 1);
+      }
+    }
+
+    // Bullets collision against Left Gates, Center Horde, Right Titans, and End Boss!
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.wz += 480 * dt;
+      if (b.wz > 1400) { bullets.splice(i, 1); continue; }
+
+      // Boss check
+      if (boss && Math.abs(b.wz - boss.wz) < 34 && Math.abs(b.wx - boss.wx) < 0.42) {
+        boss.hp -= b.dmg; boss.hitFlash = 1; score += 10;
+        spawnSmoke(b.wx, boss.wz - 10, 2, '#fff5cc');
+        if (boss.hp <= 0) {
+          score += 2000; spawnGoldChips(0, boss.wz, 24); sfxJackpot();
+          boss = null; openEnd(true); return;
+        }
+        bullets.splice(i, 1); continue;
+      }
+
+      // Golden Titan check (blocks +99 jackpot gate!)
+      let hit = false;
+      for (const t of titans) {
+        if (!t.dead && Math.abs(b.wz - t.wz) < 28 && Math.abs(b.wx - t.wx) < 0.28) {
+          t.hp -= b.dmg; t.hitFlash = 1; score += 12;
+          spawnGoldChips(t.wx, t.wz, 2); sfxCoin();
+          if (t.hp <= 0) {
+            t.dead = true; score += 500;
+            spawnGoldChips(t.wx, t.wz, 30); spawnSmoke(t.wx, t.wz, 10, '#ffe99c');
+            const pt = project(t.wx, t.wz);
+            popup(pt.x, pt.y - 44, '碎金破像!', '#ffe866', 18);
+            sfxJackpot(); shakeT = 0.24;
+            showToast(`碎金破像！前方 +${t.jackpot} 金门已敞开！`);
+          }
+          bullets.splice(i, 1); hit = true; break;
+        }
+      }
+      if (hit) continue;
+
+      // Left Domino Gate shoot-to-flip!
+      for (const g of gates) {
+        if (g.side === 'left' && g.op === 'add' && Math.abs(b.wz - g.wz) < 20 && b.wx >= g.wx0 && b.wx <= g.wx1) {
+          const prev = g.val;
+          g.val = Math.min(25, g.val + 1);
+          g.hitFlash = 1; score += 8;
+          if (prev <= 0 && g.val > 0) {
+            flips++; sfxFlip();
+            const gp = project((g.wx0 + g.wx1) / 2, g.wz);
+            groundRings.push({ x: gp.x, y: gp.y - 14 * gp.scale, r: 8, maxR: 48 * gp.scale, col: '#80e5ff', life: 0.34, maxLife: 0.34 });
+            popup(gp.x, gp.y - 32 * gp.scale, '翻蓝!', '#9ee6ff', 13);
+          }
+          bullets.splice(i, 1); hit = true; break;
+        }
+      }
+      if (hit) continue;
+
+      // Center Horde Carpet -> iconic white-gold billowing impact smoke!
+      for (let j = horde.length - 1; j >= 0; j--) {
+        const e = horde[j];
+        if (Math.abs(b.wz - e.wz) < 24 && Math.abs(b.wx - e.wx) < 0.1) {
+          e.hp -= b.dmg; e.hitT = 0.1;
+          if (e.hp <= 0) {
+            horde.splice(j, 1); kills++; score += 15;
+            if (Math.random() < 0.55) spawnSmoke(e.wx, e.wz, 2, '#fffdf5');
+          }
+          bullets.splice(i, 1); break;
+        }
+      }
+    }
+
+    // Smoke / coins / popups
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const s = smoke[i]; s.life -= dt; if (s.life <= 0) smoke.splice(i, 1);
+    }
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i]; c.life -= dt; c.wx += c.vx * dt; c.yOff += c.vy * dt; c.vy -= 260 * dt;
+      if (c.life <= 0) coins.splice(i, 1);
+    }
+    for (let i = groundRings.length - 1; i >= 0; i--) {
+      groundRings[i].life -= dt;
+      if (groundRings[i].life <= 0) groundRings.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i]; p.life -= dt; p.y -= 42 * dt; if (p.life <= 0) popups.splice(i, 1);
+    }
+    if (boss) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 8);
+    syncHUD();
+  }
+
+  // =========================================================================
+  // 7. PSEUDO-3D RENDERING (Receding Bridge, Domino Gates, Golden Titan, Army)
+  // =========================================================================
+  function drawBridgeAndSea(g) {
+    // Shimmering coastal turquoise sea flanking bridge + animated waves
+    const extTop = -viewRect.y / viewRect.s;
+    const extBot = (viewRect.h - viewRect.y) / viewRect.s;
+    const sea = g.createLinearGradient(0, Y_HORIZON, 0, Math.max(H, extBot));
+    sea.addColorStop(0, '#44cae6'); sea.addColorStop(0.55, '#1fa6c9'); sea.addColorStop(1, '#0e4e76');
+    g.fillStyle = sea; g.fillRect(0, Y_HORIZON, W, Math.max(H, extBot) - Y_HORIZON);
+
+    // Subtle perspective-scrolling ocean foam lines for speed sensation!
+    g.save();
+    g.strokeStyle = 'rgba(230,252,255,0.34)';
+    const wOff = distTraveled % 90;
+    for (let z = 90 - wOff; z < 1450; z += 90) {
+      const p = project(0, z);
+      g.lineWidth = Math.max(1, 2.2 * p.scale);
+      g.beginPath(); g.moveTo(0, p.y); g.lineTo(p.x - p.halfRoad - 6, p.y); g.stroke();
+      g.beginPath(); g.moveTo(p.x + p.halfRoad + 6, p.y); g.lineTo(W, p.y); g.stroke();
+    }
+    g.restore();
+
+    // Bridge deck trapezoid (extends seamlessly past bottom on tall mobile ratios!)
+    const pT = project(0, 1800), pB = project(0, -110);
+    g.fillStyle = '#e7d9b8';
+    g.beginPath();
+    g.moveTo(pT.x - pT.halfRoad, pT.y); g.lineTo(pT.x + pT.halfRoad, pT.y);
+    g.lineTo(pB.x + pB.halfRoad, pB.y); g.lineTo(pB.x - pB.halfRoad, pB.y);
+    g.closePath(); g.fill();
+
+    // Slightly darker center horde lane carpet base (extends seamlessly too)
+    g.fillStyle = '#d0c09b';
+    g.beginPath();
+    g.moveTo(pT.x - pT.halfRoad * 0.31, pT.y); g.lineTo(pT.x + pT.halfRoad * 0.31, pT.y);
+    g.lineTo(pB.x + pB.halfRoad * 0.31, pB.y); g.lineTo(pB.x - pB.halfRoad * 0.31, pB.y);
+    g.closePath(); g.fill();
+
+    // Scrolling transverse sandstone seams + lane divider stripes
+    const scrollOff = distTraveled % 64;
+    g.strokeStyle = 'rgba(130, 102, 62, 0.25)';
+    for (let z = 64 - scrollOff; z < 1600; z += 64) {
+      const p = project(0, z);
+      g.lineWidth = Math.max(0.8, 2.2 * p.scale);
+      g.beginPath(); g.moveTo(p.x - p.halfRoad, p.y); g.lineTo(p.x + p.halfRoad, p.y); g.stroke();
+    }
+
+    // Crisp brass-and-pearl bridge rails
+    g.strokeStyle = '#f0c050'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(pT.x - pT.halfRoad, pT.y); g.lineTo(pB.x - pB.halfRoad, pB.y); g.stroke();
+    g.beginPath(); g.moveTo(pT.x + pT.halfRoad, pT.y); g.lineTo(pB.x + pB.halfRoad, pB.y); g.stroke();
+  }
+
+  function drawGate(g, gate) {
+    if (gate.wz < -20 || gate.wz > 1550) return;
+    const pL = project(gate.wx0, gate.wz);
+    const pR = project(gate.wx1, gate.wz);
+    const gw = pR.x - pL.x;
+    const gh = (gate.isJackpot ? 132 : 44) * pL.scale;
+    const gy = pL.y - gh;
+    const isPos = gate.op === 'mul' || gate.val > 0;
+    const isGold = !!gate.isJackpot;
+
+    g.save();
+    // Gate glass panel
+    const grad = g.createLinearGradient(0, gy, 0, pL.y);
+    if (gate.hitFlash > 0.3) { grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#fff3b8'); }
+    else if (isGold) { grad.addColorStop(0, '#fff29c'); grad.addColorStop(1, '#f0a420'); }
+    else if (isPos) { grad.addColorStop(0, 'rgba(92,196,255,0.92)'); grad.addColorStop(1, 'rgba(24,118,225,0.92)'); }
+    else { grad.addColorStop(0, 'rgba(255,148,102,0.92)'); grad.addColorStop(1, 'rgba(226,64,46,0.92)'); }
+
+    g.fillStyle = grad; g.strokeStyle = isGold ? '#fff8c9' : '#361b12'; g.lineWidth = Math.max(1, 2 * pL.scale);
+    g.beginPath(); g.roundRect(pL.x, gy, gw, gh, 5 * pL.scale); g.fill(); g.stroke();
+
+    // Glowing brass torch pillars on both sides!
+    [pL.x, pR.x].forEach(px => {
+      const pw = Math.max(2, 6 * pL.scale);
+      g.fillStyle = '#6d3c28'; g.fillRect(px - pw / 2, gy - 8 * pL.scale, pw, gh + 8 * pL.scale);
+      g.fillStyle = '#ffdf75'; g.beginPath(); g.arc(px, gy - 9 * pL.scale, Math.max(1.5, 4.5 * pL.scale), 0, Math.PI * 2); g.fill();
+    });
+
+    // Big bold number (elevated on Golden Jackpot Gate so +99 gleams clearly above Titan!)
+    const txt = gate.op === 'mul' ? `×${gate.val}` : (gate.val > 0 ? `+${gate.val}` : `${gate.val}`);
+    const fs = Math.max(8, Math.round((isGold ? 36 : 21) * pL.scale));
+    g.font = `900 ${fs}px "PingFang SC", system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = isGold ? '#5c2c00' : '#1b1424'; g.lineWidth = Math.max(1.5, 4 * pL.scale);
+    const ty = isGold ? (gy + gh * 0.24) : (gy + gh * 0.54);
+    g.strokeText(txt, (pL.x + pR.x) / 2, ty);
+    g.fillStyle = '#ffffff'; g.fillText(txt, (pL.x + pR.x) / 2, ty);
+    g.restore();
+  }
+
+  function drawGoldenTitan(g, t) {
+    const p = project(t.wx, t.wz);
+    const s = p.scale;
+    const tw = 96 * s;
+    const th = 162 * s;
+    const hpFrac = Math.max(0.25, t.hp / t.maxHp);
+    g.save(); g.translate(p.x, p.y);
+    // Soft grounded shadow
+    g.fillStyle = 'rgba(30,22,8,0.34)'; g.beginPath(); g.ellipse(0, 4 * s, tw * 0.62, 14 * s, 0, 0, Math.PI * 2); g.fill();
+
+    // Towering Golden Coin-Block Body (iconic stacked glittering bricks!)
+    const cols = 6, rows = Math.max(4, Math.round(10 * hpFrac));
+    const cw = tw / cols, ch = (th * 0.78) / 10;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        // Silhouette legs & shoulders!
+        if (r < 3 && (c === 2 || c === 3)) continue;
+        const bx = -tw / 2 + c * cw;
+        const by = -r * ch - ch;
+        g.fillStyle = t.hitFlash > 0.3 ? '#fff9d6' : ((r + c) % 2 === 0 ? '#ffd238' : '#e09e18');
+        g.strokeStyle = '#7d4d04'; g.lineWidth = Math.max(0.6, 1.2 * s);
+        g.fillRect(bx, by, cw - 0.5, ch - 0.5); g.strokeRect(bx, by, cw - 0.5, ch - 0.5);
+      }
+    }
+    // Fierce Ruby Pirate-Cat Mask on top of Golden Titan!
+    const hy = -rows * ch - 18 * s;
+    g.fillStyle = t.hitFlash > 0.3 ? '#ffffff' : '#c9384e'; g.strokeStyle = '#3d0c16'; g.lineWidth = Math.max(1, 2 * s);
+    g.beginPath(); g.ellipse(0, hy, 26 * s, 20 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-20 * s, hy - 12 * s); g.lineTo(-26 * s, hy - 32 * s); g.lineTo(-6 * s, hy - 18 * s); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(20 * s, hy - 12 * s); g.lineTo(26 * s, hy - 32 * s); g.lineTo(6 * s, hy - 18 * s); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffe966';
+    g.beginPath(); g.arc(-9 * s, hy, 4.2 * s, 0, Math.PI * 2); g.arc(9 * s, hy, 4.2 * s, 0, Math.PI * 2); g.fill();
+
+    // Bold outlined HP number right below feet (matching screenshot `85`!)
+    g.font = `900 ${Math.max(14, Math.round(34 * s))}px "PingFang SC", system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    g.strokeStyle = '#2d1c04'; g.lineWidth = Math.max(2, 5 * s);
+    g.strokeText(String(Math.max(0, Math.ceil(t.hp))), 0, 6 * s);
+    g.fillStyle = '#fff9d6'; g.fillText(String(Math.max(0, Math.ceil(t.hp))), 0, 6 * s);
+    g.restore();
+  }
+
+  function drawHordeUnit(g, e) {
+    if (e.wz < -10 || e.wz > 1500) return;
+    const p = project(e.wx, e.wz);
+    const r = Math.max(2.2, 8.5 * p.scale);
+    g.save(); g.translate(p.x, p.y - r * 0.8 + Math.sin(timeSec * 11 + e.phase) * 1.5 * p.scale);
+    g.fillStyle = e.hitT > 0 ? '#ffffff' : '#3a4652';
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = e.hitT > 0 ? '#ffe99c' : '#232c36';
+    g.beginPath(); g.moveTo(-r * 0.8, -r * 0.4); g.lineTo(-r * 0.9, -r * 1.3); g.lineTo(-r * 0.2, -r * 0.8); g.fill();
+    g.beginPath(); g.moveTo(r * 0.8, -r * 0.4); g.lineTo(r * 0.9, -r * 1.3); g.lineTo(r * 0.2, -r * 0.8); g.fill();
+    g.restore();
+  }
+
+  function drawBossCat(g, b) {
+    const p = project(b.wx, b.wz);
+    const s = p.scale;
+    g.save(); g.translate(p.x, p.y - 46 * s);
+    g.fillStyle = b.hitFlash > 0.3 ? '#fff' : '#692eb8'; g.strokeStyle = '#240c45'; g.lineWidth = 3 * s;
+    g.beginPath(); g.ellipse(0, 0, 64 * s, 50 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#ffcf38';
+    g.beginPath(); g.moveTo(-42 * s, -36 * s); g.lineTo(-50 * s, -72 * s); g.lineTo(-16 * s, -48 * s); g.lineTo(0, -82 * s); g.lineTo(16 * s, -48 * s); g.lineTo(50 * s, -72 * s); g.lineTo(42 * s, -36 * s); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(-22 * s, -4 * s, 8 * s, 0, Math.PI * 2); g.arc(22 * s, -4 * s, 8 * s, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b1424'; g.fillRect(-60 * s, -104 * s, 120 * s, 14 * s);
+    g.fillStyle = '#ff5278'; g.fillRect(-58 * s, -102 * s, 116 * s * Math.max(0, b.hp / b.maxHp), 10 * s);
+    g.restore();
+  }
+
+  function drawCatArmy(g) {
+    const pBase = project(playerWX, 0);
+    const count = Math.min(42, squad);
+    const cols = ['#ffbf2e', '#2998ff', '#4ad657', '#f54b76', '#a85cf6'];
+
+    // First-move swipe hint
+    if (!hasMoved && mode === 'playing') {
+      const sh = Math.sin(timeSec * 4) * 12;
+      g.save(); g.globalAlpha = 0.82; g.fillStyle = '#ffcb45'; g.strokeStyle = '#6b3406'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(pBase.x - 76 + sh, pBase.y); g.lineTo(pBase.x - 56 + sh, pBase.y - 11); g.lineTo(pBase.x - 56 + sh, pBase.y + 11); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(pBase.x + 76 - sh, pBase.y); g.lineTo(pBase.x + 56 - sh, pBase.y - 11); g.lineTo(pBase.x + 56 - sh, pBase.y + 11); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+
+    // Sunflower spiral cluster with kinetic steering lean & celebration hop!
+    const hopY = Math.sin(armyBounceT * Math.PI) * 10;
+    for (let i = count - 1; i >= 0; i--) {
+      const a = i * 2.399;
+      const rad = i === 0 ? 0 : Math.sqrt(i) * 9.5;
+      const cx = pBase.x + Math.cos(a) * rad * 1.15;
+      const cy = pBase.y + Math.sin(a) * rad * 0.56 + Math.sin(timeSec * 14 + i) * 1.8 + playerRecoil * 2.5 - hopY;
+      const col = cols[i % cols.length];
+      g.save(); g.translate(cx, cy); g.rotate(armyTilt);
+      g.fillStyle = 'rgba(20,30,40,0.28)'; g.beginPath(); g.ellipse(0, 10, 9, 4, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = col; g.strokeStyle = '#2d1c30'; g.lineWidth = 1.4;
+      g.beginPath(); g.roundRect(-7, -2, 14, 12, 4); g.fill(); g.stroke();
+      g.fillStyle = '#fff5e0'; g.beginPath(); g.arc(0, -7, 7.2, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-6, -11); g.lineTo(-7, -18); g.lineTo(-2, -13); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(6, -11); g.lineTo(7, -18); g.lineTo(2, -13); g.fill(); g.stroke();
+      g.fillStyle = '#ffe99c'; g.fillRect(4, -14, 4, 10);
+      g.restore();
+    }
+
+    // Floating Golden Army Count Pill
+    g.save();
+    g.fillStyle = 'rgba(14,37,68,0.88)'; g.strokeStyle = '#f0c050'; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(pBase.x - 28, pBase.y - 52, 56, 22, 11); g.fill(); g.stroke();
+    g.font = '900 13px "PingFang SC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffe99c'; g.fillText(`🐱 ${squad}`, pBase.x, pBase.y - 41);
+    g.restore();
+  }
+
+  function render() {
+    ctx.save(); ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, viewRect.w, viewRect.h);
+    ctx.fillStyle = '#2a8fe0'; ctx.fillRect(0, 0, viewRect.w, viewRect.h * 0.5);
+    ctx.fillStyle = '#0e4e76'; ctx.fillRect(0, viewRect.h * 0.5, viewRect.w, viewRect.h * 0.5);
+
+    const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
+    ctx.translate(viewRect.x + sx, viewRect.y + sy);
+    ctx.scale(viewRect.s, viewRect.s);
+    // Re-order sea fill behind horizon, no seam!
+
+    ctx.drawImage(bgCanvas, 0, 0, W, Y_HORIZON + 18);
+    drawBridgeAndSea(ctx);
+
+    // Depth-sorted draw list (gates, horde, titans, boss)
+    const items = [];
+    gates.forEach(g => items.push({ z: g.wz, fn: () => drawGate(ctx, g) }));
+    horde.forEach(e => items.push({ z: e.wz, fn: () => drawHordeUnit(ctx, e) }));
+    titans.forEach(t => items.push({ z: t.wz, fn: () => drawGoldenTitan(ctx, t) }));
+    if (boss) items.push({ z: boss.wz, fn: () => drawBossCat(ctx, boss) });
+    items.sort((a, b) => b.z - a.z);
+    items.forEach(it => it.fn());
+
+    // Golden sweeping bullet curtain!
+    for (const b of bullets) {
+      const p = project(b.wx, b.wz);
+      ctx.save();
+      ctx.fillStyle = '#fff5aa'; ctx.strokeStyle = '#d4820a'; ctx.lineWidth = Math.max(0.7, 1.2 * p.scale);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(1.4, 3.2 * p.scale), Math.max(4, 11 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Iconic layered billowing white-gold impact smoke clouds!
+    for (const s of smoke) {
+      const p = project(s.wx, s.wz);
+      const a = Math.max(0, s.life / s.maxLife);
+      const r = s.r * p.scale * (1.3 - a * 0.35);
+      ctx.save(); ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = s.col;
+      ctx.strokeStyle = 'rgba(255,232,160,0.45)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 10 * p.scale, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(p.x - r * 0.18, p.y - 12 * p.scale, r * 0.58, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Expanding ground shockwave rings (gate flip / pass celebration)
+    for (const gr of groundRings) {
+      const k = 1 - gr.life / gr.maxLife;
+      const a = Math.max(0, gr.life / gr.maxLife);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = gr.col; ctx.lineWidth = 4 * a + 1;
+      ctx.beginPath(); ctx.ellipse(gr.x, gr.y, gr.r + (gr.maxR - gr.r) * k, (gr.r + (gr.maxR - gr.r) * k) * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle peripheral rush speed-lines when squad >= 30 or during adrenaline boost
+    if (mode === 'playing' && (squad >= 30 || speedBoostT > 0)) {
+      ctx.save();
+      ctx.strokeStyle = speedBoostT > 0 ? 'rgba(255,248,180,0.42)' : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const lx = side < 0 ? (10 + (i * 11) % 34) : (W - 10 - (i * 11) % 34);
+        const ly = ((timeSec * 520 + i * 130) % (H - 180)) + 160;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 42); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Flying chipped gold coins
+    for (const c of coins) {
+      const p = project(c.wx, c.wz);
+      ctx.save(); ctx.globalAlpha = Math.max(0, c.life / c.maxLife);
+      ctx.fillStyle = '#ffd538'; ctx.strokeStyle = '#854e04'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(p.x, p.y - c.yOff * p.scale, 5.5 * p.scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    drawCatArmy(ctx);
+
+    for (const p of popups) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.font = `900 ${p.size}px "PingFang SC", system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#1b1424'; ctx.lineWidth = 4; ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 8. CONTROLS & WIRE-UP
+  // =========================================================================
+  function pointerWX(e) {
+    const r = canvas.getBoundingClientRect();
+    const lx = (e.clientX - r.left - viewRect.x) / viewRect.s;
+    return Math.max(-0.78, Math.min(0.78, (lx - W / 2) / 184));
+  }
+  let dragging = false;
+  canvas.addEventListener('pointerdown', e => { dragging = true; hasMoved = true; ensureAudio(); targetWX = pointerWX(e); });
+  canvas.addEventListener('pointermove', e => { if (dragging) targetWX = pointerWX(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => { dragging = false; }));
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveDir = -1;
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveDir = 1;
+    else if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (mode === 'playing') openPause();
+      else if (mode === 'paused') { mode = 'playing'; hideAllModals(); }
+    } else if (e.code === 'KeyM') { saveData.muted = !saveData.muted; persist(); syncHUD(); }
+  });
+  window.addEventListener('keyup', e => {
+    if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && moveDir === -1) moveDir = 0;
+    if ((e.code === 'ArrowRight' || e.code === 'KeyD') && moveDir === 1) moveDir = 0;
+  });
+
+  document.getElementById('btnPause').onclick = openPause;
+  document.getElementById('btnMute').onclick = () => { saveData.muted = !saveData.muted; persist(); syncHUD(); };
+  document.getElementById('btnStart').onclick = () => loadStage(stageIdx, true);
+  document.getElementById('btnResume').onclick = () => { mode = 'playing'; hideAllModals(); };
+  document.getElementById('btnRestart').onclick = () => loadStage(stageIdx, true);
+  document.getElementById('btnToTitle').onclick = () => { mode = 'title'; hideAllModals(); renderLevelGrid(); document.getElementById('titleModal').classList.remove('hidden'); };
+  document.getElementById('btnEndRetry').onclick = () => loadStage(stageIdx, true);
+  document.getElementById('btnEndMenu').onclick = () => { mode = 'title'; hideAllModals(); renderLevelGrid(); document.getElementById('titleModal').classList.remove('hidden'); };
+
+  window.__game = {
+    getState: () => ({
+      mode, stageIdx, squad, flips, kills, score, bullets: bullets.length,
+      gates: gates.length, horde: horde.length, titanHp: titans[0]?.hp ?? 0,
+    }),
+    startLevel: (i) => { loadStage(i, true); render(); },
+    setWX: (x) => { playerWX = targetWX = x; hasMoved = true; },
+    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); render(); },
+    openPause: () => { openPause(); render(); },
+    demoAction: () => {
+      // Sweep center horde + flip left domino gates + chip golden titan for iconic frame!
+      squad = 34; hasMoved = true;
+      playerWX = targetWX = 0.0;
+      for (let i = 0; i < 42; i++) stepSim(1 / 60);
+      spawnSmoke(0, 200, 12, '#ffffff');
+      spawnGoldChips(0.64, 210, 10);
+      // Pre-flip first two left gates to blue for visual contrast!
+      gates.filter(g => g.side === 'left').slice(0, 2).forEach(g => { g.val = 4; });
+      flips = 2;
+      render();
+    },
+  };
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = (ts - lastTs) / 1000; lastTs = ts;
+    stepSim(dt); render();
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  loadStage(2, false);
+  renderLevelGrid();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

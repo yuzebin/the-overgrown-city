@@ -1410,6 +1410,9 @@
   let particles = [];
   let popups = [];
   let parachuteCats = [];
+  let muzzleFlashes = [];
+  let casings = [];
+  let scorchMarks = [];
   let kills = { scout: 0, sniper: 0, striker: 0, heavy: 0 };
   let streak = 0;
   let streakTimer = 0;
@@ -1497,6 +1500,9 @@
     particles = [];
     popups = [];
     parachuteCats = [];
+    muzzleFlashes = [];
+    casings = [];
+    scorchMarks = [];
     kills = { scout: 0, sniper: 0, striker: 0, heavy: 0 };
     freezeTimer = 0;
     shovelTimer = 0;
@@ -1842,6 +1848,13 @@
     });
     player.recoil = 1;
     player.fireCD = player.tier >= 2 ? 0.19 : (player.tier >= 1 ? 0.25 : 0.32);
+    muzzleFlashes.push({ x: player.x + d.x * 19, y: player.y + d.y * 19, dir: player.dir, life: 0.08, maxLife: 0.08, size: player.tier >= 3 ? 13 : 10 });
+    casings.push({
+      x: player.x - d.y * 8, y: player.y + d.x * 8,
+      vx: -d.y * (42 + Math.random() * 24) + (Math.random() - 0.5) * 18,
+      vy: d.x * (42 + Math.random() * 24) - 22,
+      rot: Math.random() * Math.PI, life: 0.9, maxLife: 0.9,
+    });
     spawnSparks(player.x + d.x * 19, player.y + d.y * 19, '#fff2b0', 5, 85);
     sfxFire(player.tier);
   }
@@ -1942,10 +1955,17 @@
       hitstop = 0.036;
       addShake(e.type === 'heavy' ? 5.2 : 3.0, 0.16);
     }
-    spawnBoomRing(e.x, e.y, meta.hullHi, e.type === 'heavy' ? 40 : 30);
+    spawnBoomRing(e.x, e.y, meta.hullHi, e.type === 'heavy' ? 42 : 32);
+    spawnBoomRing(e.x, e.y, '#ffffff', e.type === 'heavy' ? 22 : 16);
+    scorchMarks.push({ x: e.x, y: e.y, r: e.type === 'heavy' ? 18 : 13, life: 6.0, maxLife: 6.0 });
     spawnSparks(e.x, e.y, meta.hullHi, e.type === 'heavy' ? 16 : 11, 155);
     spawnSparks(e.x, e.y, '#fff6cc', 7, 110);
     spawnParachuteCat(e.x, e.y, e.type);
+    if (streak >= 2) {
+      const bonus = streak * 50;
+      score += bonus;
+      spawnPopup(e.x, e.y - 26, `连破 ×${streak} +${bonus}`, '#ffd24d', 13);
+    }
     spawnPopup(e.x, e.y - 12, `+${meta.score}`, '#ffe99c', 14);
     sfxMeowPop(e.type === 'heavy' ? 0.78 : (e.type === 'scout' ? 1.15 : 1.0));
     if (e.hasCrate) spawnPowerup();
@@ -2052,6 +2072,18 @@
         player.x = nx;
         player.y = ny;
         player.treadOff += dt * 36;
+        if (Math.random() < 0.28) {
+          particles.push({
+            type: 'spark',
+            x: player.x - d.x * 11 + (Math.random() - 0.5) * 14,
+            y: player.y - d.y * 11 + (Math.random() - 0.5) * 14,
+            vx: -d.x * 14 + (Math.random() - 0.5) * 16,
+            vy: -d.y * 14 + (Math.random() - 0.5) * 16,
+            r: onIce ? 2.4 : 3.2,
+            color: onIce ? '#d6f9ff' : '#d8c39b',
+            life: 0.26, maxLife: 0.26,
+          });
+        }
       } else {
         // Try sliding slightly along axis when clipping a tile edge
         if (d.x === 0) {
@@ -2292,6 +2324,20 @@
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
+
+    for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+      muzzleFlashes[i].life -= dt;
+      if (muzzleFlashes[i].life <= 0) muzzleFlashes.splice(i, 1);
+    }
+    for (let i = casings.length - 1; i >= 0; i--) {
+      const cs = casings[i];
+      cs.life -= dt; cs.x += cs.vx * dt; cs.y += cs.vy * dt; cs.vx *= 0.90; cs.vy *= 0.90; cs.rot += 10 * dt * (cs.life / cs.maxLife);
+      if (cs.life <= 0) casings.splice(i, 1);
+    }
+    for (let i = scorchMarks.length - 1; i >= 0; i--) {
+      scorchMarks[i].life -= dt;
+      if (scorchMarks[i].life <= 0) scorchMarks.splice(i, 1);
+    }
 
     // Particles & popups
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -2554,9 +2600,10 @@
     g.fillStyle = 'rgba(42, 26, 8, 0.34)';
     g.beginPath(); g.ellipse(0, 3.5, 14.5, 12.5, 0, 0, Math.PI * 2); g.fill();
 
-    // Rotate tank chassis & barrel to facing direction (0=UP)
+    // Rotate tank chassis & barrel to facing direction (0=UP) with subtle fire squash-stretch
     g.save();
     g.rotate(dir * Math.PI / 2);
+    g.scale(1 + recoil * 0.07, 1 - recoil * 0.07);
 
     // Animated rounded treads
     const treadCol = flash ? '#fff6e0' : meta.tread;
@@ -2851,6 +2898,23 @@
 
     drawTerrainPass(ctx, false);
 
+    // Fading warm scorch craters under tanks
+    for (const sc of scorchMarks) {
+      const a = Math.max(0, sc.life / sc.maxLife) * 0.34;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#5c3c22';
+      ctx.beginPath(); ctx.ellipse(sc.x, sc.y, sc.r, sc.r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Spinning ejected brass shell casings
+    for (const cs of casings) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, cs.life / cs.maxLife);
+      ctx.translate(cs.x, cs.y); ctx.rotate(cs.rot);
+      ctx.fillStyle = '#ffcf48'; ctx.strokeStyle = '#6b3e06'; ctx.lineWidth = 0.8;
+      ctx.fillRect(-2.4, -1.2, 4.8, 2.4); ctx.strokeRect(-2.4, -1.2, 4.8, 2.4);
+      ctx.restore();
+    }
+
     // Spawn portal telegraphs
     for (const sp of spawnTelegraphs) {
       const k = 1 - sp.timer / sp.maxTimer;
@@ -2882,6 +2946,24 @@
     }
 
     drawBullets(ctx);
+
+    // Crisp 4-point muzzle flash stars
+    for (const mf of muzzleFlashes) {
+      const k = Math.max(0, mf.life / mf.maxLife);
+      ctx.save(); ctx.translate(mf.x, mf.y); ctx.globalAlpha = k;
+      ctx.rotate(mf.dir * Math.PI / 2);
+      ctx.fillStyle = '#fff9d6';
+      const s = mf.size * (0.7 + k * 0.5);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rr = i % 2 === 0 ? s : s * 0.32;
+        const a = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
 
     // Top foliage canopy pass (ambush stealth!)
     drawTerrainPass(ctx, true);
