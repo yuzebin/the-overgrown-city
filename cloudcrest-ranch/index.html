@@ -1,0 +1,2260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>云岫牧场 · Cloudcrest Ranch</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='%23ba4732'/%3E%3Cpath d='M16 32L32 16L48 32V48H16Z' fill='none' stroke='%23fff0c8' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #fff2d4ef;
+      --paper-solid: #fbf0d3;
+      --paper-edge: #77533e;
+      --paper-inner: #f3d69b;
+      --ink: #394c3c;
+      --brown: #604536;
+      --seal: #c55232;
+      --seal-dk: #9e3920;
+      --gold: #dfa43b;
+      --jade: #5e8c68;
+      --serif: "Kaiti SC", "STKaiti", "Songti SC", "STSong", "Hiragino Mincho ProN", "PingFang SC", serif;
+      --calli: "STKaiti", "Kaiti SC", "DFKai-SB", "BiauKai", "Songti SC", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #faf1cb;
+      color: var(--ink);
+      font-family: var(--serif);
+      user-select: none; -webkit-user-select: none;
+    }
+
+    #view {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      cursor: grab;
+      touch-action: none;
+      display: block;
+    }
+    #view:active { cursor: grabbing; }
+
+    /* Title & Vermilion Seal (taoyuan-threejs soul) */
+    header.brand {
+      pointer-events: none;
+      position: fixed;
+      left: 2.1vw;
+      top: 2.8vh;
+      z-index: 6;
+      transition: opacity 0.35s, transform 0.35s;
+    }
+    .brand-title {
+      display: inline-block;
+      transform: rotate(-2.5deg);
+      text-shadow: 0 0 12px #fff4c9, 0 0 6px #ffefc1, 0 1px 1px #fffdcd;
+    }
+    .brand-title h1 {
+      font-family: var(--calli);
+      font-weight: 700;
+      font-size: clamp(28px, 3.2vw, 56px);
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      color: #3a4a3c;
+    }
+    .brand-title h1 span { display: block; margin-left: 0.65em; }
+    .seal {
+      display: inline-block;
+      vertical-align: 0.22em;
+      margin-left: 0.42em;
+      padding: 0.14em 0.18em;
+      font-family: var(--calli);
+      font-size: 0.3em;
+      line-height: 1.05;
+      font-weight: 700;
+      color: #fff3cc;
+      background: var(--seal);
+      border: 1px solid #9f3e27;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 1px #ffecbf;
+      transform: rotate(5deg);
+      text-shadow: none;
+    }
+    .seal.master {
+      background: #d48e1a;
+      border-color: #8f5c08;
+    }
+
+    /* Compact Parchment Resource Strip */
+    .res-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 10px;
+      padding: 5px 12px;
+      background: #fff2d4e8;
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 20px 22px 21px 19px;
+      box-shadow: inset 0 0 0 1.5px var(--paper-inner), 0 2px 6px rgba(88, 52, 22, 0.22);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brown);
+      font-variant-numeric: tabular-nums;
+      width: fit-content;
+      max-width: min(90vw, 500px);
+    }
+    .res-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .res-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      border: 1px solid rgba(72, 47, 49, 0.45);
+    }
+    .res-lv {
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: var(--seal);
+      color: #fff3cc;
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Top-right Organic Parchment Buttons */
+    aside.tools {
+      display: flex;
+      position: fixed;
+      right: 2.0vw;
+      top: 3.0vh;
+      gap: 8px;
+      z-index: 8;
+      transition: opacity 0.35s;
+    }
+    .orb, #reveal {
+      appearance: none;
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--brown);
+      background: var(--paper);
+      border: 1.5px solid var(--paper-edge);
+      box-shadow: inset 0 0 0 2px #f6d699, 0 2px 5px #582e1133;
+      border-radius: 48% 52% 50% 49%;
+      transition: transform 0.2s, background 0.2s;
+      touch-action: manipulation;
+    }
+    .orb svg, #reveal svg {
+      width: 21px; height: 21px; fill: none; stroke: currentColor;
+      stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .orb:hover, #reveal:hover { transform: translateY(-2px); background: #f5d494; }
+    .orb:active, #reveal:active { transform: translateY(1px) scale(0.94); }
+    .orb.off .note { opacity: 0.42; }
+    .orb .mute { display: none; }
+    .orb.off .mute { display: inline; }
+    .orb.badge-dot { position: relative; }
+    .orb.badge-dot::after {
+      content: ""; position: absolute; right: 4px; top: 4px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--seal); border: 1.5px solid #fff3cc;
+    }
+    #reveal {
+      position: fixed; right: 2vw; top: 3vh; z-index: 9;
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+
+    /* Bottom Parchment Pill Nav + Quick Action Pills */
+    .bottom-bar {
+      position: fixed;
+      bottom: max(2.8vh, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 7;
+      max-width: 96vw;
+      transition: opacity 0.35s;
+    }
+    nav.spots {
+      display: flex; align-items: center; gap: 3px;
+      padding: 4px 8px;
+      background: var(--paper);
+      border: 1.5px solid var(--paper-edge);
+      border-radius: 26px 28px 27px 25px;
+      box-shadow: inset 0 0 0 2px #ffe9b2, 0 2px 6px #58341644;
+    }
+    nav.spots button {
+      appearance: none; border: none; background: none;
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--brown); transition: transform 0.2s, background 0.2s;
+    }
+    nav.spots button:hover { transform: translateY(-1px); background: #f4cd8b; }
+    nav.spots button svg {
+      width: 20px; height: 20px; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    nav.spots span {
+      font-family: var(--calli);
+      font-size: 19px;
+      font-weight: 700;
+      min-width: 4.8em;
+      text-align: center;
+      letter-spacing: 0.08em;
+      color: var(--brown);
+      white-space: nowrap;
+    }
+    nav.spots i { height: 18px; border-left: 1px solid #ab8659; margin: 0 3px; }
+
+    .pill-act {
+      appearance: none;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 22px;
+      border: 1.5px solid var(--paper-edge);
+      background: linear-gradient(180deg, #ffe7a8 0%, #f0be67 100%);
+      box-shadow: inset 0 0 0 1.5px #fff5d1, 0 2px 6px rgba(88, 52, 22, 0.34);
+      font-family: var(--calli);
+      font-size: 17px;
+      font-weight: 700;
+      color: #4f2c12;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.16s, filter 0.16s;
+    }
+    .pill-act:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .pill-act:active { transform: translateY(1px) scale(0.95); }
+    .pill-act.seal-btn {
+      background: linear-gradient(180deg, #d9623e 0%, #ba4526 100%);
+      border-color: #7e2b15;
+      color: #fff6dc;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 232, 180, 0.55), 0 2px 6px rgba(88, 30, 14, 0.38);
+    }
+
+    /* Gentle Toast Banner */
+    .toast {
+      position: fixed;
+      top: 3.4vh;
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 12;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1.5px solid var(--paper-edge);
+      background: #fff4d8f2;
+      box-shadow: inset 0 0 0 1.5px #f7d99c, 0 4px 12px rgba(72, 42, 18, 0.25);
+      color: #4e3222;
+      font-family: var(--serif);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Rice-Paper Slide-Over Ledger Drawer (工坊手账) */
+    .drawer {
+      position: fixed;
+      top: 3vh;
+      right: 1.8vw;
+      bottom: 3vh;
+      width: min(350px, 92vw);
+      z-index: 16;
+      background: linear-gradient(180deg, #fff6de 0%, #f6e4bc 100%);
+      border: 2px solid var(--paper-edge);
+      border-radius: 18px 22px 20px 16px;
+      box-shadow: inset 0 0 0 3px #f4d394, 0 12px 34px rgba(58, 32, 14, 0.32);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(118%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+    }
+    .drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px 10px;
+      border-bottom: 1.5px dashed rgba(119, 83, 62, 0.35);
+    }
+    .drawer-title {
+      font-family: var(--calli);
+      font-size: 23px;
+      font-weight: 700;
+      color: #4f2f1f;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .drawer-title span {
+      font-size: 11px; padding: 2px 6px; background: var(--seal); color: #fff3cc;
+      border-radius: 3px; transform: rotate(3deg);
+    }
+    .drawer-close {
+      appearance: none; border: 1.5px solid var(--paper-edge); background: #fff4d8;
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      color: var(--brown); font-size: 17px; font-weight: 700; line-height: 1;
+    }
+    .drawer-tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 6px; padding: 10px 14px 8px;
+    }
+    .tab-btn {
+      appearance: none; cursor: pointer;
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(119, 83, 62, 0.38);
+      background: rgba(255, 248, 224, 0.65);
+      color: var(--brown);
+      font-family: var(--serif); font-size: 13.5px; font-weight: 700;
+      transition: all 0.16s;
+    }
+    .tab-btn.active {
+      background: var(--seal);
+      border-color: #8f351d;
+      color: #fff5d8;
+      box-shadow: inset 0 0 0 1px rgba(255, 232, 180, 0.5);
+    }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 6px 14px 14px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .ledger-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(119, 83, 62, 0.38);
+      background: rgba(255, 250, 236, 0.85);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .ledger-info h4 { font-size: 15px; color: #462b1c; margin-bottom: 2px; }
+    .ledger-info p { font-size: 12px; color: #785b46; line-height: 1.35; }
+    .ledger-btn {
+      appearance: none; flex-shrink: 0; cursor: pointer;
+      padding: 6px 12px; border-radius: 16px;
+      border: 1.5px solid #8a4b21;
+      background: linear-gradient(180deg, #ffd982 0%, #eab24c 100%);
+      color: #462408; font-family: var(--serif); font-size: 13px; font-weight: 700;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .ledger-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .ledger-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .ledger-btn.done { background: #9db897; border-color: #557050; color: #fffdf5; }
+    .ledger-note {
+      font-size: 12px; color: #785b46; line-height: 1.5;
+      padding: 8px 10px; border-radius: 10px;
+      background: rgba(240, 214, 158, 0.35);
+      border: 1px dashed rgba(119, 83, 62, 0.3);
+    }
+
+    /* Clean Zen Mode */
+    .clean :is(header.brand, aside.tools, .bottom-bar, .drawer) {
+      opacity: 0; pointer-events: none; visibility: hidden;
+    }
+    .clean #reveal { opacity: 0.34; visibility: visible; pointer-events: auto; }
+    .clean #reveal:hover { opacity: 1; }
+
+    /* Loading Overlay */
+    #loading {
+      position: fixed; inset: 0; z-index: 40;
+      background: #faefc7;
+      display: grid; place-content: center; gap: 10px; text-align: center;
+      font-family: var(--calli); font-size: 28px; color: #4d3526;
+      transition: opacity 0.45s ease;
+      pointer-events: none;
+    }
+    #loading small { font-family: var(--serif); font-size: 13px; opacity: 0.72; }
+    #loading.done { opacity: 0; }
+
+    @media (max-width: 720px) {
+      header.brand { top: 14px; left: 12px; }
+      .brand-title h1 { font-size: 26px; }
+      .res-strip { font-size: 11.5px; padding: 4px 9px; gap: 4px 8px; margin-top: 6px; }
+      aside.tools { top: 14px; right: 10px; gap: 5px; }
+      .orb, #reveal { width: 35px; height: 35px; }
+      .bottom-bar { flex-wrap: wrap; justify-content: center; gap: 6px; bottom: max(12px, env(safe-area-inset-bottom)); }
+      nav.spots span { font-size: 16px; min-width: 4.4em; }
+      .pill-act { height: 38px; padding: 0 12px; font-size: 14.5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view" aria-label="可旋转缩放的彩铅水彩 3D 牧场，拖动旋转，滚轮缩放，点击地块播种收割，点击动物收获或喂食，点击溪流一键浇水"></canvas>
+
+  <header class="brand">
+    <div class="brand-title">
+      <h1>云岫<span>牧场<b class="seal" id="rankSeal">牧<br/>歌</b></span></h1>
+    </div>
+    <div class="res-strip" id="resStrip">
+      <span class="res-lv" id="resLv">Lv.1</span>
+      <span class="res-item"><i class="res-dot" style="background:#eab244"></i><b id="resCoins">60</b></span>
+      <span class="res-item"><i class="res-dot" style="background:#e8c456"></i>麦 <b id="resWheat">4</b></span>
+      <span class="res-item"><i class="res-dot" style="background:#fffdf4"></i>奶 <b id="resMilk">2</b></span>
+      <span class="res-item"><i class="res-dot" style="background:#f5c89e"></i>蛋 <b id="resEgg">2</b></span>
+      <span class="res-item"><i class="res-dot" style="background:#e8e0cf"></i>毛 <b id="resWool">1</b></span>
+    </div>
+  </header>
+
+  <aside class="tools">
+    <button id="musicBtn" class="orb off" title="牧歌音乐 (M)" aria-label="牧歌音乐">
+      <svg viewBox="0 0 24 24">
+        <g class="note">
+          <path d="M9 17.5V5l10-2v12.5" />
+          <ellipse cx="6.5" cy="17.5" rx="2.5" ry="2" fill="#98b286" />
+          <ellipse cx="16.5" cy="15.5" rx="2.5" ry="2" fill="#98b286" />
+        </g>
+        <path class="mute" stroke="#c55232" stroke-width="2" d="M4 4l16 16" />
+      </svg>
+    </button>
+    <button id="timeBtn" class="orb" title="切换晨昏 (T)" aria-label="切换晨昏">
+      <svg viewBox="0 0 24 24">
+        <path fill="#eeb95c" d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z" />
+        <path d="M17 3v6m-3-3h6" />
+      </svg>
+    </button>
+    <button id="ledgerBtn" class="orb" title="工坊手账 (B)" aria-label="工坊手账">
+      <svg viewBox="0 0 24 24">
+        <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3Z" fill="#f7dfa4" />
+        <path d="M8 9h8M8 13h6" />
+      </svg>
+    </button>
+    <button id="hideBtn" class="orb" title="纯净观景 (H)" aria-label="纯净观景">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5" />
+        <path fill="#98b286" d="m5 16 5-7 3.5 5 2-2.5 3.5 4.5Z" />
+      </svg>
+    </button>
+  </aside>
+
+  <button id="reveal" title="显示界面 (H)" aria-label="显示界面">
+    <svg viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4" /></svg>
+  </button>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="bottom-bar">
+    <nav class="spots" aria-label="切换观景位置">
+      <button id="prevBtn" title="上一景" aria-label="上一景">
+        <svg viewBox="0 0 24 24"><path d="m15 6-7 6 7 6" /></svg>
+      </button>
+      <span id="spotLabel">牧场全景</span>
+      <button id="nextBtn" title="下一景" aria-label="下一景">
+        <svg viewBox="0 0 24 24"><path d="m9 6 7 6-7 6" /></svg>
+      </button>
+      <i></i>
+      <button id="resetBtn" title="回到全景 (Home)" aria-label="回到全景">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 10v10h14V10M10 20v-6h4v6" />
+          <path fill="#dca666" d="M2 11Q6 9 12 3q6 6 10 8l-5-.5h-10Z" />
+        </svg>
+      </button>
+    </nav>
+    <button id="careBtn" class="pill-act" title="收割麦田并照料动物 (Space)">✦ 一键照料</button>
+    <button id="shopBtn" class="pill-act seal-btn" title="打开工坊手账 (B)">工坊手账</button>
+  </div>
+
+  <section class="drawer" id="drawer" aria-label="工坊手账">
+    <div class="drawer-head">
+      <div class="drawer-title">工坊手账 <span>山居</span></div>
+      <button class="drawer-close" id="drawerClose" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="craft">工坊市集</button>
+      <button class="tab-btn" data-tab="adopt">牧栏领养</button>
+      <button class="tab-btn" data-tab="build">扩建蓝图</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </section>
+
+  <div id="loading">
+    云岫牧场
+    <small>正在研墨调彩 · 铺展山间画卷</small>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as T from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  // =========================================================================
+  // 1. DETERMINISTIC PRNG & MINERAL PIGMENT HELPERS (taoyuan-threejs core)
+  // =========================================================================
+  const V = T.Vector3;
+  const pi = Math.PI;
+  const tau = pi * 2;
+  const { sin, cos, abs, pow, sqrt, min, max, hypot, atan2, floor } = Math;
+  const $ = (sel) => document.querySelector(sel);
+
+  let seed = 23871;
+  function rnd(a = 0, b = 1) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return a + (b - a) * (seed / 4294967296);
+  }
+  const pick = (a) => a[floor(rnd(0, a.length))];
+  const clamp = (v, l = 0, h = 1) => min(max(v, l), h);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rgb = (c) => (Array.isArray(c) ? c : [(c >> 16) & 255, (c >> 8) & 255, c & 255]);
+  function mix(c, d, t) {
+    c = rgb(c); d = rgb(d);
+    return [lerp(c[0], d[0], t), lerp(c[1], d[1], t), lerp(c[2], d[2], t)];
+  }
+  function shade(c, t) {
+    c = rgb(c);
+    return [c[0] + t, c[1] + t * 0.95, c[2] + t * 0.76];
+  }
+  const css = (c, a = 1) => 'rgba(' + rgb(c).map(Math.round).join(',') + ',' + a + ')';
+  function makeCanvas(w, h = w) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c.getContext('2d');
+  }
+  function toTex(ctx) {
+    const t = new T.CanvasTexture(ctx.canvas);
+    t.anisotropy = 4;
+    return t;
+  }
+
+  const ink = 0x482f31;
+  const wood = 0x915434;
+  const dark = 0x69392c;
+  const honey = 0xc68149;
+  const straw = 0xe5ac59;
+  const cream = 0xffedbc;
+  const vermilion = 0xcf4928;
+
+  // =========================================================================
+  // 2. RENDERER, CAMERA & BATCHED VERTEX-COLOR BUILDERS
+  // =========================================================================
+  const renderer = new T.WebGLRenderer({
+    canvas: $('#view'),
+    alpha: false,
+    antialias: false,
+    powerPreference: 'high-performance',
+  });
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
+
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-20, 20, 11, -11, 1, 180);
+  const paints = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+
+  let vertices = [], colors = [], triangles = [];
+  const animated = [];
+  const motion = (fn) => animated.push(fn);
+
+  function group(x = 0, y = 0, z = 0, angle = 0, s = 1, parent = scene) {
+    const g = new T.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = angle;
+    g.scale.setScalar(s);
+    parent.add(g);
+    return g;
+  }
+  function flush(parent = scene, mat = paints) {
+    if (!vertices.length) return null;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('color', new T.Uint8BufferAttribute(new Uint8ClampedArray(colors), 3, true));
+    geo.setIndex(triangles);
+    const m = new T.Mesh(geo, mat);
+    parent.add(m);
+    vertices = []; colors = []; triangles = [];
+    return m;
+  }
+  function pt(x, y, z, c) {
+    vertices.push(x, y, z);
+    colors.push(...rgb(c));
+    return vertices.length / 3 - 1;
+  }
+  function quad(a, b, c, d) { triangles.push(a, b, d, b, c, d); }
+  function sheet(n, m, fn) {
+    const base = vertices.length / 3;
+    for (let j = 0; j <= m; j++) {
+      for (let i = 0; i <= n; i++) {
+        fn(i / n, j / m, i, j);
+        const k = base + i + j * (n + 1);
+        if (i && j) quad(k - n - 2, k - n - 1, k, k - 1);
+      }
+    }
+  }
+  function rod(a, b, r, col, rt = r, n = 6) {
+    const axis = new V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (axis.lengthSq() < 1e-6) return;
+    axis.normalize();
+    const i = new V().crossVectors(axis, abs(axis.z) > 0.91 ? new V(1, 0, 0) : new V(0, 0, 1)).normalize();
+    const j = new V().crossVectors(axis, i);
+    const start = vertices.length / 3;
+    for (let k = 0; k < n; k++) {
+      const u = (tau * k) / n;
+      const x = cos(u) * i.x + sin(u) * j.x;
+      const y = cos(u) * i.y + sin(u) * j.y;
+      const z = cos(u) * i.z + sin(u) * j.z;
+      const c = shade(col, (-x * 0.45 + y * 0.77 + z * 0.24) * 17);
+      pt(a[0] + x * r, a[1] + y * r, a[2] + z * r, c);
+      pt(b[0] + x * rt, b[1] + y * rt, b[2] + z * rt, c);
+      const q = start + k * 2;
+      const h = start + ((k + 1) % n) * 2;
+      quad(q, h, h + 1, q + 1);
+      if (k > 0 && k < n - 1) triangles.push(start, q, h, start + 1, q + 1, h + 1);
+    }
+  }
+  function line(points, r, c, end = r, n = 5) {
+    for (let i = 1; i < points.length; i++) {
+      rod(points[i - 1], points[i], lerp(r, end, (i - 1) / (points.length - 1)), c, lerp(r, end, i / (points.length - 1)), n);
+    }
+  }
+  function pole(x, y, z, r, h, c, r2 = r, n = 9) { rod([x, y, z], [x, y + h, z], r, c, r2, n); }
+  function box(x, y, z, w, h, d, c, rot = 0, tilt = 0) {
+    const base = vertices.length / 3;
+    for (let i = 0; i < 8; i++) {
+      const u = (i & 1 ? 0.5 : -0.5) * w;
+      const v = (i & 2 ? 0.5 : -0.5) * h;
+      const f = (i & 4 ? 0.5 : -0.5) * d;
+      const l = f * cos(tilt) - v * sin(tilt);
+      pt(
+        x + u * cos(rot) + l * sin(rot),
+        y + v * cos(tilt) + f * sin(tilt),
+        z + l * cos(rot) - u * sin(rot),
+        shade(c, (i & 2 ? 7 : -10) - (i & 1 ? 5 : 0))
+      );
+    }
+    for (const [a, b, e, f] of [[0,1,3,2],[4,5,7,6],[0,4,6,2],[1,5,7,3],[2,3,7,6],[0,1,5,4]]) {
+      quad(base + a, base + b, base + e, base + f);
+    }
+  }
+  function oval(x, y, z, a, b, d, c, n = 8, rot = 0, m = 5) {
+    sheet(n, m, (s, t) => {
+      const u = cos(tau * s) * sin(pi * t);
+      const w = sin(tau * s) * sin(pi * t);
+      const v = -cos(pi * t);
+      pt(
+        x + a * u * cos(rot) + d * w * sin(rot),
+        y + b * v,
+        z + d * w * cos(rot) - a * u * sin(rot),
+        shade(c, 16 * v - 7 * u + 3 * w)
+      );
+    });
+  }
+  function ring(x, y, z, r, c, weight = 0.022, n = 14, ratio = 1, axis = 'y') {
+    const points = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (tau * i) / n;
+      points.push(axis === 'x' ? [x, y + r * sin(a), z + r * cos(a)] : axis === 'z' ? [x + r * cos(a), y + r * sin(a), z] : [x + r * cos(a), y, z + r * sin(a) * ratio]);
+    }
+    line(points, weight, c, weight, 4);
+  }
+
+  // Soft radial sprite map for lantern glow & smoke/mist puffs
+  const soft = makeCanvas(128);
+  const dot = soft.createRadialGradient(64, 64, 0, 64, 64, 64);
+  dot.addColorStop(0, '#fff'); dot.addColorStop(0.48, '#fff9'); dot.addColorStop(0.99, '#fff0');
+  soft.fillStyle = dot; soft.fillRect(0, 0, 128, 128);
+  const softMap = toTex(soft);
+
+  function puff(x, y, z, w, h, c, alpha, parent = scene) {
+    const sprite = new T.Sprite(new T.SpriteMaterial({
+      color: new T.Color().setRGB(...rgb(c).map((a) => a / 255)),
+      map: softMap, depthWrite: false, opacity: alpha,
+    }));
+    sprite.scale.set(w, h, 1);
+    sprite.position.set(x, y, z);
+    parent.add(sprite);
+    return sprite;
+  }
+
+  // =========================================================================
+  // 3. FLOATING CLIFF TABLETOP, MINERAL SHADER, WATERFALL & 2048px GROUND ATLAS
+  // =========================================================================
+  const curve2 = (data) => new T.CatmullRomCurve3(data.map(([x, z]) => new V(x, 0, z)));
+  const rim = curve2([
+    [-13, -6], [-11.5, -10], [-6.3, -12.4], [-2.7, -12], [1, -14], [8, -13.8],
+    [13, -11], [15.4, -8.3], [14.7, -5.5], [15.1, -3], [14.9, 0.7], [13.3, 2.7],
+    [13.8, 4.7], [12.4, 6.7], [9.6, 7.7], [9, 10.1], [6.8, 12.2], [3.1, 13.4],
+    [-1.8, 13.1], [-6.4, 11.9], [-8.6, 10.2], [-10, 7.2], [-12.3, 6], [-13.8, 2.8],
+    [-13.5, -0.35], [-14, -3],
+  ]);
+  rim.closed = true;
+  function rimPoint(t) {
+    const p = rim.getPoint((t + 1) % 1);
+    const q = 0.12 * sin(71 * tau * t) + 0.15 * sin(24 * tau * t) + 0.08 * sin(130 * tau * t);
+    return [p.x + (q * p.x) / 14, p.z + (q * p.z) / 14];
+  }
+
+  // Mineral strata shader (faithful to taoyuan-threejs)
+  const minerals = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    vertexColors: true,
+    vertexShader: `
+      attribute vec2 strata;
+      varying vec2 layer; varying vec3 pigment;
+      void main(){
+        layer = strata; pigment = color;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 layer; varying vec3 pigment;
+      float stripe(float q, float width){
+        float aa = clamp(fwidth(q) * .67, .001, .12);
+        return 1. - smoothstep(width - aa * .45, width + aa, abs(fract(q + .5) - .5));
+      }
+      void main(){
+        float a = layer.x, h = layer.y;
+        float f = sin(a*4.+h*2.) + .55*sin(a*7.-h*3.5) + .13*sin(a*17.+h*5.);
+        float ripple = .012*(sin(39.*a+h*8.) + sin(24.*a-h*14.) + .42*sin(85.*a+h*69.));
+        float v = h + (.084*f + .046*sin(6.*a+h*3.) + ripple*.32)*sin(h*3.14);
+        float q = v*6.8 + sin(v*14.+a)*.31;
+        float strength = .55 + .35*sin(a*3.-h*9.) + .1*sin(a*14.+h*31.);
+        float cut = stripe(q, .023)*strength;
+        float rim = stripe(q-.079, .047)*strength;
+        float fleck = smoothstep(.54, .88, sin(a*9.-h*11.+3.*sin(a*2.)));
+        float marks = stripe(q*2.004-.096, .035)*fleck;
+        float stroke = smoothstep(.14, .49, v)*(1.-smoothstep(.9, 1.08, v));
+        vec3 c = pigment + stroke*(.036*sin(6.28318*q-.94) + .069*rim - .17*cut - .059*marks);
+        c += .014*sin(6.28318*q*3.+a*2.) + .012*sin(38.*a+14.*v);
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  });
+
+  let bandsUV = [];
+  function flushStone() {
+    const obj = flush(scene, minerals);
+    if (obj) obj.geometry.setAttribute('strata', new T.Float32BufferAttribute(bandsUV, 2));
+    bandsUV = [];
+  }
+
+  const crags = [
+    0x376d65, 0x488270, 0x68a27c, 0x719579, 0x50857b, 0x987e61, 0xc58a65, 0xd49471,
+    0xb76c59, 0xa8695c, 0xd7a581, 0xcf9974, 0xb67560, 0xc18d73, 0x9f675a, 0x96675b,
+    0xbb8d78, 0xc9a78d, 0xbc9483,
+  ];
+  const azurite = [0x355e5a, 0x618f7b, 0xb3996a, 0x678c76, 0x469a99, 0x36778a, 0x286493, 0x538ebc];
+  const jade = [0x496857, 0x437761, 0x7b9a74, 0x508277, 0x669d8b, 0x3f876f, 0x659f7d, 0x88b785];
+  const loess = [0x506f5e, 0xa56653, 0xd18961, 0xe4ac7c, 0xdb9268, 0xb96658, 0xd59a71, 0x509076, 0x408e7c, 0x72ae82];
+
+  function buildCliff() {
+    sheet(540, 46, (t, h) => {
+      const [x, z] = rimPoint(t);
+      const a = tau * t;
+      const fold = sin(a * 13 + sin(a * 19)) * 0.51 + sin(a * 41) * 0.32 + 0.18 * sin(a * 67) + 0.13 * sin(a * 108);
+      const wave = sin(a * 17 + h * 4 + fold * 2) * 0.3 + sin(a * 28 + h * 7) * 0.23 + sin(a * 69) * 0.1;
+      const y = -h * (16 + 10 * max(0, h - 0.54) * 2.174);
+      const weight = 1 - Math.exp(-h * 20);
+      const r = 1 + weight * (fold * 0.031 + 0.009 * sin(a * 108 + h * 6) - 0.034 * sin(h * 5) - h * 0.075);
+      const band = clamp((h * 1.26 - weight * (0.27 * fold + 0.28 * wave) + h * 0.05 * sin(a * 11)) * 17, 0, 17.999);
+      const paint = mix(crags[floor(band)], crags[floor(band) + 1], band % 1);
+      const c = shade(paint, weight * (17 * sin(a * 33 + h * 2.3) + 14 * fold + 13 * wave + 6 * sin(a * 91)) + rnd(-4, 4));
+      const flap = sin(a * 36 + h * 5 + wave * 3) + 0.42 * sin(a * 49 + h * 13);
+      const bend = 0.103 * flap * weight + 0.055 * sin(h * 23 + a * 18) * weight;
+      bandsUV.push(a * 11, clamp(0.958 - h * 1.69 + 0.124 * fold + 0.071 * wave + 0.081 * flap));
+      pt(x * r + bend, y, z * r + 0.783 * bend, mix(c, 0xf9ebcb, clamp((h - 0.34) * 1.83)));
+    });
+    flushStone();
+  }
+
+  function mount(x, y, z, w, h, d, cols, sd = 0) {
+    if (h < 10) {
+      const dist = hypot(x, z);
+      const drop = min(1, max(0, (dist - 8) * 0.38)) * clamp(0.24 + 0.18 * h + 0.11 * sin(x * 4 + z));
+      if (drop > 0) {
+        sheet(30, 8, (t, u) => {
+          const a = t * tau;
+          const f = 0.052 * sin(a * 3 + sd) + 0.065 * sin(a * 5) + 0.028 * cos(a * 9 + sd);
+          const r = (1 + f + 0.074 * sin(sd) + 0.027 * cos(a * 11 + sd) + 0.02 * cos(13 * a)) * (1 - u * u * 0.32);
+          const inset = 1 - 0.32 * u * u;
+          bandsUV.push(a + sd, 0.92 - u * 0.863 + 0.091 * sin(4 * a + u * 3));
+          pt((x + w * r * cos(a)) * inset, y - u * 5.82 * drop, (z + d * r * sin(a)) * inset,
+            shade(mix(cols[0], 0xce9366, clamp((u - 0.11 + sin(6 * a + u * 2) * 0.09) * 2.4)), f * 78 - 14 * cos(a) + 15 * sin(5 * a + u * 5)));
+        });
+      }
+    }
+    const bands = cols.length - 1;
+    sheet(32, 18, (t, u) => {
+      const a = t * tau;
+      const f = 0.052 * sin(a * 3 + sd + u * 4) + 0.065 * sin(a * 5 + u * 1.4) + 0.028 * cos(a * 9 - u * 2 + sd);
+      const v = sin(u * 1.58);
+      const r = pow(max(0.0001, cos(1.57079 * u)), 0.71) * (1 + f + 0.074 * sin(v * 8 + sd) + 0.027 * cos(a * 11 + sd + v * 9));
+      const s = clamp(v + f * 1.3 * sin(u * pi) + 0.068 * sin(3 * a + u * 8) * sin(u * pi), 0, 0.9999) * bands;
+      const k = mix(cols[floor(s)], cols[floor(s) + 1], s % 1);
+      bandsUV.push(a + sd, v);
+      pt(x + w * (r * cos(a) + 0.19 * v * sin(sd)), y + h * (v + sin(u * pi) * (0.039 * sin(a * 5 + sd))), z + d * (r * sin(a) + 0.12 * v * cos(sd)),
+        shade(k, -13 * cos(a) + f * 96 + 4 * sin(a * 12 + u * 12) + rnd(-3, 3)));
+    });
+  }
+  const rock = (x, z, w, h = w * 0.78, col = azurite, y = -0.14) => mount(x, y, z, w, h, w * rnd(0.62, 0.9), col, rnd(0, tau));
+
+  function buildMountains() {
+    rock(5.96, -13.39, 2.33, 3.44, jade, -0.39);
+    rock(5.1, -12.67, 1.43, 1.97, azurite);
+    rock(6.87, -12.73, 1.33, 1.58, jade);
+    for (const [x, z, w, h] of [
+      [-12, -7.6, 1.95, 3.4], [-9.3, -10, 2.3, 2.7], [-5, -10.6, 2.6, 2.5],
+      [-1.8, -11, 2.1, 3.0], [1.2, -11.8, 1.75, 2.5], [4.0, -12, 1.75, 2.8],
+      [11.8, -9.1, 1.9, 2.45], [13.7, -7.8, 2.1, 2.2],
+      [12.55, 1.15, 1.4, 1.7], [-12.8, 0.5, 1.12, 1.55], [-9, 7.55, 0.85, 1.35],
+    ]) {
+      rock(x, z, w, h);
+      rock(x - w * 0.78, z + 0.27, w * 0.66, h * 0.6, jade);
+    }
+    for (const [x, z, w, h] of [
+      [-0.3, -13.37, 3.1, 5.4], [2.4, -14, 2.35, 4.9], [8.8, -13.2, 2.4, 4.5], [12, -12.3, 2.72, 5.9],
+    ]) mount(x, -2, z, w, h + 2, w * 0.85, loess, rnd(0, 6));
+    for (let i = 0; i < 82; i++) {
+      const [x, z] = rimPoint(rnd());
+      if ((x > 10 && z < 0.3 && z > -6) || (x > 9 && z > 3 && z < 6.4)) continue;
+      const r = rnd(0.26, 1.15);
+      rock(x * 0.976, z * 0.976, r * 1.32, r * rnd(0.76, 1.15), pick([jade, jade, jade, azurite]), -0.52);
+    }
+    flushStone();
+  }
+
+  // Ground watercolor atlas (2048px)
+  const grd = makeCanvas(2048);
+  const res = 2048 / 36;
+  grd.translate(1024, 1024);
+  grd.scale(res, res);
+  function wash(x, z, w, d, c, a = 0.65, angle = 0, ctx = grd) {
+    ctx.save();
+    ctx.translate(x, z);
+    ctx.rotate(angle);
+    ctx.scale(w, d);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, css(c, a));
+    g.addColorStop(0.58, css(c, a * 0.63));
+    g.addColorStop(1, css(c, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  const shadeGround = (x, z, w, d = w * 0.7, op = 0.68, angle = 0) => wash(x + 0.08, z + 0.08, w, d, 0x173e40, op, angle);
+  function brushPath(path, r, c, op, ctx = grd) {
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.strokeStyle = css(c, op);
+    ctx.lineWidth = r;
+    ctx.beginPath();
+    path.getPoints(90).forEach(({ x, z }) => ctx.lineTo(x, z));
+    ctx.stroke();
+  }
+
+  const river = curve2([
+    [5.8, -13.35], [5.3, -10.8], [6.0, -8.2], [6.2, -6.2],
+    [7.2, -4.6], [9.1, -3.7], [11.0, -3.9], [13.2, -3.4], [15.25, -2.55],
+  ]);
+  function bank(u) {
+    const p = river.getPoint(u);
+    const q = river.getTangent(u);
+    const r = 0.8 + 1.05 * Math.exp(-pow((u - 0.62) * 5.6, 2)) + 0.09 * cos(u * 42) + 0.14 * sin(u * 15);
+    if (u > 0.84) { q.x = lerp(q.x, 1, (u - 0.84) / 0.16); q.z *= 1 - (u - 0.84) / 0.16; }
+    return (v) => [p.x + q.z * r * v, p.z - q.x * r * v];
+  }
+
+  const trails = [
+    [[-5.6, -3.2], [-2.5, -1.8], [0.2, 0.2], [2.4, 1.4], [5.6, 2.2]],
+    [[-4.8, -3.2], [-4.8, -0.5], [-4.8, 2.6], [-2.4, 4.6], [1.4, 5.2], [4.2, 4.0]],
+    [[0.2, 0.2], [2.6, -1.5], [5.8, -3.0], [8.5, -3.2]],
+    [[0.2, 0.2], [0.8, -3.4], [1.2, -5.8]],
+  ].map(curve2);
+
+  function paintMeadow() {
+    grd.fillStyle = '#528464';
+    grd.fillRect(-18, -18, 36, 36);
+    wash(-0.5, 0.5, 15.8, 13.5, 0x91ae63, 1);
+    for (let i = 0; i < 1600; i++) {
+      const w = rnd(0.5, 2.4);
+      wash(rnd(-16, 16), rnd(-15, 15), w, w * rnd(0.38, 1),
+        pick([0x2f7768, 0xb6bb64, 0x3c8c77, 0x6eaa67, 0x2d725f]), rnd(0.07, 0.23), rnd(0, 3));
+    }
+    // Ranch ochre trails
+    for (const path of trails) {
+      for (let r = 2.0; r > 0.52; r -= 0.22) brushPath(path, r, 0xf1bb76, 0.155);
+      for (let i = 0; i < 240; i++) {
+        const { x, z } = path.getPoint(rnd());
+        wash(x + rnd(-0.6, 0.6), z + rnd(-0.52, 0.52), rnd(0.12, 0.5), rnd(0.08, 0.4),
+          pick([0xf3da91, 0xac994d, 0xd99757, 0xf2cf86]), rnd(0.07, 0.22));
+      }
+    }
+    // Soft sun-baked courtyard pads under barn, pasture & wheat terrace
+    wash(-5.6, -5.2, 4.6, 3.8, 0xc9a457, 0.68);
+    wash(3.9, 2.9, 4.4, 3.4, 0x9ebc68, 0.52);
+    wash(-4.8, 2.6, 4.2, 3.2, 0xc39c58, 0.56);
+    wash(1.2, -6.4, 2.8, 2.4, 0xc9a457, 0.48);
+    // Colored-pencil fine hatching strokes
+    for (let i = 0; i < 42000; i++) {
+      grd.fillStyle = pick(['#edcc6d22', '#ebd69922', '#21585725', '#376b571d']);
+      grd.fillRect(rnd(-16, 16), rnd(-14, 14), rnd(0.02, 0.13), rnd(0.012, 0.055));
+    }
+    for (let i = 0; i < 180; i++) {
+      for (const v of [-1, 1]) {
+        const [x, z] = bank(i / 180)(v);
+        shadeGround(x, z, 0.52, 0.44, 0.17);
+      }
+    }
+  }
+
+  function buildGroundMesh() {
+    const map = toTex(grd);
+    const p = [], uv = [], ids = [];
+    for (let i = 0; i < 620; i++) {
+      const [x, z] = rimPoint(i / 620);
+      p.push(x, 0, z);
+      uv.push(0.5 + x / 36, 0.5 - z / 36);
+      ids.push(new T.Vector2(x, z));
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(T.ShapeUtils.triangulateShape(ids, []).flat());
+    const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map, side: T.DoubleSide }));
+    scene.add(mesh);
+    return mesh;
+  }
+
+  const clickableRiverMeshes = [];
+  function buildWaterAndFall() {
+    sheet(140, 22, (u, v) => {
+      const t = v * 2 - 1;
+      const [x, z] = bank(u)(t);
+      let color = mix(0x60a6ba, 0x9dcdc5, pow(abs(t), 2));
+      if (abs(t) > 0.97) color = 0xe0e6ba;
+      const ripple = sin(66 * u + 3 * v + 0.8 * sin(5 * v)) + sin(45 * v + u * 43 + 2 * sin(11 * u));
+      color = shade(color, ripple * 3.4);
+      pt(x, 0.044 + sin(u * 55 + t) * 0.004, z, shade(color, 5 * sin(u * 32 + v * 9) + rnd(-3, 3)));
+    });
+    for (let i = 0; i < 80; i++) {
+      const [x, z] = bank(rnd(0.08, 0.97))(rnd(-0.9, 0.9));
+      oval(x, 0.052, z, rnd(0.04, 0.28), 0.006, rnd(0.01, 0.038), pick([0xa3d7d0, 0x65b2b9, 0x80c5cb, 0xc3e6d6]), 6, 0, 2);
+    }
+    const rm = flush(scene);
+    if (rm) { rm.userData = { kind: 'river' }; clickableRiverMeshes.push(rm); }
+
+    // Ballistic waterfall plunging into warm valley mist
+    const lip = bank(1);
+    sheet(24, 34, (u, t) => {
+      const [x, z] = lip(1 - 2 * u);
+      const f = 1 - Math.exp(-t * 3.1);
+      const wy = 0.05 - 15.8 * t * t;
+      const wx = x + 1.55 * f;
+      const wz = z + 0.38 * f + sin(u * 22 + t * 8) * 0.08;
+      let col = mix(0x7ac3d1, 0xf2f7ef, clamp(0.32 + 0.55 * t + 0.22 * sin(u * 35)));
+      pt(wx, wy, wz, col);
+    });
+    flush(scene);
+    // Mist puffs at waterfall lip & drop
+    for (let i = 0; i < 8; i++) {
+      const sp = puff(15.6 + rnd(-0.4, 1.2), -2.4 - i * 1.4, -2.4 + rnd(-0.6, 0.6), 2.8 + rnd(0, 1.6), 1.9 + rnd(0, 1.1), 0xfff8dc, 0.34);
+      const by = sp.position.y, ph = rnd(0, 6);
+      motion((t) => { sp.position.y = by + sin(t * 0.8 + ph) * 0.22; });
+    }
+  }
+
+  // Pale ink distant mountain panorama background
+  function panorama(ratio) {
+    const bg = makeCanvas(2048, Math.ceil(2048 / ratio));
+    const { width: w, height: h } = bg.canvas;
+    const sky = bg.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#fff3ba');
+    sky.addColorStop(0.55, '#fbefd3');
+    sky.addColorStop(1, '#f2e3bf');
+    bg.fillStyle = sky;
+    bg.fillRect(0, 0, w, h);
+    const save = seed; seed = 321;
+    for (let k = 0; k < 3; k++) {
+      for (let i = -1; i < 12; i++) {
+        const x = ((i + rnd(-0.26, 0.32)) * w) / 10;
+        const y = h * rnd(-0.08, 0.24) + k * h * 0.24;
+        const b = rnd(0.07, 0.22) * max(w, h * 1.44);
+        const col = [0xb2a98a, 0x839383, 0x68847a][k];
+        const g = bg.createLinearGradient(x, y, x, y + h * 0.62);
+        g.addColorStop(0, css(col, 0.4)); g.addColorStop(0.72, css(col, 0.15)); g.addColorStop(1, css(col, 0));
+        bg.fillStyle = g;
+        bg.beginPath();
+        for (let j = -1; j <= 1; j += 0.008) {
+          const v = pow(abs(j), 1.71);
+          bg.lineTo(x + b * j + 0.1 * b * sin(v * 6 + i), y + h * (0.78 * v + 0.016 * sin(j * 9) + 0.012 * sin(j * 18)) + rnd(-2, 2));
+        }
+        bg.lineTo(x + b, y + h); bg.lineTo(x - b, y + h); bg.fill();
+      }
+      for (let j = 0; j < 14; j++) wash(rnd(0, w), h * (rnd(0.16, 0.54) + 0.28 * k), rnd(0.07, 0.41) * w, rnd(0.014, 0.11) * h, 0xfff4dc, 0.62, 0, bg);
+    }
+    for (let j = 0; j < 8; j++) {
+      const x = rnd(0, w), y = h * (0.28 + j * 0.085), wd = rnd(0.1, 0.26) * w;
+      for (let i = 0; i < 5; i++) {
+        const u = i / 5;
+        wash(x + wd * (u - 0.5) * 1.8, y + sin(6 * u + j) * 0.013 * h, wd * rnd(0.5, 1.3), rnd(0.012, 0.026) * h, 0xfff9db, 0.22, -0.05, bg);
+      }
+    }
+    seed = save;
+    return toTex(bg);
+  }
+
+  // =========================================================================
+  // 4. HAND-DABBED INK-EDGED FOLIAGE BILLBOARD BATCHES
+  // =========================================================================
+  const leafPalettes = [
+    [0x204f45, 0x396644, 0x568337, 0x88a83b, 0xb7c74a, 0xf3dc64], // pine/bamboo
+    [0x9a4030, 0xbf5e25, 0xe38928, 0xfbb334, 0xffcf4d, 0xffdf80], // ginkgo gold
+    [0x854030, 0xb14421, 0xd85823, 0xed7435, 0xf48b38, 0xffb249], // persimmon
+    [0x963a41, 0xc56262, 0xeb8b82, 0xffaea0, 0xffc69c, 0xffe2bb], // peach blossom
+    [0x34634d, 0x539056, 0x7dac53, 0xadbf54, 0xe3bd40, 0xf8e86c], // willow green
+  ];
+  function makeSpray(kind) {
+    const cx = makeCanvas(256);
+    const pal = leafPalettes[kind];
+    function daub(x, y, r, a, cl, stroke) {
+      cx.beginPath();
+      cx.ellipse(x, y, r, r * rnd(0.44, 0.94), a, 0, tau);
+      cx.fillStyle = css(cl, 0.95);
+      cx.fill();
+      if (stroke) {
+        cx.strokeStyle = css(mix(pal[0], ink, 0.58), 0.82);
+        cx.lineWidth = rnd(1.4, 2.3);
+        cx.stroke();
+      }
+    }
+    for (let layer = 0; layer < 3; layer++) {
+      const cnt = layer === 0 ? 38 : layer === 1 ? 210 : 75;
+      for (let j = 0; j < cnt; j++) {
+        const a = rnd(0, tau), r = sqrt(rnd()) * (layer === 0 ? 0.78 : 1);
+        const x = cos(a) * r, y = sin(a) * r;
+        const tone = clamp(0.53 - y * 0.25 - x * 0.1 + rnd(-0.22, 0.22) + 0.14 * (layer - 1), 0, 0.999);
+        const k = tone * 5;
+        const c = shade(mix(pal[floor(k)], pal[floor(k) + 1], k % 1), rnd(-9, 9));
+        daub(128 + x * 102, 129 + y * 92, layer === 0 ? rnd(21, 35) : layer === 1 ? rnd(7, 17) : rnd(3, 8), a + rnd(-0.8, 0.8), c, layer === 1 && (r > 0.85 || rnd() < 0.23));
+      }
+    }
+    return toTex(cx);
+  }
+  const sprays = leafPalettes.map((_, i) => Array.from({ length: 3 }, () => makeSpray(i)));
+  const foliageBatches = new Map();
+  const breeze = { value: 0 };
+
+  function tuft(x, y, z, r, k, h = 1) {
+    const map = pick(sprays[k]);
+    if (!foliageBatches.has(map)) foliageBatches.set(map, []);
+    foliageBatches.get(map).push([x, y, z, r * 2.32, r * 1.52 * h]);
+  }
+  function finishFoliage() {
+    for (const [map, parts] of foliageBatches) {
+      const pos = [], offset = [], uv = [], idx = [];
+      for (const [x, y, z, w, h] of parts) {
+        const i = pos.length / 3;
+        for (const [u, v] of [[0,0],[1,0],[1,1],[0,1]]) {
+          pos.push(x, y, z);
+          offset.push((u - 0.5) * w, (v - 0.5) * h);
+          uv.push(u, v);
+        }
+        idx.push(i, i + 1, i + 3, i + 1, i + 2, i + 3);
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('offset', new T.Float32BufferAttribute(offset, 2));
+      geo.setIndex(idx);
+      const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+        uniforms: { map: { value: map }, time: breeze },
+        vertexShader: `
+          attribute vec2 offset;
+          varying vec2 vUv;
+          uniform float time;
+          void main(){
+            vUv = uv;
+            vec4 center = modelViewMatrix * vec4(position, 1.);
+            float t = time * 1.94 - position.x * .55 + position.z * .42;
+            float br = .58 * sin(t) + .26 * sin(t * 1.74 + position.y * 1.6) + .16 * sin(t * 3.19);
+            center.xy += offset + vec2(.034, .011) * br * (.18 * position.y + uv.y * .67);
+            gl_Position = projectionMatrix * center;
+          }`,
+        fragmentShader: `
+          uniform sampler2D map;
+          varying vec2 vUv;
+          void main(){
+            vec4 c = texture2D(map, vUv);
+            if(c.a < .38) discard;
+            gl_FragColor = c;
+          }`,
+      }));
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+    }
+    foliageBatches.clear();
+    motion((t) => { breeze.value = t; });
+  }
+
+  function addTree(x, z, size, kind = 0, angle = 0) {
+    shadeGround(x, z, 1.8 * size, 1.32 * size, 0.58);
+    shadeGround(x, z, 0.62 * size, 0.42 * size, 0.78);
+    const coords = (u, v, w) => [x + size * (u * cos(angle) - w * sin(angle)), size * v, z + size * (u * sin(angle) + w * cos(angle))];
+    const root = coords(0.08, 1.55, 0);
+    const bark = kind === 3 ? 0x693f3a : 0x6d412c;
+    line([coords(0, 0, 0), coords(0.18, 0.5, 0.05), coords(-0.07, 1.08, 0.04), root], 0.21 * size, bark, 0.13 * size, 8);
+    for (const [u, v, w, r] of [
+      [-1.4, 2.08, 0.2, 0.8], [1.45, 2.24, 0.34, 0.76], [-0.19, 3.6, -0.22, 0.98],
+      [0.85, 3.2, -0.3, 0.82], [-0.96, 2.98, -0.36, 0.9], [0.33, 2.72, 0.58, 0.67],
+    ]) {
+      const joint = coords(u * 0.44, v * 0.58 + 0.35, w * 0.8);
+      const bend = coords(u * 0.72, v - 0.42, w);
+      const tip = coords(u, v, w);
+      line([root, joint, bend, tip], size * 0.095, bark, size * 0.03, 6);
+      for (const flip of [-1, 1]) {
+        const end = coords(u + flip * r * 0.46, v + rnd(-0.18, 0.28), w + rnd(-0.32, 0.32));
+        line([bend, [(end[0] + bend[0]) * 0.5, end[1] - 0.2 * size, end[2]], end], 0.042 * size, bark, 0.011 * size, 5);
+        tuft(...end, size * r * rnd(0.56, 0.86), kind);
+      }
+      tuft(...tip, size * r * 0.84, kind, 0.91);
+    }
+    for (let i = 0; i < 42; i++) {
+      const a = rnd(0, tau), d = rnd(0.4, 1.75);
+      wash(x + d * size * cos(a), z + d * size * sin(a), rnd(0.035, 0.11) * size, rnd(0.028, 0.08) * size, pick(leafPalettes[kind].slice(3)), rnd(0.7, 1), a);
+    }
+  }
+
+  function buildTrees() {
+    for (const t of [
+      [-10.4, -7.8, 1.18, 2], [-8.0, -9.2, 1.22, 1], [-3.2, -9.4, 1.1, 1],
+      [-11.6, -2.0, 0.88, 0], [-10.8, 3.6, 1.0, 4], [-7.4, 8.8, 0.78, 0],
+      [9.2, -6.9, 1.25, 3], [10.8, -7.6, 0.88, 3], [11.4, 3.2, 0.88, 1],
+      [9.6, 6.2, 0.78, 4], [5.8, 9.6, 0.84, 3], [0.2, 9.8, 0.72, 0],
+      [2.8, -10.0, 0.84, 0], [-1.2, -10.2, 0.74, 4],
+    ]) addTree(...t, rnd(-0.35, 0.35));
+    flush();
+  }
+
+  // =========================================================================
+  // 5. RANCH ARCHITECTURE, LANDMARKS & UPGRADEABLES (Lv.1 -> Lv.4)
+  // =========================================================================
+  function reedRoof(w, d, y, h, edge, top) {
+    for (const side of [-1, 1]) {
+      const pos = (s, t, off = 0) => {
+        const v = abs(s);
+        return [(w + 0.1 * t) * s, y + h * (1 - t) - sin(t * pi) * 0.14 + 0.14 * v ** 4 + off, side * (d * t + 0.03 * sin(s * 21) * t)];
+      };
+      const col = (s, t) => shade(mix(top, edge, t), 9 * sin(19 * s) + 6 * cos(42 * s + t * 2) + rnd(-5, 5));
+      sheet(46, 8, (u, t) => pt(...pos(u * 2 - 1, t), col(u * 2 - 1, t)));
+      sheet(46, 2, (u, v) => pt(...pos(u * 2 - 1, 1, -0.14 * v), shade(edge, -v * 52)));
+      for (const u of [-1, 1]) {
+        line(Array.from({ length: 13 }, (_, j) => pos(u, j / 12, -0.13)), 0.042, dark);
+      }
+      for (let i = 0; i < 240; i++) {
+        const s = rnd(-1, 1), t = rnd(0.04, 0.96);
+        rod(pos(s, t, 0.009), pos(s + rnd(-0.01, 0.01), min(1, t + rnd(0.05, 0.25)), 0.012), rnd(0.006, 0.013), shade(col(s, t), rnd(-42, 34)), 0.004, 3);
+      }
+    }
+    const ridge = [];
+    for (let j = -12; j <= 12; j++) ridge.push([(j * (w + 0.18)) / 12, y + h + 0.05 + 0.22 * (j / 12) ** 4, 0]);
+    line(ridge, 0.11, dark, 0.11, 8);
+    for (const side of [-1, 1]) {
+      const p = ridge[side === 1 ? 24 : 0];
+      rod(p, [p[0] + 0.14 * side, p[1] + 0.17, 0], 0.11, dark, 0.068);
+    }
+  }
+
+  function addGlowingWindow(x, y, z, w, h, parent) {
+    box(x, y, z, w, h, 0.07, 0xffdfa0);
+    const light = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({
+        map: softMap, transparent: true,
+        color: new T.Color().setRGB(1, 0.59, 0.07),
+        depthWrite: false, blending: T.AdditiveBlending,
+      })
+    );
+    light.position.set(x, y, z + 0.045);
+    parent.add(light);
+    const halo = puff(x, y, z + 0.14, w * 2.5, h * 2.5, 0xff9924, 0, parent);
+    halo.material.blending = T.AdditiveBlending;
+    motion((t, m) => {
+      light.material.opacity = m * 0.62;
+      halo.material.opacity = m * (0.45 + 0.03 * sin(t * 3));
+    });
+    for (const s of [-1, 1]) {
+      box(x + (s * w) / 2, y, z + 0.04, 0.06, h + 0.05, 0.09, dark);
+      box(x, y + (s * h) / 2, z + 0.04, w, 0.06, 0.1, dark);
+    }
+    box(x, y, z + 0.055, 0.04, h, 0.06, dark);
+    box(x, y, z + 0.055, w, 0.04, 0.06, dark);
+  }
+
+  function addLantern(x, y, z, s, parent) {
+    const g = group(x, y, z, 0, s, parent);
+    pole(0, -0.18, 0, 0.02, 0.18, ink);
+    oval(0, -0.42, 0, 0.21, 0.27, 0.21, 0xfa532a, 10, 0, 7);
+    for (let i = 0; i < 5; i++) ring(0, -0.59 + i * 0.085, 0, sqrt(max(0.01, 1 - ((i - 2) / 3.1) ** 2)) * 0.208, 0xce391f, 0.012);
+    pole(0, -0.7, 0, 0.1, 0.08, ink);
+    pole(0, -0.2, 0, 0.1, 0.08, ink);
+    pole(0, -0.92, 0, 0.035, 0.22, vermilion, 0.01);
+    flush(g);
+    const glow = puff(0, -0.43, 0.16, 1.9, 1.8, 0xffac39, 0, g);
+    const hot = puff(0, -0.42, 0.17, 0.65, 0.75, 0xffeb8c, 0, g);
+    glow.material.blending = T.AdditiveBlending;
+    hot.material.blending = T.AdditiveBlending;
+    const ph = rnd(0, 6);
+    motion((t, m) => {
+      g.rotation.z = 0.055 * sin(t * 1.7 + ph);
+      glow.material.opacity = m * (0.76 + 0.06 * sin(t * 5 + ph));
+      hot.material.opacity = m * 0.96;
+    });
+  }
+
+  function addFence(x1, z1, x2, z2, n, y = 0, h = 0.66) {
+    for (let i = 0; i <= n; i++) {
+      const x = lerp(x1, x2, i / n), z = lerp(z1, z2, i / n);
+      pole(x, y, z, 0.056, h * rnd(1.02, 1.18), wood, 0.05, 7);
+      pole(x, y + h * 0.88, z, 0.064, 0.06, ink, 0.06, 7);
+    }
+    for (const a of [0.34, 0.8]) rod([x1, y + a * h, z1], [x2, y + a * h, z2], 0.044, honey);
+  }
+
+  const clickableBarn = [];
+  function buildBarnAndYard() {
+    shadeGround(-5.6, -5.2, 4.1, 3.0, 0.64, 0.55);
+    const barn = group(-5.6, 0, -5.2, 0.58, 0.96);
+    // Stone plinth & porch
+    box(0, 0.24, 0, 5.2, 0.48, 3.6, 0xbfa98b);
+    box(0, 0.49, 2.0, 4.6, 0.14, 1.1, honey);
+    // Cream plaster & warm timber walls (red-accented dairy barn)
+    box(0, 1.72, 0, 4.7, 2.5, 3.2, 0xf2dfc0);
+    box(0, 1.72, 1.62, 4.75, 0.22, 0.12, 0xb84a32);
+    // Structural timber columns
+    for (const px of [-2.32, -0.9, 0.9, 2.32]) pole(px, 0.48, 1.62, 0.09, 2.5, dark, 0.085, 7);
+    for (const px of [-2.32, 2.32]) pole(px, 0.48, -1.62, 0.09, 2.5, dark, 0.085, 7);
+    // Barn double doors
+    box(0, 1.38, 1.64, 1.5, 1.82, 0.08, 0xa83e28);
+    box(0, 1.38, 1.68, 0.06, 1.82, 0.06, cream);
+    rod([-0.7, 0.54, 1.7], [0.7, 2.22, 1.7], 0.04, cream);
+    rod([0.7, 0.54, 1.7], [-0.7, 2.22, 1.7], 0.04, cream);
+    // Glowing lattice windows
+    addGlowingWindow(-1.62, 1.78, 1.64, 0.85, 0.88, barn);
+    addGlowingWindow(1.62, 1.78, 1.64, 0.85, 0.88, barn);
+    // Painted terracotta & reed thatch roof
+    reedRoof(2.85, 2.3, 2.86, 1.82, 0x9e3c28, 0xd96e4b);
+    // Porch steps
+    for (let j = 0; j < 3; j++) box(0, 0.16 * (3 - j) - 0.08, 2.6 + j * 0.28, 1.7, 0.16, 0.3, wood);
+    // Milk churns & hay bales outside barn
+    pole(-2.8, 0, 1.5, 0.22, 0.55, 0x8ea4b5, 0.14, 10);
+    pole(-2.8, 0.55, 1.5, 0.16, 0.12, 0xc3d5e0, 0.12, 10);
+    box(2.7, 0.3, 1.2, 0.9, 0.6, 0.62, straw, 0.2);
+    box(2.9, 0.82, 1.1, 0.78, 0.48, 0.56, 0xefc06b, -0.15);
+    const bm = flush(barn);
+    if (bm) { bm.userData = { kind: 'barn' }; clickableBarn.push(bm); }
+    addLantern(-2.1, 2.75, 2.1, 0.95, barn);
+    addLantern(2.1, 2.75, 2.1, 0.95, barn);
+  }
+
+  let hayMoundMesh = null;
+  function buildPasturePaddock() {
+    // Fence enclosure: x ∈ [0.6, 7.2], z ∈ [0.2, 5.8], leaving open gate facing barn on West side!
+    addFence(0.6, 0.2, 7.2, 0.2, 7);
+    addFence(7.2, 0.2, 7.2, 5.8, 6);
+    addFence(0.6, 5.8, 7.2, 5.8, 7);
+    addFence(0.6, 0.2, 0.6, 2.0, 2);
+    addFence(0.6, 3.8, 0.6, 5.8, 2);
+    // Stone water trough
+    box(6.1, 0.22, 1.3, 1.15, 0.44, 0.68, 0x8d897c);
+    box(6.1, 0.41, 1.3, 0.96, 0.08, 0.5, 0x62a8be);
+    // Wooden hay feeder frame
+    box(2.1, 0.2, 1.0, 1.25, 0.4, 0.62, wood);
+    flush();
+    // Dynamic hay mound inside feeder
+    const hGeo = new T.SphereGeometry(0.46, 10, 7);
+    hGeo.scale(1.2, 0.62, 0.72);
+    hayMoundMesh = new T.Mesh(hGeo, new T.MeshBasicMaterial({ color: 0xe8b954 }));
+    hayMoundMesh.position.set(2.1, 0.42, 1.0);
+    scene.add(hayMoundMesh);
+  }
+
+  function buildCreekBridgeAndWheel() {
+    // Timber arch footbridge across creek
+    const br = group(8.2, 0, -3.9, 0.16, 1.0);
+    for (let i = -8; i <= 8; i++) {
+      const u = i / 8;
+      box(0, 0.34 + 0.38 * (1 - u * u), u * 1.95, 1.48, 0.09, 0.24, shade(honey, (i % 2) * 10 - 5));
+    }
+    for (const s of [-1, 1]) {
+      const rail = [];
+      for (let i = -8; i <= 8; i++) {
+        const u = i / 8;
+        const py = 0.34 + 0.38 * (1 - u * u);
+        if (i % 4 === 0) pole(s * 0.7, py, u * 1.95, 0.045, 0.56, dark);
+        rail.push([s * 0.7, py + 0.52, u * 1.95]);
+      }
+      line(rail, 0.045, wood, 0.045, 6);
+    }
+    flush(br);
+
+    // Turning Wooden Waterwheel beside the creek (clear sightline!)
+    const wheelMount = group(10.5, 0.42, -3.55, 0.14, 1.02);
+    const wheelSpin = group(0, 0, 0, 0, 1, wheelMount);
+    ring(0, 0, 0, 0.95, dark, 0.055, 16, 1, 'z');
+    ring(0, 0, 0.22, 0.95, dark, 0.055, 16, 1, 'z');
+    for (let i = 0; i < 8; i++) {
+      const a = (i * tau) / 8;
+      rod([0, 0, 0.11], [cos(a) * 0.95, sin(a) * 0.95, 0.11], 0.04, wood);
+      box(cos(a) * 0.96, sin(a) * 0.96, 0.11, 0.24, 0.06, 0.3, straw, 0, a);
+    }
+    const wm = flush(wheelSpin);
+    if (wm) { wm.userData = { kind: 'river' }; clickableRiverMeshes.push(wm); }
+    motion((t) => { wheelSpin.rotation.z = -t * 0.9; });
+  }
+
+  // Upgradeable Landmark 1: Lv.2 Windmill & Granary
+  const windmillGroup = group(1.2, 0, -6.4, 0.25, 1.0);
+  let windmillSails = null;
+  function buildWindmillLandmark() {
+    pole(0, 0, 0, 1.05, 0.55, 0x9c8e7c, 0.98, 12);
+    pole(0, 0.55, 0, 0.95, 3.6, 0xf6e6c8, 0.62, 12);
+    pole(0, 4.15, 0, 0.72, 0.95, 0xc95238, 0.08, 12);
+    addGlowingWindow(0, 1.8, 0.8, 0.55, 0.62, windmillGroup);
+    // Grain sacks beside base
+    oval(1.1, 0.26, 0.4, 0.28, 0.3, 0.26, 0xe8c982, 8);
+    oval(1.48, 0.22, 0.15, 0.24, 0.25, 0.22, 0xd8b56c, 8);
+    flush(windmillGroup);
+
+    windmillSails = group(0, 3.65, 0.76, 0, 1, windmillGroup);
+    pole(0, 0, -0.05, 0.16, 0.1, dark, 0.16, 8);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * pi) / 2;
+      const sailG = group(0, 0, 0, 0, 1, windmillSails);
+      sailG.rotation.z = a;
+      rod([0, 0, 0.02], [0, 2.5, 0.02], 0.045, dark);
+      box(0.32, 1.55, 0.04, 0.52, 1.65, 0.03, 0xfff5dc);
+      rod([0.08, 0.72, 0.06], [0.56, 0.72, 0.06], 0.02, wood);
+      rod([0.08, 1.55, 0.06], [0.56, 1.55, 0.06], 0.02, wood);
+      rod([0.08, 2.32, 0.06], [0.56, 2.32, 0.06], 0.02, wood);
+      flush(sailG);
+    }
+    motion((t) => { if (windmillGroup.visible && windmillSails) windmillSails.rotation.z = -t * 0.85; });
+    windmillGroup.visible = false;
+  }
+
+  // Upgradeable Landmark 2: Lv.3 Riverside Tea Pavilion (grounded on west bank overlooking bridge)
+  const pavilionGroup = group(4.4, 0, -5.5, -0.35, 0.9);
+  function buildPavilionLandmark() {
+    pole(0, 0, 0, 1.6, 0.28, 0xbaa88b, 1.55, 8);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * tau) / 6;
+      pole(cos(a) * 1.18, 0.26, sin(a) * 1.18, 0.07, 1.95, 0xb8462c, 0.06, 7);
+    }
+    // Swept octagonal tiled roof
+    pole(0, 2.15, 0, 1.85, 1.05, 0x3b6f69, 0.14, 6);
+    pole(0, 3.16, 0, 0.16, 0.34, 0xe8b548, 0.05, 8);
+    // Low tea table & cushions inside
+    box(0, 0.48, 0, 0.9, 0.12, 0.6, dark);
+    oval(-0.65, 0.32, 0, 0.22, 0.08, 0.22, vermilion, 8);
+    oval(0.65, 0.32, 0, 0.22, 0.08, 0.22, vermilion, 8);
+    flush(pavilionGroup);
+    addLantern(-1.12, 2.1, 0.65, 0.72, pavilionGroup);
+    addLantern(1.12, 2.1, 0.65, 0.72, pavilionGroup);
+    pavilionGroup.visible = false;
+  }
+
+  // Upgradeable Landmark 3: Lv.4 Sky Lantern Festival
+  const festivalGroup = new T.Group();
+  scene.add(festivalGroup);
+  const skyLanterns = [];
+  function buildFestivalLanterns() {
+    for (let i = 0; i < 16; i++) {
+      const lg = new T.Group();
+      const body = new T.Mesh(new T.CylinderGeometry(0.24, 0.16, 0.48, 8), new T.MeshBasicMaterial({ color: i % 2 ? 0xffbb52 : 0xff8d44 }));
+      const core = puff(0, 0, 0, 1.65, 1.65, 0xffd166, 0.68, lg);
+      core.material.blending = T.AdditiveBlending;
+      lg.add(body);
+      const bx = rnd(-10.5, 10.5), bz = rnd(-9.5, 4.0), by = rnd(0, 10.0);
+      lg.position.set(bx, 4.6 + by, bz);
+      festivalGroup.add(lg);
+      skyLanterns.push({ lg, bx, bz, by, sp: rnd(0.28, 0.62), ph: rnd(0, 6) });
+    }
+    motion((t) => {
+      if (!festivalGroup.visible) return;
+      for (const s of skyLanterns) {
+        s.lg.position.y = 4.6 + ((s.by + t * s.sp) % 10.5);
+        s.lg.position.x = s.bx + sin(t * 0.6 + s.ph) * 0.7;
+      }
+    });
+    festivalGroup.visible = false;
+  }
+
+  // Drifting peach blossom petals & dusk fireflies
+  const petals = [];
+  function buildAmbientParticles() {
+    for (let i = 0; i < 24; i++) {
+      const p = new T.Mesh(new T.CircleGeometry(0.08, 5), new T.MeshBasicMaterial({ color: i % 3 === 0 ? 0xffd6c2 : 0xffb3a8, side: T.DoubleSide }));
+      p.position.set(rnd(-11, 11), rnd(1, 7), rnd(-9, 8));
+      scene.add(p);
+      petals.push({ m: p, ph: rnd(0, 6), sp: rnd(0.35, 0.68) });
+    }
+    motion((t) => {
+      for (const pt of petals) {
+        pt.m.position.y -= 0.012 * pt.sp;
+        pt.m.position.x += sin(t + pt.ph) * 0.008;
+        pt.m.rotation.x += 0.02; pt.m.rotation.y += 0.015;
+        if (pt.m.position.y < 0.2) { pt.m.position.y = rnd(5.5, 8.2); pt.m.position.x = rnd(-10, 10); }
+      }
+    });
+  }
+
+  // =========================================================================
+  // 6. GAME STATE, 6 INTERACTIVE WHEAT PLOTS & LIVING 3D ANIMALS
+  // =========================================================================
+  const SAVE_KEY = 'cloudcrest_ranch_v1';
+  const state = {
+    level: 1,
+    coins: 60,
+    wheat: 4,
+    milk: 2,
+    egg: 2,
+    wool: 1,
+    dusk: false,
+    time: 0,
+    plots: Array.from({ length: 6 }, (_, i) => ({
+      id: i,
+      stage: i < 2 ? 3 : (i < 4 ? 2 : 1), // Start immediately rich & inviting!
+      progress: i < 2 ? 1 : (i < 4 ? 0.65 : 0.25),
+    })),
+    animals: [
+      { kind: 'cow', x: 3.1, z: 3.2 },
+      { kind: 'cow', x: 5.2, z: 4.1 },
+      { kind: 'sheep', x: 2.3, z: 4.4 },
+      { kind: 'sheep', x: 4.7, z: 2.2 },
+      { kind: 'hen', x: 1.8, z: 2.8 },
+      { kind: 'hen', x: 3.9, z: 4.8 },
+      { kind: 'hen', x: 6.0, z: 3.0 },
+    ],
+    totalEarned: 0,
+  };
+
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p.coins === 'number') {
+        Object.assign(state, {
+          level: p.level || 1,
+          coins: p.coins,
+          wheat: p.wheat ?? 4,
+          milk: p.milk ?? 2,
+          egg: p.egg ?? 2,
+          wool: p.wool ?? 1,
+          totalEarned: p.totalEarned ?? 0,
+          plots: Array.isArray(p.plots) && p.plots.length === 6 ? p.plots : state.plots,
+          animals: Array.isArray(p.animals) && p.animals.length ? p.animals : state.animals,
+        });
+      }
+    }
+  } catch (_) {}
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        level: state.level, coins: state.coins, wheat: state.wheat,
+        milk: state.milk, egg: state.egg, wool: state.wool,
+        totalEarned: state.totalEarned, plots: state.plots,
+        animals: liveAnimals.filter(a => a.kind !== 'dog').map(a => ({ kind: a.kind, x: +a.x.toFixed(2), z: +a.z.toFixed(2) })),
+      }));
+    } catch (_) {}
+  }
+
+  // Interactive 3D Wheat & Clover Terraces (SW: x around -4.8, z around 2.6)
+  const plotGroups = [];
+  const clickablePlots = [];
+  function buildPlots() {
+    for (let i = 0; i < 6; i++) {
+      const col = i % 3, row = floor(i / 3);
+      const px = -6.7 + col * 1.9;
+      const pz = 1.6 + row * 1.95;
+      const pg = group(px, 0, pz, 0, 1);
+      // Timber border box + soil bed
+      box(0, 0.14, 0, 1.56, 0.28, 1.56, 0x875633);
+      box(0, 0.26, 0, 1.38, 0.08, 1.38, 0x6f4a2e);
+      const soilMesh = flush(pg);
+      if (soilMesh) { soilMesh.userData = { kind: 'plot', idx: i }; clickablePlots.push(soilMesh); }
+
+      // Invisible generous hit slab for crisp clicking
+      const hit = new T.Mesh(new T.BoxGeometry(1.58, 0.7, 1.58), new T.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.45;
+      hit.userData = { kind: 'plot', idx: i };
+      pg.add(hit);
+      clickablePlots.push(hit);
+
+      // Dynamic crop stage groups
+      const stages = [null, new T.Group(), new T.Group(), new T.Group()];
+      // Stage 1: tiny sprouts
+      for (let s = 0; s < 9; s++) {
+        const sx = ((s % 3) - 1) * 0.4, sz = (floor(s / 3) - 1) * 0.4;
+        pole(sx, 0.28, sz, 0.025, 0.22, 0x6fb354, 0.015, 5);
+      }
+      flush(stages[1]);
+      // Stage 2: tall green stalks
+      for (let s = 0; s < 9; s++) {
+        const sx = ((s % 3) - 1) * 0.38, sz = (floor(s / 3) - 1) * 0.38;
+        pole(sx, 0.28, sz, 0.036, 0.56, 0x4f9448, 0.02, 5);
+        oval(sx, 0.78, sz, 0.09, 0.14, 0.09, 0x83c25b, 6);
+      }
+      flush(stages[2]);
+      // Stage 3: ripe golden wheat ears!
+      for (let s = 0; s < 9; s++) {
+        const sx = ((s % 3) - 1) * 0.38, sz = (floor(s / 3) - 1) * 0.38;
+        pole(sx, 0.28, sz, 0.036, 0.76, 0xc99635, 0.02, 5);
+        oval(sx, 0.94, sz, 0.11, 0.22, 0.11, 0xffcf4d, 6);
+      }
+      flush(stages[3]);
+
+      for (let st = 1; st <= 3; st++) pg.add(stages[st]);
+      plotGroups.push({ g: pg, stages, x: px, z: pz });
+    }
+    syncPlotVisuals();
+  }
+
+  function syncPlotVisuals() {
+    for (let i = 0; i < 6; i++) {
+      const st = state.plots[i].stage;
+      const pg = plotGroups[i];
+      for (let k = 1; k <= 3; k++) pg.stages[k].visible = (st === k);
+    }
+  }
+
+  // Living 3D Animals sculpted with mineral pigments
+  const liveAnimals = [];
+  const clickableAnimals = [];
+
+  function buildAnimalModel(kind) {
+    const g = new T.Group();
+    const body = new T.Group();
+    g.add(body);
+    const legs = [];
+    const head = new T.Group();
+    body.add(head);
+
+    if (kind === 'cow') {
+      oval(0, 0.56, 0, 0.5, 0.32, 0.34, 0xfff8e6, 9, 0, 6);
+      // Warm umber spots
+      oval(-0.16, 0.66, 0.18, 0.22, 0.14, 0.18, 0x5c3c2a, 7);
+      oval(0.18, 0.64, -0.16, 0.2, 0.13, 0.16, 0x6b4732, 7);
+      flush(body);
+      // Head
+      head.position.set(0.46, 0.66, 0);
+      oval(0.12, 0.02, 0, 0.22, 0.18, 0.19, 0xfff8e6, 8);
+      oval(0.28, -0.05, 0, 0.12, 0.1, 0.14, 0xf2a6a0, 7); // snout
+      rod([0.04, 0.15, -0.12], [0.06, 0.3, -0.2], 0.032, 0xd8c398, 0.014, 5);
+      rod([0.04, 0.15, 0.12], [0.06, 0.3, 0.2], 0.032, 0xd8c398, 0.014, 5);
+      flush(head);
+      // 4 legs
+      for (const [lx, lz] of [[-0.28, -0.18], [-0.28, 0.18], [0.24, -0.18], [0.24, 0.18]]) {
+        const lg = new T.Group(); lg.position.set(lx, 0.36, lz);
+        pole(0, -0.36, 0, 0.068, 0.38, 0xfff4d6, 0.055, 6);
+        pole(0, -0.36, 0, 0.062, 0.08, 0x4b3328, 0.06, 6);
+        flush(lg); body.add(lg); legs.push(lg);
+      }
+    } else if (kind === 'sheep') {
+      oval(0, 0.44, 0, 0.38, 0.28, 0.3, 0xfff7e2, 9);
+      oval(-0.18, 0.48, 0.12, 0.22, 0.2, 0.2, 0xf6ecd0, 7);
+      oval(0.14, 0.5, -0.1, 0.22, 0.2, 0.2, 0xfffaf0, 7);
+      flush(body);
+      head.position.set(0.35, 0.5, 0);
+      oval(0.1, 0, 0, 0.16, 0.14, 0.14, 0x523c32, 7);
+      flush(head);
+      for (const [lx, lz] of [[-0.18, -0.14], [-0.18, 0.14], [0.18, -0.14], [0.18, 0.14]]) {
+        const lg = new T.Group(); lg.position.set(lx, 0.28, lz);
+        pole(0, -0.28, 0, 0.046, 0.28, 0x4b372e, 0.04, 6);
+        flush(lg); body.add(lg); legs.push(lg);
+      }
+    } else if (kind === 'hen') {
+      oval(0, 0.24, 0, 0.21, 0.18, 0.17, 0xd47d3d, 8);
+      oval(-0.18, 0.32, 0, 0.08, 0.14, 0.1, 0x994924, 6); // tail
+      flush(body);
+      head.position.set(0.18, 0.36, 0);
+      oval(0.05, 0.02, 0, 0.1, 0.1, 0.09, 0xde8f49, 7);
+      oval(0.05, 0.13, 0, 0.06, 0.04, 0.03, vermilion, 6); // comb
+      rod([0.12, 0.02, 0], [0.22, -0.01, 0], 0.03, 0xf2b838, 0.008, 4); // beak
+      flush(head);
+    } else {
+      // Shepherd Dog companion
+      oval(0, 0.34, 0, 0.28, 0.17, 0.16, 0xdca14c, 8);
+      rod([-0.24, 0.38, 0], [-0.42, 0.56, 0], 0.05, 0xdca14c, 0.02, 5);
+      flush(body);
+      head.position.set(0.24, 0.44, 0);
+      oval(0.09, 0, 0, 0.14, 0.12, 0.13, 0xe8b460, 7);
+      oval(0.2, -0.02, 0, 0.06, 0.05, 0.06, 0x3b261c, 6);
+      flush(head);
+      for (const [lx, lz] of [[-0.16, -0.1], [-0.16, 0.1], [0.16, -0.1], [0.16, 0.1]]) {
+        const lg = new T.Group(); lg.position.set(lx, 0.22, lz);
+        pole(0, -0.22, 0, 0.042, 0.22, 0xc88b3a, 0.035, 5);
+        flush(lg); body.add(lg); legs.push(lg);
+      }
+    }
+
+    // Soft grounded shadow disc under animal
+    const sh = new T.Mesh(new T.CircleGeometry(kind === 'cow' ? 0.56 : kind === 'sheep' ? 0.44 : 0.28, 12),
+      new T.MeshBasicMaterial({ color: 0x1e3830, transparent: true, opacity: 0.28, depthWrite: false }));
+    sh.rotation.x = -pi / 2; sh.position.y = 0.03;
+    g.add(sh);
+
+    // Floating golden produce-ready indicator orb (only shown when ready!)
+    const badge = new T.Mesh(new T.OctahedronGeometry(0.16, 0), new T.MeshBasicMaterial({ color: 0xffd54a }));
+    badge.position.set(0, kind === 'cow' ? 1.32 : kind === 'sheep' ? 1.08 : 0.82, 0);
+    badge.visible = false;
+    g.add(badge);
+
+    // Generous invisible click hitbox
+    const hit = new T.Mesh(new T.BoxGeometry(kind === 'cow' ? 1.15 : 0.85, 1.1, 0.9), new T.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 0.55;
+    g.add(hit);
+
+    return { g, body, head, legs, badge, hit };
+  }
+
+  function spawnAnimal(kind, x, z, initialReady = false) {
+    const model = buildAnimalModel(kind);
+    const id = liveAnimals.length;
+    model.g.position.set(x, 0, z);
+    model.hit.userData = { kind: 'animal', id };
+    scene.add(model.g);
+    clickableAnimals.push(model.hit);
+    const a = {
+      id, kind, x, z, tx: x, tz: z, yaw: rnd(0, tau),
+      state: 'idle', timer: rnd(0.8, 3.0), hopT: 0,
+      prod: initialReady ? 1 : rnd(0.25, 0.72),
+      ready: initialReady,
+      phase: rnd(0, 6),
+      ...model,
+    };
+    liveAnimals.push(a);
+    return a;
+  }
+
+  function initAnimals() {
+    state.animals.forEach((a, i) => spawnAnimal(a.kind, a.x, a.z, i === 0 || i === 2 || i === 4));
+    // Friendly companion Shepherd Dog patrolling outside barn
+    spawnAnimal('dog', -1.8, -0.8, false);
+  }
+
+  function updateAnimals(dt, t) {
+    const speedMul = state.level >= 2 ? 1.35 : 1.0;
+    for (const a of liveAnimals) {
+      if (a.hopT > 0) a.hopT = max(0, a.hopT - dt * 3.5);
+      // Production progression (cows/sheep/hens)
+      if (a.kind !== 'dog' && !a.ready) {
+        const rate = a.kind === 'hen' ? 0.068 : (a.kind === 'sheep' ? 0.048 : 0.042);
+        a.prod = min(1, a.prod + dt * rate * speedMul);
+        if (a.prod >= 1) a.ready = true;
+      }
+      a.badge.visible = a.ready;
+      if (a.ready) {
+        a.badge.position.y = (a.kind === 'cow' ? 1.32 : a.kind === 'sheep' ? 1.08 : 0.84) + sin(t * 4.2 + a.phase) * 0.1;
+        a.badge.rotation.y = t * 2.1 + a.phase;
+      }
+
+      // State machine
+      if (state.dusk && a.kind !== 'dog') {
+        a.body.position.y = sin(t * 1.4 + a.phase) * 0.015;
+        a.head.rotation.z = -0.35;
+        a.legs.forEach(l => l.rotation.z = 0);
+        continue;
+      }
+      a.timer -= dt;
+      if (a.state === 'walk') {
+        const dx = a.tx - a.x, dz = a.tz - a.z;
+        const dist = hypot(dx, dz);
+        if (dist < 0.18 || a.timer <= 0) {
+          a.state = rnd() < 0.55 ? 'graze' : 'idle';
+          a.timer = rnd(1.8, 4.2);
+          a.legs.forEach(l => l.rotation.z = 0);
+        } else {
+          const spd = a.kind === 'dog' ? 1.2 : (a.kind === 'hen' ? 0.65 : 0.52);
+          a.x += (dx / dist) * spd * dt;
+          a.z += (dz / dist) * spd * dt;
+          const targetYaw = atan2(-dz, dx);
+          let diff = targetYaw - a.yaw;
+          diff = atan2(sin(diff), cos(diff));
+          a.yaw += diff * min(1, dt * 6);
+          a.legs.forEach((l, i) => { l.rotation.z = sin(t * 9 + i * 1.6) * 0.34; });
+          a.head.rotation.z = sin(t * 6) * 0.06;
+        }
+      } else {
+        a.legs.forEach(l => l.rotation.z = 0);
+        a.head.rotation.z = a.state === 'graze' ? (-0.42 + sin(t * 4.2 + a.phase) * 0.12) : sin(t * 1.5 + a.phase) * 0.06;
+        if (a.timer <= 0) {
+          a.state = 'walk';
+          a.timer = rnd(2.8, 5.5);
+          if (a.kind === 'dog') {
+            a.tx = rnd(-3.4, 0.2); a.tz = rnd(-2.8, 1.4);
+          } else {
+            // Stay safely inside paddock fence & clear of water trough/feeder
+            a.tx = rnd(1.3, 6.4); a.tz = rnd(1.9, 5.1);
+          }
+        }
+      }
+      a.g.position.set(a.x, sin(a.hopT * pi) * 0.38, a.z);
+      a.g.rotation.y = a.yaw;
+    }
+  }
+
+  // =========================================================================
+  // 7. POST-PROCESSING: PAPER GRAIN, DEPTH-INK OUTLINES, VALLEY MIST & DUSK
+  // =========================================================================
+  const gl = renderer.getContext();
+  let isSoftwareGL = false;
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    if (dbg) {
+      const ren = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+      isSoftwareGL = /swiftshader|llvmpipe|software/i.test(ren);
+    }
+  } catch (_) {}
+
+  const terrainNoise = makeCanvas(512);
+  const ndata = terrainNoise.createImageData(512, 512);
+  for (let i = 0; i < ndata.data.length; i++) ndata.data[i] = rnd(0, 256);
+  terrainNoise.putImageData(ndata, 0, 0);
+  const grain = toTex(terrainNoise);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.magFilter = grain.minFilter = T.LinearFilter;
+
+  const target = new T.WebGLRenderTarget(2, 2, {
+    depthTexture: new T.DepthTexture(2, 2),
+    samples: (!isSoftwareGL && renderer.capabilities.isWebGL2) ? 4 : 0,
+  });
+  const uniforms = {
+    cameraHeight: { value: new V() },
+    photo: { value: target.texture },
+    depth: { value: target.depthTexture },
+    paper: { value: grain },
+    texel: { value: new T.Vector2() },
+    dusk: { value: 0 },
+    zoom: { value: 1 },
+  };
+  const post = new T.Scene();
+  const eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  post.add(new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms,
+      depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `
+        varying vec2 v;
+        uniform sampler2D photo, depth, paper;
+        uniform vec2 texel;
+        uniform float dusk, zoom;
+        uniform vec3 cameraHeight;
+        float dep(vec2 uv){ return texture2D(depth, uv).r * 179.; }
+        void main(){
+          vec2 p = v / texel;
+          vec3 g  = texture2D(paper, p / 512.).rgb - .5;
+          vec3 n  = texture2D(paper, p / 2048.).rgb - .5;
+          vec3 n2 = texture2D(paper, p / 6318.).rgb - .5;
+          vec3 n3 = texture2D(paper, p / 19618.).rgb - .5;
+          vec2 uv = v + texel * (.45*g.rg + .5*n.rg + .65*n2.rg + .55*n3.rg);
+          vec3 c = texture2D(photo, uv).rgb;
+          float center = dep(uv);
+          vec2 d = texel * zoom * (.92 + .28*n.b);
+          float dx  = dep(uv + vec2(d.x, 0.)) - center;
+          float dy  = dep(uv + vec2(0., d.y)) - center;
+          float dx2 = dep(uv - vec2(d.x, 0.)) - center;
+          float dy2 = dep(uv - vec2(0., d.y)) - center;
+          float edge = max(max(dx, dx2), max(dy, dy2));
+          float crease = abs(dx + dx2) + abs(dy + dy2);
+          float brush = smoothstep(.075, .32, edge) * smoothstep(.065, .22, crease);
+          float distant = step(170., center);
+          vec3 inkCol = mix(vec3(.17, .105, .10), c * .46, .31);
+          float cliff = smoothstep(.16, .39, c.b - c.r);
+          vec3 dc = abs(dFdx(c)) + abs(dFdy(c));
+          float mark = smoothstep(.14, .64, max(dc.r, max(dc.g, dc.b)));
+          float outline = brush * (.58 + .18*n.g + .1*n2.b - .16*cliff);
+          c = mix(c, inkCol, max(outline, mark * .46));
+          c += .034*g.r + .02*g.b + .038*n.r + (.04*n2.g + .04*n3.b)*(1. - .64*distant);
+          c += .012*n.gbr + .02*n3.grb;
+          float altitude = cameraHeight.x + (2.*v.y - 1.)*cameraHeight.y - center*cameraHeight.z;
+          float mist = smoothstep(3.4, 16., -altitude + n3.r * .86) * (1. - distant);
+          c = mix(c, vec3(.988, .934, .817), mist);
+          c = mix(c, vec3(.98, .86, .62), .044);
+          c += .016 * vec3(1., .75, .43);
+          vec3 night = c * vec3(.54, .59, .76) + vec3(.045, .055, .108);
+          night += vec3(.32, .13, .008) * smoothstep(.61, .97, c.r);
+          night += vec3(.14, .069, 0.) * (1. - v.y) * distant;
+          night += vec3(.042, .012, .001) * smoothstep(.12, .52, c.r - c.b);
+          c = mix(c, night, dusk);
+          gl_FragColor = vec4(c, 1.);
+        }`,
+    })
+  ));
+
+  // =========================================================================
+  // 8. WEB AUDIO PASTORAL SOUNDSCAPE (Pentatonic Guzheng + Soft SFX)
+  // =========================================================================
+  let audioCtx = null, masterGain = null, musicTimer = null, musicOn = false;
+  const PENT = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 5;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.55;
+      masterGain.connect(comp); comp.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function pluck(freq, vol = 0.14, dur = 0.6, delay = 0) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g).connect(masterGain); osc.start(t); osc.stop(t + dur + 0.03);
+  }
+  const sfxHarvest = () => { pluck(523.25, 0.15, 0.35); pluck(659.25, 0.14, 0.42, 0.06); };
+  const sfxWater = () => { pluck(392, 0.1, 0.2); pluck(587.33, 0.12, 0.32, 0.05); };
+  const sfxCoin = () => { pluck(784, 0.14, 0.28); pluck(1046.5, 0.14, 0.4, 0.06); };
+  const sfxUpgrade = () => [392, 493.88, 587.33, 784, 987.77].forEach((f, i) => pluck(f, 0.16, 0.8, i * 0.09));
+  function toggleMusic() {
+    ensureAudio();
+    musicOn = !musicOn;
+    $('#musicBtn').classList.toggle('off', !musicOn);
+    if (musicOn) {
+      let step = 0;
+      const seq = [0, 2, 3, 4, 3, 2, 1, 2, 4, 5, 4, 3, 2, 1, 0];
+      musicTimer = setInterval(() => {
+        if (!musicOn) return;
+        pluck(PENT[seq[step % seq.length]], 0.065, 1.3);
+        if (step % 4 === 0) pluck(PENT[seq[step % seq.length]] * 0.5, 0.05, 1.8);
+        step++;
+      }, 680);
+    } else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+
+  // =========================================================================
+  // 9. GAMEPLAY ACTIONS, RECIPES & EXPANSIONS
+  // =========================================================================
+  const RECIPES = [
+    { id: 'cheese', name: '山居奶酪', desc: '鲜奶 ×2 → 售出得铜钱', cost: { milk: 2 }, coins: 45 },
+    { id: 'tart', name: '麦香蛋挞', desc: '鸡蛋 ×2 + 金麦 ×2', cost: { egg: 2, wheat: 2 }, coins: 55 },
+    { id: 'blanket', name: '手织毛毯', desc: '羊毛 ×2 → 温暖山居织品', cost: { wool: 2 }, coins: 65 },
+    { id: 'box', name: '丰收礼盒', desc: '奶/蛋/毛/麦 各 ×2', cost: { milk: 2, egg: 2, wool: 2, wheat: 2 }, coins: 220 },
+  ];
+  const ADOPTS = [
+    { kind: 'cow', name: '花斑奶牛', desc: '产出鲜奶 · 最多 4 头', cost: 45, max: 4 },
+    { kind: 'sheep', name: '云朵绵羊', desc: '产出羊毛 · 最多 4 只', cost: 50, max: 4 },
+    { kind: 'hen', name: '土褐母鸡', desc: '产出鸡蛋 · 最多 6 只', cost: 28, max: 6 },
+  ];
+  const UPGRADES = [
+    { level: 2, name: '风车粮仓', cost: 120, desc: '牧场西北落成 3D 旋转风车，作物与畜产速度永久 +35%' },
+    { level: 3, name: '观溪茶亭', cost: 260, desc: '溪畔落成飞檐茶亭与红灯笼，工坊售价永久 +40%' },
+    { level: 4, name: '桃源天灯节庆', cost: 480, desc: '放飞漫谷孔明灯，授「大牧主」金印！' },
+  ];
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function syncLevelVisuals() {
+    windmillGroup.visible = state.level >= 2;
+    pavilionGroup.visible = state.level >= 3;
+    festivalGroup.visible = state.level >= 4;
+    const seal = $('#rankSeal');
+    if (state.level >= 4) { seal.innerHTML = '大牧<br/>主'; seal.classList.add('master'); }
+    else { seal.innerHTML = '牧<br/>歌'; seal.classList.remove('master'); }
+  }
+
+  function syncHUD() {
+    $('#resLv').textContent = `Lv.${state.level}`;
+    $('#resCoins').textContent = state.coins;
+    $('#resWheat').textContent = state.wheat;
+    $('#resMilk').textContent = state.milk;
+    $('#resEgg').textContent = state.egg;
+    $('#resWool').textContent = state.wool;
+    if (hayMoundMesh) {
+      const sc = clamp(0.35 + state.wheat * 0.12, 0.35, 1.35);
+      hayMoundMesh.scale.set(1.2 * sc, 0.62 * sc, 0.72 * sc);
+    }
+    const nextUp = UPGRADES.find(u => u.level === state.level + 1);
+    const canUp = nextUp && state.coins >= nextUp.cost;
+    $('#ledgerBtn').classList.toggle('badge-dot', !!canUp);
+  }
+
+  function harvestOrTendPlot(idx) {
+    const p = state.plots[idx];
+    if (!p) return;
+    if (p.stage === 3) {
+      p.stage = 0; p.progress = 0;
+      state.wheat += 2; state.coins += 10; state.totalEarned += 10;
+      sfxHarvest(); toast('收割金麦 +2，铜钱 +10');
+    } else if (p.stage === 0) {
+      p.stage = 1; p.progress = 0.08;
+      sfxWater(); toast('已播种金麦，点击或点溪水浇灌！');
+    } else {
+      p.progress = min(1, p.progress + 0.4);
+      if (p.progress >= 1) p.stage = 3;
+      else if (p.progress >= 0.55) p.stage = 2;
+      sfxWater(); toast('浇水催熟，麦苗抽穗啦！');
+    }
+    syncPlotVisuals(); syncHUD(); saveGame();
+  }
+
+  function interactAnimal(a) {
+    if (!a) return;
+    a.hopT = 1.0;
+    if (a.kind === 'dog') {
+      sfxHarvest(); toast('小黄摇尾巴汪了一声！'); return;
+    }
+    if (a.ready) {
+      a.ready = false; a.prod = 0;
+      if (a.kind === 'cow') { state.milk += 1; toast('收获鲜奶 +1'); }
+      if (a.kind === 'sheep') { state.wool += 1; toast('剪下云朵羊毛 +1'); }
+      if (a.kind === 'hen') { state.egg += 1; toast('拾得土鸡蛋 +1'); }
+      sfxHarvest();
+    } else if (state.wheat >= 1) {
+      state.wheat -= 1;
+      a.prod = min(1, a.prod + 0.4);
+      if (a.prod >= 1) a.ready = true;
+      sfxWater(); toast('喂食金麦 +1，加速产出！');
+    } else {
+      sfxWater(); toast('轻抚动物，快要产出啦');
+    }
+    syncHUD(); saveGame();
+  }
+
+  function careAll() {
+    let wheatGot = 0, milkGot = 0, eggGot = 0, woolGot = 0, watered = 0;
+    for (const p of state.plots) {
+      if (p.stage === 3) { p.stage = 0; p.progress = 0; wheatGot += 2; state.coins += 10; state.totalEarned += 10; }
+      else if (p.stage === 0) { p.stage = 1; p.progress = 0.08; watered++; }
+      else { p.progress = min(1, p.progress + 0.25); if (p.progress >= 1) p.stage = 3; else if (p.progress >= 0.55) p.stage = 2; watered++; }
+    }
+    state.wheat += wheatGot;
+    for (const a of liveAnimals) {
+      if (a.kind === 'dog') continue;
+      if (a.ready) {
+        a.ready = false; a.prod = 0; a.hopT = 1.0;
+        if (a.kind === 'cow') { state.milk++; milkGot++; }
+        if (a.kind === 'sheep') { state.wool++; woolGot++; }
+        if (a.kind === 'hen') { state.egg++; eggGot++; }
+      }
+    }
+    syncPlotVisuals(); syncHUD(); saveGame();
+    if (wheatGot || milkGot || eggGot || woolGot) {
+      sfxHarvest();
+      toast(`丰收：麦+${wheatGot} 奶+${milkGot} 蛋+${eggGot} 毛+${woolGot}`);
+    } else {
+      sfxWater(); toast(`已为 ${watered} 块梯田播种浇水`);
+    }
+  }
+
+  function craftRecipe(id) {
+    const r = RECIPES.find(x => x.id === id);
+    if (!r) return false;
+    for (const [k, v] of Object.entries(r.cost)) {
+      if ((state[k] || 0) < v) return false;
+    }
+    for (const [k, v] of Object.entries(r.cost)) state[k] -= v;
+    const price = Math.round(r.coins * (state.level >= 3 ? 1.4 : 1.0));
+    state.coins += price; state.totalEarned += price;
+    sfxCoin(); toast(`售出【${r.name}】+${price} 铜钱`);
+    syncHUD(); saveGame(); renderDrawer();
+    return true;
+  }
+
+  function adoptAnimal(kind) {
+    const meta = ADOPTS.find(x => x.kind === kind);
+    if (!meta) return false;
+    const cnt = liveAnimals.filter(a => a.kind === kind).length;
+    if (cnt >= meta.max || state.coins < meta.cost) return false;
+    state.coins -= meta.cost;
+    const nx = rnd(1.5, 6.2), nz = rnd(1.9, 5.0);
+    spawnAnimal(kind, nx, nz, false).hopT = 1.0;
+    sfxHarvest(); toast(`新伙伴【${meta.name}】入驻牧栏！`);
+    syncHUD(); saveGame(); renderDrawer();
+    return true;
+  }
+
+  function upgradeRanch() {
+    const up = UPGRADES.find(u => u.level === state.level + 1);
+    if (!up || state.coins < up.cost) return false;
+    state.coins -= up.cost;
+    state.level = up.level;
+    syncLevelVisuals(); syncHUD(); saveGame(); renderDrawer();
+    sfxUpgrade();
+    toast(`扩建完成！Lv.${up.level}【${up.name}】`);
+    return true;
+  }
+
+  // Rice-paper Drawer UI
+  let activeTab = 'craft';
+  function openDrawer(tab = activeTab) {
+    activeTab = tab;
+    $('#drawer').classList.add('open');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    renderDrawer();
+  }
+  function closeDrawer() { $('#drawer').classList.remove('open'); }
+  function renderDrawer() {
+    const body = $('#drawerBody');
+    const mul = state.level >= 3 ? 1.4 : 1.0;
+    if (activeTab === 'craft') {
+      body.innerHTML = RECIPES.map(r => {
+        const ok = Object.entries(r.cost).every(([k, v]) => (state[k] || 0) >= v);
+        const price = Math.round(r.coins * mul);
+        return `<div class="ledger-card">
+          <div class="ledger-info"><h4>${r.name} · ${price}铜钱</h4><p>${r.desc}</p></div>
+          <button class="ledger-btn" data-craft="${r.id}" ${ok ? '' : 'disabled'}>售卖</button>
+        </div>`;
+      }).join('') + `<div class="ledger-note">提示：点溪水/水车可一键浇灌全圃；点金色光球收获动物产出；Lv.3 茶亭落成后全部工坊售价 +40%。</div>`;
+      body.querySelectorAll('[data-craft]').forEach(btn => btn.onclick = () => craftRecipe(btn.dataset.craft));
+    } else if (activeTab === 'adopt') {
+      body.innerHTML = ADOPTS.map(a => {
+        const cnt = liveAnimals.filter(x => x.kind === a.kind).length;
+        const full = cnt >= a.max;
+        const ok = !full && state.coins >= a.cost;
+        return `<div class="ledger-card">
+          <div class="ledger-info"><h4>${a.name} (${cnt}/${a.max})</h4><p>${a.desc}</p></div>
+          <button class="ledger-btn ${full ? 'done' : ''}" data-adopt="${a.kind}" ${ok ? '' : 'disabled'}>${full ? '已满' : a.cost + '铜钱'}</button>
+        </div>`;
+      }).join('') + `<div class="ledger-note">领养后动物立刻出现在青草牧栏中自由漫步、吃草与入夜打盹。</div>`;
+      body.querySelectorAll('[data-adopt]').forEach(btn => btn.onclick = () => adoptAnimal(btn.dataset.adopt));
+    } else {
+      body.innerHTML = UPGRADES.map(u => {
+        const built = state.level >= u.level;
+        const next = state.level + 1 === u.level;
+        const ok = next && state.coins >= u.cost;
+        return `<div class="ledger-card">
+          <div class="ledger-info"><h4>Lv.${u.level} ${u.name}</h4><p>${u.desc}</p></div>
+          <button class="ledger-btn ${built ? 'done' : ''}" data-up="${u.level}" ${ok ? '' : 'disabled'}>${built ? '已成' : (next ? u.cost + '铜钱' : '待解锁')}</button>
+        </div>`;
+      }).join('') + `<div class="ledger-note">累计收入：${state.totalEarned} 铜钱 · 存档自动保存在浏览器本地。</div>`;
+      body.querySelectorAll('[data-up]').forEach(btn => btn.onclick = () => upgradeRanch());
+    }
+  }
+
+  // =========================================================================
+  // 10. BUILD SCENE, CONTROLS & RAYCASTING
+  // =========================================================================
+  buildCliff();
+  paintMeadow();
+  buildMountains();
+  buildWaterAndFall();
+  buildBarnAndYard();
+  buildPasturePaddock();
+  buildCreekBridgeAndWheel();
+  buildWindmillLandmark();
+  buildPavilionLandmark();
+  buildFestivalLanterns();
+  buildPlots();
+  buildTrees();
+  flush();
+  buildGroundMesh();
+  finishFoliage();
+  initAnimals();
+  buildAmbientParticles();
+  syncLevelVisuals();
+  syncHUD();
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.11;
+  controls.rotateSpeed = 0.57;
+  controls.screenSpacePanning = false;
+  controls.minPolarAngle = 0.45;
+  controls.maxPolarAngle = 1.32;
+  controls.maxZoom = 3.6;
+  controls.minZoom = 0.68;
+
+  const views = [
+    ['牧场全景', 0.2, 0.5, 0.0, 0.96, 0.08, 1.0],
+    ['青草牧栏', 3.9, 0.5, 3.0, 2.15, -0.35, 1.06],
+    ['梯田麦圃', -4.8, 0.45, 2.6, 2.25, 0.24, 0.96],
+    ['红瓦牧舍', -5.4, 1.4, -4.8, 2.05, -0.22, 1.1],
+    ['溪桥水车', 8.6, 0.2, -3.4, 1.98, 0.34, 1.14],
+  ];
+  let viewIdx = 0, flight = null;
+  function fly(i, instant = false) {
+    viewIdx = (i + views.length) % views.length;
+    const [title, x, y, z, zoom, yaw, polar] = views[viewIdx];
+    $('#spotLabel').textContent = title;
+    const portrait = clamp((1.12 - innerWidth / innerHeight) * 1.8);
+    const tx = viewIdx === 0 ? x - portrait * 0.4 : x;
+    const tz = z;
+    const tZoom = viewIdx === 0 ? zoom - portrait * 0.34 : zoom * (1 - portrait * 0.14);
+    const tPolar = polar - portrait * (viewIdx === 0 ? 0.16 : 0.08);
+    const from = controls.target.clone(), to = new V(tx, y, tz);
+    const az = controls.getAzimuthalAngle(), diff = atan2(sin(yaw - az), cos(yaw - az));
+    const pitch = controls.getPolarAngle(), sc = camera.zoom;
+    let el = 0;
+    flight = (dt) => {
+      el += dt;
+      const v = instant ? 1 : clamp(el / 1.0);
+      const f = v * v * (3 - 2 * v);
+      controls.target.lerpVectors(from, to, f);
+      camera.position.setFromSphericalCoords(64, lerp(pitch, tPolar, f), az + diff * f).add(controls.target);
+      camera.zoom = lerp(sc, tZoom, f);
+      camera.updateProjectionMatrix();
+      if (v === 1) flight = null;
+    };
+    if (instant) { flight(0); controls.update(); }
+  }
+  controls.addEventListener('start', () => { flight = null; });
+
+  function resize() {
+    const w = innerWidth, h = innerHeight, ratio = w / h;
+    const height = min(31, max(20.1, 36.0 / ratio));
+    camera.top = height / 2; camera.bottom = -height / 2;
+    camera.right = (height * ratio) / 2; camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    const scale = min(2, max(1, devicePixelRatio), sqrt(4200000 / max(1, w * h)));
+    renderer.setPixelRatio(scale);
+    renderer.setSize(w, h, false);
+    target.setSize(floor(w * scale), floor(h * scale));
+    uniforms.texel.value.set(1 / target.width, 1 / target.height);
+    uniforms.zoom.value = clamp(target.width / 1500, 0.82, 1.5);
+    scene.background?.dispose();
+    scene.background = panorama(clamp(ratio, 0.72, 2.6));
+  }
+  resize();
+  fly(0, true);
+  addEventListener('resize', () => { resize(); fly(viewIdx, true); });
+
+  // Raycast clicking (distinguish click vs orbit drag)
+  const raycaster = new T.Raycaster();
+  const pointer = new T.Vector2();
+  let downX = 0, downY = 0;
+  renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+    pointer.x = (e.clientX / innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects([...clickableAnimals, ...clickablePlots, ...clickableBarn, ...clickableRiverMeshes], false);
+    if (!hits.length) return;
+    const data = hits[0].object.userData;
+    if (data.kind === 'animal') interactAnimal(liveAnimals[data.id]);
+    else if (data.kind === 'plot') harvestOrTendPlot(data.idx);
+    else if (data.kind === 'barn') openDrawer('craft');
+    else if (data.kind === 'river') {
+      let w = 0;
+      for (const p of state.plots) {
+        if (p.stage > 0 && p.stage < 3) { p.progress = min(1, p.progress + 0.36); p.stage = p.progress >= 1 ? 3 : 2; w++; }
+      }
+      syncPlotVisuals(); saveGame(); sfxWater();
+      toast(w ? `引溪水灌溉了 ${w} 块麦田！` : '清澈溪水潺潺流过');
+    }
+  });
+
+  // UI Wire-up
+  $('#prevBtn').onclick = () => fly(viewIdx - 1);
+  $('#nextBtn').onclick = () => fly(viewIdx + 1);
+  $('#resetBtn').onclick = () => fly(0);
+  $('#careBtn').onclick = careAll;
+  $('#shopBtn').onclick = $('#ledgerBtn').onclick = () => $('#drawer').classList.contains('open') ? closeDrawer() : openDrawer();
+  $('#drawerClose').onclick = closeDrawer;
+  $('#musicBtn').onclick = toggleMusic;
+  $('#hideBtn').onclick = $('#reveal').onclick = () => document.body.classList.toggle('clean');
+  const sunSvg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ebb247"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>';
+  const moonSvg = $('#timeBtn').innerHTML;
+  function setDusk(on) {
+    state.dusk = on;
+    $('#timeBtn').innerHTML = on ? sunSvg : moonSvg;
+    $('#timeBtn').title = on ? '切换清晨 (T)' : '切换黄昏 (T)';
+  }
+  $('#timeBtn').onclick = () => setDusk(!state.dusk);
+  document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => openDrawer(b.dataset.tab));
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'm' || e.key === 'M') toggleMusic();
+    else if (e.key === 't' || e.key === 'T') setDusk(!state.dusk);
+    else if (e.key === 'b' || e.key === 'B') $('#drawer').classList.contains('open') ? closeDrawer() : openDrawer();
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('clean');
+    else if (e.key === 'ArrowLeft') fly(viewIdx - 1);
+    else if (e.key === 'ArrowRight') fly(viewIdx + 1);
+    else if (e.key === ' ') { e.preventDefault(); careAll(); }
+    else if (e.key === 'Home' || e.key === 'Escape') { closeDrawer(); document.body.classList.remove('clean'); fly(0); }
+  });
+
+  // Main Simulation & Render Loop
+  const clock = new T.Clock();
+  const beforeClamp = new V();
+  const minTarget = new V(-11, -1.5, -9.5), maxTarget = new V(12, 3.5, 9.5);
+
+  function stepSim(dt) {
+    state.time += dt;
+    const growMul = state.level >= 2 ? 1.35 : 1.0;
+    let plotChanged = false;
+    for (const p of state.plots) {
+      if (p.stage === 1 || p.stage === 2) {
+        p.progress = min(1, p.progress + dt * 0.032 * growMul);
+        const ns = p.progress >= 1 ? 3 : (p.progress >= 0.55 ? 2 : 1);
+        if (ns !== p.stage) { p.stage = ns; plotChanged = true; }
+      }
+    }
+    if (plotChanged) syncPlotVisuals();
+    updateAnimals(dt, state.time);
+    uniforms.dusk.value = clamp(uniforms.dusk.value + dt * (state.dusk ? 1 : -1) * 1.15);
+    for (const fn of animated) fn(state.time, uniforms.dusk.value);
+  }
+
+  function renderFrame() {
+    if (flight) flight(0.016);
+    controls.update();
+    const off = beforeClamp.copy(controls.target);
+    controls.target.clamp(minTarget, maxTarget);
+    camera.position.add(controls.target).sub(off);
+    const pitch = controls.getPolarAngle();
+    uniforms.cameraHeight.value.set(camera.position.y, (sin(pitch) * camera.top) / camera.zoom, cos(pitch));
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(post, eye);
+  }
+
+  function loop() {
+    const dt = min(0.075, clock.getDelta());
+    stepSim(dt);
+    renderFrame();
+    requestAnimationFrame(loop);
+  }
+
+  // Verification hook
+  window.__game = {
+    getState: () => ({
+      level: state.level, coins: state.coins, wheat: state.wheat,
+      milk: state.milk, egg: state.egg, wool: state.wool, dusk: state.dusk,
+      animals: liveAnimals.filter(a => a.kind !== 'dog').length,
+      readyAnimals: liveAnimals.filter(a => a.ready).length,
+      ripePlots: state.plots.filter(p => p.stage === 3).length,
+    }),
+    fly: (idx, instant = true) => { fly(idx, instant); renderFrame(); },
+    setDusk: (on, snap = true) => { setDusk(on); if (snap) uniforms.dusk.value = on ? 1 : 0; renderFrame(); },
+    step: (frames = 10) => { for (let i = 0; i < frames; i++) stepSim(1 / 60); renderFrame(); },
+    careAll: () => { careAll(); renderFrame(); },
+    craft: (id) => craftRecipe(id),
+    adopt: (kind) => { const ok = adoptAnimal(kind); renderFrame(); return ok; },
+    upgrade: () => { const ok = upgradeRanch(); renderFrame(); return ok; },
+    addCoins: (n) => { state.coins += n; syncHUD(); },
+    forceReadyAll: () => {
+      state.plots.forEach(p => { p.stage = 3; p.progress = 1; });
+      liveAnimals.forEach(a => { if (a.kind !== 'dog') { a.ready = true; a.prod = 1; } });
+      syncPlotVisuals(); syncHUD(); renderFrame();
+    },
+    openDrawer: (tab = 'craft') => openDrawer(tab),
+    closeDrawer,
+  };
+
+  renderFrame();
+  $('#loading').classList.add('done');
+  requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
