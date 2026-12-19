@@ -276,6 +276,7 @@
       <button class="wood-btn cinnabar" id="waveBtn">擂鼓迎敌</button>
       <button class="wood-btn" id="autoWaveBtn">自动: 关</button>
       <button class="wood-btn" id="speedBtn">倍速 1×</button>
+      <button class="wood-btn" id="pauseBtn">暂停 (P)</button>
       <button class="wood-btn" id="muteBtn">鼓乐: 开</button>
     </div>
   </header>
@@ -304,6 +305,13 @@
   <main id="mapWrap">
     <canvas id="mapCanvas" width="936" height="584"></canvas>
     <div id="bannerToast">雁门关守备图</div>
+    <div id="stratOverlay" style="display:none;position:absolute;inset:0;z-index:18;background:rgba(24,18,12,0.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:18px;">
+      <div style="background:linear-gradient(180deg,#efe2c6,#dfc89b);border:3px solid #6b4926;box-shadow:0 20px 54px rgba(0,0,0,0.55);padding:18px 22px;max-width:640px;width:100%;text-align:center;color:#332314;">
+        <div style="font-size:11px;letter-spacing:.26em;color:#8c2a1e;font-weight:700;margin-bottom:4px;">军 机 锦 囊</div>
+        <h3 style="font-size:20px;letter-spacing:.18em;margin-bottom:14px;">择一兵法 · 固守雁门</h3>
+        <div id="stratCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+      </div>
+    </div>
     <div id="reportOverlay" aria-hidden="true">
       <div class="report-card">
         <span class="report-badge" id="reportNewBest">新破纪录</span>
@@ -750,8 +758,9 @@
   // 4. SIMULATION STEP (60Hz)
   // =========================================================================
   function stepSimulation(dt) {
-    if (state.over || state.victory) return;
+    if (state.over || state.victory || state.paused || state.choosingStrat) return;
     state.time += dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 18);
 
     // Auto-wave countdown during prep phase (3s)
     if (state.autoWave && !state.waveActive && !state.over && !state.victory) {
@@ -777,6 +786,9 @@
       const e = state.enemies[i];
       if (e.hp <= 0) {
         state.kills++; state.grain += e.reward;
+        state.floatTexts = state.floatTexts || [];
+        state.floatTexts.push({ x: e.x, y: e.y - 12, txt: `+${e.reward}粮`, col: '#f5d27a', life: 0.75 });
+        if (e.kind === 'boss') state.shake = Math.max(state.shake || 0, 7);
         for (let k = 0; k < 9; k++) {
           const a = Math.random() * Math.PI * 2, sp = 35 + Math.random() * 65;
           state.particles.push({
@@ -794,6 +806,7 @@
       const target = PATH[e.seg + 1];
       if (!target) {
         state.hp = Math.max(0, state.hp - (e.kind === 'boss' ? 4 : 1));
+        state.shake = Math.max(state.shake || 0, 6);
         state.enemies.splice(i, 1);
         if (state.hp <= 0) {
           state.over = true;
@@ -822,7 +835,11 @@
         banner('大捷！十波敌军尽墨，雁门关安如泰山！');
       } else {
         updateRecord(false);
-        if (state.autoWave) state.autoWaveTimer = 3.0;
+        if (state.wave % 3 === 0 && state.wave < state.maxWaves) {
+          openStratagemModal();
+        } else if (state.autoWave) {
+          state.autoWaveTimer = 3.0;
+        }
         banner(`第 ${state.wave} 波击退！赏军粮 +${70 + state.wave * 10}`);
       }
     }
@@ -842,7 +859,7 @@
         });
       }
       const def = TOWERS[tw.type];
-      const haste = tw.buffed > 0 ? 1.40 : 1.0;
+      const haste = (tw.buffed > 0 ? 1.40 : 1.0) * (state.spdMul || 1.0);
       tw.cd -= dt * haste * (1 + (tw.level - 1) * 0.18);
       if (tw.cd > 0) continue;
 
@@ -850,7 +867,7 @@
         // War Drum pulses buff wave to all nearby towers!
         tw.cd = def.rate;
         tw.drumBeat = 1.0;
-        const rad = def.range + (tw.level - 1) * 20;
+        const rad = (def.range + (tw.level - 1) * 20) * (state.drumMul || 1.0);
         state.shockwaves.push({ x: tw.x, y: tw.y, r: 12, maxR: rad, life: 0.65, maxLife: 0.65 });
         for (const other of state.towers) {
           if (other !== tw && hypot(other.x - tw.x, other.y - tw.y) <= rad) other.buffed = 2.4;
@@ -873,7 +890,7 @@
       tw.angle = Math.atan2(best.y - tw.y, best.x - tw.x);
       tw.cd = def.rate;
       tw.recoil = 1.0;
-      const dmg = Math.round(def.dmg * (1 + (tw.level - 1) * 0.45));
+      const dmg = Math.round(def.dmg * (1 + (tw.level - 1) * 0.45) * (tw.type === 'oil' ? (state.oilMul || 1.0) : 1.0) * (state.dmgMul || 1.0));
 
       if (tw.type === 'crossbow') {
         audio.arrow();
@@ -1064,10 +1081,12 @@
   }
 
   // Pre-render static Song-Yuan museum handscroll terrain
+  const MAP_DPR = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
   const bgCanvas = typeof document !== 'undefined' && document.createElement ? document.createElement('canvas') : null;
   if (bgCanvas) {
-    bgCanvas.width = W; bgCanvas.height = H;
+    bgCanvas.width = Math.floor(W * MAP_DPR); bgCanvas.height = Math.floor(H * MAP_DPR);
     const b = bgCanvas.getContext('2d');
+    b.setTransform(MAP_DPR, 0, 0, MAP_DPR, 0, 0);
     const rng = makeRng(202604);
 
     // 1. Aged Silk & Xuan Paper Base (宣纸绢本底色 + 纤维颗粒)
@@ -1894,8 +1913,15 @@
     ctx.strokeRect(e.x - bw * 0.5, by, bw, 4);
   }
 
+  canvas.width = Math.floor(W * MAP_DPR);
+  canvas.height = Math.floor(H * MAP_DPR);
+
   function render() {
-    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
+    ctx.setTransform(MAP_DPR, 0, 0, MAP_DPR, 0, 0);
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0, W, H);
 
     // Gently Drifting Mountain-Waist Mist Bands (流动烟岚云带)
     ctx.save();
@@ -2158,15 +2184,56 @@
     state.selectedTower = null; renderSelectedUI();
   });
 
+  const STRATAGEMS = [
+    { name: '连弩穿云', desc: '全军工事攻速 +20%', apply: () => { state.spdMul = (state.spdMul || 1) * 1.2; } },
+    { name: '猛火燎原', desc: '火油罐伤害 +35%', apply: () => { state.oilMul = (state.oilMul || 1) * 1.35; } },
+    { name: '雷鼓震岳', desc: '雷鼓增益范围 +25%', apply: () => { state.drumMul = (state.drumMul || 1) * 1.25; } },
+    { name: '固若金汤', desc: '立刻修复城防 +5', apply: () => { state.hp = Math.min(20, state.hp + 5); } },
+    { name: '屯田积谷', desc: '立刻赏赐粮饷 +120', apply: () => { state.grain += 120; } },
+    { name: '武威赫赫', desc: '全军攻击力 +18%', apply: () => { state.dmgMul = (state.dmgMul || 1) * 1.18; } },
+  ];
+
+  function openStratagemModal() {
+    state.choosingStrat = true;
+    const pool = [...STRATAGEMS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const box = document.getElementById('stratCards');
+    const ov = document.getElementById('stratOverlay');
+    box.innerHTML = pool.map((st, idx) =>
+      `<button type="button" data-si="${idx}" style="background:linear-gradient(180deg,#5b3e26,#3d2817);border:2px solid #c9973b;color:#f7e9cb;padding:14px 10px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px;align-items:center;">
+        <strong style="font-size:15px;letter-spacing:.12em;color:#f7cf70;">${st.name}</strong>
+        <span style="font-size:12px;opacity:.92;line-height:1.4;">${st.desc}</span>
+      </button>`
+    ).join('');
+    box.querySelectorAll('[data-si]').forEach(btn => {
+      btn.onclick = () => {
+        const picked = pool[Number(btn.dataset.si)];
+        picked.apply();
+        state.choosingStrat = false;
+        ov.style.display = 'none';
+        audio.jackpot();
+        banner(`已启用兵法「${picked.name}」· ${picked.desc}`);
+        if (state.autoWave) state.autoWaveTimer = 2.0;
+        syncHUD();
+      };
+    });
+    ov.style.display = 'flex';
+  }
+
   document.getElementById('spinBtn').addEventListener('click', spinSlot);
   document.getElementById('tweakBtn').addEventListener('click', () => { state.tweakMode = !state.tweakMode; renderSlotUI(); });
   document.getElementById('waveBtn').addEventListener('click', startNextWave);
   document.getElementById('autoWaveBtn').addEventListener('click', toggleAutoWave);
   document.getElementById('restartBtn').addEventListener('click', restartGame);
   document.getElementById('speedBtn').addEventListener('click', e => { state.speed = state.speed === 1 ? 2 : 1; e.target.textContent = `倍速 ${state.speed}×`; });
+  document.getElementById('pauseBtn').addEventListener('click', e => { state.paused = !state.paused; e.target.textContent = state.paused ? '继续 (P)' : '暂停 (P)'; });
   document.getElementById('muteBtn').addEventListener('click', e => { audio.muted = !audio.muted; e.target.textContent = `鼓乐: ${audio.muted ? '关' : '开'}`; });
   document.getElementById('upgradeBtn').addEventListener('click', upgradeSelectedTower);
   document.getElementById('sellBtn').addEventListener('click', sellSelectedTower);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyP' || e.code === 'Escape') document.getElementById('pauseBtn').click();
+    else if (e.code === 'Space' && !state.choosingStrat && !state.over && !state.victory) { e.preventDefault(); spinSlot(); }
+    else if (e.code === 'KeyN' && !state.waveActive && !state.choosingStrat) startNextWave();
+  });
 
   renderSlotUI(); renderBuildUI(); renderSelectedUI(); renderReportOverlay(); syncHUD();
 
@@ -2176,6 +2243,22 @@
     lastTs = ts;
     stepSimulation(dt);
     render();
+    // Floating ink-gold grain popups
+    if (state.floatTexts && state.floatTexts.length) {
+      ctx.save();
+      ctx.font = '700 12px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatTexts[i];
+        ft.y -= dt * 26; ft.life -= dt;
+        ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+        ctx.strokeStyle = 'rgba(32, 20, 12, 0.85)'; ctx.lineWidth = 3;
+        ctx.strokeText(ft.txt, ft.x, ft.y);
+        ctx.fillStyle = ft.col; ctx.fillText(ft.txt, ft.x, ft.y);
+        if (ft.life <= 0) state.floatTexts.splice(i, 1);
+      }
+      ctx.restore();
+    }
     syncHUD();
     requestAnimationFrame(loop);
   }
@@ -2183,6 +2266,7 @@
 
   window.__game = {
     state, spinSlot, tweakCell, placeTower, upgradeSelectedTower, startNextWave, stepSimulation,
+    openStratagemModal,
     restartGame, toggleAutoWave, getWaveComposition, formatWaveIntel, loadRecord, saveRecord,
   };
 })();

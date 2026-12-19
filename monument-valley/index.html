@@ -151,6 +151,9 @@
         <div class="chapter-dots" id="ui-dots" aria-label="章节进度"></div>
       </div>
       <div class="actions">
+        <button type="button" class="btn-circle" id="btn-hint" title="微光提示">？</button>
+        <button type="button" class="btn-circle" id="btn-reset-ch" title="重置本章">↺</button>
+        <button type="button" class="btn-circle" id="btn-menu" title="章节目录 (P)">☰</button>
         <button type="button" class="btn-circle" id="btn-prev" title="上一章">‹</button>
         <button type="button" class="btn-circle" id="btn-next" title="下一章">›</button>
         <button type="button" class="btn-circle" id="btn-mute" title="音效开关">♪</button>
@@ -171,6 +174,7 @@
       <h1 id="ov-title">纪念碑谷</h1>
       <p id="ov-desc">在不可能的等距建筑中，轻转金轮与滑动珊瑚高塔，借<strong>二维视觉对齐</strong>接通隐秘之路，伴艾达走向圣坛。</p>
       <div class="ov-progress" id="ov-progress"></div>
+      <div id="chap-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 16px;width:min(320px,86vw);"></div>
       <button type="button" class="btn-start" id="btn-play">踏入圣殿</button>
     </div>
   </div>
@@ -193,10 +197,11 @@
         return {
           unlocked: Number.isInteger(parsed.unlocked) ? parsed.unlocked : 0,
           cleared: Array.isArray(parsed.cleared) ? parsed.cleared.filter(Number.isInteger) : [],
+          stars: (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : {},
           lastChapter: Number.isInteger(parsed.lastChapter) ? parsed.lastChapter : 0
         };
       } catch {
-        return { unlocked: 0, cleared: [], lastChapter: 0 };
+        return { unlocked: 0, cleared: [], stars: {}, lastChapter: 0 };
       }
     },
     saveProgress(prog) {
@@ -707,9 +712,14 @@
     game.winTimer = 0;
     game.drag = null;
     game.hoverMechId = null;
+    game.hintTimer = 0;
+    game.mechMoves = 0;
     game.ripples = [];
     game.particles = [];
     game.petals = [];
+    if (!game.dust) {
+      game.dust = Array.from({ length: 22 }, (_, i) => ({ x: (i * 0.173) % 1, y: (i * 0.293) % 1, r: 1.2 + (i % 3) * 0.9, spd: 0.00012 + (i % 4) * 0.00005, ph: i * 1.1 }));
+    }
     game.mechs = ch.mechanisms.map(m => ({
       ...m,
       curAngle: (m.step || 0) * (Math.PI / 2),
@@ -1264,6 +1274,15 @@
 
         ctx.strokeStyle = isActive ? '#fff3c4' : pal.accent;
         ctx.lineWidth = 3;
+        if (game.hintTimer > 0 && !isMechAligned(m)) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 236, 150, ${0.45 + 0.45 * Math.sin(now * 0.012)})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, S * (0.64 + 0.08 * Math.sin(now * 0.012)), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.arc(0, 0, S * 0.44, 0, Math.PI * 2);
         ctx.stroke();
@@ -1291,6 +1310,15 @@
         ctx.fillStyle = isActive ? '#eb886d' : '#e07a5f';
         ctx.strokeStyle = '#fff8ef';
         ctx.lineWidth = 2.4;
+        if (game.hintTimer > 0 && !isMechAligned(m)) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 236, 150, ${0.45 + 0.45 * Math.sin(now * 0.012)})`;
+          ctx.lineWidth = 3.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, S * (0.56 + 0.07 * Math.sin(now * 0.012)), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.arc(0, 0, S * 0.37, 0, Math.PI * 2);
         ctx.fill();
@@ -1329,6 +1357,7 @@
   // 6. MAIN LOOP & RENDER
   // =========================================================================
   function step() {
+    if (game.hintTimer > 0) game.hintTimer = Math.max(0, game.hintTimer - 1 / 60);
     updateBlockPositions(0.16);
 
     const ida = game.ida;
@@ -1371,12 +1400,17 @@
           if (!progress.cleared.includes(game.chapIdx)) {
             progress.cleared.push(game.chapIdx);
           }
+          const parMoves = Math.max(2, (CHAPTERS[game.chapIdx].mechanisms.length || 1) * 2 + 1);
+          const stars = (game.mechMoves || 0) <= parMoves ? 3 : ((game.mechMoves || 0) <= parMoves + 3 ? 2 : 1);
+          progress.stars = progress.stars || {};
+          progress.stars[game.chapIdx] = Math.max(progress.stars[game.chapIdx] || 0, stars);
           progress.unlocked = Math.max(progress.unlocked, Math.min(CHAPTERS.length - 1, game.chapIdx + 1));
           Storage.saveProgress(progress);
           renderChapterDots();
+          if (typeof renderChapterGrid === 'function') renderChapterGrid();
           const banner = document.getElementById('ui-clear');
           if (banner) {
-            banner.textContent = game.chapIdx === CHAPTERS.length - 1 ? '终章圣坛已启 · 旅途圆满' : '圣坛已启 · 光尘引路';
+            banner.textContent = `${game.chapIdx === CHAPTERS.length - 1 ? '终章圣坛已启' : '圣坛已启'} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
             banner.classList.add('show');
           }
           spawnCelebrationPetals(b);
@@ -1441,6 +1475,18 @@
 
     drawSkyAndAtmosphere(w, h, pal, now);
 
+    // Floating warm temple dust motes
+    if (game.dust) {
+      ctx.save();
+      for (const dt of game.dust) {
+        const dx = (dt.x * w + Math.sin(now * 0.0005 + dt.ph) * 24 + w) % w;
+        const dy = ((dt.y - now * dt.spd) % 1 + 1) % 1 * h;
+        ctx.fillStyle = `rgba(255, 244, 214, ${0.14 + 0.14 * Math.sin(now * 0.002 + dt.ph)})`;
+        ctx.beginPath(); ctx.arc(dx, dy, dt.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Painter's depth sort: back-to-front
     const sorted = [...game.blocks].sort((a, b) => (a.wx + a.wz + a.wy * 0.05) - (b.wx + b.wz + b.wy * 0.05));
     const idaDepth = game.ida.x + game.ida.z + game.ida.y * 0.05 + 0.15;
@@ -1454,6 +1500,25 @@
       drawIsoBlock(b, pal, now);
     }
     if (!idaDrawn) drawIda(game.ida.x, game.ida.y, game.ida.z, now);
+
+    // Walking destination breathing diamond beacon
+    if (game.ida.walking && game.ida.targetId) {
+      const tb = game.blocks.find(b => b.id === game.ida.targetId);
+      if (tb) {
+        const tp = isoProject(tb.wx, tb.wy, tb.wz, game.scale, game.cx, game.cy);
+        const rr = game.scale * (0.18 + 0.04 * Math.sin(now * 0.009));
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 248, 224, 0.78)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tp.sx, tp.sy - rr * 0.56);
+        ctx.lineTo(tp.sx + rr, tp.sy);
+        ctx.lineTo(tp.sx, tp.sy + rr * 0.56);
+        ctx.lineTo(tp.sx - rr, tp.sy);
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // Draw Patrolling Crow People (乌鸦人)
     for (const c of game.crows) {
@@ -1576,13 +1641,21 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       m.curAngle = desired - diff;
       m.targetAngle = desired;
+      game.mechMoves = (game.mechMoves || 0) + 1;
       AudioSys.crank();
-      if (isMechAligned(m)) AudioSys.illusion();
+      if (isMechAligned(m)) {
+        AudioSys.illusion();
+        game.ripples.push({ x: m._sx, y: m._sy, r: 8, a: 0.95, iso: false, color: '255, 224, 130' });
+      }
     } else if (m.kind === 'slide') {
       m.val = (m.val === m.max) ? m.min : m.max;
       m.targetVal = m.val;
+      game.mechMoves = (game.mechMoves || 0) + 1;
       AudioSys.crank();
-      if (isMechAligned(m)) AudioSys.illusion();
+      if (isMechAligned(m)) {
+        AudioSys.illusion();
+        game.ripples.push({ x: m._sx, y: m._sy, r: 8, a: 0.95, iso: false, color: '255, 224, 130' });
+      }
     }
   }
 
@@ -1761,12 +1834,51 @@
   }
   syncMuteUI();
 
+  function renderChapterGrid() {
+    const el = document.getElementById('chap-grid');
+    if (!el) return;
+    el.innerHTML = CHAPTERS.map((ch, i) => {
+      const st = (progress.stars && progress.stars[i]) || (progress.cleared.includes(i) ? 1 : 0);
+      const active = i === game.chapIdx;
+      return `<button type="button" data-ch="${i}" style="padding:6px 2px;border-radius:8px;border:1px solid ${active ? '#ffe8a8' : 'rgba(255,244,224,0.28)'};background:${active ? 'rgba(255,220,148,0.24)' : 'rgba(18,24,38,0.62)'};color:#fff6e4;font-size:11px;cursor:pointer;">
+        <div><strong>${String(i + 1).padStart(2, '0')}</strong></div>
+        <div style="font-size:9px;color:#ffd978;letter-spacing:1px">${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '···'}</div>
+      </button>`;
+    }).join('');
+    el.querySelectorAll('[data-ch]').forEach(btn => {
+      btn.onclick = () => {
+        AudioSys.ensure(); AudioSys.tap();
+        loadChapter(Number(btn.dataset.ch));
+        game.started = true;
+        document.getElementById('ov').classList.add('hidden');
+      };
+    });
+  }
+
   document.getElementById('btn-play').onclick = () => {
     AudioSys.ensure();
     AudioSys.tap();
     game.started = true;
     document.getElementById('ov').classList.add('hidden');
   };
+  document.getElementById('btn-hint').onclick = () => {
+    AudioSys.ensure(); AudioSys.illusion();
+    game.hintTimer = 4.0;
+    const unaligned = game.mechs.filter(m => !isMechAligned(m));
+    const hb = document.getElementById('ui-hint');
+    if (hb) hb.textContent = unaligned.length ? '微光提示：试着转动或滑动高亮的机关' : '道路已对齐，轻点圣坛引导艾达前行';
+  };
+  document.getElementById('btn-reset-ch').onclick = () => { AudioSys.ensure(); AudioSys.tap(); loadChapter(game.chapIdx); };
+  document.getElementById('btn-menu').onclick = () => {
+    renderChapterGrid();
+    document.getElementById('btn-play').textContent = '继续圣殿';
+    document.getElementById('ov').classList.toggle('hidden');
+  };
+  window.addEventListener('keydown', (e) => {
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) document.getElementById('btn-menu').click();
+    if (e.code === 'KeyH' && !e.repeat) document.getElementById('btn-hint').click();
+    if (e.code === 'KeyR' && !e.repeat) document.getElementById('btn-reset-ch').click();
+  });
   document.getElementById('btn-prev').onclick = () => {
     AudioSys.ensure(); AudioSys.tap();
     loadChapter(game.chapIdx - 1);
@@ -1802,6 +1914,7 @@
 
   updateOverlayProgress();
   loadChapter(progress.lastChapter || 0);
+  renderChapterGrid();
   step();
   </script>
 </body>

@@ -15,7 +15,38 @@
     }
     canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
     canvas:active { cursor: grabbing; }
-    body.clean #title-overlay, body.clean #hud { opacity: 0 !important; pointer-events: none; }
+    #overlay2d { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+    body.clean #title-overlay, body.clean #hud, body.clean #overlay2d, body.clean #rally-hud { opacity: 0 !important; pointer-events: none; }
+    #rally-hud {
+      position: fixed; top: 24px; right: 28px; pointer-events: none; z-index: 4;
+      display: none; align-items: center; gap: 14px;
+      background: rgba(8, 12, 20, 0.62); border: 1px solid rgba(255, 224, 178, 0.34);
+      border-radius: 99px; padding: 6px 16px; font-size: 11px; letter-spacing: 0.12em;
+      backdrop-filter: blur(8px); color: #f6ead4;
+    }
+    #rally-hud.show { display: flex; }
+    #rally-hud b { color: #ffd98a; }
+    #rally-modal {
+      position: fixed; inset: 0; z-index: 20; display: none; place-content: center;
+      background: rgba(6, 10, 18, 0.62); backdrop-filter: blur(6px); text-align: center;
+    }
+    #rally-modal.show { display: grid; }
+    .rm-card {
+      width: min(370px, 90vw); padding: 26px 28px; border-radius: 14px;
+      background: rgba(12, 18, 28, 0.94); border: 1px solid rgba(255, 218, 158, 0.45);
+      box-shadow: 0 22px 58px rgba(0,0,0,0.6); color: #f5ebd8;
+    }
+    .rm-card h2 { font: 400 24px/1.2 Georgia, serif; letter-spacing: 0.14em; color: #ffe19e; margin-bottom: 8px; }
+    .rm-card p { font-size: 12px; opacity: 0.8; margin-bottom: 16px; }
+    .rm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .rm-box { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px 4px; }
+    .rm-box strong { display: block; font-size: 18px; color: #ffd98a; }
+    .rm-box span { font-size: 9px; letter-spacing: 0.12em; opacity: 0.72; }
+    .rm-btn {
+      padding: 8px 18px; border-radius: 99px; cursor: pointer; font: inherit; font-size: 11px; letter-spacing: 0.12em;
+      border: 1px solid #ffd98a; background: rgba(255, 217, 138, 0.22); color: #fff; margin: 0 4px;
+    }
+    .rm-btn.ghost { background: transparent; border-color: rgba(255,255,255,0.28); }
 
     #title-overlay {
       position: fixed; top: 24px; left: 28px; pointer-events: none;
@@ -56,11 +87,35 @@
 </head>
 <body>
   <canvas id="gl"></canvas>
+  <canvas id="overlay2d"></canvas>
   <div id="title-overlay">
     <h1>ELEVATED</h1>
     <p id="status">ALPENGLOW SUNRISE · 1 TRIANGLE · GLSL RAYMARCHING</p>
   </div>
+  <div id="rally-hud">
+    <span>TIME <b id="rh-time">60s</b></span>
+    <span>SCORE <b id="rh-score">0</b></span>
+    <span>RINGS <b id="rh-rings">0</b></span>
+    <span id="rh-combo"></span>
+  </div>
+  <div id="rally-modal">
+    <div class="rm-card">
+      <h2 id="rm-title">ALPINE RALLY</h2>
+      <p id="rm-sub">Fly through glowing alpine beacons before dusk.</p>
+      <div class="rm-grid">
+        <div class="rm-box"><strong id="rm-score">0</strong><span>SCORE</span></div>
+        <div class="rm-box"><strong id="rm-rings">0</strong><span>RINGS</span></div>
+        <div class="rm-box"><strong id="rm-best">0</strong><span>BEST</span></div>
+      </div>
+      <div>
+        <button type="button" class="rm-btn" id="rm-retry">FLY AGAIN</button>
+        <button type="button" class="rm-btn ghost" id="rm-close">SCENIC</button>
+      </div>
+    </div>
+  </div>
   <div id="hud">
+    <button class="hbtn" id="btn-rally" type="button">R: RALLY</button>
+    <span class="sep"></span>
     <button class="hbtn" id="btn-time" type="button">T: TIME</button>
     <span class="sep"></span>
     <button class="hbtn" id="btn-cam" type="button">CAM 1</button>
@@ -68,6 +123,8 @@
     <button class="hbtn" id="btn-dir" type="button">C: DIRECTOR</button>
     <span class="sep"></span>
     <button class="hbtn" id="btn-qual" type="button">Q: MED</button>
+    <span class="sep"></span>
+    <button class="hbtn" id="btn-photo" type="button">S: PHOTO</button>
     <span class="sep"></span>
     <button class="hbtn" id="btn-mute" type="button">M: SOUND</button>
     <span class="sep"></span>
@@ -78,7 +135,9 @@
   'use strict';
 
   const canvas = document.getElementById('gl');
-  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+  const o2d = document.getElementById('overlay2d');
+  const ctx2d = o2d.getContext('2d');
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) {
     document.getElementById('status').textContent = 'WebGL2 is required for raymarching.';
     throw new Error('WebGL2 unavailable');
@@ -504,13 +563,63 @@
   ];
   const CAM_NAMES = ['VALLEY CRUISE', 'LAKE SKIM', 'PEAK ORBIT', 'FREE ROAM'];
 
+  const SAVE_KEY = 'elevated_v1';
+  let saveData = { bestScore: 0, bestCombo: 0, presetIdx: 0, qualIdx: 0, muted: false };
+  try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+  const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
+  if (saveData.muted) AudioSys.muted = true;
+
   const state = {
-    presetIdx: 0, qualIdx: 0, camMode: 0,
+    presetIdx: saveData.presetIdx || 0, qualIdx: saveData.qualIdx || 0, camMode: 0,
     paused: false, director: false, clean: false,
-    simTime: 0, sunPhase: PRESETS[0].phase, targetPhase: PRESETS[0].phase,
+    simTime: 0, sunPhase: PRESETS[saveData.presetIdx || 0].phase, targetPhase: PRESETS[saveData.presetIdx || 0].phase,
     lookX: 0, lookY: 0, fov: 1.45,
-    freePos: [0, 1.4, 0], dirTimer: 8
+    freePos: [0, 1.4, 0], dirTimer: 8,
+    rally: false, rallyTime: 60, score: 0, rings: 0, combo: 0, maxCombo: 0, comboTimer: 0,
+    beacon: null, sparks: []
   };
+
+  function spawnBeacon() {
+    const z = state.freePos[2] + 6.5 + Math.random() * 5.0;
+    const x = state.freePos[0] + (Math.random() - 0.5) * 4.4;
+    const y = Math.max(1.5, Math.min(3.1, 1.65 + Math.random() * 1.1));
+    state.beacon = { x, y, z, r: 0.95 };
+  }
+
+  function startRally() {
+    state.rally = true;
+    state.paused = false;
+    state.director = false;
+    state.camMode = 3;
+    state.freePos = [0, 1.9, state.simTime * 0.55];
+    state.lookX = 0; state.lookY = -0.02;
+    state.rallyTime = 60; state.score = 0; state.rings = 0;
+    state.combo = 0; state.maxCombo = 0; state.comboTimer = 0;
+    state.sparks = [];
+    spawnBeacon();
+    document.getElementById('rally-hud').classList.add('show');
+    document.getElementById('rally-modal').classList.remove('show');
+    document.getElementById('btn-rally').classList.add('active');
+    updateStatus();
+  }
+
+  function stopRally() {
+    state.rally = false;
+    state.beacon = null;
+    document.getElementById('rally-hud').classList.remove('show');
+    document.getElementById('rally-modal').classList.remove('show');
+    document.getElementById('btn-rally').classList.remove('active');
+    updateStatus();
+  }
+
+  function savePhoto() {
+    try {
+      const a = document.createElement('a');
+      a.download = `elevated-${PRESETS[state.presetIdx].name.toLowerCase().replace(/\s+/g, '-')}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    } catch (_) {}
+  }
 
   const keys = Object.create(null);
   let dragging = false, lastX = 0, lastY = 0, idleTimer = null;
@@ -534,6 +643,7 @@
   function setPreset(idx) {
     state.presetIdx = ((idx % PRESETS.length) + PRESETS.length) % PRESETS.length;
     state.targetPhase = PRESETS[state.presetIdx].phase;
+    saveData.presetIdx = state.presetIdx; persistSave();
     updateStatus();
   }
   function setCamera(mode) {
@@ -543,24 +653,31 @@
   }
   function setQuality(q) {
     state.qualIdx = ((q % QUALITIES.length) + QUALITIES.length) % QUALITIES.length;
+    saveData.qualIdx = state.qualIdx; persistSave();
     updateStatus();
   }
 
+  document.getElementById('btn-rally').onclick = () => { AudioSys.start(); state.rally ? stopRally() : startRally(); };
+  document.getElementById('btn-photo').onclick = () => { AudioSys.start(); savePhoto(); };
+  document.getElementById('rm-retry').onclick = () => { AudioSys.start(); startRally(); };
+  document.getElementById('rm-close').onclick = () => stopRally();
   document.getElementById('btn-time').onclick = () => { AudioSys.start(); setPreset(state.presetIdx + 1); };
   document.getElementById('btn-cam').onclick = () => { AudioSys.start(); state.director = false; setCamera(state.camMode + 1); };
   document.getElementById('btn-dir').onclick = () => { AudioSys.start(); state.director = !state.director; updateStatus(); };
   document.getElementById('btn-qual').onclick = () => { AudioSys.start(); setQuality(state.qualIdx + 1); };
-  document.getElementById('btn-mute').onclick = () => { AudioSys.start(); AudioSys.toggleMute(); updateStatus(); };
+  document.getElementById('btn-mute').onclick = () => { AudioSys.start(); AudioSys.toggleMute(); saveData.muted = AudioSys.muted; persistSave(); updateStatus(); };
   document.getElementById('btn-hide').onclick = () => { state.clean = !state.clean; document.body.classList.toggle('clean', state.clean); };
 
   window.addEventListener('keydown', (e) => {
     AudioSys.start(); pingHud(); keys[e.code] = true;
     if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; updateStatus(); }
+    if (e.code === 'KeyR' && !e.repeat) state.rally ? stopRally() : startRally();
     if (e.code === 'KeyT' && !e.repeat) setPreset(state.presetIdx + 1);
     if (e.code === 'KeyQ' && !e.repeat) setQuality(state.qualIdx + 1);
-    if (e.code === 'KeyM' && !e.repeat) { AudioSys.toggleMute(); updateStatus(); }
+    if (e.code === 'KeyM' && !e.repeat) { AudioSys.toggleMute(); saveData.muted = AudioSys.muted; persistSave(); updateStatus(); }
     if (e.code === 'KeyC' && !e.repeat) { state.director = !state.director; updateStatus(); }
     if (e.code === 'KeyH' && !e.repeat) { state.clean = !state.clean; document.body.classList.toggle('clean', state.clean); }
+    if (e.code === 'KeyS' && !e.repeat && !state.rally && state.camMode !== 3) savePhoto();
     if (e.code >= 'Digit1' && e.code <= 'Digit4') { state.director = false; setCamera(parseInt(e.code.slice(5), 10) - 1); }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -595,19 +712,135 @@
       }
     }
 
-    if (state.camMode === 3) {
-      const spd = 2.2 * dt;
+    if (state.camMode === 3 && !state.paused) {
+      const turbo = keys['ShiftLeft'] || keys['ShiftRight'] ? 1.85 : 1.0;
+      const spd = 2.6 * turbo * dt;
       const yaw = state.lookX * 3.14;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      if (state.rally) {
+        // Gentle forward cruise in rally mode
+        state.freePos[0] += fx * 1.35 * turbo * dt;
+        state.freePos[2] += fz * 1.35 * turbo * dt;
+      }
       if (keys['KeyW'] || keys['ArrowUp'])    { state.freePos[0] += fx * spd; state.freePos[2] += fz * spd; }
       if (keys['KeyS'] || keys['ArrowDown'])  { state.freePos[0] -= fx * spd; state.freePos[2] -= fz * spd; }
       if (keys['KeyD'] || keys['ArrowRight']) { state.freePos[0] += rx * spd; state.freePos[2] += rz * spd; }
       if (keys['KeyA'] || keys['ArrowLeft'])  { state.freePos[0] -= rx * spd; state.freePos[2] -= rz * spd; }
       if (keys['KeyE']) state.freePos[1] += spd * 0.7;
-      if (keys['KeyF']) state.freePos[1] = Math.max(0.5, state.freePos[1] - spd * 0.7);
+      if (keys['KeyF']) state.freePos[1] = Math.max(0.75, state.freePos[1] - spd * 0.7);
+    }
+
+    if (state.rally && !state.paused) {
+      state.rallyTime -= dt;
+      if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+      if (state.beacon) {
+        const b = state.beacon;
+        const d = Math.hypot(state.freePos[0] - b.x, state.freePos[1] - b.y, state.freePos[2] - b.z);
+        if (d < 1.35) {
+          state.rings++; state.combo++; state.comboTimer = 10;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          state.score += 200 * Math.min(6, state.combo);
+          state.rallyTime += 5;
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            state.sparks.push({ x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, vx: Math.cos(a) * (120 + Math.random() * 140), vy: Math.sin(a) * (120 + Math.random() * 140), life: 0.6 });
+          }
+          spawnBeacon();
+        } else if (state.freePos[2] - b.z > 2.5) {
+          state.combo = 0;
+          spawnBeacon();
+        }
+      }
+      document.getElementById('rh-time').textContent = `${Math.max(0, Math.ceil(state.rallyTime))}s`;
+      document.getElementById('rh-score').textContent = String(state.score);
+      document.getElementById('rh-rings').textContent = String(state.rings);
+      document.getElementById('rh-combo').textContent = state.combo >= 2 ? `×${Math.min(6, state.combo)}` : '';
+      if (state.rallyTime <= 0) {
+        state.rally = false; state.beacon = null;
+        if (state.score > saveData.bestScore) saveData.bestScore = state.score;
+        if (state.maxCombo > saveData.bestCombo) saveData.bestCombo = state.maxCombo;
+        persistSave();
+        const rank = state.score >= 2200 ? 'S' : (state.score >= 1000 ? 'A' : 'B');
+        document.getElementById('rm-title').textContent = `RALLY COMPLETE · ${rank}`;
+        document.getElementById('rm-sub').textContent = `Max combo ×${state.maxCombo} · Best saved locally`;
+        document.getElementById('rm-score').textContent = String(state.score);
+        document.getElementById('rm-rings').textContent = String(state.rings);
+        document.getElementById('rm-best').textContent = String(saveData.bestScore);
+        document.getElementById('rally-hud').classList.remove('show');
+        document.getElementById('rally-modal').classList.add('show');
+        document.getElementById('btn-rally').classList.remove('active');
+      }
+    }
+    for (let i = state.sparks.length - 1; i >= 0; i--) {
+      const sp = state.sparks[i]; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt;
+      if (sp.life <= 0) state.sparks.splice(i, 1);
     }
     AudioSys.tick(state.simTime);
+  }
+
+  function renderOverlay2D() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = window.innerWidth, H = window.innerHeight;
+    if (o2d.width !== Math.floor(W * dpr) || o2d.height !== Math.floor(H * dpr)) {
+      o2d.width = Math.floor(W * dpr); o2d.height = Math.floor(H * dpr);
+    }
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx2d.clearRect(0, 0, W, H);
+    if (!state.rally && state.camMode !== 3) return;
+
+    // Subtle compass + altitude tape
+    const yawDeg = Math.round(((state.lookX * 180) % 360 + 360) % 360);
+    ctx2d.font = '600 10px "Helvetica Neue", monospace';
+    ctx2d.fillStyle = 'rgba(246, 234, 212, 0.78)';
+    ctx2d.textAlign = 'center';
+    ctx2d.fillText(`HDG ${String(yawDeg).padStart(3, '0')}°  ·  ALT ${(state.freePos[1] * 1000).toFixed(0)}M`, W * 0.5, 28);
+
+    // 3D -> 2D Beacon projection matching FS free-roam camera basis
+    if (state.rally && state.beacon) {
+      const yaw = state.lookX * 3.14;
+      let fx = Math.sin(yaw) * 2.5, fy = state.lookY * 1.6, fz = Math.cos(yaw) * 2.5;
+      const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      // cu = normalize(cross(cw, up(0,1,0))) = (-fz, 0, fx) normalized
+      let rx = -fz, rz = fx;
+      const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+      // cv = cross(cu, cw)
+      const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+      const vx = state.beacon.x - state.freePos[0];
+      const vy = state.beacon.y - state.freePos[1];
+      const vz = state.beacon.z - state.freePos[2];
+      const zc = vx * fx + vy * fy + vz * fz;
+      const dist = Math.hypot(vx, vy, vz);
+      if (zc > 0.25) {
+        const px = ((vx * rx + vz * rz) / zc) * state.fov;
+        const py = ((vx * ux + vy * uy + vz * uz) / zc) * state.fov;
+        const sx = (px + 0.5 * (W / H)) * H;
+        const sy = (0.5 - py) * H;
+        const rad = Math.max(14, Math.min(130, (state.beacon.r / zc) * state.fov * H * 0.55));
+        const pulse = 1 + Math.sin(state.simTime * 5) * 0.06;
+        ctx2d.save();
+        ctx2d.strokeStyle = 'rgba(255, 218, 128, 0.92)';
+        ctx2d.lineWidth = 3;
+        ctx2d.shadowColor = '#ffbe4f';
+        ctx2d.shadowBlur = 16;
+        ctx2d.beginPath(); ctx2d.arc(sx, sy, rad * pulse, 0, Math.PI * 2); ctx2d.stroke();
+        ctx2d.setLineDash([6, 6]);
+        ctx2d.lineWidth = 1.6;
+        ctx2d.beginPath(); ctx2d.arc(sx, sy, rad * 0.72, 0, Math.PI * 2); ctx2d.stroke();
+        ctx2d.setLineDash([]);
+        ctx2d.shadowBlur = 0;
+        ctx2d.font = '700 11px "Helvetica Neue", monospace';
+        ctx2d.fillStyle = '#fff3c4';
+        ctx2d.fillText(`${dist.toFixed(1)}`, sx, sy + rad + 16);
+        ctx2d.restore();
+      }
+    }
+
+    // Ring burst sparks
+    for (const sp of state.sparks) {
+      ctx2d.fillStyle = `rgba(255, 224, 138, ${Math.max(0, sp.life / 0.6)})`;
+      ctx2d.beginPath(); ctx2d.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2); ctx2d.fill();
+    }
   }
 
   function renderFrame() {
@@ -625,11 +858,12 @@
     gl.uniform1i(uCamMode, state.camMode);
     gl.uniform3f(uFreePos, state.freePos[0], state.freePos[1], state.freePos[2]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    renderOverlay2D();
   }
 
   window.__game = {
-    state, setPreset, setCamera, setQuality,
-    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); renderFrame(); }
+    state, setPreset, setCamera, setQuality, startRally, stopRally,
+    step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); renderFrame(); return { rally: state.rally, score: state.score, rings: state.rings, preset: state.presetIdx }; }
   };
 
   let prev = performance.now();

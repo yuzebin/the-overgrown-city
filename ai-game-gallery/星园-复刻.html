@@ -547,10 +547,17 @@
     </div>
   </div>
   <div class="hud-right">
-    <button class="icon-btn" id="atlasBtn" title="星图图鉴" aria-label="星图图鉴">✦</button>
-    <button class="icon-btn" id="muteBtn" title="音效开关" aria-label="音效开关">🔊</button>
+    <button class="icon-btn" id="cleanBtn" title="纯净观星 (H)" aria-label="纯净观星">◌</button>
+    <button class="icon-btn" id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button>
+    <button class="icon-btn" id="atlasBtn" title="星图图鉴 (A)" aria-label="星图图鉴">✦</button>
+    <button class="icon-btn" id="muteBtn" title="音效开关 (M)" aria-label="音效开关">🔊</button>
   </div>
 </div>
+
+<div id="wishPill" style="position:fixed;top:114px;left:22px;z-index:8;padding:5px 13px;border-radius:99px;background:rgba(16,22,48,0.74);border:1px solid rgba(255,224,138,0.42);color:#ffeab0;font-size:11px;letter-spacing:.05em;pointer-events:none;backdrop-filter:blur(6px);opacity:0;transition:opacity .4s;">星愿：加载中</div>
+<style>
+  body.clean #hud, body.clean #dock, body.clean #wishPill, body.clean #hintLine { opacity: 0 !important; pointer-events: none; }
+</style>
 
 <div id="toast"></div>
 <div id="hintLine">轻点星位播种或充能 · 轻点或滑动连线收获绽放星花</div>
@@ -862,10 +869,52 @@
       unlockedRings: 1,
       affinityLv: 1,
       unlockedConstellations: [],
+      wishIdx: 0,
+      wishProg: 0,
       muted: false,
       lastSavedAt: Date.now(),
       slots
     };
+  }
+
+  let paused = false;
+  let cleanMode = false;
+  let starTideTimer = 0;
+  let tideCharge = 0;
+  const WISHES = [
+    { type: 'harvest', target: 5, reward: 24, label: '收获 5 朵星花' },
+    { type: 'dew', target: 1, reward: 30, label: '施放 1 次星露' },
+    { type: 'chain', target: 2, reward: 40, label: '完成 2 连线收获' },
+    { type: 'meteor', target: 1, reward: 50, label: '捕获 1 颗许愿流星' },
+    { type: 'harvest', target: 12, reward: 65, label: '收获 12 朵星花' }
+  ];
+
+  function advanceWish(type, val = 1) {
+    const idx = state.wishIdx || 0;
+    const w = WISHES[idx % WISHES.length];
+    if (w.type !== type) return;
+    if (type === 'chain') state.wishProg = Math.max(state.wishProg || 0, val);
+    else state.wishProg = (state.wishProg || 0) + val;
+    if (state.wishProg >= w.target) {
+      state.wishProg = 0;
+      state.wishIdx = idx + 1;
+      const bonus = w.reward + Math.floor(idx / WISHES.length) * 15;
+      state.stardust += bonus;
+      state.totalStardust += bonus;
+      audio.playChord([0, 2, 4, 5, 7]);
+      showToast(`🌠 星愿达成「${w.label}」· 奖励 +${bonus} ✦`);
+      saveState(state);
+    }
+    updateWishUI();
+  }
+
+  function updateWishUI() {
+    const el = document.getElementById('wishPill');
+    if (!el) return;
+    const w = WISHES[(state.wishIdx || 0) % WISHES.length];
+    const tideTxt = starTideTimer > 0 ? ` · ✨星潮 ${Math.ceil(starTideTimer)}s (×2)` : '';
+    el.textContent = `星愿：${w.label} (${Math.min(state.wishProg || 0, w.target)}/${w.target})${tideTxt}`;
+    el.style.opacity = started ? '0.94' : '0';
   }
 
   function loadState() {
@@ -1138,7 +1187,8 @@
     if (!slot || !slot.unlocked || !slot.speciesId || slot.progress < 1) return 0;
     const sp = SPECIES.find(s => s.id === slot.speciesId) || SPECIES[0];
     const chainMult = 1 + chainIndex * getChainBonusPerStep();
-    const gain = Math.max(1, Math.round(sp.yield * getYieldMultiplier() * chainMult));
+    const tideMult = starTideTimer > 0 ? 2 : 1;
+    const gain = Math.max(1, Math.round(sp.yield * getYieldMultiplier() * chainMult * tideMult));
 
     state.stardust += gain;
     state.totalStardust += gain;
@@ -1146,6 +1196,15 @@
     if (chainIndex + 1 > state.maxChain) {
       state.maxChain = chainIndex + 1;
     }
+    tideCharge += 14;
+    if ((chainIndex >= 3 || tideCharge >= 100) && starTideTimer <= 0) {
+      tideCharge = 0;
+      starTideTimer = 10;
+      audio.playChord([0, 2, 4, 5, 7, 9]);
+      showToast('🌌 星潮极光时刻开启！10 秒收益 ×2 + 流星雨');
+    }
+    advanceWish('harvest', 1);
+    if (chainIndex >= 1) advanceWish('chain', chainIndex + 1);
 
     // 收获后星位清空，等待下一次播种
     slot.speciesId = null;
@@ -1214,6 +1273,7 @@
       showToast('当前没有需要催熟的星辰');
       return;
     }
+    advanceWish('dew', 1);
     state.stardust -= cost;
     let bloomed = 0;
     for (const slot of state.slots) {
@@ -1711,7 +1771,9 @@
    * 8. 主更新循环
    * ===================================================================== */
   function update(dt) {
+    if (paused) return;
     elapsed += dt;
+    if (starTideTimer > 0) { starTideTimer = Math.max(0, starTideTimer - dt); updateWishUI(); }
     const growMult = getGrowthMultiplier();
 
     // 星轨缓慢运转
@@ -1727,11 +1789,11 @@
       }
     }
 
-    // 流星刷新与移动
+    // 流星刷新与移动（星潮期间 3 倍频）
     nextMeteorIn -= dt;
     if (nextMeteorIn <= 0) {
       spawnMeteor();
-      nextMeteorIn = 4.5 + Math.random() * 6.5;
+      nextMeteorIn = starTideTimer > 0 ? (1.2 + Math.random() * 1.6) : (4.5 + Math.random() * 6.5);
     }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
@@ -1787,9 +1849,27 @@
 
   function render() {
     drawSky(elapsed);
+    // 星潮极光纱幕（柔和垂直羽化，无硬边）
+    if (starTideTimer > 0) {
+      const a = Math.min(1, starTideTimer / 2) * 0.26;
+      const ag = ctx.createRadialGradient(width * 0.5, height * 0.22, width * 0.05, width * 0.5, height * 0.36, Math.max(width, height) * 0.58);
+      ag.addColorStop(0, `rgba(72, 240, 200, ${a})`);
+      ag.addColorStop(0.55, `rgba(148, 108, 255, ${a * 0.52})`);
+      ag.addColorStop(1, 'rgba(64, 180, 255, 0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, width, height);
+    }
     drawStarOrbitsAndConstellationLines(elapsed);
     for (const slot of state.slots) {
       drawStarFlower(slot, elapsed);
+      // 绽放星花周围轻盈萤火光点
+      if (slot.unlocked && slot.speciesId && slot.progress >= 1) {
+        const sp = getSlotScreenPos(slot);
+        const fx = sp.x + Math.cos(elapsed * 2.1 + slot.id) * 24;
+        const fy = sp.y + Math.sin(elapsed * 2.7 + slot.id * 1.4) * 18;
+        ctx.fillStyle = `rgba(255, 240, 178, ${0.42 + 0.35 * Math.sin(elapsed * 5 + slot.id)})`;
+        ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
     }
     drawDragConstellationLine();
     drawEffects();
@@ -1834,6 +1914,7 @@
         spawnRipple(m.x, m.y, '#ffe08a', 76);
         spawnParticles(m.x, m.y, '#ffe08a', 26, 1.35, true);
         spawnFloatText(m.x, m.y - 12, `🌠 许愿流星 +${reward} ✦`, '#ffe08a');
+        advanceWish('meteor', 1);
         checkConstellations();
         updateHUD();
         return true;
@@ -1991,8 +2072,28 @@
     audio.ensure();
     audio.playChord([0, 2, 4, 5]);
     updateHUD();
+    updateWishUI();
     renderAtlasList();
     setTimeout(() => { ui.hintLine.style.opacity = '0.45'; }, 7000);
+  });
+
+  document.getElementById('pauseBtn').addEventListener('click', () => {
+    paused = !paused;
+    document.getElementById('pauseBtn').textContent = paused ? '▶' : '⏸';
+    showToast(paused ? '已暂停观星' : '继续漫游星园');
+  });
+  document.getElementById('cleanBtn').addEventListener('click', () => {
+    cleanMode = !cleanMode;
+    document.body.classList.toggle('clean', cleanMode);
+  });
+  window.addEventListener('keydown', e => {
+    if (!started) return;
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); sowAllEmpty(); }
+    else if (e.code === 'KeyD' && !e.repeat) castStarDew();
+    else if (e.code === 'KeyA' && !e.repeat) openAtlas();
+    else if (e.code === 'KeyP' && !e.repeat) document.getElementById('pauseBtn').click();
+    else if (e.code === 'KeyH' && !e.repeat) document.getElementById('cleanBtn').click();
+    else if (e.code === 'KeyM' && !e.repeat) ui.muteBtn.click();
   });
 
   ui.btnSowAll.addEventListener('click', sowAllEmpty);
@@ -2057,8 +2158,11 @@
     expandRing,
     upgradeAffinity,
     checkConstellations,
+    triggerTide: () => { starTideTimer = 10; updateWishUI(); },
+    step: (n = 1) => { for (let i = 0; i < n; i++) update(1 / 60); render(); return { stardust: Math.floor(state.stardust), harvests: state.totalHarvests, tide: starTideTimer > 0 }; },
     saveState: () => saveState(state)
   };
+  window.__game = window.__STAR_GARDEN__;
 
   resize();
   updateHUD();

@@ -313,14 +313,22 @@
   <dialog id="battle-dialog">
     <div class="battle-head">
       <strong class="serif" style="color:var(--gold);font-size:16px;" id="battle-title">东海遭遇战</strong>
-      <span id="battle-hud" style="font-size:12px;color:var(--wake);">W/S 帆力 · A/D 舵向 · Space 舷侧齐射</span>
+      <span id="battle-hud" style="font-size:12px;color:var(--wake);">W/S 帆力 · A/D 舵向 · 1 铁弹 / 2 链弹 · Space 齐射 · P 暂停</span>
       <button type="button" id="btn-leave-battle">脱离战斗</button>
     </div>
-    <canvas id="battle-canvas" width="840" height="430"></canvas>
+    <canvas id="battle-canvas" width="840" height="430" style="width:100%;max-width:840px;height:auto;display:block;"></canvas>
     <div class="battle-bar">
       <span id="battle-player-hp">我舰船体: —</span>
       <span id="battle-wind">风向: 东北风</span>
+      <span id="battle-ammo-tag" style="color:var(--gold);font-weight:700;">弹药: 实心铁弹</span>
       <span id="battle-enemy-hp">敌舰船体: —</span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;padding:8px 12px;background:#0a1d26;flex-wrap:wrap;">
+      <button type="button" id="bt-left" style="padding:5px 14px;border:1px solid var(--line);background:#122e3b;color:#e8f2ee;cursor:pointer;">↺ 左舵</button>
+      <button type="button" id="bt-right" style="padding:5px 14px;border:1px solid var(--line);background:#122e3b;color:#e8f2ee;cursor:pointer;">右舵 ↻</button>
+      <button type="button" id="bt-ammo" style="padding:5px 14px;border:1px solid var(--gold);background:#282214;color:#f5d58c;cursor:pointer;">切换链弹 (2)</button>
+      <button type="button" id="bt-fire" style="padding:5px 18px;border:1px solid #d96252;background:#59221d;color:#ffe6d6;font-weight:700;cursor:pointer;">舷侧齐射</button>
+      <button type="button" id="bt-pause" style="padding:5px 12px;border:1px solid var(--line);background:#122e3b;color:#e8f2ee;cursor:pointer;">暂停 (P)</button>
     </div>
   </dialog>
 
@@ -654,10 +662,19 @@
   // =========================================================================
   // 4. 界面渲染（港务 / 市集 / 海图 / 船坞 / 酒馆）
   // =========================================================================
+  function getRankTitle() {
+    const net = state.silver + usedCargo() * 80;
+    if (net >= 6000 && state.done.battle) return '东海霸主';
+    if (net >= 3500) return '水师提督';
+    if (net >= 1800) return '远洋商主';
+    return '见习船长';
+  }
+
   function renderHeader() {
     const ship = getShip(), port = getPort();
     document.getElementById('demo-badge').hidden = !state.demo;
     document.getElementById('status-grid').innerHTML = `
+      <div class="stat-pill"><dt>功勋</dt><dd style="color:#ffd98a">${getRankTitle()}</dd></div>
       <div class="stat-pill"><dt>泊港</dt><dd>${port.name}</dd></div>
       <div class="stat-pill"><dt>航日</dt><dd>第 ${state.day} 日</dd></div>
       <div class="stat-pill"><dt>纹银</dt><dd style="color:var(--gold)">${state.silver} 两</dd></div>
@@ -1060,7 +1077,11 @@
     cancelAnimationFrame(chartAnimId);
     const canvas = document.getElementById('chart-canvas');
     if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(800 * dpr);
+    canvas.height = Math.floor(420 * dpr);
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let hoverPort = null;
     let frame = 0;
 
@@ -1160,7 +1181,7 @@
     function drawChart() {
       if (!document.getElementById('chart-canvas')) return;
       frame++;
-      const W = canvas.width, H = canvas.height;
+      const W = 800, H = 420;
 
       // 1. 深浅青绿古典海面渐变
       const seaGrad = ctx.createRadialGradient(W * 0.52, H * 0.44, 30, W * 0.5, H * 0.5, W * 0.72);
@@ -1446,7 +1467,11 @@
     battleResumeVoyage = fromVoyage;
     const dlg = document.getElementById('battle-dialog');
     const canvas = document.getElementById('battle-canvas');
+    const bDpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(840 * bDpr);
+    canvas.height = Math.floor(430 * bDpr);
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(bDpr, 0, 0, bDpr, 0, 0);
     const ship = getShip();
     dlg.showModal();
 
@@ -1454,19 +1479,45 @@
     document.getElementById('battle-wind').textContent = `当前风向: ${windName(windAngle)}`;
 
     const bKeys = {};
-    const onDown = (e) => { bKeys[e.code] = true; if (e.code === 'Space') e.preventDefault(); };
+    let ammoType = 'iron'; // 'iron' | 'chain'
+    let bPaused = false;
+    const syncAmmoUI = () => {
+      const tEl = document.getElementById('battle-ammo-tag');
+      const btn = document.getElementById('bt-ammo');
+      if (tEl) tEl.textContent = ammoType === 'chain' ? '弹药: 断帆链弹' : '弹药: 实心铁弹';
+      if (btn) btn.textContent = ammoType === 'chain' ? '切回铁弹 (1)' : '切换链弹 (2)';
+    };
+    syncAmmoUI();
+    const onDown = (e) => {
+      bKeys[e.code] = true;
+      if (e.code === 'Space') e.preventDefault();
+      if (e.code === 'Digit1') { ammoType = 'iron'; syncAmmoUI(); }
+      if (e.code === 'Digit2') { ammoType = 'chain'; syncAmmoUI(); }
+      if (e.code === 'KeyP' && !e.repeat) bPaused = !bPaused;
+    };
     const onUp = (e) => { bKeys[e.code] = false; };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
 
-    const player = { x: 195, y: 215, ang: 0, sail: 0.65, hp: state.hull, maxHp: ship.hull, cd: 0, maxCd: Math.max(24, 48 - Math.floor(state.crew * 0.5)), hitFlash: 0, wake: [] };
-    const enemy  = { x: 645, y: 215, ang: Math.PI, sail: 0.72, hp: Math.round(ship.hull * 0.85), maxHp: Math.round(ship.hull * 0.85), cd: 45, maxCd: 65, hitFlash: 0, wake: [] };
-    const shots = [], particles = [], rings = [];
+    const bindHold = (id, key) => {
+      const el = document.getElementById(id); if (!el) return;
+      el.onpointerdown = (e) => { e.preventDefault(); bKeys[key] = true; };
+      el.onpointerup = () => { bKeys[key] = false; };
+      el.onpointerleave = () => { bKeys[key] = false; };
+    };
+    bindHold('bt-left', 'KeyA'); bindHold('bt-right', 'KeyD'); bindHold('bt-fire', 'Space');
+    document.getElementById('bt-ammo').onclick = () => { ammoType = ammoType === 'iron' ? 'chain' : 'iron'; syncAmmoUI(); };
+    document.getElementById('bt-pause').onclick = () => { bPaused = !bPaused; };
+
+    const player = { x: 195, y: 215, ang: 0, sail: 0.65, hp: state.hull, maxHp: ship.hull, cd: 0, maxCd: Math.max(24, 48 - Math.floor(state.crew * 0.5)), hitFlash: 0, slowT: 0, wake: [] };
+    const enemy  = { x: 645, y: 215, ang: Math.PI, sail: 0.72, hp: Math.round(ship.hull * 0.85), maxHp: Math.round(ship.hull * 0.85), cd: 45, maxCd: 65, hitFlash: 0, slowT: 0, wake: [] };
+    const shots = [], particles = [], rings = [], bPopups = [];
     let shake = 0;
     let ended = false;
 
     function fireBroadside(who, isPlayer) {
       Sfx.cannon();
+      const useChain = isPlayer && ammoType === 'chain';
       shake = Math.min(8, shake + (isPlayer ? 3.5 : 2.2));
       const count = isPlayer ? Math.max(2, Math.min(5, Math.ceil(ship.cannons / 2))) : 3;
       for (const side of [-1, 1]) {
@@ -1477,9 +1528,9 @@
           const mx = who.x + Math.cos(who.ang) * along + Math.cos(dir) * 10;
           const my = who.y + Math.sin(who.ang) * along + Math.sin(dir) * 10;
           shots.push({
-            x: mx, y: my,
-            vx: Math.cos(dir + spread) * 6.0, vy: Math.sin(dir + spread) * 6.0,
-            owner: isPlayer ? 'p' : 'e', life: 68, dmg: isPlayer ? 11 : 8
+            x: mx, y: my, kind: useChain ? 'chain' : 'iron',
+            vx: Math.cos(dir + spread) * (useChain ? 5.2 : 6.0), vy: Math.sin(dir + spread) * (useChain ? 5.2 : 6.0),
+            owner: isPlayer ? 'p' : 'e', life: 68, dmg: isPlayer ? (useChain ? 6 : 12) : 8
           });
 
           // 炮口橘红火光（muzzle flash）
@@ -1661,7 +1712,9 @@
 
     let t = 0;
     function tick() {
+      if (bPaused) { battleLoopId = requestAnimationFrame(tick); return; }
       t++;
+      if (enemy.slowT > 0) enemy.slowT--;
       const steer = (bKeys['KeyD'] || bKeys['ArrowRight'] ? 1 : 0) - (bKeys['KeyA'] || bKeys['ArrowLeft'] ? 1 : 0);
       const sd = (bKeys['KeyW'] || bKeys['ArrowUp'] ? 0.02 : 0) - (bKeys['KeyS'] || bKeys['ArrowDown'] ? 0.02 : 0);
       stepShip(player, steer, sd, t);
@@ -1670,11 +1723,12 @@
         player.cd = player.maxCd;
       }
 
-      // 敌舰 AI：绕行切入舷侧射界
+      // 敌舰 AI：绕行切入舷侧射界（链弹命中降速 45%）
       const dx = player.x - enemy.x, dy = player.y - enemy.y;
       const dist = Math.hypot(dx, dy);
       const wantAng = Math.atan2(dy, dx) + (dist < 175 ? Math.PI * 0.48 : 0.16);
       let diff = ((wantAng - enemy.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      enemy.sail = enemy.slowT > 0 ? 0.36 : 0.72;
       stepShip(enemy, Math.sign(diff) * Math.min(1, Math.abs(diff)), 0, t);
       if (dist < 265 && enemy.cd === 0 && !ended) {
         fireBroadside(enemy, false);
@@ -1689,6 +1743,12 @@
         if (Math.hypot(sh.x - tgt.x, sh.y - tgt.y) < 19) {
           tgt.hp = Math.max(0, tgt.hp - sh.dmg);
           tgt.hitFlash = 6;
+          if (sh.kind === 'chain' && tgt === enemy) {
+            enemy.slowT = 240;
+            bPopups.push({ x: sh.x, y: sh.y - 14, txt: '断帆减速!', col: '#8ce6ff', life: 48 });
+          } else {
+            bPopups.push({ x: sh.x, y: sh.y - 10, txt: `-${sh.dmg}`, col: '#ffd98a', life: 36 });
+          }
           spawnWoodHit(sh.x, sh.y);
           shots.splice(i, 1);
           continue;
@@ -1742,11 +1802,22 @@
 
       // 炮弹与炽热尾迹
       for (const sh of shots) {
-        ctx.strokeStyle = 'rgba(255, 196, 112, 0.45)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = sh.kind === 'chain' ? 'rgba(130, 230, 255, 0.72)' : 'rgba(255, 196, 112, 0.45)';
+        ctx.lineWidth = sh.kind === 'chain' ? 2.6 : 2;
         ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x - sh.vx * 2.2, sh.y - sh.vy * 2.2); ctx.stroke();
-        ctx.fillStyle = '#fff5cc';
+        ctx.fillStyle = sh.kind === 'chain' ? '#d8f9ff' : '#fff5cc';
         ctx.beginPath(); ctx.arc(sh.x, sh.y, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = bPopups.length - 1; i >= 0; i--) {
+        const bp = bPopups[i]; bp.y -= 0.75; bp.life--;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, bp.life / 40);
+        ctx.font = '700 13px "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = bp.col;
+        ctx.fillText(bp.txt, bp.x, bp.y);
+        ctx.restore();
+        if (bp.life <= 0) bPopups.splice(i, 1);
       }
 
       // 粒子渲染（火光 / 硝烟 / 水柱 / 旋转木屑）
@@ -1852,6 +1923,11 @@
   loadGame();
   if (location.hash === '#chart') state.tab = 'chart';
   renderAll();
+  window.__game = {
+    get state() { return { port: state.port, day: state.day, silver: state.silver, tab: state.tab, rank: getRankTitle() }; },
+    setTab: (t) => { state.tab = t; renderAll(); },
+    startBattle: () => startNavalBattle(false),
+  };
   </script>
 </body>
 </html>
