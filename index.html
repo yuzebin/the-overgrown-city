@@ -194,12 +194,16 @@
   .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
 
   .hero-switcher {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 28px;
-    padding-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin-top: 24px;
+    padding-top: 16px;
     border-top: 1px solid var(--line);
+  }
+  .hero-switcher .hero-tab {
+    flex: 1 1 78px;
+    min-width: 0;
   }
   .btn-random {
     font-family: var(--mono);
@@ -485,7 +489,7 @@
     <div class="brand">
       <span class="brand-mark"></span>
       <h1>ARCADE ARCHIVE</h1>
-      <span class="brand-count" id="totalCount">29 TITLES</span>
+      <span class="brand-count" id="totalCount">31 TITLES</span>
     </div>
     <div class="header-right">
       <div class="search-box">
@@ -558,6 +562,7 @@
     pelican: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#141a1e"/><line x1="0" y1="196" x2="400" y2="196" stroke="#2d3840" stroke-width="2"/><circle cx="154" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="246" cy="176" r="18" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M154 176L194 142L246 176" fill="none" stroke="#46b89c" stroke-width="3"/><polygon points="184,112 222,124 192,136" fill="#e8b84b"/><circle cx="182" cy="118" r="12" fill="#ece9e2"/></svg>`,
     shinjuku: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sjk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c1134"/><stop offset="65%" stop-color="#4e2e6d"/><stop offset="100%" stop-color="#1b2b1f"/></linearGradient></defs><rect width="400" height="250" fill="url(#sjk)"/><circle cx="205" cy="105" r="76" fill="none" stroke="#b86dff" stroke-width="2" opacity=".36"/><circle cx="205" cy="105" r="108" fill="none" stroke="#b86dff" stroke-width="1.5" opacity=".22"/><rect x="193" y="0" width="24" height="175" fill="#f6e9ff" opacity=".92"/><rect x="183" y="0" width="44" height="175" fill="#b86dff" opacity=".32"/><path d="M0 176 Q105 144 210 172 T400 156 V250 H0 Z" fill="#4f7c3a"/><rect x="118" y="128" width="26" height="44" fill="#7c756c"/><circle cx="72" cy="196" r="3" fill="#ff3b3b"/><circle cx="148" cy="206" r="3" fill="#ff3b3b"/><circle cx="310" cy="186" r="3" fill="#ff3b3b"/><g fill="#1b1d29" stroke="#f1d9a4" stroke-width="2"><rect x="64" y="182" width="42" height="32" rx="8"/><rect x="294" y="182" width="42" height="32" rx="8"/></g><circle cx="104" cy="196" r="10" fill="#ff3448" opacity=".88"/><circle cx="296" cy="196" r="10" fill="#32a8ff" opacity=".88"/></svg>`,
     catbubble: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="cbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a9be0"/><stop offset="28%" stop-color="#69caf0"/><stop offset="30%" stop-color="#1e8eb8"/><stop offset="100%" stop-color="#0a284e"/></linearGradient></defs><rect width="400" height="250" fill="url(#cbSky)"/><rect x="78" y="24" width="12" height="46" fill="#f5efe2"/><rect x="78" y="38" width="12" height="10" fill="#d94d48"/><polygon points="75,24 84,12 93,24" fill="#c83e3a"/><g stroke="#f0c050" stroke-width="4"><line x1="66" y1="78" x2="66" y2="232"/><line x1="334" y1="78" x2="334" y2="232"/></g><circle cx="145" cy="108" r="24" fill="#2d9fff" stroke="#d4f6ff" stroke-width="2"/><circle cx="200" cy="108" r="24" fill="#ffbf2e" stroke="#fff4c4" stroke-width="2"/><circle cx="255" cy="108" r="24" fill="#4ad657" stroke="#dcffc8" stroke-width="2"/><circle cx="173" cy="150" r="24" fill="#f44b76" stroke="#ffd8e4" stroke-width="2"/><circle cx="228" cy="150" r="24" fill="#a45bf5" stroke="#f0d9ff" stroke-width="2"/><g fill="#fff5fa" stroke="#5c2848" stroke-width="1.2"><circle cx="173" cy="152" r="12"/><polygon points="163,144 162,133 171,141"/><polygon points="183,144 184,133 175,141"/></g><circle cx="169" cy="151" r="1.8" fill="#2d1c30"/><circle cx="177" cy="151" r="1.8" fill="#2d1c30"/><line x1="200" y1="226" x2="180" y2="174" stroke="#ffe59e" stroke-width="3" stroke-dasharray="7 6"/><circle cx="200" cy="226" r="18" fill="#ff5a88" stroke="#f0c050" stroke-width="3.5"/></svg>`,
+    cattank: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ctSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a9be0"/><stop offset="28%" stop-color="#76d2f5"/><stop offset="30%" stop-color="#197aa6"/><stop offset="100%" stop-color="#092446"/></linearGradient></defs><rect width="400" height="250" fill="url(#ctSky)"/><rect x="74" y="20" width="12" height="44" fill="#f5efe2"/><rect x="74" y="34" width="12" height="10" fill="#d94d48"/><polygon points="71,20 80,8 89,20" fill="#c83e3a"/><rect x="64" y="72" width="272" height="156" rx="8" fill="#efe0be" stroke="#f0c050" stroke-width="6"/><g fill="#d96852" stroke="#8c342b" stroke-width="2"><rect x="96" y="96" width="38" height="32"/><rect x="266" y="96" width="38" height="32"/><rect x="96" y="160" width="38" height="32"/><rect x="266" y="160" width="38" height="32"/></g><rect x="181" y="96" width="38" height="38" rx="3" fill="#8fa4b8" stroke="#3d5166" stroke-width="2"/><g transform="translate(154,192)"><rect x="-18" y="-18" width="36" height="36" rx="7" fill="#f5b01e" stroke="#a85a06" stroke-width="2.5"/><rect x="-4" y="-30" width="8" height="18" rx="2" fill="#ffe88a" stroke="#6b3406" stroke-width="1.5"/><circle cx="0" cy="1" r="10" fill="#ffefc2" stroke="#a85a06" stroke-width="1.5"/><circle cx="-3.5" cy="1" r="1.8" fill="#2d1c30"/><circle cx="3.5" cy="1" r="1.8" fill="#2d1c30"/></g><g transform="translate(246,118)"><rect x="-16" y="-16" width="32" height="32" rx="6" fill="#1e88ff" stroke="#0c4596" stroke-width="2.5"/><rect x="-3.5" y="10" width="7" height="15" rx="2" fill="#ffe88a" stroke="#0c4596" stroke-width="1.5"/><circle cx="0" cy="0" r="9" fill="#d4eeff" stroke="#0c4596" stroke-width="1.5"/><circle cx="-3" cy="0" r="1.6" fill="#2d1c30"/><circle cx="3" cy="0" r="1.6" fill="#2d1c30"/></g><circle cx="200" cy="154" r="7" fill="#fff5b0" stroke="#ff5e99" stroke-width="2.5"/><line x1="154" y1="162" x2="195" y2="155" stroke="#ffe59e" stroke-width="3" stroke-dasharray="6 5"/></svg>`,
   };
 
   const GAMES = [
@@ -651,6 +656,9 @@
     { id: 'catbubble', num: '30', featured: true, title: '喵喵泡泡湾 · Cat Bubble Rescue', cat: 'mobile', catLabel: '竖屏泡泡龙救猫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '阳光海湾灯塔与海底礁石 9:16 泡泡龙：五色被困猫猫眨眼贴泡壁，双折反弹瞄准、连锁坠落猫爪降落伞救援、彩虹星光弹与 6 关手工阵型。',
       url: './cat-bubble/index.html', doc: './cat-bubble/README.md', art: ART.catbubble },
+    { id: 'cattank', num: '31', featured: true, title: '喵喵坦克湾 · Cat Tank Battle', cat: 'action', catLabel: '海湾坦克大战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '继承喵喵泡泡湾灯塔黄铜美术的 13×13 战术坦克大战：2×2 半砖雕刻破坏、4 色海盗敌猫降落伞退场、6 种晶莹道具、彩虹鱼雷大招与 6 关手工海湾。',
+      url: './cat-tank/index.html', doc: './cat-tank/README.md', art: ART.cattank },
   ];
 
   const CATS = [
@@ -842,6 +850,7 @@
     }
   }, 6500);
 
+  document.getElementById('totalCount').textContent = `${GAMES.length} TITLES`;
   renderHero();
   renderRecent();
   renderFilters();
