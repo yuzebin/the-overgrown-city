@@ -8,3 +8,9 @@ ai-game-gallery/external/
 ai-game-gallery/archived/几猫国产3A大作_V1.html
 ai-game-gallery/pelican-bicycle.html
 ai-game-gallery/node_modules/
+
+# Android APK build intermediates & signing keys (never commit!)
+android-cat-builder/build/
+*.keystore
+*.jks
+*.idsig

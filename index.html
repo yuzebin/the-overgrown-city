@@ -658,19 +658,19 @@
       url: './shinjuku-showdown/index.html', doc: './shinjuku-showdown/README.md', art: ART.shinjuku },
     { id: 'catbubble', num: '30', featured: true, title: '喵喵泡泡湾 · Cat Bubble Rescue', cat: 'mobile', catLabel: '竖屏泡泡龙救猫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '阳光海湾灯塔与海底礁石 9:16 泡泡龙：五色被困猫猫眨眼贴泡壁，双折反弹瞄准、连锁坠落猫爪降落伞救援、彩虹星光弹与 6 关手工阵型。',
-      url: './cat-bubble/index.html', doc: './cat-bubble/README.md', art: ART.catbubble },
+      url: './cat-bubble/index.html', doc: './cat-bubble/README.md', extraUrl: './apk/cat-bubble.apk', extraLabel: 'APK', art: ART.catbubble },
     { id: 'cattank', num: '31', featured: true, title: '喵喵坦克湾 · Cat Tank Battle', cat: 'action', catLabel: '海湾坦克大战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '继承喵喵泡泡湾灯塔黄铜美术的 13×13 战术坦克大战：2×2 半砖雕刻破坏、4 色海盗敌猫降落伞退场、6 种晶莹道具、彩虹鱼雷大招与 6 关手工海湾。',
-      url: './cat-tank/index.html', doc: './cat-tank/README.md', art: ART.cattank },
+      url: './cat-tank/index.html', doc: './cat-tank/README.md', extraUrl: './apk/cat-tank.apk', extraLabel: 'APK', art: ART.cattank },
     { id: 'cloudcrest', num: '32', featured: true, title: '云岫牧场 · Cloudcrest Ranch', cat: 'sim3d', catLabel: '3D 彩铅水彩牧场', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '致敬云岫山居彩铅矿脉水彩 Three.js 架构的 3D 活态牧场：悬浮岩台飞瀑、2048px 手绘草甸图集、纸纹墨线与晨昏天灯、花斑奶牛/绵羊/母鸡自由漫步与风车茶亭扩建。',
       url: './cloudcrest-ranch/index.html', doc: './cloudcrest-ranch/README.md', art: ART.cloudcrest },
     { id: 'catdefense', num: '33', featured: true, title: '喵喵防线湾 · Cat Pier Defense', cat: 'mobile', catLabel: '竖屏三路弹幕守卫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '喵喵泡泡湾美术风格的三路水渠弹幕守卫：×3 / ×2 水渠倍率门裂变火力、爆桶招盆栽猫伙伴与扩编小队、冲浪车清场、彩虹星潮与 6 关海盗喵狂潮。',
-      url: './cat-defense/index.html', doc: './cat-defense/README.md', art: ART.catdefense },
+      url: './cat-defense/index.html', doc: './cat-defense/README.md', extraUrl: './apk/cat-defense.apk', extraLabel: 'APK', art: ART.catdefense },
     { id: 'catrush', num: '34', featured: true, title: '喵喵冲锋湾 · Cat Crowd Rush', cat: 'mobile', catLabel: '3D 纵深射门兵团', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '喵喵泡泡湾海湾美术的 3D 纵深无尽冲锋射击：四季海湾无缝切换、三层敌人（重甲队长/三大途中精英/四大狂暴巨猫王带预警弹幕）、连射翻蓝多米诺门、5 阶武器进化与五大惊喜盲盒不断送奖励。',
-      url: './cat-rush/index.html', doc: './cat-rush/README.md', art: ART.catrush },
+      url: './cat-rush/index.html', doc: './cat-rush/README.md', extraUrl: './apk/cat-rush.apk', extraLabel: 'APK', art: ART.catrush },
   ];
 
   const CATS = [
@@ -734,7 +734,7 @@
           <div class="hero-actions">
             <a class="btn-play" href="${g.url}" data-play-id="${g.id}">开始游玩 →</a>
             ${g.doc ? `<a class="btn-ghost" href="${g.doc}">文档</a>` : ''}
-            ${g.extraUrl ? `<a class="btn-ghost" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
+            ${g.extraUrl ? `<a class="btn-ghost" href="${g.extraUrl}"${g.extraUrl.endsWith('.apk') ? ' download' : ''}>${g.extraLabel}</a>` : ''}
           </div>
         </div>
         <div class="hero-switcher">
@@ -808,7 +808,7 @@
             <a class="card-play" href="${g.url}" data-play-id="${g.id}">PLAY →</a>
             <div class="card-links">
               <button type="button" class="fav-btn ${favSet.has(g.id) ? 'on' : ''}" data-fav-id="${g.id}" title="收藏">${favSet.has(g.id) ? '★' : '☆'}</button>
-              ${g.extraUrl ? `<a class="card-doc" href="${g.extraUrl}">${g.extraLabel}</a>` : ''}
+              ${g.extraUrl ? `<a class="card-doc" href="${g.extraUrl}"${g.extraUrl.endsWith('.apk') ? ' download' : ''}>${g.extraLabel}</a>` : ''}
               ${g.doc ? `<a class="card-doc" href="${g.doc}">DOC</a>` : ''}
               <a class="card-doc" href="${g.url}" target="_blank" rel="noopener" title="新窗口打开">↗</a>
             </div>
