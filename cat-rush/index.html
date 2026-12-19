@@ -173,10 +173,10 @@
             </svg>
           </button>
           <div class="stage-banner">
-            <span class="stage-title" id="hudStage">第 3 关</span>
+            <span class="stage-title" id="hudStage">第 1 段</span>
             <div class="prog-wrap">
               <div class="prog-fill" id="progFill"></div>
-              <div class="prog-text" id="progText">0%</div>
+              <div class="prog-text" id="progText">距猫王 1500m</div>
             </div>
           </div>
           <button type="button" class="orb-btn sound-btn" id="btnMute" aria-label="音效" title="音效 (M)">
@@ -191,9 +191,9 @@
           </button>
         </div>
         <div class="hud-row-sub">
+          <div class="mini-pill">里程 <b id="hudDist">0m</b></div>
           <div class="mini-pill">兵团 <b id="hudSquad">18</b></div>
-          <div class="mini-pill">已翻蓝 <b id="hudFlips">0</b></div>
-          <div class="mini-pill">击破 <b id="hudKills">0</b></div>
+          <div class="mini-pill">武器 <b id="hudWeapon">Lv.1</b></div>
           <div class="mini-pill">★ <b id="hudScore">0</b></div>
         </div>
       </div>
@@ -211,13 +211,14 @@
           </svg>
         </div>
         <div class="modal-title">喵喵冲锋湾</div>
-        <div class="modal-sub">连射翻蓝多米诺门 · 粉碎黄金巨像抢 +99 金门</div>
+        <div class="modal-sub">无限连冲翻蓝门 · 盲盒进化武器 · 击破巨猫王无缝狂飙</div>
         <div class="best-bar">
           <span>最高分 <strong id="titleBest">0</strong></span><span>·</span>
-          <span>星数 <strong id="titleStars">0/18</strong></span>
+          <span>最远 <strong id="titleDist">0m</strong></span><span>·</span>
+          <span>击败猫王 <strong id="titleBosses">0</strong></span>
         </div>
         <div class="level-grid" id="levelGrid"></div>
-        <button type="button" class="btn-primary" id="btnStart">率队冲锋 →</button>
+        <button type="button" class="btn-primary" id="btnStart">∞ 率队无尽冲锋 →</button>
       </div>
     </div>
 
@@ -274,19 +275,66 @@
     return { x: W / 2 + wx * halfRoad, y: sy, scale, halfRoad };
   }
 
+  const BIOMES = [
+    {
+      name: '晴海灯塔湾',
+      sky: ['#2a8fe0', '#68c3f2', '#d8f4ff'],
+      sun: ['rgba(255,252,225,0.95)', 'rgba(255,244,196,0.42)'],
+      cloud: ['#fff8e8', '#fef4e3', '#eef9ff'],
+      island: '#5c9aa6', hill: '#539e4c',
+      sea: ['#44cae6', '#1fa6c9', '#0e4e76'],
+      foam: 'rgba(230,252,255,0.36)',
+      deck: '#e7d9b8', lane: '#d0c09b', seam: 'rgba(130, 102, 62, 0.25)',
+      rail: '#f0c050', bgTop: '#2a8fe0', bgBot: '#0e4e76',
+    },
+    {
+      name: '珊瑚日落湾',
+      sky: ['#c95f7a', '#f29b6b', '#ffe6b8'],
+      sun: ['rgba(255,246,198,0.96)', 'rgba(255,178,108,0.45)'],
+      cloud: ['#ffe9d6', '#ffd9c2', '#fff0d8'],
+      island: '#7e6a8a', hill: '#5b8a4a',
+      sea: ['#f2a37a', '#2f8da8', '#14385c'],
+      foam: 'rgba(255,238,214,0.36)',
+      deck: '#efd3a6', lane: '#d8b482', seam: 'rgba(132, 76, 40, 0.26)',
+      rail: '#ffda78', bgTop: '#c95f7a', bgBot: '#14385c',
+    },
+    {
+      name: '翡翠秘境湾',
+      sky: ['#1e968f', '#64d8c8', '#dcfff6'],
+      sun: ['rgba(244,255,240,0.94)', 'rgba(162,255,222,0.42)'],
+      cloud: ['#f4fffb', '#e6fff5', '#f7fff8'],
+      island: '#3b8c80', hill: '#3e9c5c',
+      sea: ['#52e0c4', '#169c8e', '#0a484c'],
+      foam: 'rgba(220,255,246,0.38)',
+      deck: '#ece8dc', lane: '#d2d4c2', seam: 'rgba(72, 108, 86, 0.24)',
+      rail: '#f5d26a', bgTop: '#1e968f', bgBot: '#0a484c',
+    },
+    {
+      name: '星夜极光湾',
+      sky: ['#141d46', '#2e3e86', '#4dc9b8'],
+      sun: ['rgba(232,250,255,0.92)', 'rgba(128,255,212,0.34)'],
+      cloud: ['#6476b8', '#4f62a6', '#72e0d4'],
+      island: '#283862', hill: '#23585c',
+      sea: ['#2d8cb0', '#184478', '#091834'],
+      foam: 'rgba(170,248,255,0.32)',
+      deck: '#d9dde8', lane: '#bec6d8', seam: 'rgba(66, 78, 120, 0.28)',
+      rail: '#ffe280', bgTop: '#141d46', bgBot: '#091834',
+    },
+  ];
+
   const STAGES = [
-    { name: '灯塔栈道', dist: 1650, scroll: 82, startSquad: 12, titanHp: 60,  jackpot: 50, gateBase: -2, bossHp: 420 },
-    { name: '珊瑚快道', dist: 1850, scroll: 90, startSquad: 14, titanHp: 80,  jackpot: 66, gateBase: -3, bossHp: 650 },
-    { name: '黄金巨像湾', dist: 2050, scroll: 96, startSquad: 18, titanHp: 85,  jackpot: 99, gateBase: -2, bossHp: 900 },
-    { name: '双门狂潮', dist: 2200, scroll: 102, startSquad: 20, titanHp: 130, jackpot: 99, gateBase: -4, bossHp: 1200 },
-    { name: '雷霆猫军团', dist: 2400, scroll: 108, startSquad: 22, titanHp: 180, jackpot: 99, gateBase: -3, bossHp: 1550 },
-    { name: '终极喵王桥', dist: 2600, scroll: 114, startSquad: 26, titanHp: 240, jackpot: 99, gateBase: -5, bossHp: 2000 },
+    { name: '灯塔栈道', dist: 1500, scroll: 86, startSquad: 14, titanHp: 56,  jackpot: 55, gateBase: -2, bossHp: 420 },
+    { name: '珊瑚快道', dist: 1500, scroll: 92, startSquad: 16, titanHp: 75,  jackpot: 66, gateBase: -3, bossHp: 620 },
+    { name: '黄金巨像湾', dist: 1500, scroll: 98, startSquad: 18, titanHp: 85,  jackpot: 99, gateBase: -2, bossHp: 850 },
+    { name: '双门狂潮', dist: 1550, scroll: 104, startSquad: 20, titanHp: 120, jackpot: 99, gateBase: -3, bossHp: 1120 },
+    { name: '雷霆猫军团', dist: 1600, scroll: 108, startSquad: 22, titanHp: 160, jackpot: 99, gateBase: -3, bossHp: 1420 },
+    { name: '终极喵王桥', dist: 1650, scroll: 114, startSquad: 26, titanHp: 210, jackpot: 99, gateBase: -4, bossHp: 1800 },
   ];
 
   // =========================================================================
   // 2. SAVE & WEB AUDIO
   // =========================================================================
-  const defaultSave = () => ({ bestScore: 0, unlocked: 3, stars: {}, muted: false });
+  const defaultSave = () => ({ bestScore: 0, bestDist: 0, bestBosses: 0, unlocked: 3, stars: {}, muted: false });
   let saveData = defaultSave();
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -328,6 +376,13 @@
   function sfxFlip() { const n = performance.now(); if (n - lastFlipSfx < 70) return; lastFlipSfx = n; tone(660, 990, 0.08, 'sine', 0.11); }
   function sfxJackpot() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, f * 1.06, 0.34, 'triangle', 0.16, i * 0.045)); }
   function sfxCoin() { const n = performance.now(); if (n - lastFlipSfx < 70) return; lastFlipSfx = n; tone(1100, 1480, 0.07, 'sine', 0.1); }
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  function sfxCoinStreak(idx) {
+    const f = PENTATONIC[idx % PENTATONIC.length];
+    tone(f, f * 1.05, 0.09, 'sine', 0.11);
+  }
+  function sfxSurprise() { [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => tone(f, f * 1.08, 0.28, 'triangle', 0.14, i * 0.04)); }
+  function sfxThunder() { tone(240, 68, 0.28, 'sawtooth', 0.15); tone(980, 220, 0.18, 'square', 0.07, 0.02); }
   function sfxVictory() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, f, 0.42, 'triangle', 0.18, i * 0.085)); }
   function sfxLose() { [392, 349.23, 311.13, 246.94].forEach((f, i) => tone(f, f * 0.94, 0.28, 'sine', 0.16, i * 0.12)); }
 
@@ -350,21 +405,37 @@
     const s = Math.min(r.width / W, r.height / H);
     viewRect = { w: r.width, h: r.height, s, x: (r.width - W * s) / 2, y: (r.height - H * s) / 2 };
     stageOverlay.style.transform = `translate(${viewRect.x}px, ${viewRect.y}px) scale(${s})`;
-    buildHorizon();
+    buildHorizon(activeBiomeIdx);
   }
 
-  function buildHorizon() {
+  function buildHorizon(biomeIdx = 0) {
+    activeBiomeIdx = ((biomeIdx % BIOMES.length) + BIOMES.length) % BIOMES.length;
+    const bm = BIOMES[activeBiomeIdx];
     bgCanvas.width = Math.round(W * dpr);
     bgCanvas.height = Math.round((Y_HORIZON + 18) * dpr);
     const g = bgCtx;
     g.save(); g.scale(dpr, dpr);
     const sky = g.createLinearGradient(0, 0, 0, Y_HORIZON);
-    sky.addColorStop(0, '#2a8fe0'); sky.addColorStop(0.55, '#68c3f2'); sky.addColorStop(1, '#d8f4ff');
+    sky.addColorStop(0, bm.sky[0]); sky.addColorStop(0.55, bm.sky[1]); sky.addColorStop(1, bm.sky[2]);
     g.fillStyle = sky; g.fillRect(0, 0, W, Y_HORIZON + 18);
 
     const sun = g.createRadialGradient(210, 42, 6, 210, 42, 165);
-    sun.addColorStop(0, 'rgba(255,252,225,0.95)'); sun.addColorStop(0.35, 'rgba(255,244,196,0.42)'); sun.addColorStop(1, 'rgba(255,244,196,0)');
+    sun.addColorStop(0, bm.sun[0]); sun.addColorStop(0.35, bm.sun[1]); sun.addColorStop(1, 'rgba(255,244,196,0)');
     g.fillStyle = sun; g.fillRect(0, 0, W, Y_HORIZON);
+
+    // Night aurora ribbon & twinkling stars on Biome 3
+    if (activeBiomeIdx === 3) {
+      g.save();
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 18; i++) {
+        const sx = (i * 73 + 29) % W;
+        const sy = (i * 31 + 12) % 92;
+        g.beginPath(); g.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = 'rgba(104,255,212,0.28)'; g.lineWidth = 14; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(20, 62); g.quadraticCurveTo(150, 20, 280, 56); g.quadraticCurveTo(350, 74, 410, 34); g.stroke();
+      g.restore();
+    }
 
     const cloud = (cx, cy, r, col = '#fffdf6') => {
       g.fillStyle = col;
@@ -372,16 +443,16 @@
       g.beginPath(); g.arc(cx - r * 0.9, cy + r * 0.25, r * 0.72, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(cx + r * 0.95, cy + r * 0.22, r * 0.78, 0, Math.PI * 2); g.fill();
     };
-    cloud(106, 48, 16, '#fff8e8'); cloud(276, 42, 18, '#fef4e3'); cloud(362, 64, 15, '#eef9ff');
+    cloud(106, 48, 16, bm.cloud[0]); cloud(276, 42, 18, bm.cloud[1]); cloud(362, 64, 15, bm.cloud[2]);
 
-    // Distant turquoise islands
-    g.fillStyle = '#5c9aa6'; g.beginPath();
+    // Distant coastal islands
+    g.fillStyle = bm.island; g.beginPath();
     g.moveTo(-4, Y_HORIZON); g.quadraticCurveTo(54, 108, 118, 128); g.quadraticCurveTo(164, 104, 212, Y_HORIZON); g.closePath(); g.fill();
     g.beginPath();
     g.moveTo(234, Y_HORIZON); g.quadraticCurveTo(312, 104, 378, 124); g.quadraticCurveTo(408, 108, 428, Y_HORIZON); g.closePath(); g.fill();
 
     // Red-white coastal lighthouse near left horizon headland
-    g.fillStyle = '#539e4c'; g.beginPath();
+    g.fillStyle = bm.hill; g.beginPath();
     g.moveTo(-4, Y_HORIZON + 2); g.quadraticCurveTo(58, 114, 128, Y_HORIZON + 2); g.closePath(); g.fill();
     g.fillStyle = '#f8f2e4'; g.beginPath(); g.moveTo(54, 134); g.lineTo(59, 86); g.lineTo(71, 86); g.lineTo(76, 134); g.closePath(); g.fill();
     g.fillStyle = '#d94d48';
@@ -405,84 +476,162 @@
   // =========================================================================
   let mode = 'title';
   let stageIdx = 2;
+  let activeBiomeIdx = 0;
   let timeSec = 0, shakeT = 0, toastT = 0;
   let distTraveled = 0, score = 0, flips = 0, kills = 0;
+  let zone = 1, bossesDefeated = 0, surprisesOpened = 0, peakSquad = 18;
   let squad = 18, playerWX = 0, targetWX = 0, moveDir = 0, hasMoved = false;
   let fireAcc = 0, playerRecoil = 0;
+  let weaponLv = 1, fireRateMul = 1.0, feverT = 0;
+  let allyT = 0, allyAcc = 0;
+  let coinStreak = 0, coinStreakT = 0, lastSurpriseKind = '';
   let gates = [];
   let horde = [];
   let titans = [];
+  let crates = [];
+  let coinPickups = [];
   let bullets = [];
   let smoke = [];
   let coins = [];
   let popups = [];
   let groundRings = [];
+  let thunderBolts = [];
   let armyBounceT = 0;
   let armyTilt = 0;
   let speedBoostT = 0;
   let boss = null;
+  let nextGateDist = 0, nextHordeDist = 0, nextRightDist = 0;
+  let nextCrateDist = 0, nextCoinDist = 0, nextMilestoneDist = 500, nextBossDist = 1500;
+  let gateSeq = 0, rightSeq = 0;
 
-  function showToast(msg, dur = 1.7) {
+  const SURPRISE_KINDS = ['weapon', 'fever', 'ally', 'coins', 'thunder'];
+
+  function showToast(msg, dur = 1.9) {
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('show'); toastT = dur;
+  }
+
+  function spawnGateAt(wz) {
+    const st = STAGES[stageIdx];
+    const i = gateSeq++;
+    const scaleNeg = -(Math.abs(st.gateBase) + Math.floor((zone - 1) * 0.8));
+    let op = 'add', val = scaleNeg, special = null;
+    if (i > 0 && i % 9 === 4) {
+      op = 'weapon'; val = 1; special = 'weapon';
+    } else if (i > 0 && i % 9 === 7) {
+      op = 'rate'; val = 15; special = 'rate';
+    } else if (i === 11 || (i > 11 && (i - 11) % 7 === 0)) {
+      op = 'mul'; val = 2;
+    } else {
+      val = (i < 5 ? scaleNeg : (i % 3 === 0 ? 2 + Math.floor(zone / 2) : scaleNeg));
+    }
+    gates.push({
+      side: 'left', wx0: -0.94, wx1: -0.34, wz,
+      op, val, special, hitFlash: 0, passed: false,
+    });
+  }
+
+  function spawnHordeRowAt(wz) {
+    const r = Math.floor(wz / 32);
+    const cols = 5 + (r % 2);
+    const hp = 1 + Math.floor((zone - 1) * 0.65) + Math.floor(stageIdx * 0.25);
+    for (let c = 0; c < cols; c++) {
+      const wx = -0.25 + (c / Math.max(1, cols - 1)) * 0.50 + (Math.random() - 0.5) * 0.04;
+      horde.push({ wx, wz, hp, maxHp: hp, hitT: 0, phase: Math.random() * 6 });
+    }
+  }
+
+  function spawnRightEventAt(wz) {
+    const st = STAGES[stageIdx];
+    const seq = rightSeq++;
+    const isPinata = seq % 2 === 1;
+    const baseHp = Math.round(st.titanHp * (1 + (zone - 1) * 0.42 + (seq % 3) * 0.22));
+    const jp = isPinata ? 30 : (seq === 0 ? st.jackpot : (zone >= 2 ? 120 : 99));
+    titans.push({
+      wx: 0.64, wz, hp: baseHp, maxHp: baseHp,
+      hitFlash: 0, dead: false, jackpot: jp, isPinata,
+    });
+    if (!isPinata) {
+      gates.push({
+        side: 'right', wx0: 0.34, wx1: 0.94, wz: wz + 115,
+        op: 'add', val: jp, isJackpot: true, hitFlash: 0, passed: false,
+      });
+    }
+  }
+
+  function spawnMysteryCrateAt(wz) {
+    const lanes = [-0.60, 0.0, 0.56];
+    const wx = lanes[Math.floor(Math.random() * lanes.length)];
+    crates.push({
+      wx, wz, hp: 2 + Math.floor(zone * 0.4), maxHp: 2 + Math.floor(zone * 0.4),
+      hitFlash: 0, phase: Math.random() * 6.28,
+    });
+  }
+
+  function spawnCoinArcAt(wz) {
+    const baseX = (Math.random() < 0.5 ? -0.45 : 0.42) * (0.4 + Math.random() * 0.6);
+    const amp = 0.28 + Math.random() * 0.16;
+    for (let i = 0; i < 9; i++) {
+      const wx = Math.max(-0.76, Math.min(0.76, baseX + Math.sin(i * 0.55) * amp * (baseX > 0 ? -1 : 1)));
+      coinPickups.push({ wx, wz: wz + i * 28, phase: i * 0.5 });
+    }
+  }
+
+  function streamWorld() {
+    if (boss) return;
+    const horizon = distTraveled + 1480;
+    while (nextGateDist < horizon && gates.length < 36) {
+      spawnGateAt(nextGateDist - distTraveled);
+      nextGateDist += 86;
+    }
+    while (nextHordeDist < horizon && horde.length < 240) {
+      spawnHordeRowAt(nextHordeDist - distTraveled);
+      nextHordeDist += 32;
+    }
+    while (nextRightDist < horizon) {
+      spawnRightEventAt(nextRightDist - distTraveled);
+      nextRightDist += 560 + Math.floor(Math.random() * 100);
+    }
+    while (nextCrateDist < horizon && crates.length < 12) {
+      spawnMysteryCrateAt(nextCrateDist - distTraveled);
+      nextCrateDist += 300 + Math.floor(Math.random() * 65);
+    }
+    while (nextCoinDist < horizon && coinPickups.length < 60) {
+      spawnCoinArcAt(nextCoinDist - distTraveled);
+      nextCoinDist += 310 + Math.floor(Math.random() * 55);
+    }
   }
 
   function loadStage(idx, startPlaying = true) {
     stageIdx = Math.max(0, Math.min(STAGES.length - 1, idx));
     const st = STAGES[stageIdx];
     distTraveled = 0; score = 0; flips = 0; kills = 0;
-    squad = st.startSquad; playerWX = 0; targetWX = 0; fireAcc = 0; playerRecoil = 0;
-    gates = []; horde = []; titans = []; bullets = []; smoke = []; coins = []; popups = [];
-    groundRings = []; armyBounceT = 0; armyTilt = 0; speedBoostT = 0;
+    zone = 1; bossesDefeated = 0; surprisesOpened = 0;
+    squad = st.startSquad; peakSquad = squad;
+    playerWX = 0; targetWX = 0; fireAcc = 0; playerRecoil = 0;
+    weaponLv = 1; fireRateMul = 1.0; feverT = 0;
+    allyT = 0; allyAcc = 0; coinStreak = 0; coinStreakT = 0; lastSurpriseKind = '';
+    gates = []; horde = []; titans = []; crates = []; coinPickups = [];
+    bullets = []; smoke = []; coins = []; popups = []; groundRings = []; thunderBolts = [];
+    armyBounceT = 0; armyTilt = 0; speedBoostT = 0;
     boss = null;
+    gateSeq = 0; rightSeq = 0;
 
-    // 1. Left Lane: Endless receding Domino Shoot-to-Flip Gates (coral -2 -> blue +2/+8!)
-    for (let i = 0; i < 20; i++) {
-      const wz = 72 + i * 86;
-      const isMul = (i === 11 || i === 18);
-      const val = isMul ? 2 : (i < 5 ? st.gateBase : (i % 3 === 0 ? 2 : st.gateBase));
-      gates.push({
-        side: 'left', wx0: -0.94, wx1: -0.34, wz,
-        op: isMul ? 'mul' : 'add',
-        val, hitFlash: 0, passed: false,
-      });
-    }
+    buildHorizon(stageIdx % BIOMES.length);
 
-    // 2. Right Lane: Towering Golden Coin-Block Titan guarding massive Golden +99 Jackpot Gate!
-    titans.push({
-      wx: 0.64, wz: 235, hp: st.titanHp, maxHp: st.titanHp,
-      hitFlash: 0, dead: false, jackpot: st.jackpot,
-    });
-    gates.push({
-      side: 'right', wx0: 0.34, wx1: 0.94, wz: 345,
-      op: 'add', val: st.jackpot, isJackpot: true, hitFlash: 0, passed: false,
-    });
-    titans.push({
-      wx: 0.64, wz: 980, hp: Math.round(st.titanHp * 1.9), maxHp: Math.round(st.titanHp * 1.9),
-      hitFlash: 0, dead: false, jackpot: 99,
-    });
-    gates.push({
-      side: 'right', wx0: 0.34, wx1: 0.94, wz: 1120,
-      op: 'add', val: 99, isJackpot: true, hitFlash: 0, passed: false,
-    });
+    // Seed iconic opening skyline immediately
+    nextGateDist = 72;
+    nextHordeDist = 140;
+    nextRightDist = 235;
+    nextCrateDist = 260;
+    nextCoinDist = 180;
+    nextMilestoneDist = 500;
+    nextBossDist = st.dist;
+    streamWorld();
 
-    // 3. Center Lane: Dense carpet of dark shadow pirate-kittens!
-    for (let r = 0; r < 52; r++) {
-      const wz = 140 + r * 32;
-      const cols = 5 + (r % 2);
-      for (let c = 0; c < cols; c++) {
-        const wx = -0.25 + (c / Math.max(1, cols - 1)) * 0.50 + (Math.random() - 0.5) * 0.04;
-        horde.push({
-          wx, wz, hp: 1 + Math.floor(stageIdx * 0.4), maxHp: 1 + Math.floor(stageIdx * 0.4),
-          hitT: 0, phase: Math.random() * 6,
-        });
-      }
-    }
-
-    // Seed initial soaring bullet curtain & iconic white-gold impact smoke so Frame 1 looks alive!
     if (startPlaying) {
       mode = 'playing'; hideAllModals(); ensureAudio();
-      showToast(`第 ${stageIdx + 1} 关 · ${st.name}`);
+      showToast(`∞ 第 1 段 · ${BIOMES[activeBiomeIdx].name}`);
     }
     syncHUD();
   }
@@ -491,14 +640,21 @@
   // 5. HUD & MODALS
   // =========================================================================
   function syncHUD() {
-    const st = STAGES[stageIdx];
-    document.getElementById('hudStage').textContent = `第 ${stageIdx + 1} 关`;
-    const pct = Math.min(100, Math.round((distTraveled / st.dist) * 100));
-    document.getElementById('progFill').style.width = `${pct}%`;
-    document.getElementById('progText').textContent = boss ? 'BOSS' : `${pct}%`;
+    document.getElementById('hudStage').textContent = `第 ${zone} 段`;
+    const span = zone === 1 ? STAGES[stageIdx].dist : (1500 + Math.min(900, (zone - 1) * 140));
+    const remain = Math.max(0, Math.ceil(nextBossDist - distTraveled));
+    const pct = boss ? 100 : Math.max(0, Math.min(100, Math.round((1 - remain / span) * 100)));
+    const fill = document.getElementById('progFill');
+    fill.style.width = `${pct}%`;
+    fill.style.background = feverT > 0
+      ? 'linear-gradient(90deg, #ff5ec4 0%, #ffe26a 50%, #5ce1ff 100%)'
+      : 'linear-gradient(90deg, #ffba38 0%, #6cf058 100%)';
+    document.getElementById('progText').textContent = boss
+      ? `BOSS ${Math.max(0, Math.ceil(boss.hp))}`
+      : (feverT > 0 ? `🌈 狂热 ${feverT.toFixed(1)}s` : `距猫王 ${remain}m`);
+    document.getElementById('hudDist').textContent = `${Math.floor(distTraveled)}m`;
     document.getElementById('hudSquad').textContent = squad;
-    document.getElementById('hudFlips').textContent = flips;
-    document.getElementById('hudKills').textContent = kills;
+    document.getElementById('hudWeapon').textContent = `Lv.${weaponLv}`;
     document.getElementById('hudScore').textContent = score.toLocaleString();
     const on = !saveData.muted;
     document.getElementById('muteOn').style.display = on ? 'block' : 'none';
@@ -506,16 +662,16 @@
   }
 
   function renderLevelGrid() {
-    const totalStars = Object.values(saveData.stars).reduce((a, b) => a + b, 0);
     document.getElementById('titleBest').textContent = saveData.bestScore.toLocaleString();
-    document.getElementById('titleStars').textContent = `${totalStars}/${STAGES.length * 3}`;
+    document.getElementById('titleDist').textContent = `${Math.floor(saveData.bestDist || 0)}m`;
+    document.getElementById('titleBosses').textContent = String(saveData.bestBosses || 0);
     const el = document.getElementById('levelGrid');
     el.innerHTML = STAGES.map((st, i) => {
       const ok = i + 1 <= saveData.unlocked;
-      const s = saveData.stars[i] || 0;
+      const bm = BIOMES[i % BIOMES.length];
       return `<button type="button" class="lvl-chip ${i === stageIdx ? 'selected' : ''}" data-lv="${i}" ${ok ? '' : 'disabled'}>
         <span class="lvl-num">${i + 1}. ${st.name}</span>
-        <span class="lvl-stars">${ok ? '★'.repeat(s) + '☆'.repeat(3 - s) : '🔒'}</span>
+        <span class="lvl-stars">${ok ? bm.name.slice(0, 2) : '🔒'}</span>
       </button>`;
     }).join('');
     el.querySelectorAll('.lvl-chip').forEach(b => b.onclick = () => {
@@ -530,31 +686,30 @@
   function openPause() {
     if (mode !== 'playing') return;
     mode = 'paused';
-    document.getElementById('pauseSub').textContent = `第 ${stageIdx + 1} 关 · ${STAGES[stageIdx].name}`;
+    document.getElementById('pauseSub').textContent = `第 ${zone} 段 · ${BIOMES[activeBiomeIdx].name} · ${Math.floor(distTraveled)}m`;
     document.getElementById('pauseModal').classList.remove('hidden');
   }
   function openEnd(won) {
     mode = won ? 'victory' : 'gameover';
     if (score > saveData.bestScore) saveData.bestScore = score;
-    const stars = won ? (squad >= 60 ? 3 : (squad >= 25 ? 2 : 1)) : 0;
-    if (won) {
-      saveData.stars[stageIdx] = Math.max(saveData.stars[stageIdx] || 0, stars);
-      if (stageIdx + 2 > saveData.unlocked && stageIdx + 1 < STAGES.length) saveData.unlocked = stageIdx + 2;
-      sfxVictory();
-    } else sfxLose();
+    if (distTraveled > (saveData.bestDist || 0)) saveData.bestDist = Math.floor(distTraveled);
+    if (bossesDefeated > (saveData.bestBosses || 0)) saveData.bestBosses = bossesDefeated;
+    const stars = Math.min(3, bossesDefeated + (distTraveled >= 800 ? 1 : 0));
+    if (stars > 0) saveData.stars[stageIdx] = Math.max(saveData.stars[stageIdx] || 0, stars);
+    sfxLose();
     persist();
-    document.getElementById('endTitle').textContent = won ? '冲锋大捷！' : '兵团耗尽';
-    document.getElementById('endSub').textContent = won ? `巨猫王已被 ${squad} 只猫猫军团击退！` : '先扫射左侧红门翻蓝攒兵力！';
+    document.getElementById('endTitle').textContent = '本轮冲锋结算';
+    document.getElementById('endSub').textContent = `抵达第 ${zone} 段 · ${BIOMES[activeBiomeIdx].name}，下次突破更远！`;
     document.getElementById('endStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     document.getElementById('endStats').innerHTML = `
-      <div>剩余兵团<b>${squad} 只</b></div>
-      <div>翻蓝门数<b>${flips}</b></div>
-      <div>击破敌喵<b>${kills}</b></div>`;
+      <div>冲锋里程<b>${Math.floor(distTraveled)}m</b></div>
+      <div>击败猫王 / 武器<b>${bossesDefeated} · Lv.${weaponLv}</b></div>
+      <div>最高兵团 / 盲盒<b>${peakSquad} · ${surprisesOpened}</b></div>`;
     document.getElementById('endScore').textContent = score.toLocaleString();
     document.getElementById('endBest').textContent = saveData.bestScore.toLocaleString();
     const prim = document.getElementById('btnEndPrimary');
-    prim.textContent = (won && stageIdx + 1 < STAGES.length) ? `下一关 · ${STAGES[stageIdx + 1].name} →` : (won ? '重返第 1 关 →' : '重新冲锋 →');
-    prim.onclick = () => loadStage(won ? ((stageIdx + 1) % STAGES.length) : stageIdx, true);
+    prim.textContent = '∞ 再冲一轮 →';
+    prim.onclick = () => loadStage(stageIdx, true);
     document.getElementById('endModal').classList.remove('hidden');
   }
 
@@ -563,6 +718,7 @@
   // =========================================================================
   function spawnSmoke(wx, wz, count = 4, col = '#ffffff') {
     for (let i = 0; i < count; i++) {
+      if (smoke.length >= 90) smoke.shift();
       smoke.push({
         wx: wx + (Math.random() - 0.5) * 0.14,
         wz: wz + (Math.random() - 0.5) * 18,
@@ -574,6 +730,7 @@
   }
   function spawnGoldChips(wx, wz, count = 5) {
     for (let i = 0; i < count; i++) {
+      if (coins.length >= 90) coins.shift();
       coins.push({
         wx, wz, vx: (Math.random() - 0.5) * 0.9, vy: 50 + Math.random() * 75,
         yOff: 22 + Math.random() * 44, life: 0.6 + Math.random() * 0.25, maxLife: 0.85,
@@ -581,15 +738,169 @@
     }
   }
   function popup(x, y, text, col = '#ffe99c', size = 15) {
-    popups.push({ x, y, text, col, size, life: 0.72, maxLife: 0.72 });
+    let py = y;
+    for (let k = 0; k < 5; k++) {
+      const clash = popups.some(o => Math.abs(o.x - x) < 110 && Math.abs(o.y - py) < 25);
+      if (!clash) break;
+      py -= 26;
+    }
+    if (popups.length >= 28) popups.shift();
+    popups.push({ x, y: py, text, col, size, life: 0.82, maxLife: 0.82 });
+  }
+  function addRing(x, y, r, maxR, col, life = 0.42) {
+    if (groundRings.length >= 24) groundRings.shift();
+    groundRings.push({ x, y, r, maxR, col, life, maxLife: life });
+  }
+
+  function triggerSurprise(forcedKind = null) {
+    let kind = forcedKind;
+    if (!kind) {
+      const pool = SURPRISE_KINDS.filter(k => k !== lastSurpriseKind);
+      kind = pool[Math.floor(Math.random() * pool.length)];
+    }
+    lastSurpriseKind = kind;
+    surprisesOpened++;
+    const p = project(playerWX, 0);
+    armyBounceT = 1.0;
+
+    if (kind === 'weapon') {
+      if (weaponLv < 5) {
+        weaponLv++;
+        const names = ['', '金弹', '双联鱼雷', '彩虹三叉', '穿透等离子', '星爆巨炮'];
+        popup(p.x, p.y - 72, `武器 Lv.${weaponLv}!`, '#92ffb8', 20);
+        showToast(`🎁 武器进化！Lv.${weaponLv} · ${names[weaponLv]}`);
+      } else {
+        squad = Math.min(999, squad + 25); score += 1000;
+        popup(p.x, p.y - 72, '+25 喵! +1000', '#ffe966', 20);
+        showToast('🎁 满级回馈！+25 兵团 & +1000 分！');
+      }
+      addRing(p.x, p.y + 4, 16, 108, '#72ffb2', 0.48);
+      sfxSurprise();
+    } else if (kind === 'fever') {
+      feverT = Math.max(feverT, 6.0); speedBoostT = Math.max(speedBoostT, 6.0);
+      popup(p.x, p.y - 72, '🌈 彩虹狂热!', '#ff9df2', 22);
+      addRing(p.x, p.y + 4, 16, 124, '#ff7ee6', 0.55);
+      showToast('🎁 彩虹狂热开启！射速×1.55 + 全屏磁铁！', 2.4);
+      sfxJackpot();
+    } else if (kind === 'ally') {
+      allyT = Math.max(allyT, 11.0);
+      popup(p.x, p.y - 72, '🦁 黄金大猫!', '#ffe966', 21);
+      addRing(p.x, p.y + 4, 18, 112, '#ffd84d', 0.5);
+      showToast('🎁 黄金大猫队长降临！护盾清场 11s！', 2.4);
+      sfxSurprise();
+    } else if (kind === 'coins') {
+      squad = Math.min(999, squad + 14); score += 1200;
+      spawnGoldChips(playerWX, 120, 30);
+      popup(p.x, p.y - 72, '💰 金币雨 +1200!', '#ffe866', 21);
+      addRing(p.x, p.y + 4, 16, 116, '#ffd238', 0.52);
+      showToast('🎁 黄金金币雨！+14 喵兵团 & +1200 分！', 2.2);
+      sfxJackpot();
+    } else if (kind === 'thunder') {
+      sfxThunder(); shakeT = 0.28;
+      let zapped = 0;
+      const targets = horde.slice().sort((a, b) => a.wz - b.wz).slice(0, 40);
+      const boltCount = 5;
+      for (let i = 0; i < boltCount; i++) {
+        const ref = targets[i * Math.max(1, Math.floor(targets.length / boltCount))] || { wx: (i - 2) * 0.14, wz: 150 + i * 65 };
+        thunderBolts.push({ wx: ref.wx, wz: ref.wz, life: 0.34, maxLife: 0.34, seed: Math.random() * 99 });
+      }
+      const zapSet = new Set(targets);
+      for (let j = horde.length - 1; j >= 0; j--) {
+        if (zapSet.has(horde[j])) {
+          const e = horde[j];
+          horde.splice(j, 1); kills++; zapped++; score += 22;
+          if (zapped % 3 === 0) spawnSmoke(e.wx, e.wz, 2, '#d8f8ff');
+        }
+      }
+      score += 400;
+      popup(p.x, p.y - 72, `⚡ 雷霆清场 ×${zapped}!`, '#88f4ff', 21);
+      addRing(p.x, p.y + 4, 18, 128, '#66eaff', 0.52);
+      showToast(`🎁 雷霆猫闪电！瞬秒 ${zapped} 只暗影喵！`, 2.2);
+    }
+    if (squad > peakSquad) peakSquad = squad;
+    syncHUD();
+  }
+
+  function handleZoneBossDefeat() {
+    bossesDefeated++;
+    const bonus = 2500 * zone;
+    score += bonus;
+    const oldBz = boss.wz;
+    spawnGoldChips(0, oldBz, 36);
+    spawnSmoke(0, oldBz, 14, '#ffe99c');
+    boss = null;
+
+    if (score > saveData.bestScore) saveData.bestScore = score;
+    if (distTraveled > (saveData.bestDist || 0)) saveData.bestDist = Math.floor(distTraveled);
+    if (bossesDefeated > (saveData.bestBosses || 0)) saveData.bestBosses = bossesDefeated;
+    saveData.stars[stageIdx] = Math.max(saveData.stars[stageIdx] || 0, Math.min(3, bossesDefeated));
+    if (stageIdx + 2 > saveData.unlocked && stageIdx + 1 < STAGES.length) saveData.unlocked = stageIdx + 2;
+    persist();
+
+    zone++;
+    squad = Math.min(999, squad + 18 + zone * 4);
+    if (squad > peakSquad) peakSquad = squad;
+    if (weaponLv < 5) weaponLv++;
+    else fireRateMul = Math.min(2.2, fireRateMul + 0.15);
+    feverT = Math.max(feverT, 5.5);
+    speedBoostT = Math.max(speedBoostT, 5.5);
+    horde = horde.filter(e => e.wz > 180);
+    nextBossDist = distTraveled + 1500 + Math.min(900, (zone - 1) * 140);
+
+    const newBiome = (stageIdx + zone - 1) % BIOMES.length;
+    buildHorizon(newBiome);
+    const p = project(playerWX, 0);
+    addRing(p.x, p.y + 4, 20, 150, '#ffe866', 0.65);
+    popup(W / 2, 260, `第 ${zone} 段开启!`, '#ffe966', 26);
+    showToast(`🏆 击破猫王！+${bonus}分 · 进入【${BIOMES[newBiome].name}】`, 2.8);
+    sfxVictory();
+    streamWorld();
+    syncHUD();
+  }
+
+  function pushBullet(b) {
+    if (bullets.length >= 150) return;
+    bullets.push(b);
   }
 
   function fireCurtain() {
-    const streams = Math.min(8, Math.max(3, Math.floor(Math.sqrt(squad)) + 1));
-    const spread = Math.min(0.46, 0.12 + streams * 0.04);
-    for (let i = 0; i < streams; i++) {
-      const ox = streams === 1 ? 0 : (i / (streams - 1) - 0.5) * spread;
-      bullets.push({ wx: playerWX + ox, wz: 12, dmg: Math.max(1, Math.ceil(squad / 16)) });
+    const isFever = feverT > 0;
+    const baseDmg = Math.max(1, Math.ceil(squad / 16)) * (isFever ? 1.5 : 1);
+    const lv = weaponLv;
+    const baseStreams = Math.min(8, Math.max(3, Math.floor(Math.sqrt(squad)) + 1));
+    const spread = Math.min(0.46, 0.12 + baseStreams * 0.04);
+
+    if (lv === 1) {
+      for (let i = 0; i < baseStreams; i++) {
+        const ox = baseStreams === 1 ? 0 : (i / (baseStreams - 1) - 0.5) * spread;
+        pushBullet({ wx: playerWX + ox, wz: 12, vx: 0, dmg: baseDmg, style: isFever ? 6 : 1, pierce: 1 });
+      }
+    } else if (lv === 2) {
+      const cnt = Math.min(9, baseStreams + 1);
+      for (let i = 0; i < cnt; i++) {
+        const ox = (i / Math.max(1, cnt - 1) - 0.5) * (spread + 0.05);
+        pushBullet({ wx: playerWX + ox, wz: 12, vx: 0, dmg: baseDmg * 1.25, style: isFever ? 6 : 2, pierce: 1 });
+      }
+    } else if (lv === 3) {
+      const cnt = Math.min(7, Math.max(3, Math.floor(baseStreams * 0.75)));
+      for (let i = 0; i < cnt; i++) {
+        const ox = (i / Math.max(1, cnt - 1) - 0.5) * (spread + 0.06);
+        const vx = (i / Math.max(1, cnt - 1) - 0.5) * 0.24;
+        pushBullet({ wx: playerWX + ox, wz: 12, vx, dmg: baseDmg * 1.35, style: 3, pierce: 1 });
+      }
+    } else if (lv === 4) {
+      const cnt = Math.min(7, Math.max(4, Math.floor(baseStreams * 0.85)));
+      for (let i = 0; i < cnt; i++) {
+        const ox = (i / Math.max(1, cnt - 1) - 0.5) * (spread + 0.08);
+        pushBullet({ wx: playerWX + ox, wz: 12, vx: 0, dmg: baseDmg * 1.65, style: 4, pierce: 2 });
+      }
+    } else {
+      const cnt = Math.min(7, Math.max(4, Math.floor(baseStreams * 0.8)));
+      for (let i = 0; i < cnt; i++) {
+        const ox = (i / Math.max(1, cnt - 1) - 0.5) * (spread + 0.1);
+        const vx = (i / Math.max(1, cnt - 1) - 0.5) * 0.18;
+        pushBullet({ wx: playerWX + ox, wz: 12, vx, dmg: baseDmg * 2.1, style: 5, pierce: 1, splash: true });
+      }
     }
     playerRecoil = 1;
     sfxShoot();
@@ -609,22 +920,72 @@
     armyTilt += (Math.max(-0.14, Math.min(0.14, dwx * 0.4)) - armyTilt) * Math.min(1, dt * 12);
     if (armyBounceT > 0) armyBounceT = Math.max(0, armyBounceT - dt * 3.5);
     if (speedBoostT > 0) speedBoostT = Math.max(0, speedBoostT - dt);
+    if (feverT > 0) feverT = Math.max(0, feverT - dt);
+    if (allyT > 0) allyT = Math.max(0, allyT - dt);
+    if (coinStreakT > 0) { coinStreakT -= dt; if (coinStreakT <= 0) coinStreak = 0; }
     if (playerRecoil > 0) playerRecoil = Math.max(0, playerRecoil - dt * 8);
 
-    // Advance bridge scroll (slight adrenaline rush boost after +99 / ×2!)
-    const boostMul = speedBoostT > 0 ? 1.24 : 1.0;
-    const dz = boss ? 0 : st.scroll * boostMul * dt;
-    distTraveled = Math.min(st.dist, distTraveled + dz);
-    if (distTraveled >= st.dist && !boss) {
-      boss = { wx: 0, wz: 300, hp: st.bossHp, maxHp: st.bossHp, hitFlash: 0 };
-      showToast('⚠ 海盗巨猫王拦路！全军集火！', 2.2);
+    // Advance bridge scroll monotonically forever (pauses only during Zone Boss duel!)
+    const boostMul = (feverT > 0 ? 1.32 : (speedBoostT > 0 ? 1.24 : 1.0));
+    const dz = boss ? 0 : (st.scroll + Math.min(34, (zone - 1) * 5)) * boostMul * dt;
+    distTraveled += dz;
+    if (distTraveled > (saveData.bestDist || 0)) saveData.bestDist = Math.floor(distTraveled);
+
+    // 500m Celebratory Milestones
+    if (distTraveled >= nextMilestoneDist) {
+      const m = nextMilestoneDist;
+      nextMilestoneDist += 500;
+      squad = Math.min(999, squad + 12);
+      if (squad > peakSquad) peakSquad = squad;
+      score += 500 + zone * 150;
+      const mp = project(playerWX, 0);
+      addRing(mp.x, mp.y + 4, 16, 118, '#ffe672', 0.55);
+      popup(W / 2, 270, `🎉 ${m}m! +12 喵`, '#ffe866', 22);
+      showToast(`里程碑 ${m}m 达成！增援 +12 喵兵团！`);
+      sfxJackpot();
     }
 
-    // Sweeping rapid bullet curtain
-    fireAcc += dt * (squad >= 30 ? 11.5 : 8.8);
-    if (fireAcc >= 1) { fireAcc -= 1; fireCurtain(); }
+    // Zone Boss Trigger (never ends the game on kill!)
+    if (distTraveled >= nextBossDist && !boss) {
+      const bhp = Math.round(st.bossHp * Math.pow(1.42, zone - 1));
+      boss = { wx: 0, wz: 310, hp: bhp, maxHp: bhp, hitFlash: 0 };
+      showToast(`⚠ 第 ${zone} 段巨猫王拦路！全军集火！`, 2.4);
+    }
+    if (boss) {
+      boss.wz -= 16 * dt;
+      boss.wx = Math.sin(timeSec * 0.9) * 0.22;
+      if (boss.wz <= 26) {
+        const loss = Math.max(12, Math.floor(squad * 0.3));
+        squad = Math.max(0, squad - loss);
+        boss.wz = 220; shakeT = 0.32;
+        const p = project(playerWX, 0);
+        popup(p.x, p.y - 44, `-${loss} 喵`, '#ff7b7b', 20);
+        if (squad <= 0) { openEnd(false); return; }
+      }
+    }
 
-    // Scroll world entities
+    // Continuous Endless World Streaming
+    streamWorld();
+
+    // Sweeping rapid bullet curtain
+    const rate = (squad >= 30 ? 11.5 : 8.8) * fireRateMul * (feverT > 0 ? 1.55 : 1.0) * (1 + (weaponLv - 1) * 0.08);
+    fireAcc += dt * rate;
+    if (fireAcc >= 1) { fireAcc = Math.min(0.99, fireAcc - 1); fireCurtain(); }
+
+    // Giant Golden Captain Cat Ally fires big star shockwaves!
+    if (allyT > 0) {
+      allyAcc += dt;
+      if (allyAcc >= 0.35) {
+        allyAcc -= 0.35;
+        pushBullet({
+          wx: playerWX, wz: 52, vx: 0,
+          dmg: Math.max(6, Math.ceil(squad / 5)),
+          style: 5, pierce: 2, splash: true,
+        });
+      }
+    }
+
+    // Scroll world entities: Gates
     for (const g of gates) {
       g.wz -= dz;
       if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt * 8);
@@ -632,20 +993,29 @@
         if (playerWX >= g.wx0 - 0.1 && playerWX <= g.wx1 + 0.1) {
           g.passed = true;
           const p = project(playerWX, 0);
-          if (g.op === 'mul') {
-            squad = Math.min(240, squad * g.val);
+          if (g.op === 'weapon') {
+            triggerSurprise('weapon');
+          } else if (g.op === 'rate') {
+            fireRateMul = Math.min(2.2, fireRateMul + 0.15);
+            score += 300; armyBounceT = 1.0;
+            popup(p.x, p.y - 36, '⚡ 射速+15%!', '#df9eff', 19);
+            addRing(p.x, p.y + 4, 14, 78, '#d482ff', 0.42);
+            showToast('穿过星紫门！全军射速 +15%！'); sfxSurprise();
+          } else if (g.op === 'mul') {
+            squad = Math.min(999, squad * g.val);
             popup(p.x, p.y - 36, `兵团 ×${g.val}!`, '#b8f0ff', 18);
-            groundRings.push({ x: p.x, y: p.y + 4, r: 16, maxR: 84, col: '#80e5ff', life: 0.42, maxLife: 0.42 });
-            armyBounceT = 1.0; speedBoostT = 2.5; sfxJackpot();
+            addRing(p.x, p.y + 4, 16, 84, '#80e5ff', 0.42);
+            armyBounceT = 1.0; speedBoostT = Math.max(speedBoostT, 2.5); sfxJackpot();
           } else {
             squad = Math.max(0, squad + g.val);
             if (g.val > 0) {
               popup(p.x, p.y - 36, `+${g.val} 喵!`, g.isJackpot ? '#fff280' : '#a8ffaa', g.isJackpot ? 22 : 17);
-              groundRings.push({ x: p.x, y: p.y + 4, r: 14, maxR: g.isJackpot ? 110 : 66, col: g.isJackpot ? '#ffe26a' : '#80f5a0', life: 0.4, maxLife: 0.4 });
+              addRing(p.x, p.y + 4, 14, g.isJackpot ? 110 : 66, g.isJackpot ? '#ffe26a' : '#80f5a0', 0.4);
               armyBounceT = 1.0;
-              if (g.isJackpot) { speedBoostT = 2.8; sfxJackpot(); showToast(`★ 夺得黄金 +${g.val} 兵团！`); } else sfxFlip();
+              if (g.isJackpot) { speedBoostT = Math.max(speedBoostT, 2.8); sfxJackpot(); showToast(`★ 夺得黄金 +${g.val} 兵团！`); } else sfxFlip();
             } else { popup(p.x, p.y - 36, `${g.val} 喵`, '#ff9980', 16); shakeT = 0.2; }
           }
+          if (squad > peakSquad) peakSquad = squad;
           if (squad <= 0) { openEnd(false); return; }
           syncHUD();
         }
@@ -653,109 +1023,181 @@
     }
     gates = gates.filter(g => g.wz > -50 && !g.passed);
 
+    // Mystery Crates (touch to open immediately!)
+    for (let i = crates.length - 1; i >= 0; i--) {
+      const c = crates[i];
+      c.wz -= dz;
+      if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt * 8);
+      if (c.wz <= 20 && Math.abs(playerWX - c.wx) < 0.28) {
+        crates.splice(i, 1);
+        triggerSurprise();
+        continue;
+      }
+      if (c.wz < -50) crates.splice(i, 1);
+    }
+
+    // Collectible Coin Arcs with magnetic pull!
+    const magR = feverT > 0 ? 0.85 : 0.34;
+    for (let i = coinPickups.length - 1; i >= 0; i--) {
+      const cp = coinPickups[i];
+      cp.wz -= dz;
+      if (cp.wz < 140 && Math.abs(cp.wx - playerWX) < magR) {
+        cp.wx += (playerWX - cp.wx) * Math.min(1, dt * (feverT > 0 ? 10 : 6));
+      }
+      if (cp.wz <= 18 && Math.abs(cp.wx - playerWX) < 0.26) {
+        coinPickups.splice(i, 1);
+        coinStreak++; coinStreakT = 1.2;
+        score += 30 + Math.min(10, coinStreak) * 5;
+        sfxCoinStreak(coinStreak - 1);
+        continue;
+      }
+      if (cp.wz < -40) coinPickups.splice(i, 1);
+    }
+
+    // Titans
     for (const t of titans) {
       t.wz -= dz;
       if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 8);
       if (!t.dead && t.wz <= 16) {
         if (Math.abs(playerWX - t.wx) < 0.34) {
-          squad = Math.max(0, squad - 12); shakeT = 0.25; t.dead = true;
-          if (squad <= 0) { openEnd(false); return; }
+          if (allyT <= 0) {
+            squad = Math.max(0, squad - 12); shakeT = 0.25;
+            if (squad <= 0) { openEnd(false); return; }
+          }
+          t.dead = true;
         }
       }
     }
     titans = titans.filter(t => !t.dead && t.wz > -50);
 
+    // Horde
     for (let i = horde.length - 1; i >= 0; i--) {
       const e = horde[i];
       e.wz -= (dz + 38 * dt);
       if (e.hitT > 0) e.hitT -= dt;
       if (e.wz <= 8) {
         if (Math.abs(e.wx - playerWX) < 0.24) {
-          squad = Math.max(0, squad - 1); shakeT = 0.08;
-          if (squad <= 0) { openEnd(false); return; }
+          if (allyT > 0) { kills++; score += 15; spawnSmoke(e.wx, 14, 1, '#ffe99c'); }
+          else {
+            squad = Math.max(0, squad - 1); shakeT = 0.08;
+            if (squad <= 0) { openEnd(false); return; }
+          }
         }
         horde.splice(i, 1);
       }
     }
 
-    // Bullets collision against Left Gates, Center Horde, Right Titans, and End Boss!
+    // Bullets collision against Boss, Titans, Crates, Left Gates, and Center Horde
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
-      b.wz += 480 * dt;
-      if (b.wz > 1400) { bullets.splice(i, 1); continue; }
+      b.wz += (b.style >= 4 ? 540 : 480) * dt;
+      b.wx += (b.vx || 0) * dt;
+      if (b.wz > 1400 || b.wx < -1.05 || b.wx > 1.05) { bullets.splice(i, 1); continue; }
 
       // Boss check
-      if (boss && Math.abs(b.wz - boss.wz) < 34 && Math.abs(b.wx - boss.wx) < 0.42) {
-        boss.hp -= b.dmg; boss.hitFlash = 1; score += 10;
+      if (boss && Math.abs(b.wz - boss.wz) < 36 && Math.abs(b.wx - boss.wx) < 0.44) {
+        boss.hp -= b.dmg; boss.hitFlash = 1; score += 12;
         spawnSmoke(b.wx, boss.wz - 10, 2, '#fff5cc');
-        if (boss.hp <= 0) {
-          score += 2000; spawnGoldChips(0, boss.wz, 24); sfxJackpot();
-          boss = null; openEnd(true); return;
-        }
+        if (boss.hp <= 0) { handleZoneBossDefeat(); return; }
         bullets.splice(i, 1); continue;
       }
 
-      // Golden Titan check (blocks +99 jackpot gate!)
-      let hit = false;
+      // Golden / Rainbow Pinata Titan check
+      let removed = false;
       for (const t of titans) {
         if (!t.dead && Math.abs(b.wz - t.wz) < 28 && Math.abs(b.wx - t.wx) < 0.28) {
           t.hp -= b.dmg; t.hitFlash = 1; score += 12;
           spawnGoldChips(t.wx, t.wz, 2); sfxCoin();
           if (t.hp <= 0) {
             t.dead = true; score += 500;
-            spawnGoldChips(t.wx, t.wz, 30); spawnSmoke(t.wx, t.wz, 10, '#ffe99c');
+            spawnGoldChips(t.wx, t.wz, 30); spawnSmoke(t.wx, t.wz, 10, t.isPinata ? '#ffb8f8' : '#ffe99c');
             const pt = project(t.wx, t.wz);
-            popup(pt.x, pt.y - 44, '碎金破像!', '#ffe866', 18);
-            sfxJackpot(); shakeT = 0.24;
-            showToast(`碎金破像！前方 +${t.jackpot} 金门已敞开！`);
+            if (t.isPinata) {
+              squad = Math.min(999, squad + t.jackpot);
+              if (squad > peakSquad) peakSquad = squad;
+              popup(pt.x, pt.y - 44, `礼盒爆开 +${t.jackpot}喵!`, '#ff9df2', 19);
+              triggerSurprise(weaponLv < 5 ? 'weapon' : 'fever');
+            } else {
+              popup(pt.x, pt.y - 44, '碎金破像!', '#ffe866', 18);
+              sfxJackpot(); shakeT = 0.24;
+              showToast(`碎金破像！前方 +${t.jackpot} 金门已敞开！`);
+            }
           }
-          bullets.splice(i, 1); hit = true; break;
+          bullets.splice(i, 1); removed = true; break;
         }
       }
-      if (hit) continue;
+      if (removed) continue;
+
+      // Mystery Crate shoot-to-crack
+      for (let ci = crates.length - 1; ci >= 0; ci--) {
+        const c = crates[ci];
+        if (Math.abs(b.wz - c.wz) < 24 && Math.abs(b.wx - c.wx) < 0.16) {
+          c.hp -= b.dmg; c.hitFlash = 1; score += 20;
+          if (c.hp <= 0) {
+            crates.splice(ci, 1);
+            spawnGoldChips(c.wx, c.wz, 8);
+            triggerSurprise();
+          }
+          bullets.splice(i, 1); removed = true; break;
+        }
+      }
+      if (removed) continue;
 
       // Left Domino Gate shoot-to-flip!
       for (const g of gates) {
         if (g.side === 'left' && g.op === 'add' && Math.abs(b.wz - g.wz) < 20 && b.wx >= g.wx0 && b.wx <= g.wx1) {
           const prev = g.val;
-          g.val = Math.min(25, g.val + 1);
+          g.val = Math.min(35, g.val + 1);
           g.hitFlash = 1; score += 8;
           if (prev <= 0 && g.val > 0) {
             flips++; sfxFlip();
             const gp = project((g.wx0 + g.wx1) / 2, g.wz);
-            groundRings.push({ x: gp.x, y: gp.y - 14 * gp.scale, r: 8, maxR: 48 * gp.scale, col: '#80e5ff', life: 0.34, maxLife: 0.34 });
+            addRing(gp.x, gp.y - 14 * gp.scale, 8, 48 * gp.scale, '#80e5ff', 0.34);
             popup(gp.x, gp.y - 32 * gp.scale, '翻蓝!', '#9ee6ff', 13);
           }
-          bullets.splice(i, 1); hit = true; break;
+          bullets.splice(i, 1); removed = true; break;
         }
       }
-      if (hit) continue;
+      if (removed) continue;
 
-      // Center Horde Carpet -> iconic white-gold billowing impact smoke!
+      // Center Horde Carpet -> iconic white-gold billowing impact smoke + pierce/splash!
       for (let j = horde.length - 1; j >= 0; j--) {
         const e = horde[j];
-        if (Math.abs(b.wz - e.wz) < 24 && Math.abs(b.wx - e.wx) < 0.1) {
+        if (Math.abs(b.wz - e.wz) < 24 && Math.abs(b.wx - e.wx) < 0.11) {
           e.hp -= b.dmg; e.hitT = 0.1;
           if (e.hp <= 0) {
             horde.splice(j, 1); kills++; score += 15;
-            if (Math.random() < 0.55) spawnSmoke(e.wx, e.wz, 2, '#fffdf5');
+            if (Math.random() < 0.52) spawnSmoke(e.wx, e.wz, 2, '#fffdf5');
           }
-          bullets.splice(i, 1); break;
+          if (b.splash) {
+            spawnSmoke(b.wx, b.wz, 3, '#ffe99c');
+            for (let k = horde.length - 1; k >= 0; k--) {
+              const o = horde[k];
+              if (Math.abs(o.wx - b.wx) < 0.22 && Math.abs(o.wz - b.wz) < 46) {
+                o.hp -= b.dmg * 0.7;
+                if (o.hp <= 0) { horde.splice(k, 1); kills++; score += 15; }
+              }
+            }
+          }
+          b.pierce = (b.pierce || 1) - 1;
+          if (b.pierce <= 0) { bullets.splice(i, 1); break; }
         }
       }
     }
 
-    // Smoke / coins / popups
+    // Smoke / coins / rings / thunder / popups
     for (let i = smoke.length - 1; i >= 0; i--) {
-      const s = smoke[i]; s.life -= dt; if (s.life <= 0) smoke.splice(i, 1);
+      smoke[i].life -= dt; if (smoke[i].life <= 0) smoke.splice(i, 1);
     }
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i]; c.life -= dt; c.wx += c.vx * dt; c.yOff += c.vy * dt; c.vy -= 260 * dt;
       if (c.life <= 0) coins.splice(i, 1);
     }
     for (let i = groundRings.length - 1; i >= 0; i--) {
-      groundRings[i].life -= dt;
-      if (groundRings[i].life <= 0) groundRings.splice(i, 1);
+      groundRings[i].life -= dt; if (groundRings[i].life <= 0) groundRings.splice(i, 1);
+    }
+    for (let i = thunderBolts.length - 1; i >= 0; i--) {
+      thunderBolts[i].life -= dt; if (thunderBolts[i].life <= 0) thunderBolts.splice(i, 1);
     }
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i]; p.life -= dt; p.y -= 42 * dt; if (p.life <= 0) popups.splice(i, 1);
@@ -768,16 +1210,15 @@
   // 7. PSEUDO-3D RENDERING (Receding Bridge, Domino Gates, Golden Titan, Army)
   // =========================================================================
   function drawBridgeAndSea(g) {
-    // Shimmering coastal turquoise sea flanking bridge + animated waves
-    const extTop = -viewRect.y / viewRect.s;
+    const bm = BIOMES[activeBiomeIdx];
     const extBot = (viewRect.h - viewRect.y) / viewRect.s;
     const sea = g.createLinearGradient(0, Y_HORIZON, 0, Math.max(H, extBot));
-    sea.addColorStop(0, '#44cae6'); sea.addColorStop(0.55, '#1fa6c9'); sea.addColorStop(1, '#0e4e76');
+    sea.addColorStop(0, bm.sea[0]); sea.addColorStop(0.55, bm.sea[1]); sea.addColorStop(1, bm.sea[2]);
     g.fillStyle = sea; g.fillRect(0, Y_HORIZON, W, Math.max(H, extBot) - Y_HORIZON);
 
     // Subtle perspective-scrolling ocean foam lines for speed sensation!
     g.save();
-    g.strokeStyle = 'rgba(230,252,255,0.34)';
+    g.strokeStyle = bm.foam;
     const wOff = distTraveled % 90;
     for (let z = 90 - wOff; z < 1450; z += 90) {
       const p = project(0, z);
@@ -789,22 +1230,22 @@
 
     // Bridge deck trapezoid (extends seamlessly past bottom on tall mobile ratios!)
     const pT = project(0, 1800), pB = project(0, -110);
-    g.fillStyle = '#e7d9b8';
+    g.fillStyle = bm.deck;
     g.beginPath();
     g.moveTo(pT.x - pT.halfRoad, pT.y); g.lineTo(pT.x + pT.halfRoad, pT.y);
     g.lineTo(pB.x + pB.halfRoad, pB.y); g.lineTo(pB.x - pB.halfRoad, pB.y);
     g.closePath(); g.fill();
 
     // Slightly darker center horde lane carpet base (extends seamlessly too)
-    g.fillStyle = '#d0c09b';
+    g.fillStyle = bm.lane;
     g.beginPath();
     g.moveTo(pT.x - pT.halfRoad * 0.31, pT.y); g.lineTo(pT.x + pT.halfRoad * 0.31, pT.y);
     g.lineTo(pB.x + pB.halfRoad * 0.31, pB.y); g.lineTo(pB.x - pB.halfRoad * 0.31, pB.y);
     g.closePath(); g.fill();
 
-    // Scrolling transverse sandstone seams + lane divider stripes
+    // Scrolling transverse sandstone seams
     const scrollOff = distTraveled % 64;
-    g.strokeStyle = 'rgba(130, 102, 62, 0.25)';
+    g.strokeStyle = bm.seam;
     for (let z = 64 - scrollOff; z < 1600; z += 64) {
       const p = project(0, z);
       g.lineWidth = Math.max(0.8, 2.2 * p.scale);
@@ -812,7 +1253,7 @@
     }
 
     // Crisp brass-and-pearl bridge rails
-    g.strokeStyle = '#f0c050'; g.lineWidth = 4;
+    g.strokeStyle = bm.rail; g.lineWidth = 4;
     g.beginPath(); g.moveTo(pT.x - pT.halfRoad, pT.y); g.lineTo(pB.x - pB.halfRoad, pB.y); g.stroke();
     g.beginPath(); g.moveTo(pT.x + pT.halfRoad, pT.y); g.lineTo(pB.x + pB.halfRoad, pB.y); g.stroke();
   }
@@ -822,32 +1263,34 @@
     const pL = project(gate.wx0, gate.wz);
     const pR = project(gate.wx1, gate.wz);
     const gw = pR.x - pL.x;
-    const gh = (gate.isJackpot ? 132 : 44) * pL.scale;
+    const gh = (gate.isJackpot ? 132 : 46) * pL.scale;
     const gy = pL.y - gh;
-    const isPos = gate.op === 'mul' || gate.val > 0;
+    const isPos = gate.op === 'mul' || gate.op === 'weapon' || gate.op === 'rate' || gate.val > 0;
     const isGold = !!gate.isJackpot;
 
     g.save();
-    // Gate glass panel
     const grad = g.createLinearGradient(0, gy, 0, pL.y);
     if (gate.hitFlash > 0.3) { grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#fff3b8'); }
     else if (isGold) { grad.addColorStop(0, '#fff29c'); grad.addColorStop(1, '#f0a420'); }
+    else if (gate.special === 'weapon') { grad.addColorStop(0, '#72ffb2'); grad.addColorStop(1, '#12a868'); }
+    else if (gate.special === 'rate') { grad.addColorStop(0, '#ea9eff'); grad.addColorStop(1, '#8438d6'); }
     else if (isPos) { grad.addColorStop(0, 'rgba(92,196,255,0.92)'); grad.addColorStop(1, 'rgba(24,118,225,0.92)'); }
     else { grad.addColorStop(0, 'rgba(255,148,102,0.92)'); grad.addColorStop(1, 'rgba(226,64,46,0.92)'); }
 
     g.fillStyle = grad; g.strokeStyle = isGold ? '#fff8c9' : '#361b12'; g.lineWidth = Math.max(1, 2 * pL.scale);
     g.beginPath(); g.roundRect(pL.x, gy, gw, gh, 5 * pL.scale); g.fill(); g.stroke();
 
-    // Glowing brass torch pillars on both sides!
     [pL.x, pR.x].forEach(px => {
       const pw = Math.max(2, 6 * pL.scale);
       g.fillStyle = '#6d3c28'; g.fillRect(px - pw / 2, gy - 8 * pL.scale, pw, gh + 8 * pL.scale);
-      g.fillStyle = '#ffdf75'; g.beginPath(); g.arc(px, gy - 9 * pL.scale, Math.max(1.5, 4.5 * pL.scale), 0, Math.PI * 2); g.fill();
+      g.fillStyle = gate.special === 'weapon' ? '#8effc1' : (gate.special === 'rate' ? '#f0a8ff' : '#ffdf75');
+      g.beginPath(); g.arc(px, gy - 9 * pL.scale, Math.max(1.5, 4.5 * pL.scale), 0, Math.PI * 2); g.fill();
     });
 
-    // Big bold number (elevated on Golden Jackpot Gate so +99 gleams clearly above Titan!)
-    const txt = gate.op === 'mul' ? `×${gate.val}` : (gate.val > 0 ? `+${gate.val}` : `${gate.val}`);
-    const fs = Math.max(8, Math.round((isGold ? 36 : 21) * pL.scale));
+    const txt = gate.special === 'weapon' ? '★武器+'
+      : (gate.special === 'rate' ? '⚡射速+'
+        : (gate.op === 'mul' ? `×${gate.val}` : (gate.val > 0 ? `+${gate.val}` : `${gate.val}`)));
+    const fs = Math.max(8, Math.round((isGold ? 36 : (gate.special ? 17 : 21)) * pL.scale));
     g.font = `900 ${fs}px "PingFang SC", system-ui, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.strokeStyle = isGold ? '#5c2c00' : '#1b1424'; g.lineWidth = Math.max(1.5, 4 * pL.scale);
@@ -863,39 +1306,109 @@
     const tw = 96 * s;
     const th = 162 * s;
     const hpFrac = Math.max(0.25, t.hp / t.maxHp);
+    const pinataCols = ['#ff6ec4', '#ffd84d', '#58e2ff', '#72ff9d', '#b87aff'];
     g.save(); g.translate(p.x, p.y);
-    // Soft grounded shadow
     g.fillStyle = 'rgba(30,22,8,0.34)'; g.beginPath(); g.ellipse(0, 4 * s, tw * 0.62, 14 * s, 0, 0, Math.PI * 2); g.fill();
 
-    // Towering Golden Coin-Block Body (iconic stacked glittering bricks!)
     const cols = 6, rows = Math.max(4, Math.round(10 * hpFrac));
     const cw = tw / cols, ch = (th * 0.78) / 10;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        // Silhouette legs & shoulders!
         if (r < 3 && (c === 2 || c === 3)) continue;
         const bx = -tw / 2 + c * cw;
         const by = -r * ch - ch;
-        g.fillStyle = t.hitFlash > 0.3 ? '#fff9d6' : ((r + c) % 2 === 0 ? '#ffd238' : '#e09e18');
-        g.strokeStyle = '#7d4d04'; g.lineWidth = Math.max(0.6, 1.2 * s);
+        if (t.hitFlash > 0.3) g.fillStyle = '#fff9d6';
+        else if (t.isPinata) g.fillStyle = pinataCols[(r + c) % pinataCols.length];
+        else g.fillStyle = (r + c) % 2 === 0 ? '#ffd238' : '#e09e18';
+        g.strokeStyle = t.isPinata ? '#4d1b4a' : '#7d4d04'; g.lineWidth = Math.max(0.6, 1.2 * s);
         g.fillRect(bx, by, cw - 0.5, ch - 0.5); g.strokeRect(bx, by, cw - 0.5, ch - 0.5);
       }
     }
-    // Fierce Ruby Pirate-Cat Mask on top of Golden Titan!
     const hy = -rows * ch - 18 * s;
-    g.fillStyle = t.hitFlash > 0.3 ? '#ffffff' : '#c9384e'; g.strokeStyle = '#3d0c16'; g.lineWidth = Math.max(1, 2 * s);
+    g.fillStyle = t.hitFlash > 0.3 ? '#ffffff' : (t.isPinata ? '#ff52b8' : '#c9384e');
+    g.strokeStyle = '#3d0c16'; g.lineWidth = Math.max(1, 2 * s);
     g.beginPath(); g.ellipse(0, hy, 26 * s, 20 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(-20 * s, hy - 12 * s); g.lineTo(-26 * s, hy - 32 * s); g.lineTo(-6 * s, hy - 18 * s); g.closePath(); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(20 * s, hy - 12 * s); g.lineTo(26 * s, hy - 32 * s); g.lineTo(6 * s, hy - 18 * s); g.closePath(); g.fill(); g.stroke();
+    if (t.isPinata) {
+      g.fillStyle = '#fff29c'; g.fillRect(-16 * s, hy - 36 * s, 32 * s, 9 * s);
+    }
     g.fillStyle = '#ffe966';
     g.beginPath(); g.arc(-9 * s, hy, 4.2 * s, 0, Math.PI * 2); g.arc(9 * s, hy, 4.2 * s, 0, Math.PI * 2); g.fill();
 
-    // Bold outlined HP number right below feet (matching screenshot `85`!)
     g.font = `900 ${Math.max(14, Math.round(34 * s))}px "PingFang SC", system-ui, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'top';
     g.strokeStyle = '#2d1c04'; g.lineWidth = Math.max(2, 5 * s);
     g.strokeText(String(Math.max(0, Math.ceil(t.hp))), 0, 6 * s);
-    g.fillStyle = '#fff9d6'; g.fillText(String(Math.max(0, Math.ceil(t.hp))), 0, 6 * s);
+    g.fillStyle = t.isPinata ? '#fff0fb' : '#fff9d6'; g.fillText(String(Math.max(0, Math.ceil(t.hp))), 0, 6 * s);
+    g.restore();
+  }
+
+  function drawMysteryCrate(g, c) {
+    if (c.wz < -20 || c.wz > 1500) return;
+    const p = project(c.wx, c.wz);
+    const s = p.scale;
+    const bob = Math.sin(timeSec * 5 + c.phase) * 7 * s;
+    const sz = 40 * s;
+    g.save(); g.translate(p.x, p.y - sz * 0.6 + bob);
+    // Soft radiant aura
+    g.fillStyle = 'rgba(255,220,108,0.28)';
+    g.beginPath(); g.arc(0, 0, sz * 0.85, 0, Math.PI * 2); g.fill();
+    // Rounded gift box
+    const grad = g.createLinearGradient(-sz / 2, -sz / 2, sz / 2, sz / 2);
+    if (c.hitFlash > 0.3) { grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#fff3b8'); }
+    else { grad.addColorStop(0, '#a64dff'); grad.addColorStop(1, '#f0a420'); }
+    g.fillStyle = grad; g.strokeStyle = '#fff5b0'; g.lineWidth = Math.max(1.2, 2.6 * s);
+    g.beginPath(); g.roundRect(-sz / 2, -sz / 2, sz, sz, 9 * s); g.fill(); g.stroke();
+    // Ribbon cross
+    g.fillStyle = 'rgba(255,244,170,0.85)';
+    g.fillRect(-sz * 0.1, -sz / 2, sz * 0.2, sz);
+    // Question mark badge
+    g.font = `900 ${Math.max(10, Math.round(24 * s))}px "PingFang SC", sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = '#3d105e'; g.lineWidth = Math.max(1.5, 4 * s);
+    g.strokeText('?', 0, 1 * s); g.fillStyle = '#fffdf0'; g.fillText('?', 0, 1 * s);
+    g.restore();
+  }
+
+  function drawCoinPickup(g, cp) {
+    if (cp.wz < -10 || cp.wz > 1450) return;
+    const p = project(cp.wx, cp.wz);
+    const s = p.scale;
+    const spin = 0.55 + Math.abs(Math.cos(timeSec * 4.5 + cp.phase)) * 0.45;
+    const y = p.y - (14 + Math.sin(timeSec * 4 + cp.phase) * 3) * s;
+    g.save(); g.translate(p.x, y);
+    g.fillStyle = 'rgba(20,16,8,0.22)'; g.beginPath(); g.ellipse(0, 13 * s, 6 * s, 2.6 * s, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffd538'; g.strokeStyle = '#854e04'; g.lineWidth = Math.max(0.8, 1.6 * s);
+    g.beginPath(); g.ellipse(0, 0, 8.5 * s * spin, 8.5 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#fff8c4'; g.beginPath(); g.ellipse(-1.5 * s * spin, -2 * s, 2.6 * s * spin, 3 * s, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  function drawGiantAlly(g) {
+    if (allyT <= 0) return;
+    const p = project(playerWX, 48);
+    const s = p.scale;
+    const bob = Math.sin(timeSec * 9) * 3.5;
+    g.save(); g.translate(p.x, p.y - 26 + bob);
+    // Golden shield halo
+    g.strokeStyle = 'rgba(255,232,102,0.75)'; g.lineWidth = 3.5;
+    g.beginPath(); g.arc(0, 0, 32 * s, 0, Math.PI * 2); g.stroke();
+    // Cape + armored body
+    g.fillStyle = '#d93b6b'; g.beginPath(); g.moveTo(-18, -6); g.lineTo(18, -6); g.lineTo(24, 24); g.lineTo(-24, 24); g.closePath(); g.fill();
+    g.fillStyle = '#ffcb38'; g.strokeStyle = '#6b3406'; g.lineWidth = 2.4;
+    g.beginPath(); g.roundRect(-16, -2, 32, 24, 9); g.fill(); g.stroke();
+    // Giant smiling golden cat head
+    g.fillStyle = '#fff0a8'; g.beginPath(); g.arc(0, -14, 17, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-14, -22); g.lineTo(-17, -38); g.lineTo(-4, -28); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(14, -22); g.lineTo(17, -38); g.lineTo(4, -28); g.closePath(); g.fill(); g.stroke();
+    // Crown
+    g.fillStyle = '#ffd22e'; g.beginPath(); g.moveTo(-9, -28); g.lineTo(-11, -38); g.lineTo(-3, -32); g.lineTo(0, -40); g.lineTo(3, -32); g.lineTo(11, -38); g.lineTo(9, -28); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#2d1c30'; g.beginPath(); g.arc(-6, -15, 2.2, 0, Math.PI * 2); g.arc(6, -15, 2.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(14,37,68,0.88)'; g.strokeStyle = '#ffe278'; g.lineWidth = 1.6;
+    g.beginPath(); g.roundRect(-24, -56, 48, 16, 8); g.fill(); g.stroke();
+    g.font = '900 10px "PingFang SC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffe866'; g.fillText(`队长 ${allyT.toFixed(1)}s`, 0, -48);
     g.restore();
   }
 
@@ -928,8 +1441,19 @@
 
   function drawCatArmy(g) {
     const pBase = project(playerWX, 0);
-    const count = Math.min(42, squad);
+    const count = Math.min(46, squad);
     const cols = ['#ffbf2e', '#2998ff', '#4ad657', '#f54b76', '#a85cf6'];
+
+    // Rainbow Fever Aura beneath army
+    if (feverT > 0) {
+      g.save();
+      const grad = g.createRadialGradient(pBase.x, pBase.y + 4, 8, pBase.x, pBase.y + 4, 72);
+      grad.addColorStop(0, 'rgba(255,244,148,0.55)');
+      grad.addColorStop(0.55, 'rgba(255,112,216,0.34)');
+      grad.addColorStop(1, 'rgba(88,220,255,0)');
+      g.fillStyle = grad; g.beginPath(); g.ellipse(pBase.x, pBase.y + 4, 78, 34, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
 
     // First-move swipe hint
     if (!hasMoved && mode === 'playing') {
@@ -969,35 +1493,75 @@
   }
 
   function render() {
+    const bm = BIOMES[activeBiomeIdx];
     ctx.save(); ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, viewRect.w, viewRect.h);
-    ctx.fillStyle = '#2a8fe0'; ctx.fillRect(0, 0, viewRect.w, viewRect.h * 0.5);
-    ctx.fillStyle = '#0e4e76'; ctx.fillRect(0, viewRect.h * 0.5, viewRect.w, viewRect.h * 0.5);
+    ctx.fillStyle = bm.bgTop; ctx.fillRect(0, 0, viewRect.w, viewRect.h * 0.5);
+    ctx.fillStyle = bm.bgBot; ctx.fillRect(0, viewRect.h * 0.5, viewRect.w, viewRect.h * 0.5);
 
     const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
     const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
     ctx.translate(viewRect.x + sx, viewRect.y + sy);
     ctx.scale(viewRect.s, viewRect.s);
-    // Re-order sea fill behind horizon, no seam!
 
     ctx.drawImage(bgCanvas, 0, 0, W, Y_HORIZON + 18);
     drawBridgeAndSea(ctx);
 
-    // Depth-sorted draw list (gates, horde, titans, boss)
+    // Depth-sorted draw list (gates, coins, crates, horde, titans, boss)
     const items = [];
     gates.forEach(g => items.push({ z: g.wz, fn: () => drawGate(ctx, g) }));
+    coinPickups.forEach(cp => items.push({ z: cp.wz, fn: () => drawCoinPickup(ctx, cp) }));
+    crates.forEach(c => items.push({ z: c.wz, fn: () => drawMysteryCrate(ctx, c) }));
     horde.forEach(e => items.push({ z: e.wz, fn: () => drawHordeUnit(ctx, e) }));
     titans.forEach(t => items.push({ z: t.wz, fn: () => drawGoldenTitan(ctx, t) }));
     if (boss) items.push({ z: boss.wz, fn: () => drawBossCat(ctx, boss) });
     items.sort((a, b) => b.z - a.z);
     items.forEach(it => it.fn());
 
-    // Golden sweeping bullet curtain!
-    for (const b of bullets) {
+    // Weapon-evolved bullet curtain!
+    const rbCols = ['#ff66b8', '#ffcf40', '#58f29c', '#58d2ff', '#c27dff'];
+    for (let bi = 0; bi < bullets.length; bi++) {
+      const b = bullets[bi];
       const p = project(b.wx, b.wz);
       ctx.save();
-      ctx.fillStyle = '#fff5aa'; ctx.strokeStyle = '#d4820a'; ctx.lineWidth = Math.max(0.7, 1.2 * p.scale);
-      ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(1.4, 3.2 * p.scale), Math.max(4, 11 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (b.style === 2) {
+        ctx.fillStyle = '#9cf6ff'; ctx.strokeStyle = '#0e7ea8';
+        ctx.lineWidth = Math.max(0.8, 1.4 * p.scale);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(1.8, 3.8 * p.scale), Math.max(5, 13 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (b.style === 3 || b.style === 6) {
+        ctx.fillStyle = rbCols[bi % rbCols.length]; ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(0.7, 1.2 * p.scale);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(1.8, 3.8 * p.scale), Math.max(5, 12 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (b.style === 4) {
+        ctx.fillStyle = '#ff88f2'; ctx.strokeStyle = '#fff5aa';
+        ctx.lineWidth = Math.max(0.8, 1.5 * p.scale);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(2, 4.2 * p.scale), Math.max(7, 19 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (b.style === 5) {
+        ctx.fillStyle = '#ffe866'; ctx.strokeStyle = '#c45b00';
+        ctx.lineWidth = Math.max(1, 1.8 * p.scale);
+        ctx.beginPath(); ctx.arc(p.x, p.y - 6 * p.scale, Math.max(3, 6.2 * p.scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fff5aa'; ctx.strokeStyle = '#d4820a';
+        ctx.lineWidth = Math.max(0.7, 1.2 * p.scale);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y - 6 * p.scale, Math.max(1.4, 3.2 * p.scale), Math.max(4, 11 * p.scale), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Jagged Lightning Bolts (Thunder surprise clear)
+    for (const tb of thunderBolts) {
+      const a = Math.max(0, tb.life / tb.maxLife);
+      const p = project(tb.wx, tb.wz);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = '#72f4ff'; ctx.lineWidth = 6 * a + 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, 40);
+      for (let k = 1; k <= 5; k++) {
+        const yy = 40 + ((p.y - 40) * k) / 5;
+        const jx = k === 5 ? 0 : Math.sin(tb.seed + k * 7.3) * 24;
+        ctx.lineTo(p.x + jx, yy);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * a + 0.8; ctx.stroke();
       ctx.restore();
     }
 
@@ -1025,16 +1589,16 @@
       ctx.restore();
     }
 
-    // Subtle peripheral rush speed-lines when squad >= 30 or during adrenaline boost
-    if (mode === 'playing' && (squad >= 30 || speedBoostT > 0)) {
+    // Subtle peripheral rush speed-lines when squad >= 30 or during adrenaline/fever boost
+    if (mode === 'playing' && (squad >= 30 || speedBoostT > 0 || feverT > 0)) {
       ctx.save();
-      ctx.strokeStyle = speedBoostT > 0 ? 'rgba(255,248,180,0.42)' : 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 6; i++) {
+      ctx.strokeStyle = feverT > 0 ? 'rgba(255,168,242,0.52)' : (speedBoostT > 0 ? 'rgba(255,248,180,0.42)' : 'rgba(255,255,255,0.22)');
+      ctx.lineWidth = feverT > 0 ? 2.6 : 2;
+      for (let i = 0; i < (feverT > 0 ? 10 : 6); i++) {
         const side = i % 2 === 0 ? 1 : -1;
-        const lx = side < 0 ? (10 + (i * 11) % 34) : (W - 10 - (i * 11) % 34);
-        const ly = ((timeSec * 520 + i * 130) % (H - 180)) + 160;
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 42); ctx.stroke();
+        const lx = side < 0 ? (8 + (i * 11) % 34) : (W - 8 - (i * 11) % 34);
+        const ly = ((timeSec * (feverT > 0 ? 720 : 520) + i * 110) % (H - 180)) + 160;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + (feverT > 0 ? 58 : 42)); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1048,6 +1612,7 @@
       ctx.restore();
     }
 
+    drawGiantAlly(ctx);
     drawCatArmy(ctx);
 
     for (const p of popups) {
@@ -1097,22 +1662,34 @@
 
   window.__game = {
     getState: () => ({
-      mode, stageIdx, squad, flips, kills, score, bullets: bullets.length,
-      gates: gates.length, horde: horde.length, titanHp: titans[0]?.hp ?? 0,
+      mode, stageIdx, biome: activeBiomeIdx, zone, dist: Math.floor(distTraveled),
+      squad, peakSquad, weaponLv, fireRateMul: +fireRateMul.toFixed(2),
+      feverT: +feverT.toFixed(2), allyT: +allyT.toFixed(2),
+      bossesDefeated, surprisesOpened, flips, kills, score,
+      bullets: bullets.length, gates: gates.length, horde: horde.length,
+      crates: crates.length, coinPickups: coinPickups.length,
+      titanHp: titans[0]?.hp ?? 0, bossActive: !!boss,
     }),
     startLevel: (i) => { loadStage(i, true); render(); },
     setWX: (x) => { playerWX = targetWX = x; hasMoved = true; },
     step: (n = 1) => { for (let i = 0; i < n; i++) stepSim(1 / 60); render(); },
+    triggerSurprise: (kind) => { triggerSurprise(kind); render(); },
+    spawnAndKillBoss: () => {
+      distTraveled = Math.max(distTraveled, nextBossDist);
+      boss = { wx: 0, wz: 280, hp: 1, maxHp: 500, hitFlash: 0 };
+      bullets.push({ wx: 0, wz: 270, vx: 0, dmg: 99, style: 5, pierce: 1 });
+      stepSim(1 / 60);
+      render();
+    },
     openPause: () => { openPause(); render(); },
     demoAction: () => {
-      // Sweep center horde + flip left domino gates + chip golden titan for iconic frame!
-      squad = 34; hasMoved = true;
+      squad = 38; weaponLv = 3; hasMoved = true;
       playerWX = targetWX = 0.0;
-      for (let i = 0; i < 42; i++) stepSim(1 / 60);
+      for (let i = 0; i < 38; i++) stepSim(1 / 60);
       spawnSmoke(0, 200, 12, '#ffffff');
       spawnGoldChips(0.64, 210, 10);
-      // Pre-flip first two left gates to blue for visual contrast!
-      gates.filter(g => g.side === 'left').slice(0, 2).forEach(g => { g.val = 4; });
+      crates.push({ wx: -0.58, wz: 175, hp: 3, maxHp: 3, hitFlash: 0, phase: 0 });
+      gates.filter(g => g.side === 'left').slice(0, 2).forEach(g => { g.val = 4; g.op = 'add'; g.special = null; });
       flips = 2;
       render();
     },
