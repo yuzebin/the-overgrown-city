@@ -387,6 +387,7 @@ def write_main_activity(game: dict, src_dir: Path) -> Path:
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -395,6 +396,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -437,8 +439,41 @@ public class MainActivity extends Activity {{
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        String ua = s.getUserAgentString();
+        if (ua == null || !ua.contains("CatBayAPK")) {{
+            s.setUserAgentString((ua == null ? "" : ua + " ") + "CatBayAPK/1.0");
+        }}
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {{
+            private boolean shouldBlockUrl(Uri uri) {{
+                if (uri == null) {{
+                    return true;
+                }}
+                String scheme = uri.getScheme();
+                if (scheme == null) {{
+                    return true;
+                }}
+                if ("about".equals(scheme) || "data".equals(scheme) || "blob".equals(scheme)) {{
+                    return false;
+                }}
+                if ("file".equals(scheme)) {{
+                    String path = uri.getPath();
+                    return path == null || !path.startsWith("/android_asset/") || path.contains("..");
+                }}
+                return true;
+            }}
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {{
+                return shouldBlockUrl(request != null ? request.getUrl() : null);
+            }}
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {{
+                return shouldBlockUrl(url != null ? Uri.parse(url) : null);
+            }}
+        }});
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         applyImmersiveMode();
@@ -661,10 +696,20 @@ def build_one(game: dict, build_tools: Path, android_jar: Path, ks_info: tuple[P
 
 
 def main() -> None:
+    requested = sys.argv[1:]
+    if requested:
+        by_slug = {g["slug"]: g for g in GAMES}
+        unknown = [s for s in requested if s not in by_slug]
+        if unknown:
+            raise SystemExit(f"Unknown game slug(s): {', '.join(unknown)}. Valid: {', '.join(by_slug)}")
+        selected = [by_slug[s] for s in requested]
+    else:
+        selected = GAMES
+
     sdk, build_tools, android_jar = find_sdk()
     print(f"SDK={sdk}  BUILD_TOOLS={build_tools.name}  PLATFORM={android_jar.parent.name}")
     ks_info = ensure_keystore()
-    for g in GAMES:
+    for g in selected:
         build_one(g, build_tools, android_jar, ks_info)
 
 

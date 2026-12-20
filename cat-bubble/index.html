@@ -69,35 +69,39 @@
       cursor: crosshair;
     }
 
-    /* Ornate HUD Overlay */
+    /* Ornate HUD Overlay (anchored to canvas viewRect via CSS vars) */
     .hud {
       position: absolute;
-      inset: 0;
+      left: var(--stage-x, 0px);
+      top: var(--stage-y, 0px);
+      width: var(--stage-w, 100%);
+      height: var(--stage-h, 100%);
       pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: max(84px, calc(env(safe-area-inset-top) + 78px)) 10px max(8px, env(safe-area-inset-bottom));
       z-index: 5;
     }
 
     .hud-top {
+      position: absolute;
+      left: calc(10px * var(--stage-scale, 1));
+      right: calc(10px * var(--stage-scale, 1));
+      top: max(calc(8px * var(--stage-scale, 1)), calc(env(safe-area-inset-top, 0px) - var(--stage-y, 0px) + 4px));
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: calc(5px * var(--stage-scale, 1));
+      pointer-events: none;
     }
 
     .hud-row-main {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: calc(7px * var(--stage-scale, 1));
       pointer-events: none;
     }
 
     .orb-btn {
       pointer-events: auto;
-      width: 42px;
-      height: 42px;
+      width: calc(40px * var(--stage-scale, 1));
+      height: calc(40px * var(--stage-scale, 1));
       flex-shrink: 0;
       border-radius: 50%;
       border: 2.5px solid var(--gold);
@@ -122,20 +126,21 @@
     }
 
     .orb-btn svg {
-      width: 22px;
-      height: 22px;
+      width: calc(20px * var(--stage-scale, 1));
+      height: calc(20px * var(--stage-scale, 1));
       filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.45));
     }
 
     .level-banner {
+      pointer-events: auto;
       flex: 1;
       min-width: 0;
-      height: 42px;
+      height: calc(40px * var(--stage-scale, 1));
       position: relative;
       display: flex;
       align-items: center;
-      padding: 0 12px 0 38px;
-      border-radius: 22px;
+      padding: 0 calc(10px * var(--stage-scale, 1)) 0 calc(36px * var(--stage-scale, 1));
+      border-radius: calc(20px * var(--stage-scale, 1));
       border: 2px solid var(--gold);
       background: linear-gradient(180deg, #7d3a68 0%, #562448 56%, #3d1834 100%);
       box-shadow:
@@ -147,11 +152,11 @@
 
     .level-badge {
       position: absolute;
-      left: -4px;
+      left: calc(-3px * var(--stage-scale, 1));
       top: 50%;
       transform: translateY(-50%);
-      width: 38px;
-      height: 38px;
+      width: calc(36px * var(--stage-scale, 1));
+      height: calc(36px * var(--stage-scale, 1));
       border-radius: 50%;
       border: 2px solid var(--gold-hi);
       background: radial-gradient(circle at 35% 25%, #8deeff 0%, #5d64dc 55%, #37236e 100%);
@@ -160,7 +165,10 @@
       place-items: center;
     }
 
-    .level-badge svg { width: 25px; height: 25px; }
+    .level-badge svg {
+      width: calc(23px * var(--stage-scale, 1));
+      height: calc(23px * var(--stage-scale, 1));
+    }
 
     .level-copy {
       flex: 1;
@@ -170,7 +178,7 @@
     }
 
     .level-title {
-      font-size: 13px;
+      font-size: max(11px, calc(12.5px * var(--stage-scale, 1)));
       font-weight: 800;
       color: #ffe99c;
       letter-spacing: 0.04em;
@@ -181,7 +189,7 @@
     }
 
     .level-sub {
-      font-size: 10.5px;
+      font-size: max(9.5px, calc(10px * var(--stage-scale, 1)));
       font-weight: 600;
       color: #f9ecf5;
       opacity: 0.92;
@@ -194,15 +202,16 @@
     .hud-row-sub {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 2px;
+      gap: calc(8px * var(--stage-scale, 1));
+      padding: 0 calc(2px * var(--stage-scale, 1));
     }
 
     .fever-wrap {
+      pointer-events: auto;
       flex: 1;
       position: relative;
-      height: 24px;
-      border-radius: 14px;
+      height: calc(22px * var(--stage-scale, 1));
+      border-radius: calc(12px * var(--stage-scale, 1));
       border: 2px solid var(--gold);
       background: linear-gradient(180deg, #0b2442 0%, #10355b 100%);
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(0, 0, 0, 0.65);
@@ -213,7 +222,7 @@
       position: relative;
       width: 100%;
       height: 100%;
-      border-radius: 12px;
+      border-radius: calc(10px * var(--stage-scale, 1));
       overflow: hidden;
     }
 
@@ -237,11 +246,11 @@
 
     .fever-icon {
       position: absolute;
-      left: -4px;
+      left: calc(-3px * var(--stage-scale, 1));
       top: 50%;
       transform: translateY(-50%);
-      width: 28px;
-      height: 28px;
+      width: calc(25px * var(--stage-scale, 1));
+      height: calc(25px * var(--stage-scale, 1));
       border-radius: 50%;
       border: 2px solid var(--gold-hi);
       background: radial-gradient(circle at 35% 30%, #ff9980 0%, #e53935 72%, #8e1917 100%);
@@ -257,8 +266,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-left: 16px;
-      font-size: 11px;
+      padding-left: calc(16px * var(--stage-scale, 1));
+      font-size: max(10px, calc(10.5px * var(--stage-scale, 1)));
       font-weight: 800;
       letter-spacing: 0.04em;
       color: #fff;
@@ -268,18 +277,19 @@
     }
 
     .score-pill {
-      height: 24px;
-      min-width: 82px;
+      pointer-events: auto;
+      height: calc(22px * var(--stage-scale, 1));
+      min-width: calc(78px * var(--stage-scale, 1));
       position: relative;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      padding: 0 10px 0 26px;
-      border-radius: 14px;
+      padding: 0 calc(9px * var(--stage-scale, 1)) 0 calc(24px * var(--stage-scale, 1));
+      border-radius: calc(12px * var(--stage-scale, 1));
       border: 2px solid var(--gold);
       background: linear-gradient(180deg, #0b2442 0%, #10355b 100%);
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(0, 0, 0, 0.65);
-      font-size: 13px;
+      font-size: max(11px, calc(12.5px * var(--stage-scale, 1)));
       font-weight: 900;
       color: #ffe99c;
       font-variant-numeric: tabular-nums;
@@ -288,46 +298,51 @@
 
     .score-star {
       position: absolute;
-      left: -5px;
+      left: calc(-4px * var(--stage-scale, 1));
       top: 50%;
       transform: translateY(-50%);
-      width: 28px;
-      height: 28px;
+      width: calc(25px * var(--stage-scale, 1));
+      height: calc(25px * var(--stage-scale, 1));
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
     }
 
     /* Bottom Dock Controls (Hit-targets synced with canvas pedestals) */
     .dock-hit-layer {
-      position: relative;
-      height: 122px;
-      width: 100%;
+      position: absolute;
+      inset: 0;
       pointer-events: none;
     }
 
     .dock-btn {
       pointer-events: auto;
       position: absolute;
-      bottom: 8px;
-      width: 78px;
-      height: 92px;
+      width: calc(74px * var(--stage-scale, 1));
+      height: calc(74px * var(--stage-scale, 1));
+      border-radius: 50%;
       background: transparent;
       border: none;
+      padding: 0;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      color: #fff6dc;
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85), 0 0 8px rgba(10, 40, 70, 0.8);
+      overflow: visible;
       transition: transform 0.1s cubic-bezier(0.2, 0.9, 0.3, 1.4);
     }
 
-    .dock-btn:active { transform: scale(0.91) translateY(2px); }
-    .dock-btn.swap-btn { left: 22px; }
-    .dock-btn.hint-btn { right: 22px; }
+    .dock-btn:active { transform: scale(0.91); }
+
+    .dock-label {
+      position: absolute;
+      left: 50%;
+      top: calc(100% - 1px * var(--stage-scale, 1));
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: #fff6dc;
+      font-size: max(11px, calc(12px * var(--stage-scale, 1)));
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85), 0 0 8px rgba(10, 40, 70, 0.8);
+      pointer-events: auto;
+    }
 
     .dock-btn.fever-pulse {
       animation: gentleGlow 1.3s ease-in-out infinite;
@@ -339,16 +354,16 @@
     }
 
     .mode-pill {
+      pointer-events: auto;
       position: absolute;
       left: 50%;
-      bottom: 6px;
       transform: translateX(-50%);
-      padding: 4px 16px;
-      border-radius: 16px;
+      padding: calc(3.5px * var(--stage-scale, 1)) calc(14px * var(--stage-scale, 1));
+      border-radius: calc(14px * var(--stage-scale, 1));
       border: 1.8px solid var(--gold);
       background: linear-gradient(180deg, rgba(16, 48, 82, 0.92), rgba(9, 27, 50, 0.96));
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-      font-size: 12px;
+      font-size: max(10.5px, calc(11.5px * var(--stage-scale, 1)));
       font-weight: 800;
       color: #fff6dc;
       white-space: nowrap;
@@ -554,12 +569,14 @@
       letter-spacing: 0.05em;
     }
     .back-link:hover { color: #ffe89e; }
+    .apk-env #backGalleryLink { display: none !important; }
 
     .toast-pill {
       position: absolute;
-      left: 50%;
-      bottom: 136px;
-      transform: translateX(-50%) translateY(8px);
+      left: calc(var(--stage-x, 0px) + var(--stage-w, 100%) / 2);
+      top: calc(var(--stage-y, 0px) + 522px * var(--stage-scale, 1));
+      bottom: auto;
+      transform: translate(-50%, 8px);
       padding: 5px 14px;
       border-radius: 16px;
       background: rgba(10, 32, 56, 0.9);
@@ -577,7 +594,7 @@
 
     .toast-pill.show {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translate(-50%, 0);
     }
   </style>
 </head>
@@ -608,7 +625,7 @@
             </div>
             <div class="level-copy">
               <div class="level-title" id="hudLevelTitle">第 1 关 · 三星解锁</div>
-              <div class="level-sub" id="hudLevelSub">无限弹 · 蓄满能量或清屏</div>
+              <div class="level-sub" id="hudLevelSub">清屏解救或蓄满能量</div>
             </div>
           </div>
 
@@ -654,9 +671,9 @@
       </div>
 
       <div class="dock-hit-layer">
-        <button type="button" class="dock-btn swap-btn" id="btnSwap" title="换球 (S / 右键)">换球</button>
+        <button type="button" class="dock-btn swap-btn" id="btnSwap" title="换球 (S / 右键)" aria-label="换球"><span class="dock-label">换球</span></button>
         <div class="mode-pill" id="modePill">∞ 无限弹</div>
-        <button type="button" class="dock-btn hint-btn" id="btnHint" title="提示最佳发射角 (H)">提示</button>
+        <button type="button" class="dock-btn hint-btn" id="btnHint" title="提示最佳发射角 (H)" aria-label="提示"><span class="dock-label">提示</span></button>
       </div>
     </div>
 
@@ -687,7 +704,7 @@
         <div class="cta-row">
           <button type="button" class="cta-btn" id="btnStartGame">开始解救</button>
         </div>
-        <a href="../index.html" class="back-link">← 返回游戏展厅</a>
+        <a href="../index.html" class="back-link" id="backGalleryLink">← 返回游戏展厅</a>
       </div>
     </div>
 
@@ -839,7 +856,7 @@
   const LEVELS = [
     {
       name: '珊瑚初遇',
-      sub: '无限弹 · 解救或蓄满能量',
+      sub: '清屏解救或蓄满能量',
       feverGoal: 28,
       pushEvery: 0, // Infinite cozy mode
       colors: [0, 1, 2, 3],
@@ -854,7 +871,7 @@
     },
     {
       name: '双心海湾',
-      sub: '无限弹 · 瞄准侧壁巧反弹',
+      sub: '巧借侧壁反弹救援',
       feverGoal: 34,
       pushEvery: 0,
       colors: [0, 1, 2, 3, 4],
@@ -870,7 +887,7 @@
     },
     {
       name: '灯塔秘宝',
-      sub: '无限弹 · 蓄满能量或清屏',
+      sub: '连锁坠落加速蓄能',
       feverGoal: 42,
       pushEvery: 0,
       colors: [0, 1, 2, 3, 4],
@@ -1153,6 +1170,37 @@
   let scaleY = 1;
   let viewRect = { x: 0, y: 0, w: W, h: H, s: 1 };
 
+  const appShell = document.getElementById('appShell');
+  const btnSwapEl = document.getElementById('btnSwap');
+  const btnHintEl = document.getElementById('btnHint');
+  const modePillEl = document.getElementById('modePill');
+  const backGalleryLinkEl = document.getElementById('backGalleryLink');
+
+  function syncHudViewport() {
+    const s = viewRect.s || 1;
+    const stageW = W * s;
+    const stageH = H * s;
+    appShell.style.setProperty('--stage-x', `${viewRect.x}px`);
+    appShell.style.setProperty('--stage-y', `${viewRect.y}px`);
+    appShell.style.setProperty('--stage-w', `${stageW}px`);
+    appShell.style.setProperty('--stage-h', `${stageH}px`);
+    appShell.style.setProperty('--stage-scale', String(s));
+
+    const btnSize = 74 * s;
+    btnSwapEl.style.width = `${btnSize}px`;
+    btnSwapEl.style.height = `${btnSize}px`;
+    btnSwapEl.style.left = `${SWAP_X * s - btnSize / 2}px`;
+    btnSwapEl.style.top = `${SWAP_Y * s - btnSize / 2}px`;
+
+    btnHintEl.style.width = `${btnSize}px`;
+    btnHintEl.style.height = `${btnSize}px`;
+    btnHintEl.style.left = `${HINT_X * s - btnSize / 2}px`;
+    btnHintEl.style.top = `${HINT_Y * s - btnSize / 2}px`;
+
+    modePillEl.style.left = `${CANNON_X * s}px`;
+    modePillEl.style.top = `${721 * s}px`;
+  }
+
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const rect = canvas.getBoundingClientRect();
@@ -1175,6 +1223,7 @@
     };
     scaleX = s;
     scaleY = s;
+    syncHudViewport();
     buildStaticBackdrop();
   }
 
@@ -1524,8 +1573,26 @@
   let hintTarget = null; // { path, snap, count, timer }
   let timeSec = 0;
   let pointerDown = false;
+  let aimCancelled = false;
+  let pointerStartedOnCannon = false;
+  let pointerStartPt = null;
+  let pointerMaxDrag = 0;
+  const CANNON_TAP_R = 40;
+  const DRAG_THRESHOLD = 10;
+  const CANCEL_DY = 32;
+  const CANCEL_EXIT_DY = 26;
+  const MIN_AIM_ANGLE = 0.22;
+  const MIN_ELEV_TAN = Math.tan(MIN_AIM_ANGLE);
   let toastTimer = 0;
   let lastSnapCell = null;
+
+  function resetPointerState() {
+    pointerDown = false;
+    aimCancelled = false;
+    pointerStartedOnCannon = false;
+    pointerStartPt = null;
+    pointerMaxDrag = 0;
+  }
 
   // Helpers
   function rowCols(r) { return r % 2 === 0 ? 9 : 8; }
@@ -1636,6 +1703,7 @@
     screenShake = 0;
     aimAngle = -Math.PI / 2;
     hasMovedOnce = false;
+    resetPointerState();
     activeColor = pickSmartColor();
     nextColor = pickSmartColor();
     // Make sure opening shot has an inviting easy match!
@@ -2218,6 +2286,7 @@
   }
 
   function triggerEnd(victory) {
+    resetPointerState();
     mode = victory ? 'victory' : 'gameover';
     let stars = 0;
     if (victory) {
@@ -2933,6 +3002,25 @@
 
   function drawTrajectory(g) {
     if (mode !== 'playing' || shot || pendingMatches) return;
+    if (pointerDown && aimCancelled) {
+      g.save();
+      const bx = CANNON_X - 54;
+      const by = CANNON_Y - 82;
+      g.fillStyle = 'rgba(92, 24, 34, 0.92)';
+      g.strokeStyle = '#ff8e80';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.roundRect(bx, by, 108, 28, 14);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffe4df';
+      g.font = '700 12.5px "PingFang SC", system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('✕ 松手取消', CANNON_X, by + 14.5);
+      g.restore();
+      return;
+    }
     const tr = traceShot(aimAngle);
     const isHint = !!hintTarget;
 
@@ -3355,9 +3443,10 @@
   function updateAimFromPoint(pt) {
     const dx = pt.x - CANNON_X;
     const dy = pt.y - CANNON_Y;
-    // Allow dragging lower than cannon too (slingshot-friendly natural feel)
-    const targetAng = dy < -10 ? Math.atan2(dy, dx) : Math.atan2(-45, dx);
-    aimAngle = clampAimAngle(targetAng);
+    if (Math.hypot(dx, dy) < 6) return;
+    const minUpDy = -Math.abs(dx) * MIN_ELEV_TAN;
+    const effDy = Math.min(dy, minUpDy);
+    aimAngle = clampAimAngle(Math.atan2(effDy, dx));
   }
 
   canvas.addEventListener('pointerdown', e => {
@@ -3365,31 +3454,61 @@
     ensureAudio();
     const pt = clientToLogical(e.clientX, e.clientY);
     if (e.button === 2) { swapAmmo(); return; }
-    // Tap directly on cannon body swaps orb too? Only if pointer didn't drag!
     pointerDown = true;
-    canvas.setPointerCapture(e.pointerId);
-    updateAimFromPoint(pt);
-    hasMovedOnce = true;
+    pointerStartPt = pt;
+    pointerMaxDrag = 0;
+    pointerStartedOnCannon = Math.hypot(pt.x - CANNON_X, pt.y - CANNON_Y) <= CANNON_TAP_R;
+    aimCancelled = !pointerStartedOnCannon && (pt.y >= CANNON_Y + CANCEL_DY);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!pointerStartedOnCannon && !aimCancelled) {
+      updateAimFromPoint(pt);
+      hasMovedOnce = true;
+    }
   });
 
   canvas.addEventListener('pointermove', e => {
     if (mode !== 'playing') return;
     const pt = clientToLogical(e.clientX, e.clientY);
-    if (pointerDown || e.pointerType === 'mouse') {
+    if (pointerDown) {
+      if (pointerStartPt) {
+        const d = Math.hypot(pt.x - pointerStartPt.x, pt.y - pointerStartPt.y);
+        if (d > pointerMaxDrag) pointerMaxDrag = d;
+      }
+      if (pointerStartedOnCannon && pointerMaxDrag < DRAG_THRESHOLD) return;
+      aimCancelled = aimCancelled ? (pt.y >= CANNON_Y + CANCEL_EXIT_DY) : (pt.y >= CANNON_Y + CANCEL_DY);
+      if (!aimCancelled) {
+        updateAimFromPoint(pt);
+        hasMovedOnce = true;
+      }
+    } else if (e.pointerType === 'mouse') {
       updateAimFromPoint(pt);
     }
   });
 
   canvas.addEventListener('pointerup', e => {
     if (!pointerDown) return;
-    pointerDown = false;
+    const wasCannonTap = pointerStartedOnCannon;
+    const wasCancelled = aimCancelled;
+    const startPt = pointerStartPt;
+    let maxDrag = pointerMaxDrag;
+    resetPointerState();
     if (mode !== 'playing') return;
     const pt = clientToLogical(e.clientX, e.clientY);
+    if (startPt) {
+      const d = Math.hypot(pt.x - startPt.x, pt.y - startPt.y);
+      if (d > maxDrag) maxDrag = d;
+    }
+    if (wasCannonTap && maxDrag < DRAG_THRESHOLD) {
+      swapAmmo();
+      return;
+    }
+    const finalCancelled = wasCancelled ? (pt.y >= CANNON_Y + CANCEL_EXIT_DY) : (pt.y >= CANNON_Y + CANCEL_DY);
+    if (finalCancelled) return;
     updateAimFromPoint(pt);
     fireShot();
   });
 
-  canvas.addEventListener('pointercancel', () => { pointerDown = false; });
+  canvas.addEventListener('pointercancel', resetPointerState);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   window.addEventListener('keydown', e => {
@@ -3414,6 +3533,7 @@
 
   function togglePause() {
     if (mode === 'playing') {
+      resetPointerState();
       mode = 'paused';
       document.getElementById('pauseSub').textContent = `当前已解救 ${rescuedCount} 只猫猫 · 得分 ${score.toLocaleString()}`;
       document.getElementById('pauseModal').classList.remove('hidden');
@@ -3464,7 +3584,28 @@
   // =========================================================================
   // 15. MAIN LOOP & DETERMINISTIC TEST HOOK
   // =========================================================================
+  function isApkWebViewEnv(href = window.location.href, ua = navigator.userAgent || '') {
+    if (window.__CAT_APK__ === true || document.documentElement.dataset.apk === '1') return true;
+    if (typeof href === 'string' && href.startsWith('file:///android_asset/')) return true;
+    if (/CatBayAPK/i.test(ua) || /;\s*wv\)/i.test(ua)) return true;
+    return false;
+  }
+
+  if (backGalleryLinkEl) {
+    if (isApkWebViewEnv()) {
+      document.documentElement.classList.add('apk-env');
+      backGalleryLinkEl.hidden = true;
+      backGalleryLinkEl.setAttribute('aria-hidden', 'true');
+    }
+    backGalleryLinkEl.addEventListener('click', e => {
+      if (isApkWebViewEnv()) e.preventDefault();
+    });
+  }
+
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => resize()).observe(canvas);
+  }
   resize();
   loadLevel(levelIdx, false);
   renderLevelGrid();
@@ -3490,18 +3631,31 @@
       feverGoal,
       combo,
       maxCombo,
+      shotsFired,
       activeColor,
       nextColor,
       aimAngle,
+      aimCancelled,
       hasShot: !!shot,
       fallingCats: fallingCats.length,
+      viewRect: { ...viewRect },
+      geometry: {
+        W, H, BASE_TOP,
+        beamTop: boardTop() - 8,
+        doorTop: 84,
+        SWAP_X, SWAP_Y, HINT_X, HINT_Y,
+        CANNON_X, CANNON_Y,
+        CANCEL_Y: CANNON_Y + CANCEL_DY,
+      },
     }),
     startLevel: (n = 1) => { loadLevel(Math.max(0, n - 1), true); return window.__game.state(); },
     aim: (ang) => { aimAngle = clampAimAngle(ang); hasMovedOnce = true; },
+    aimFromPoint: (x, y) => { updateAimFromPoint({ x, y }); return aimAngle; },
     shoot: () => fireShot(),
     swap: () => swapAmmo(),
     hint: () => computeHint(),
     togglePause: () => togglePause(),
+    isApkEnv: (href, ua) => isApkWebViewEnv(href, ua),
     step: (frames = 1, dt = 1 / 60) => {
       for (let i = 0; i < frames; i++) step(dt);
       render();
