@@ -3650,7 +3650,10 @@ window.GK3 = (function () {
   let R = null, sel = S.unlocked - 1, paused = false, menu = null, menuPaused = false, drag = null;
   let titleEl = null, pauseEl = null, resultEl = null, hud = null, coinChip, timeChip, comboUI, questBox, hintEl, goalEls = [];
   let RUN_SEQ = 0;   // 每开一局加一：上一局留下的定时器发现编号不对就不执行
-  const newRun = (ch) => ({ ch, token: ++RUN_SEQ, time: 0, uiT: 0, merges: 0, top: 0, combo: 0, maxCombo: 0, lastMerge: -99, bugs: 0, waters: 0, delivered: 0, got: CH[ch].goals.map(() => 0), plantT: .6, pestT: CFG.pestFirst, sprinkT: 3, lastPlant: -9 });
+  const F3D_BEST_KEY = "farm3d_best_v1";
+  const f3dBest = (() => { try { return JSON.parse(localStorage.getItem(F3D_BEST_KEY) || '{"bestCoins":0,"bestCombo":0}'); } catch { return { bestCoins: 0, bestCombo: 0 }; } })();
+  const saveF3dBest = () => { try { localStorage.setItem(F3D_BEST_KEY, JSON.stringify(f3dBest)); } catch {} };
+  const newRun = (ch) => ({ ch, token: ++RUN_SEQ, time: 0, uiT: 0, merges: 0, top: 0, combo: 0, maxCombo: 0, lastMerge: -99, bugs: 0, waters: 0, delivered: 0, earnCombo: 0, earnComboT: 0, feverT: 0, got: CH[ch].goals.map(() => 0), plantT: .6, pestT: CFG.pestFirst, sprinkT: 3, lastPlant: -9 });
   const syncUpgrades = () => { for (const u of SHOP) if (G.up[u.id]) G.up[u.id].visible = S.up[u.id] > 0; };
 
   /* ===================== 通用小工具 ===================== */
@@ -3699,9 +3702,24 @@ window.GK3 = (function () {
     const a = ACH.find((x) => x.id === id); UI.toast("成就解锁 · " + a.name, "ok", 2400); GK.sfx("chime");
   }
   function addCoins(n, w) {
-    n = Math.round(n); S.coins += n; if (R) R.coins = (R.coins || 0) + n;
-    coinChip.set(GK.fmtNum(S.coins)); coinChip.bump();
-    if (w) popAt(w, "+" + n, "#ffd34d");
+    n = Math.round(n);
+    let fever = false;
+    if (R && n > 0 && GK.state === "play") {
+      if (R.feverT > 0) { n *= 2; fever = true; }
+      R.earnCombo = R.earnComboT > 0 ? R.earnCombo + 1 : 1;
+      R.earnComboT = 5.5;
+      if (R.earnCombo > (f3dBest.bestCombo || 0)) { f3dBest.bestCombo = R.earnCombo; saveF3dBest(); }
+      if (R.earnCombo >= 5 && R.feverT <= 0) {
+        R.feverT = 8;
+        UI.toast("金秋狂热！8s 双倍收益 ×2", "ok", 2200);
+        GK.sfx("chime");
+        if (w) C.fx.burst(w, { count: 22, colors: [0xffd34d, 0xfff3b0, 0xff9f43], speed: 3.2, up: 4.4, life: .85, size: 1.0 });
+      }
+    }
+    S.coins += n; if (R) R.coins = (R.coins || 0) + n;
+    if (S.coins > (f3dBest.bestCoins || 0)) { f3dBest.bestCoins = S.coins; saveF3dBest(); }
+    coinChip.set(GK.fmtNum(S.coins) + (R && R.feverT > 0 ? " ×2" : "")); coinChip.bump();
+    if (w) popAt(w, "+" + n + (fever ? " 金秋×2" : ""), fever ? "#fff08a" : "#ffd34d");
     ach("rich", S.coins >= 300);
   }
   function discover(tier) { const k = R.ch + "-" + tier; S.gal[k] = (S.gal[k] || 0) + 1; ach("book", Object.keys(S.gal).length >= 30); }
@@ -4267,7 +4285,7 @@ window.GK3 = (function () {
     gs.appendChild(H("div", { class: "s m" }, "交齐后，马车把货送往镇上的集市"));   // 手机竖屏上任务卡地方紧，这一行不显示
   }
   function refreshHUD() {
-    coinChip.set(GK.fmtNum(S.coins)); timeChip.set(GK.fmtTime(R.time));
+    coinChip.set(GK.fmtNum(S.coins) + (R && R.feverT > 0 ? " ×2" : "")); timeChip.set(GK.fmtTime(R.time));
     CH[R.ch].goals.forEach((g, i) => { const n = Math.min(R.got[i], g.need), el = goalEls[i]; if (!el) return; el.cnt.textContent = n + "/" + g.need; el.bar.style.width = (n / g.need * 100) + "%"; el.row.classList.toggle("done", n >= g.need); });
     hintEl.textContent = hint();
   }
@@ -4561,6 +4579,8 @@ window.GK3 = (function () {
     R.time += dt; R.uiT += dt;
     plantTick(dt); pestTick(dt); rockTick(dt); heatTick(dt); waterTick(dt); sprinklerTick(dt); fishTick(dt); fermentTick(dt); cowTick(dt);
     if (R.combo && R.time - R.lastMerge > CFG.comboWin) { R.combo = 0; comboUI.hide(); }
+    if (R.earnComboT > 0) { R.earnComboT -= dt; if (R.earnComboT <= 0) R.earnCombo = 0; }
+    if (R.feverT > 0) { R.feverT = Math.max(0, R.feverT - dt); if (R.feverT === 0) coinChip.set(GK.fmtNum(S.coins)); }
     if (R.uiT > .25) { R.uiT = 0; refreshHUD(); if (sayEl && sayUntil && GK.time > sayUntil) { sayUntil = 0; sayEl.classList.remove("is-on"); } }
     hoverT += dt;
     // 刚合成完先不显示名字，让特效露出来

@@ -1794,11 +1794,25 @@
     S.timer = setTimeout(function () { S.step += 1; render(); }, ms);
   }
 
-  /* ---------------- 存档摘要 ---------------- */
+  /* -------- 存档摘要 -------- */
+  var ENDINGS_KEY = 'tang_poem_endings_v1';
+  function recordEndingCombo(d1, d2) {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(ENDINGS_KEY) || '[]'); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
+    var id = (d1 || '-') + '_' + (d2 || '-');
+    if (d1 && list.indexOf(id) < 0) {
+      list.push(id);
+      try { localStorage.setItem(ENDINGS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    return list;
+  }
+
   function renderEnd() {
     document.body.classList.add('summary');
     var d1Text = S.d1 === 'A' ? '交给宗氏' : S.d1 === 'B' ? '卖给何某' : S.d1 === 'C' ? '自己收着' : '—';
     var d2Text = S.d2 === 'A' ? '照抄' : S.d2 === 'B' ? '删掉「不敢自陈」' : S.d2 === 'C' ? '改为「无由自达」' : '—';
+    var unlockedList = recordEndingCombo(S.d1, S.d2);
     var rows =
       '<tr><td>时辰剩余</td><td>' + S.shichen + '</td></tr>' +
       '<tr><td>欠账 time_debt</td><td>' + S.timeDebt + '</td></tr>' +
@@ -1809,10 +1823,12 @@
       '<tr><td>铜钱</td><td>' + S.copper + '</td></tr>' +
       '<tr><td>受伤</td><td>' + (S.injured ? '是（杖二十）' : '否') + '</td></tr>' +
       '<tr><td>流出的异文/抄错</td><td>' + (S.slips.length ? esc(S.slips.join('；')) : '无') + '</td></tr>' +
-      '<tr><td>末句是否听到</td><td>' + (S.missedLine ? '否（你弯腰捡纸时他说完了）' : '是（「我那些纸——」）') + '</td></tr>';
+      '<tr><td>末句是否听到</td><td>' + (S.missedLine ? '否（你弯腰捡纸时他说完了）' : '是（「我那些纸——」）') + '</td></tr>' +
+      '<tr><td>异本结局收集</td><td>' + unlockedList.length + ' / 9 种分支组合</td></tr>';
 
     body(
-      '<p class="narr">第一幕 · 浔阳狱 结束。' + fnTag('fn_kaiyuan') + '</p>' +
+      '<p class="narr">第一幕 · 浔阳狱 结束。' + fnTag('fn_kaiyuan') +
+      ' <span style="display:inline-block;margin-left:8px;padding:1px 7px;border:1.5px solid #b83b2a;color:#c94330;font-size:12px;letter-spacing:2px;transform:rotate(-4deg);opacity:0.9;">浔阳结卷</span></p>' +
       fnBox('fn_kaiyuan') +
       '<p class="narr">下一幕开场：船上第一个夜晚，押解差役睡了。李白问你，你有墨么。</p>' +
       '<table class="ledger"><tr><th>变量</th><th>值</th></tr>' + rows + '</table>' +
@@ -1906,9 +1922,62 @@
     e.stopPropagation(); e.preventDefault();
   }, true);
   document.addEventListener('keydown', function (e) {
-    if (!S.locked) return;
-    e.stopPropagation(); e.preventDefault();
+    if (S.locked) { e.stopPropagation(); e.preventDefault(); return; }
+    var k = (e.key || '').toLowerCase();
+    if (k === 'm' && audioBtn) { audioBtn.click(); return; }
+    if (k === 'h') {
+      var fnBtn = document.querySelector('.fn-btn');
+      if (fnBtn) fnBtn.click();
+      return;
+    }
+    if (k >= '1' && k <= '4') {
+      var btns = document.querySelectorAll('.actions button:not([disabled])');
+      var idx = parseInt(k, 10) - 1;
+      if (btns[idx]) btns[idx].click();
+    }
   }, true);
+
+  // Subtle candlelight ash & ink-dust atmosphere canvas (pointer-events: none)
+  (function initInkDust() {
+    var cv = document.createElement('canvas');
+    cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.55;';
+    document.body.insertBefore(cv, document.body.firstChild);
+    var cx = cv.getContext && cv.getContext('2d');
+    if (!cx) return;
+    var motes = [];
+    for (var i = 0; i < 28; i++) {
+      motes.push({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.008,
+        vy: -0.006 - Math.random() * 0.012,
+        r: 0.9 + Math.random() * 1.9,
+        ph: Math.random() * 6.28,
+        warm: i % 3 !== 0
+      });
+    }
+    function fit() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+    fit();
+    window.addEventListener('resize', fit);
+    var t0 = performance.now();
+    function tick(now) {
+      var dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
+      cx.clearRect(0, 0, cv.width, cv.height);
+      for (var i = 0; i < motes.length; i++) {
+        var m = motes[i];
+        m.x += (m.vx + Math.sin(now * 0.0005 + m.ph) * 0.003) * dt;
+        m.y += m.vy * dt;
+        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+        if (m.x < -0.02) m.x = 1.02;
+        if (m.x > 1.02) m.x = -0.02;
+        var a = 0.16 + 0.14 * Math.sin(now * 0.0018 + m.ph);
+        cx.fillStyle = m.warm ? ('rgba(232,190,118,' + a.toFixed(3) + ')') : ('rgba(176,168,156,' + (a * 0.7).toFixed(3) + ')');
+        cx.beginPath(); cx.arc(m.x * cv.width, m.y * cv.height, m.r, 0, Math.PI * 2); cx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
 
   // 初始化：尝试恢复上次进度
   var restored = tryRestoreProgress();

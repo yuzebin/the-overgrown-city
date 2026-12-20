@@ -2199,6 +2199,10 @@ const game = {
 
   // Impact juice
   hitstop: 0,
+  hitCombo: 0,
+  hitComboTimer: 0,
+  maxCombo: 0,
+  runFrames: 0,
   shakeFrames: 0,
   shakeMaxFrames: 1,
   shakeMag: 0,
@@ -2747,12 +2751,27 @@ function spawnAfterimage(p, col = 27) {
   game.afterimages.push({ x: p.x, y: p.y, facing: p.facing, col, ttl: 10, maxTtl: 10 });
 }
 
+const OC_BEST_KEY = 'overgrown_city_best_v1';
+let ocBest = { rooms: 1, combo: 0, clearSec: null };
+try { const raw = localStorage.getItem(OC_BEST_KEY); if (raw) ocBest = Object.assign(ocBest, JSON.parse(raw)); } catch (_) {}
+function saveOcBest() {
+  if (game.visitedRooms.size > ocBest.rooms) ocBest.rooms = game.visitedRooms.size;
+  if (game.maxCombo > ocBest.combo) ocBest.combo = game.maxCombo;
+  try { localStorage.setItem(OC_BEST_KEY, JSON.stringify(ocBest)); } catch (_) {}
+}
+
 function hitEnemy(e, dmg, fromX, heavy = false) {
-  e.hp -= dmg;
+  game.hitCombo++;
+  game.hitComboTimer = 165;
+  if (game.hitCombo > game.maxCombo) game.maxCombo = game.hitCombo;
+  saveOcBest();
+  const comboDmg = Math.round(dmg * (1 + Math.min(game.hitCombo - 1, 8) * 0.06));
+  e.hp -= comboDmg;
   e.flash = FLASH_FRAMES;
   const dir = (e.x + e.w * 0.5 >= fromX) ? 1 : -1;
   e.kbTimer = KNOCKBACK_FRAMES;
   e.kbVx = dir * (KNOCKBACK_DIST / KNOCKBACK_FRAMES) * (e.type === 'boss' ? 0.5 : 1.55);
+  if (game.hitCombo >= 3 || heavy) spawnAfterimage(game.p, 28);
 
   const killed = e.hp <= 0;
   game.hitstop = killed ? HITSTOP_KILL : HITSTOP_NORMAL;
@@ -2763,15 +2782,18 @@ function hitEnemy(e, dmg, fromX, heavy = false) {
   const cx = e.x + e.w * 0.5, cy = e.y + e.h * 0.5;
   game.lightFlashes.push({ x: cx, y: cy, r: killed ? 36 : 22, ttl: 5, maxTtl: 5, mode: e.type === 'boss' ? 'cyan' : 'warm' });
   game.slashSparks.push({ x: cx, y: cy, dir: (cx >= fromX ? 1 : -1), size: killed ? 11 : 7, ttl: 7, maxTtl: 7, col: e.type === 'boss' ? 28 : 25 });
-  game.floatNums.push({ x: cx - 3, y: e.y - 4, vy: -0.75, text: `-${dmg}`, ttl: 24, maxTtl: 24, col: killed ? 25 : 31 });
+  game.floatNums.push({ x: cx - 3, y: e.y - 4, vy: -0.75, text: `-${comboDmg}`, ttl: 24, maxTtl: 24, col: killed ? 25 : 31 });
   burstParticles(cx, cy, killed ? 18 : 9, 31, e.type === 'boss' ? 27 : 30, killed ? 3.0 : 2.1, 0.14, 24);
 
   if (killed) {
     if (e.type === 'boss') {
       game.bossDefeated = true;
+      const clearSec = Math.round(game.runFrames / 6) / 10;
+      if (!ocBest.clearSec || clearSec < ocBest.clearSec) ocBest.clearSec = clearSec;
+      saveOcBest();
       triggerShake(SHAKE_HEAVY_PX, SHAKE_HEAVY_FRAMES);
       burstParticles(cx, cy, 36, 28, 27, 3.6, 0.12, 38);
-      showToast('CRYSTAL COLOSSUS VANQUISHED!', 220);
+      showToast(`CRYSTAL COLOSSUS VANQUISHED! ${clearSec.toFixed(1)}s`, 240);
       AudioEngine.playRelicFanfare(true);
     }
     const idx = game.enemies.indexOf(e);
@@ -2782,6 +2804,23 @@ function hitEnemy(e, dmg, fromX, heavy = false) {
 function hurtPlayer(dmg, fromX) {
   const p = game.p;
   if (p.invuln > 0 || game.mode === 'attract' || game.gameOver) return;
+  // Active Staff Parry! Swinging at impact deflects strike with spark & hitstop
+  if (p.attackTimer > 0) {
+    p.invuln = 18;
+    game.hitstop = HITSTOP_NORMAL + 1;
+    game.hitCombo += 2;
+    game.hitComboTimer = 180;
+    if (game.hitCombo > game.maxCombo) game.maxCombo = game.hitCombo;
+    const cx = p.x + PLAYER_W * 0.5, cy = p.y + PLAYER_H * 0.5;
+    game.shockwaves.push({ x: cx, y: cy, r: 4, maxR: 26, ttl: 12, maxTtl: 12, col: 28 });
+    game.floatNums.push({ x: cx - 10, y: p.y - 6, vy: -0.9, text: 'PARRY!', ttl: 28, maxTtl: 28, col: 28 });
+    spawnAfterimage(p, 28);
+    burstParticles(cx, cy, 14, 28, 31, 2.8, 0.12, 16);
+    AudioEngine.playHit(true, true);
+    return;
+  }
+  game.hitCombo = 0;
+  game.hitComboTimer = 0;
   p.hp = Math.max(0, p.hp - dmg);
   p.invuln = INVULN_FRAMES;
   p.flash = FLASH_FRAMES;
@@ -3434,6 +3473,11 @@ function stepSimulation() {
 
   if (game.shakeFrames > 0) game.shakeFrames--;
   if (game.hurtFlash > 0) game.hurtFlash--;
+  if (game.mode === 'play' && !game.showMap && !game.gameOver) game.runFrames++;
+  if (game.hitComboTimer > 0) {
+    game.hitComboTimer--;
+    if (game.hitComboTimer === 0) game.hitCombo = 0;
+  }
   for (let i = game.lightFlashes.length - 1; i >= 0; i--) {
     if (--game.lightFlashes[i].ttl <= 0) game.lightFlashes.splice(i, 1);
   }
@@ -4027,6 +4071,9 @@ function renderWorld() {
       drawLinePx(wx + 3, wy + 1, wx + 6, wy + 5, 25);
       setPx(wx + 3, wy + 3, 31);
     }
+    if (game.hitCombo >= 2) {
+      drawTextPx(`${game.hitCombo} HIT`, 36 + game.p.maxHp * 9, 8, game.hitCombo >= 5 ? 28 : 25, 4);
+    }
   }
 
   // Toast banner (centered near top, never in corners)
@@ -4117,7 +4164,8 @@ function renderWorld() {
       // Boss icon
       if (rm.id === 17 && !game.bossDefeated) fillRectPx(rx + 12, ry + 6, 4, 4, 30);
     }
-    const leg = `ROOMS:${game.visitedRooms.size}/20  SHARDS:${game.p.shards}/5  RELICS:${(game.p.hasGrapple?1:0)+(game.p.hasDoubleJump?1:0)}/2`;
+    const runSec = Math.floor(game.runFrames / 60);
+    const leg = `RM:${game.visitedRooms.size}/20 SHD:${game.p.shards}/5 MAX:${ocBest.combo}H ${Math.floor(runSec/60)}:${String(runSec%60).padStart(2,'0')}`;
     drawTextPx(leg, (INTERNAL_W - measureTextPx(leg)) >> 1, my + mh - 14, 7, 4);
   }
 

@@ -558,6 +558,10 @@
     <svg viewBox="0 0 24 24" fill="none"><path d="M5 10v4h3.5l4.5 3.5V6.5L8.5 10H5Z" fill="#F4A92B" stroke="#7A4B24" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6M18.2 7a7 7 0 0 1 0 10" stroke="#7A4B24" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span id="muteLabel">音效 开</span>
   </button>
+  <button class="dock-btn" id="btnTod"><span class="slot-num">T</span>
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#FFD166" stroke="#7A4B24" stroke-width="1.6"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="#7A4B24" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span id="todLabel">晨光</span>
+  </button>
 </div>
 
 <div id="modal">
@@ -614,6 +618,9 @@ const state = {
   buffs: [], // { type, bonus, rem, label }
   player: { x: 0, z: 3.5, tx: 0, tz: 3.5, angle: 0, speed: 7.2 },
   fishing: { active: false, cursor: 0, dir: 1, zoneStart: 0.36, zoneW: 0.26, speed: 1.15 },
+  fishingStreak: 0,
+  bestStreak: 0,
+  todIdx: 0,
   plots: [], // 9 orchard/farm plots
   villagers: [], // autonomous 3D villagers
   activeModal: null,
@@ -721,22 +728,39 @@ function startFishing() {
   document.getElementById('fishOverlay').classList.add('show');
 }
 
+const RH_BEST_KEY = 'riverside_hamlet_best_v1';
+try { const raw = localStorage.getItem(RH_BEST_KEY); if (raw) state.bestStreak = Number(JSON.parse(raw).bestStreak) || 0; } catch (_) {}
+
 function reelFish(forceSuccess = false) {
   if (!state.fishing.active) return false;
   const f = state.fishing;
+  const center = f.zoneStart + f.zoneW * 0.5;
   const hit = forceSuccess || (f.cursor >= f.zoneStart && f.cursor <= f.zoneStart + f.zoneW);
+  const perfect = forceSuccess || (Math.abs(f.cursor - center) <= f.zoneW * 0.24);
   f.active = false;
   document.getElementById('fishOverlay').classList.remove('show');
   if (!hit) {
+    state.fishingStreak = 0;
     toast('差一点！鱼儿挣脱跑掉了，再甩一竿试试。');
     return false;
   }
+  state.fishingStreak += 1;
+  if (state.fishingStreak > state.bestStreak) {
+    state.bestStreak = state.fishingStreak;
+    try { localStorage.setItem(RH_BEST_KEY, JSON.stringify({ bestStreak: state.bestStreak })); } catch (_) {}
+  }
   const sp = rollFish();
   const isNew = !state.codex[sp.id];
-  state.codex[sp.id] = (state.codex[sp.id] || 0) + 1;
-  state.fish += 1;
+  const bonusFish = perfect ? 1 : 0;
+  state.codex[sp.id] = (state.codex[sp.id] || 0) + 1 + bonusFish;
+  state.fish += 1 + bonusFish;
   audio.catchFish();
-  toast(isNew ? `新图鉴解锁！【${sp.name}】已收录（全村永久 +4% 伐木）` : `钓起【${sp.name}】！可去篝火烹饪给村民提速`);
+  const streakTxt = state.fishingStreak >= 2 ? ` · 连钓 ×${state.fishingStreak}` : '';
+  if (perfect) {
+    toast(isNew ? `完美提竿！新图鉴【${sp.name}】+1 赠鱼${streakTxt}` : `完美提竿！钓起 2 条【${sp.name}】${streakTxt}`);
+  } else {
+    toast(isNew ? `新图鉴解锁！【${sp.name}】已收录（全村永久 +4% 伐木）${streakTxt}` : `钓起【${sp.name}】！可去篝火烹饪给村民提速${streakTxt}`);
+  }
   return true;
 }
 
@@ -799,6 +823,7 @@ function upgradeVillage() {
   state.granaryCap = state.level === 2 ? 22 : 36;
   addVillager(state.villagers.length);
   if (typeof window.__syncVillageVisuals === 'function') window.__syncVillageVisuals();
+  if (typeof window.__launchSkyLanterns === 'function') window.__launchSkyLanterns(8);
   audio.cookBuff();
   toast(`村落升级至 Lv.${state.level}【${up.name}】！新村民已加入伐木！`);
   if (state.activeModal === 'build') renderModal('build');
@@ -2445,11 +2470,60 @@ document.getElementById('btnMute').addEventListener('click', () => {
 document.getElementById('reelBtn').addEventListener('click', () => reelFish(false));
 
 const moveKeys = { w: false, s: false, a: false, d: false, q: false, r: false };
+const TOD_PRESETS = [
+  { name: '晨光', bg: '#a6d8eb', fog: '#c6e5f0', sun: '#ffe8be', sunI: 1.65, rim: '#ffd7a8', rimI: 0.36, exp: 1.05, ffOp: 0.0 },
+  { name: '暮金', bg: '#e89d6c', fog: '#f0b88e', sun: '#ffbc72', sunI: 1.45, rim: '#ff8a66', rimI: 0.48, exp: 0.96, ffOp: 0.42 },
+  { name: '萤夜', bg: '#162442', fog: '#1c2f54', sun: '#7ea6ff', sunI: 0.72, rim: '#ffbe6e', rimI: 0.55, exp: 0.88, ffOp: 0.92 },
+];
+const rhSkyLanterns = [];
+const rhLanternGeo = new THREE.CylinderGeometry(0.18, 0.12, 0.34, 8);
+const rhLanternMat = new THREE.MeshBasicMaterial({ color: '#ffd982', transparent: true, opacity: 0.92 });
+window.__launchSkyLanterns = (count = 6) => {
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(rhLanternGeo, rhLanternMat);
+    m.position.set(state.player.x + (Math.random() - 0.5) * 10, 1.5 + Math.random() * 1.5, state.player.z + (Math.random() - 0.5) * 10);
+    scene.add(m);
+    rhSkyLanterns.push({ m, vy: 1.1 + Math.random() * 0.7, ph: Math.random() * 6.28, life: 11.0 });
+  }
+};
+const rhFfCount = 34;
+const rhFfGeo = new THREE.BufferGeometry();
+const rhFfPos = new Float32Array(rhFfCount * 3);
+const rhFfSeeds = [];
+for (let i = 0; i < rhFfCount; i++) {
+  const x = (Math.random() - 0.5) * 32, z = (Math.random() - 0.5) * 28, y = 1.0 + Math.random() * 3.4;
+  rhFfPos[i * 3] = x; rhFfPos[i * 3 + 1] = y; rhFfPos[i * 3 + 2] = z;
+  rhFfSeeds.push({ x, y, z, ph: Math.random() * 6.28 });
+}
+rhFfGeo.setAttribute('position', new THREE.BufferAttribute(rhFfPos, 3));
+const rhFfMat = new THREE.PointsMaterial({ color: '#ffe580', size: 0.28, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+scene.add(new THREE.Points(rhFfGeo, rhFfMat));
+
+function cycleTimeOfDay(idxOverride) {
+  state.todIdx = typeof idxOverride === 'number' ? ((idxOverride % TOD_PRESETS.length) + TOD_PRESETS.length) % TOD_PRESETS.length : (state.todIdx + 1) % TOD_PRESETS.length;
+  const p = TOD_PRESETS[state.todIdx];
+  scene.background.set(p.bg);
+  scene.fog.color.set(p.fog);
+  sun.color.set(p.sun);
+  sun.intensity = p.sunI;
+  rimLight.color.set(p.rim);
+  rimLight.intensity = p.rimI;
+  if ('toneMappingExposure' in renderer) renderer.toneMappingExposure = p.exp;
+  rhFfMat.opacity = p.ffOp;
+  const lbl = document.getElementById('todLabel');
+  if (lbl) lbl.textContent = p.name;
+  toast(`天色切换为【${p.name}】`);
+  if (state.todIdx === 2 && rhSkyLanterns.length < 6) window.__launchSkyLanterns(5);
+}
+const btnTod = document.getElementById('btnTod');
+if (btnTod) btnTod.addEventListener('click', () => cycleTimeOfDay());
+
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k in moveKeys) moveKeys[k] = true;
   if (e.code === 'Space' && state.fishing.active) { e.preventDefault(); reelFish(false); }
   if (k === 'e') triggerNearestInteract();
+  if (k === 't') cycleTimeOfDay();
   if (k === 'h') { const hc = document.getElementById('helpCard'); if (hc) hc.classList.toggle('is-hidden'); }
   if (k === 'escape') closeModal();
 });
@@ -2700,6 +2774,23 @@ function animate(ts) {
     }
   }
 
+  // Update sky lanterns & twilight fireflies
+  for (let i = rhSkyLanterns.length - 1; i >= 0; i--) {
+    const ln = rhSkyLanterns[i];
+    ln.life -= 0.016;
+    ln.m.position.y += ln.vy * 0.016;
+    ln.m.position.x += Math.sin(t * 0.8 + ln.ph) * 0.006;
+    if (ln.life <= 0) { scene.remove(ln.m); rhSkyLanterns.splice(i, 1); }
+  }
+  if (rhFfMat.opacity > 0.02) {
+    const fp = rhFfGeo.attributes.position;
+    for (let i = 0; i < rhFfCount; i++) {
+      const s = rhFfSeeds[i];
+      fp.setXYZ(i, s.x + Math.sin(t * 0.7 + s.ph) * 0.9, s.y + Math.sin(t * 1.4 + s.ph) * 0.45, s.z + Math.cos(t * 0.6 + s.ph) * 0.9);
+    }
+    fp.needsUpdate = true;
+  }
+
   camera.position.set(
     state.player.x + Math.sin(camYaw) * camDist * 0.72,
     camDist * 0.72,
@@ -2717,6 +2808,7 @@ requestAnimationFrame(animate);
 // Headless verification API
 window.__game = {
   state, startFishing, reelFish, batchFarm, cookRecipe, upgradeVillage, stepSimulation,
+  cycleTimeOfDay,
   getWoodMult, getGrowthMult,
 };
 </script>

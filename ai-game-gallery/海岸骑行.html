@@ -1365,6 +1365,7 @@ const G = {};                        // 场景引用
 const R_ = {                         // 本局
   score: 0, fish: 0, combo: 0, comboT: 0, dist: 0, s: 0, lat: 0, lane: 1,
   speed: 8, vy: 0, y: 0, wheelie: 0, wheelieT: 0, crank: 0, invuln: 0,
+  boostT: 0, boostCd: 0, recordShown: false,
   noHitT: 0, topT: 0, dayT: 0, airFish: false, started: false,
 };
 
@@ -1889,7 +1890,7 @@ function buildUI() {
   G.chipSpeed = UI.chip("gauge", "时速"); G.chipSpeed.el.id = "cr-speed"; tr.appendChild(G.chipSpeed.el);
   G.chipDay = UI.chip("sun", "时辰"); tr.appendChild(G.chipDay.el);
   G.comboEl = UI.combo();
-  const hint = H("div", { id: "cr-hint", html: "<b>W/S</b> 变速 · <b>A/D</b> 换道 · <b>空格</b> 跳 · <b>T</b> 翘头 · <b>C</b> 换镜头 · <b>Esc</b> 暂停" });
+  const hint = H("div", { id: "cr-hint", html: "<b>W/S</b> 变速 · <b>A/D</b> 换道 · <b>空格</b> 跳 · <b>Shift/B</b> 海风加速 · <b>T</b> 翘头 · <b>C</b> 换镜头 · <b>Esc</b> 暂停" });
   hud.appendChild(hint);
   const cine = H("div", { id: "cr-cine" }, H("i"), H("i"));
   const camRow = H("div", { id: "cr-cam" });
@@ -1937,7 +1938,7 @@ function togglePause(on) {
 function restart() {
   UI.hide(G.pauseEl); GK.paused = false;
   R_.score = 0; R_.fish = 0; R_.combo = 0; R_.comboT = 0; R_.dist = 0; R_.lane = 1;
-  R_.speed = 8; R_.vy = 0; R_.y = 0; R_.wheelie = 0; R_.wheelieT = 0; R_.invuln = 0; R_.noHitT = 0; R_.topT = 0; R_.dayT = 0;
+  R_.speed = 8; R_.vy = 0; R_.y = 0; R_.wheelie = 0; R_.wheelieT = 0; R_.invuln = 0; R_.boostT = 0; R_.boostCd = 0; R_.recordShown = false; R_.noHitT = 0; R_.topT = 0; R_.dayT = 0;
   for (const f of fishPool) f.on = false;
   for (const k of ["cone", "log", "crab"]) G.obs[k].list.length = 0;
   G.nextFishS = R_.s + 40; G.nextObsS = R_.s + 70;
@@ -1954,10 +1955,23 @@ function bindInput() {
     G.keys.up = pressed(["up", "w"]); G.keys.down = pressed(["down", "s"]);
   };
   I.onPress("space", () => { if (GK.state === "play" && !GK.paused && R_.y <= 0.01 && R_.wheelie < .3) { R_.vy = 6.6; GK.sfx("jump"); C.fx.burst(G.player.position.clone().setY(.1), { count: 8, colors: [0xd9c49a, 0xffffff], speed: 2, up: 1.4, life: .5, size: .8 }); } });
+  I.onPress("shift", triggerBoost);
+  I.onPress("b", triggerBoost);
   I.onPress("p", () => togglePause(!GK.paused));
   I.onPress("left", () => laneMove(-1)); I.onPress("a", () => laneMove(-1));
   I.onPress("right", () => laneMove(1)); I.onPress("d", () => laneMove(1));
   GK.onHide = () => { if (GK.state === "play") togglePause(true); };
+}
+function triggerBoost() {
+  if (GK.state !== "play" || GK.paused) return;
+  if (R_.boostCd > 0) return;
+  R_.boostT = 2.2;
+  R_.boostCd = 4.0;
+  R_.speed = Math.max(R_.speed, 19.5);
+  C.shake.add(.22);
+  GK.sfx("coin", { pitch: 1.35 });
+  C.fx.burst(G.player.position.clone().setY(.9), { count: 20, colors: [0x6beeff, 0xffdf6b, 0xffffff], speed: 4.5, up: 2.2, life: .65, size: .95 });
+  UI.toast("海风加速！1.5×", "ok", 1400);
 }
 function laneMove(d) {
   if (GK.state !== "play" || GK.paused) return;
@@ -2022,6 +2036,7 @@ function camUpdate(dt) {
     G.camLook = (G.camLook || _ct.set(tx, ty, tz).clone()).lerp(_ct.set(tx, ty, tz), k);
   }
   G.cam.lookAt(G.camLook || _ct);
+  if (R_.boostT > 0) fov += 8 * Math.min(1, R_.boostT * 1.4);
   if (Math.abs(G.cam.fov - fov) > .1) { G.cam.fov += (fov - G.cam.fov) * Math.min(1, dt * 4); G.cam.updateProjectionMatrix(); }
 }
 
@@ -2057,10 +2072,17 @@ function update(dt) {
   G.readInput && G.readInput();
   const diff = GK.clamp(R_.dist / 1600, 0, 1);
   // —— 速度 ——
-  const acc = G.keys.up ? 6.5 : G.keys.down ? -11 : 0;
-  if (acc) R_.speed = GK.clamp(R_.speed + acc * dt, 2, 16);
-  else R_.speed += GK.clamp(8 - R_.speed, -3.5 * dt, 2.6 * dt);   // 松手滑回巡航
-  if (R_.wheelie > .6) R_.speed = Math.min(16, R_.speed + dt * .8);
+  if (R_.boostCd > 0) R_.boostCd = Math.max(0, R_.boostCd - dt);
+  if (R_.boostT > 0) {
+    R_.boostT = Math.max(0, R_.boostT - dt);
+    R_.speed = Math.min(21.5, Math.max(R_.speed + 12 * dt, 19.5));
+    if (Math.random() < Math.min(1, dt * 18)) C.fx.burst(G.player.position.clone().setY(.55 + Math.random() * .4), { count: 2, colors: [0x6beeff, 0xffdf6b, 0xffffff], speed: 2.8, up: .9, life: .4, size: .65 });
+  } else {
+    const acc = G.keys.up ? 6.5 : G.keys.down ? -11 : 0;
+    if (acc) R_.speed = GK.clamp(R_.speed + acc * dt, 2, 16);
+    else R_.speed += GK.clamp(8 - R_.speed, -3.5 * dt, 2.6 * dt);   // 松手滑回巡航
+    if (R_.wheelie > .6) R_.speed = Math.min(16, R_.speed + dt * .8);
+  }
   // —— 前进与车道 ——
   R_.s += R_.speed * dt; R_.dist += R_.speed * dt;
   const latT = (R_.lane - 1) * LANE, latK = R_.y > .05 ? 3.2 : 7.5;
@@ -2099,7 +2121,7 @@ function update(dt) {
       f.on = false; fishGot++;
       R_.combo++; R_.comboT = 4;
       const gold = FISH_KINDS[f.kind].gold, air = R_.y > .25;
-      const pts = (gold ? 50 : 10 + Math.min(30, (R_.combo - 1) * 2)) * (air ? 2 : 1);
+      const pts = Math.round((gold ? 50 : 10 + Math.min(30, (R_.combo - 1) * 2)) * (air ? 2 : 1) * (R_.boostT > 0 ? 1.5 : 1));
       R_.score += pts; R_.fish++; S.fishLife++;
       if (R_.combo >= 2) { G.comboEl.set(R_.combo); }
       if (R_.combo >= 10) unlock("combo10");
@@ -2139,8 +2161,17 @@ function update(dt) {
   // —— 计时分成就 ——
   R_.noHitT += dt; if (R_.noHitT >= 120) unlock("nohit2");
   if (R_.speed >= 15.4) { R_.topT += dt; if (R_.topT >= 8) unlock("fast8"); } else R_.topT = 0;
-  R_.score += Math.floor(R_.speed * dt * .4);
-  if (R_.score > S.best) S.best = R_.score;
+  R_.score += Math.floor(R_.speed * dt * (R_.boostT > 0 ? .6 : .4));
+  if (R_.score > S.best) {
+    const hadBest = S.best > 0;
+    S.best = R_.score;
+    if (hadBest && !R_.recordShown) {
+      R_.recordShown = true;
+      GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach });
+      UI.toast("NEW RECORD! 刷新最高分", "ok", 2200);
+      GK.sfx("chime");
+    }
+  }
   G.saveT = (G.saveT || 0) + dt; if (G.saveT > 5) { G.saveT = 0; GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach }); }
   // —— 世界推进 ——
   chunksTick();
