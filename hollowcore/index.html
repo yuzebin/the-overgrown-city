@@ -369,7 +369,7 @@
       x: W * 0.5, y: H * 0.5, vx: 0, vy: 0, aim: 0,
       hp: 100, maxHp: 100, armor: 40, maxArmor: 60,
       gunId: 'hornet', guns: gunState,
-      reloading: false, reloadT: 0, fireCd: 0, recoil: 0, muzzleT: 0,
+      reloading: false, reloadT: 0, fireCd: 0, recoil: 0, muzzleT: 0, empoweredAmmo: 0,
       rolling: false, rollT: 0, rollCd: 0, rollBuf: 0, rollDx: 1, rollDy: 0, iframes: 0,
       arcCd: 0, flareCd: 0, overdrive: 0, odBuff: 0,
       comboT: 0, combo: 0, hurtFlash: 0, hitmarkerT: 0, hitmarkerKill: false,
@@ -772,11 +772,41 @@
     sound.tone(320, 480, 0.07, 'sine', 0.09);
   }
 
-  function startReload() {
+  function finishReload(perfect = false) {
     const pl = game.player;
+    pl.reloading = false;
     const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
     const cap = Math.round(gDef.mag * pl.mods.magMult);
-    if (pl.reloading || gSt.ammo >= cap || (gSt.reserve === 0)) return;
+    if (gSt.reserve < 0) gSt.ammo = cap;
+    else { const take = Math.min(cap - gSt.ammo, gSt.reserve); gSt.ammo += take; gSt.reserve -= take; }
+    if (perfect) {
+      pl.empoweredAmmo = cap;
+      sound.tone(660, 1080, 0.14, 'triangle', 0.16);
+      emitParticles(pl.x, pl.y, 18, '#ffd166', 180, 3);
+      game.floatingTexts.push({ x: pl.x, y: pl.y - 26, vy: -42, text: 'PERFECT RELOAD!', col: '#ffd166', life: 0.85, maxLife: 0.85, big: true });
+    } else {
+      sound.reloadClick();
+    }
+  }
+
+  function tryActiveReload() {
+    const pl = game.player;
+    if (!pl.reloading) return false;
+    const total = GUNS[pl.gunId].reload * pl.mods.reloadMult;
+    const pct = clamp(1 - pl.reloadT / Math.max(0.01, total), 0, 1);
+    if (pct >= 0.45 && pct <= 0.72) {
+      finishReload(true);
+      return true;
+    }
+    return false;
+  }
+
+  function startReload() {
+    const pl = game.player;
+    if (pl.reloading) { tryActiveReload(); return; }
+    const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
+    const cap = Math.round(gDef.mag * pl.mods.magMult);
+    if (gSt.ammo >= cap || (gSt.reserve === 0)) return;
     pl.reloading = true;
     pl.reloadT = gDef.reload * pl.mods.reloadMult;
     sound.reloadClick();
@@ -784,16 +814,19 @@
 
   function fireWeapon() {
     const pl = game.player;
-    if (pl.reloading || pl.fireCd > 0) return;
+    if (pl.reloading) { tryActiveReload(); return; }
+    if (pl.fireCd > 0) return;
     const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
     if (gSt.ammo <= 0) { startReload(); return; }
     gSt.ammo--;
+    const emp = pl.empoweredAmmo > 0;
+    if (emp) pl.empoweredAmmo--;
     const rapidMult = (pl.powerup === 'RAPID' ? 0.55 : 1) * (pl.odBuff > 0 ? 0.68 : 1);
     pl.fireCd = gDef.rate * pl.mods.rateMult * rapidMult;
 
     const extraSpread = pl.powerup === 'SPREAD' ? 2 : 0;
     const count = gDef.pellets + extraSpread;
-    const dmg = gDef.damage * pl.mods.dmgMult;
+    const dmg = gDef.damage * pl.mods.dmgMult * (emp ? 1.35 : 1.0);
 
     for (let i = 0; i < count; i++) {
       const offset = count === 1 ? (Math.random() - 0.5) * gDef.spread : ((i / (count - 1)) - 0.5) * (gDef.spread * 2 + 0.12);
@@ -968,11 +1001,18 @@
     if (game.implantSource === 'lift') loadFloor(game.floor + 1);
   }
 
+  const HC_BEST_KEY = 'hollowcore_best_v1';
+  let hcBest = { score: 0, kills: 0 };
+  try { const raw = localStorage.getItem(HC_BEST_KEY); if (raw) hcBest = Object.assign(hcBest, JSON.parse(raw)); } catch (_) {}
+
   function showEnd(won) {
+    if (game.score > hcBest.score) hcBest.score = game.score;
+    if (game.kills > hcBest.kills) hcBest.kills = game.kills;
+    try { localStorage.setItem(HC_BEST_KEY, JSON.stringify(hcBest)); } catch (_) {}
     document.getElementById('endTitle').textContent = won ? 'CORE SHUT DOWN' : 'SIGNAL LOST';
     document.getElementById('endStats').innerHTML = won
-      ? `凛成功关闭了虚空核心！<br>总分 ${game.score} · 击毁 ${game.kills} · 用时 ${game.runTime.toFixed(1)}s · 植入体 ${game.ownedImplants.length} 枚`
-      : `止步于 FLOOR 0${game.floor} (${game.zone.name})<br>总分 ${game.score} · 击毁 ${game.kills} · 用时 ${game.runTime.toFixed(1)}s`;
+      ? `凛成功关闭了虚空核心！<br>总分 ${game.score} (最佳 ${hcBest.score}) · 击毁 ${game.kills} · 用时 ${game.runTime.toFixed(1)}s · 植入体 ${game.ownedImplants.length} 枚`
+      : `止步于 FLOOR 0${game.floor} (${game.zone.name})<br>总分 ${game.score} (最佳 ${hcBest.score}) · 击毁 ${game.kills} · 用时 ${game.runTime.toFixed(1)}s`;
     document.getElementById('endOverlay').classList.remove('hidden');
   }
 
@@ -1042,12 +1082,7 @@
     if (pl.reloading) {
       pl.reloadT -= dt;
       if (pl.reloadT <= 0) {
-        pl.reloading = false;
-        const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
-        const cap = Math.round(gDef.mag * pl.mods.magMult);
-        if (gSt.reserve < 0) gSt.ammo = cap;
-        else { const take = Math.min(cap - gSt.ammo, gSt.reserve); gSt.ammo += take; gSt.reserve -= take; }
-        sound.reloadClick();
+        finishReload(false);
       }
     }
 
@@ -1349,12 +1384,26 @@
       if (hypot(pl.x - e.x, pl.y - e.y) < 7 + e.r) hurtPlayer(12);
     }
 
-    // Enemy Bullets
+    // Enemy Bullets (with GRAZE & Perfect Roll Overclock!)
+    if (game.grazeSlowT > 0) game.grazeSlowT = Math.max(0, game.grazeSlowT - dt);
+    const bTimeScale = game.grazeSlowT > 0 ? 0.45 : 1.0;
     for (let i = game.eBullets.length - 1; i >= 0; i--) {
       const b = game.eBullets[i];
-      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      b.x += b.vx * dt * bTimeScale; b.y += b.vy * dt * bTimeScale; b.life -= dt;
       if (b.life <= 0 || hitsSolid(b.x, b.y)) { game.eBullets.splice(i, 1); continue; }
-      if (hypot(b.x - pl.x, b.y - pl.y) < 7 + b.r - 1.5) { hurtPlayer(12); game.eBullets.splice(i, 1); }
+      const dPl = hypot(b.x - pl.x, b.y - pl.y);
+      if (pl.rolling && !b.grazed && dPl < 38 && dPl >= 7 + b.r - 1.5) {
+        b.grazed = true;
+        pl.overdrive = Math.min(100, pl.overdrive + 18);
+        const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
+        const cap = Math.round(gDef.mag * pl.mods.magMult);
+        gSt.ammo = Math.min(cap, gSt.ammo + Math.max(1, Math.ceil(cap * 0.25)));
+        game.grazeSlowT = 0.30;
+        sound.tone(720, 1280, 0.08, 'sine', 0.12);
+        emitParticles(pl.x, pl.y, 10, '#40f2d9', 150, 2.6);
+        game.floatingTexts.push({ x: pl.x, y: pl.y - 24, vy: -38, text: 'GRAZE! +18%', col: '#40f2d9', life: 0.65, maxLife: 0.65, big: true });
+      }
+      if (dPl < 7 + b.r - 1.5) { hurtPlayer(12); game.eBullets.splice(i, 1); }
     }
 
     // Pickups (HP, Armor, Ammo, 12s Power-up Gems)
@@ -2529,13 +2578,15 @@
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(mx, my, 1.5, 0, Math.PI * 2); ctx.fill();
 
-    // Circular reload progress arc
+    // Circular reload progress arc (with golden Active Reload sweet-spot 45%-72%)
     if (pl.reloading) {
       const total = GUNS[pl.gunId].reload * pl.mods.reloadMult;
       const pct = clamp(1 - pl.reloadT / Math.max(0.01, total), 0, 1);
       ctx.strokeStyle = 'rgba(5, 7, 12, 0.8)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(mx, my, 14, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.48)'; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.arc(mx, my, 14, -Math.PI * 0.5 + 0.45 * Math.PI * 2, -Math.PI * 0.5 + 0.72 * Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = (pct >= 0.45 && pct <= 0.72) ? '#fff5a8' : '#ffd166'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(mx, my, 14, -Math.PI * 0.5, -Math.PI * 0.5 + pct * Math.PI * 2); ctx.stroke();
     }
 
@@ -2653,12 +2704,14 @@
       ctx.fillStyle = active ? '#ffffff' : '#8aa2b6'; ctx.textAlign = 'left'; ctx.font = '700 10px monospace';
       const res = st.reserve < 0 ? '∞' : st.reserve;
       ctx.fillText(`${i + 1}:${GUNS[id].name}`, gx + 6, by + 10);
-      ctx.fillStyle = active ? (pl.reloading ? '#ffd166' : '#40f2d9') : '#6c8294';
-      ctx.fillText(active && pl.reloading ? 'RELOAD' : `${st.ammo}/${res}`, gx + 6, by + 21);
+      ctx.fillStyle = active ? (pl.reloading ? '#ffd166' : (pl.empoweredAmmo > 0 ? '#ffe966' : '#40f2d9')) : '#6c8294';
+      ctx.fillText(active && pl.reloading ? 'R! ACTIVE' : `${st.ammo}/${res}${active && pl.empoweredAmmo > 0 ? '★' : ''}`, gx + 6, by + 21);
       if (active && pl.reloading) {
         const total = GUNS[id].reload * pl.mods.reloadMult;
         const pct = clamp(1 - pl.reloadT / Math.max(0.01, total), 0, 1);
-        ctx.fillStyle = '#ffd166';
+        ctx.fillStyle = 'rgba(255, 224, 102, 0.35)';
+        ctx.fillRect(gx + 3 + 98 * 0.45, by + 20, 98 * 0.27, 4);
+        ctx.fillStyle = (pct >= 0.45 && pct <= 0.72) ? '#fff299' : '#ffd166';
         ctx.fillRect(gx + 3, by + 22, 98 * pct, 2);
       }
     });
@@ -2835,6 +2888,12 @@
     loadFloor,
     enterRoomById(id) { const r = game.rooms.find(x => x.id === id); if (r) enterRoom(r, W * 0.5, H * 0.5); return this.state(); },
     grantOverdrive() { game.player.overdrive = 100; },
+    startReload,
+    tryActiveReload,
+    spawnGrazeBullet() {
+      const pl = game.player;
+      game.eBullets.push({ x: pl.x + 26, y: pl.y, vx: -120, vy: 0, col: '#ff2e6b', r: 5, life: 2.0 });
+    },
     clearEnemies() { for (const e of [...game.curRoom.enemies]) damageEnemy(e, 99999, 'test'); },
     state() {
       const pl = game.player, rm = game.curRoom;

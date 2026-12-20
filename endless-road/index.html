@@ -563,11 +563,18 @@
       const state = {
         started: false,
         gameOver: false,
+        paused: false,
         shopOpen: false,
         time: 0,
         wave: 1,
         kills: 0,
         scrap: 40,
+        streak: 0,
+        streakTimer: 0,
+        overdriveTimer: 0,
+        airdropTimer: 32,
+        nextAirdropKills: 25,
+        airdrops: [],
         level: 1,
         xp: 0,
         xpToNext: 60,
@@ -602,6 +609,8 @@
           level: 1,
           wheelSpin: 0,
           steerAngle: 0,
+          nitroTimer: 0,
+          nitroCooldown: 0,
           ramCooldowns: new Map()
         },
         allies: [],
@@ -819,16 +828,24 @@
 
         if (z.hp <= 0) {
           state.kills += 1;
+          state.streak += 1;
+          state.streakTimer = 4.2;
+          const streakBonus = 1 + Math.min(state.streak, 12) * 0.08;
+          const nitroBonus = (source === 'vehicle' && state.vehicle.nitroTimer > 0) ? 1.5 : 1.0;
           const targetWave = 1 + Math.floor(state.kills / 12);
           if (targetWave > state.wave) {
             state.wave = targetWave;
             emit('waveUp', { wave: state.wave });
           }
+          if (state.kills >= state.nextAirdropKills) {
+            state.nextAirdropKills += 25;
+            spawnAirdrop();
+          }
           // Drop XP orb + Scrap coin
           state.pickups.push({
             id: state.nextId++,
             type: 'xp',
-            value: z.xp,
+            value: Math.round(z.xp * streakBonus),
             x: z.x + (Math.random() - 0.5) * 1.0,
             z: z.z + (Math.random() - 0.5) * 1.0,
             age: 0
@@ -836,12 +853,12 @@
           state.pickups.push({
             id: state.nextId++,
             type: 'scrap',
-            value: z.scrap,
+            value: Math.round(z.scrap * streakBonus * nitroBonus),
             x: z.x + (Math.random() - 0.5) * 1.0,
             z: z.z + (Math.random() - 0.5) * 1.0,
             age: 0
           });
-          emit('zombieKilled', { zombie: z, source });
+          emit('zombieKilled', { zombie: z, source, streak: state.streak });
           return true;
         }
         return false;
@@ -984,21 +1001,30 @@
 
         p.fireCooldown = Math.max(0, p.fireCooldown - dt);
         p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+        v.nitroTimer = Math.max(0, v.nitroTimer - dt);
+        v.nitroCooldown = Math.max(0, v.nitroCooldown - dt);
+        if (state.streakTimer > 0) {
+          state.streakTimer = Math.max(0, state.streakTimer - dt);
+          if (state.streakTimer === 0) state.streak = 0;
+        }
+        state.overdriveTimer = Math.max(0, state.overdriveTimer - dt);
 
         if (p.inVehicle) {
-          // Vehicle physics
-          const throttle = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
+          // Vehicle physics (with Nitro Ram Boost!)
+          const nitroActive = v.nitroTimer > 0;
+          const effMax = v.maxSpeed * (nitroActive ? 1.65 : 1.0);
+          const throttle = (inp.up ? 1 : (nitroActive ? 1 : 0)) - (inp.down ? 1 : 0);
           const steer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
 
           if (throttle !== 0) {
-            v.speed += throttle * v.accel * dt;
+            v.speed += throttle * v.accel * (nitroActive ? 1.9 : 1.0) * dt;
           } else {
             // Smooth rolling drag
             const drag = Math.exp(-3.2 * dt);
             v.speed *= drag;
             if (Math.abs(v.speed) < 0.08) v.speed = 0;
           }
-          v.speed = Math.max(-v.maxSpeed * 0.48, Math.min(v.maxSpeed, v.speed));
+          v.speed = Math.max(-effMax * 0.48, Math.min(effMax, v.speed));
           v.steerAngle = steer * 0.45;
 
           const speedFactor = Math.min(1, Math.abs(v.speed) / 4.5);
@@ -1072,10 +1098,10 @@
           if (Math.abs(v.speed) < 0.05) v.speed = 0;
         }
 
-        // Firing
+        // Firing (OVERDRIVE speeds fire rate by 1.45x!)
         if (inp.firing && p.fireCooldown <= 0) {
           const w = WEAPONS[p.weaponIndex];
-          p.fireCooldown = w.fireInterval;
+          p.fireCooldown = state.overdriveTimer > 0 ? w.fireInterval / 1.45 : w.fireInterval;
           fireWeapon(inp.aimX, inp.aimZ, p, w);
         }
 
@@ -1315,8 +1341,54 @@
         }
       }
 
-      function updatePickups(dt) {
+      function spawnAirdrop(xOverride, zOverride) {
+        if (state.airdrops.length >= 2) return null;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 16 + Math.random() * 14;
+        const ax = typeof xOverride === 'number' ? xOverride : Math.max(-52, Math.min(52, state.player.x + Math.cos(angle) * dist));
+        const az = typeof zOverride === 'number' ? zOverride : Math.max(-52, Math.min(48, state.player.z + Math.sin(angle) * dist));
+        const drop = { id: state.nextId++, x: ax, z: az, age: 0 };
+        state.airdrops.push(drop);
+        emit('airdropSpawned', drop);
+        return drop;
+      }
+
+      function triggerNitro() {
         const p = state.player;
+        const v = state.vehicle;
+        if (!p.inVehicle || v.nitroCooldown > 0) return { ok: false };
+        v.nitroTimer = 1.25;
+        v.nitroCooldown = 2.4;
+        v.speed = Math.max(v.speed, v.maxSpeed * 1.15);
+        emit('nitroStart', { x: v.x, z: v.z, yaw: v.yaw });
+        return { ok: true };
+      }
+
+      function updatePickups(dt) {
+        // Periodic Supply Airdrop timer
+        state.airdropTimer -= dt;
+        if (state.airdropTimer <= 0) {
+          state.airdropTimer = 38;
+          spawnAirdrop();
+        }
+        const p = state.player;
+        const v = state.vehicle;
+        const dropRange = p.inVehicle ? 4.2 : 2.8;
+        for (let i = state.airdrops.length - 1; i >= 0; i--) {
+          const d = state.airdrops[i];
+          d.age += dt;
+          if (Math.hypot(p.x - d.x, p.z - d.z) <= dropRange) {
+            state.scrap += 60;
+            p.hp = Math.min(p.maxHp, p.hp + 40);
+            v.hp = Math.min(v.maxHp, v.hp + 40);
+            state.overdriveTimer = 7.0;
+            state.airdrops.splice(i, 1);
+            emit('airdropCollected', d);
+            continue;
+          }
+          if (d.age > 65) state.airdrops.splice(i, 1);
+        }
+
         const magnetRange = p.inVehicle ? 8.5 : 5.8;
         const collectRange = p.inVehicle ? 2.6 : 1.65;
 
@@ -1365,6 +1437,13 @@
         state.wave = 1;
         state.kills = 0;
         state.scrap = 40;
+        state.streak = 0;
+        state.streakTimer = 0;
+        state.overdriveTimer = 0;
+        state.airdropTimer = 32;
+        state.nextAirdropKills = 25;
+        state.airdrops.length = 0;
+        state.paused = false;
         state.level = 1;
         state.xp = 0;
         state.xpToNext = 60;
@@ -1379,7 +1458,8 @@
         });
         Object.assign(state.vehicle, {
           x: 12, z: 14, y: 0, yaw: -Math.PI * 0.5, speed: 0,
-          maxSpeed: 24, hp: 200, maxHp: 200, level: 1, wheelSpin: 0, steerAngle: 0
+          maxSpeed: 24, hp: 200, maxHp: 200, level: 1, wheelSpin: 0, steerAngle: 0,
+          nitroTimer: 0, nitroCooldown: 0
         });
         state.vehicle.ramCooldowns.clear();
         state.allies.length = 0;
@@ -1414,6 +1494,8 @@
         switchWeapon,
         fireWeapon,
         spawnZombie,
+        spawnAirdrop,
+        triggerNitro,
         resetGame
       };
     }
@@ -3336,6 +3418,20 @@
           spawnParticles(payload.x, 1.0, payload.z, 0xff922b, 10, 12, true);
         } else if (type === 'pickupCollected') {
           sound.playPickup(payload.type);
+        } else if (type === 'airdropSpawned') {
+          showToast('🎁 绿色空投补给箱已降落！注意小地图绿点！');
+          spawnShockwave(payload.x, 0.35, payload.z, 0x38d9a9, 8.0, 0.7);
+        } else if (type === 'airdropCollected') {
+          sound.playLevelUp();
+          showToast('🔥 OVERDRIVE! +60 废料 · +40 生命 · 7s 射速×1.45!');
+          spawnShockwave(payload.x, 0.35, payload.z, 0x38d9a9, 9.5, 0.65);
+          spawnParticles(payload.x, 1.5, payload.z, 0xffd43b, 26, 12, true);
+        } else if (type === 'nitroStart') {
+          sound.playRam();
+          screenShake = Math.min(1.0, screenShake + 0.3);
+          spawnShockwave(payload.x, 0.35, payload.z, 0x22d3ee, 6.2, 0.35);
+          spawnParticles(payload.x, 1.0, payload.z, 0xff7b29, 18, 13, true);
+          showToast('⚡ 氮气涡轮冲刺! 撞飞 +50% 废料');
         } else if (type === 'levelUp') {
           sound.playLevelUp();
           showToast(`升级！LV.${payload.level} · 生命上限 ${payload.maxHp} · 攻击力 +15%`);
@@ -3762,6 +3858,44 @@
         mf.mesh.material.opacity = Math.max(0, mf.life / mf.maxLife);
       }
 
+      // Supply Airdrop crates on world scene
+      const airdropMeshes = window.__erAirdropMeshes || (window.__erAirdropMeshes = new Map());
+      const activeDropIds = new Set();
+      for (const ad of sim.state.airdrops) {
+        activeDropIds.add(ad.id);
+        let grp = airdropMeshes.get(ad.id);
+        if (!grp) {
+          grp = new THREE.Group();
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(1.9, 1.4, 1.9),
+            new THREE.MeshStandardMaterial({ color: 0x20c997, emissive: 0x12b886, emissiveIntensity: 0.65, metalness: 0.25, roughness: 0.4 })
+          );
+          box.position.y = 0.85;
+          grp.add(box);
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 0.4), new THREE.MeshBasicMaterial({ color: 0xffd43b }));
+          strap.position.y = 0.85;
+          grp.add(strap);
+          const beacon = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.72, 22, 10, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x38d9a9, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+          );
+          beacon.position.y = 11.2;
+          grp.add(beacon);
+          scene.add(grp);
+          airdropMeshes.set(ad.id, grp);
+        }
+        grp.position.set(ad.x, Math.sin(sim.state.time * 4 + ad.id) * 0.22, ad.z);
+        grp.rotation.y += dt * 0.9;
+      }
+      for (const [id, grp] of airdropMeshes.entries()) {
+        if (!activeDropIds.has(id)) { scene.remove(grp); airdropMeshes.delete(id); }
+      }
+      // Nitro fiery exhaust burst
+      if (sim.state.player.inVehicle && sim.state.vehicle.nitroTimer > 0 && Math.random() < 0.75) {
+        const v = sim.state.vehicle;
+        spawnParticles(v.x - Math.sin(v.yaw) * 2.2, 0.7, v.z - Math.cos(v.yaw) * 2.2, Math.random() < 0.5 ? 0xff7b29 : 0x22d3ee, 2, 5, true);
+      }
+
       // Ejected shell casings update
       for (let i = shellCasings.length - 1; i >= 0; i--) {
         const sc = shellCasings[i];
@@ -3881,6 +4015,15 @@
       const [cx2, cz2] = toMM(CAMP_BOUNDS.maxX, CAMP_BOUNDS.maxZ);
       mmCtx.fillRect(cx1, cz1, cx2 - cx1, cz2 - cz1);
 
+      // Supply Airdrop crates on minimap
+      mmCtx.fillStyle = '#38d9a9';
+      sim.state.airdrops.forEach(d => {
+        const [x, y] = toMM(d.x, d.z);
+        mmCtx.beginPath();
+        mmCtx.arc(x, y, 4.2, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+
       // Pickups
       mmCtx.fillStyle = '#ffd43b';
       sim.state.pickups.forEach(pk => {
@@ -3953,7 +4096,8 @@
       const distShop = Math.hypot(s.player.x - SHOP_POS.x, s.player.z - SHOP_POS.z);
       if (s.player.inVehicle) {
         interactPrompt.style.display = 'block';
-        interactPrompt.innerHTML = `<span class="kbd">F</span> 下车 &nbsp;·&nbsp; 高速冲撞丧尸造成巨额撞击伤害`;
+        const nitroTxt = s.vehicle.nitroCooldown > 0 ? `氮气 ${s.vehicle.nitroCooldown.toFixed(1)}s` : '<span class="kbd">Space</span> 氮气冲刺';
+        interactPrompt.innerHTML = `<span class="kbd">F</span> 下车 &nbsp;·&nbsp; ${nitroTxt}`;
       } else if (distVeh <= 6.2) {
         interactPrompt.style.display = 'block';
         interactPrompt.innerHTML = `<span class="kbd">F</span> 驾驶武装吉普`;
@@ -3967,10 +4111,17 @@
       drawMinimap();
     }
 
+    const ER_BEST_KEY = 'endless_road_best_v1';
+    let erBest = { kills: 0, wave: 1 };
+    try { const raw = localStorage.getItem(ER_BEST_KEY); if (raw) erBest = Object.assign(erBest, JSON.parse(raw)); } catch (_) {}
+
     function showGameOver() {
       setShopOpen(false);
-      document.getElementById('go-kills').textContent = sim.state.kills;
-      document.getElementById('go-wave').textContent = sim.state.wave;
+      if (sim.state.kills > erBest.kills) erBest.kills = sim.state.kills;
+      if (sim.state.wave > erBest.wave) erBest.wave = sim.state.wave;
+      try { localStorage.setItem(ER_BEST_KEY, JSON.stringify(erBest)); } catch (_) {}
+      document.getElementById('go-kills').textContent = `${sim.state.kills} (最佳 ${erBest.kills})`;
+      document.getElementById('go-wave').textContent = `${sim.state.wave} (最佳 ${erBest.wave})`;
       document.getElementById('go-level').textContent = sim.state.level;
       document.getElementById('go-scrap').textContent = sim.state.scrap;
       document.getElementById('gameover-screen').style.display = 'flex';
@@ -4024,6 +4175,11 @@
       if (code === 'Digit2') sim.switchWeapon(1);
       if (code === 'Digit3') sim.switchWeapon(2);
       if (code === 'KeyF' && !sim.state.shopOpen) sim.toggleVehicle();
+      if (code === 'Space' && sim.state.player.inVehicle && !sim.state.shopOpen) { e.preventDefault(); sim.triggerNitro(); }
+      if (code === 'KeyP' && !sim.state.shopOpen) {
+        sim.state.paused = !sim.state.paused;
+        showToast(sim.state.paused ? '已暂停 · 按 P 继续' : '继续战斗！');
+      }
       if (code === 'KeyB') setShopOpen(!sim.state.shopOpen);
       if (code === 'Escape' && sim.state.shopOpen) setShopOpen(false);
       if (code === 'KeyM') {
@@ -4084,6 +4240,8 @@
       switchWeapon: (indexOrId) => sim.switchWeapon(indexOrId),
       fireWeapon: (tx, tz) => sim.fireWeapon(tx, tz),
       spawnZombie: (opts) => sim.spawnZombie(opts),
+      spawnAirdrop: (x, z) => sim.spawnAirdrop(x, z),
+      triggerNitro: () => sim.triggerNitro(),
       resetGame: () => sim.resetGame(),
       getShopCatalog: () => sim.getShopCatalog()
     };
@@ -4099,7 +4257,7 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (sim.state.started && !sim.state.shopOpen && !sim.state.gameOver) {
+      if (sim.state.started && !sim.state.shopOpen && !sim.state.paused && !sim.state.gameOver) {
         if (hitStopTimer > 0) {
           hitStopTimer = Math.max(0, hitStopTimer - dt);
         } else {

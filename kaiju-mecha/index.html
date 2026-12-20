@@ -323,6 +323,30 @@
       transition: width 0.05s linear;
     }
 
+    #style-rank {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(12, 18, 34, 0.85);
+      border: 1.5px solid rgba(255, 196, 54, 0.72);
+      color: #ffc436;
+      text-shadow: 0 0 8px rgba(255, 196, 54, 0.55);
+      font-style: normal;
+    }
+    #style-rank.rank-s { color: #ff6be0; border-color: #ff6be0; text-shadow: 0 0 12px rgba(255, 107, 224, 0.75); }
+    #style-rank.rank-sss { color: #33f2ff; border-color: #33f2ff; text-shadow: 0 0 14px rgba(51, 242, 255, 0.85); }
+    .best-line { margin-top: 10px; font-size: 11px; color: #9db4d8; letter-spacing: 0.08em; }
+    .btn-row-end { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn-endless {
+      padding: 13px 26px; border: 2px solid #33f2ff; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 62, 92, 0.94), rgba(14, 34, 62, 0.96));
+      color: #c8fbff; font-size: 15px; font-weight: 900; letter-spacing: 0.1em; cursor: pointer;
+    }
+    .btn-endless:hover { filter: brightness(1.16); }
+    .btn-endless.hidden { display: none; }
+
     #float-layer {
       position: fixed;
       inset: 0;
@@ -639,6 +663,7 @@
           <button id="mute-btn" type="button">🔊 BGM</button>
         </div>
         <div id="combo-box">
+          <span id="style-rank">D · 1.0x</span>
           <span id="combo-text">0 HIT!</span>
           <div class="combo-track"><div id="combo-timer-fill"></div></div>
         </div>
@@ -690,7 +715,11 @@
           <div class="lbl">战斗用时</div>
         </div>
       </div>
-      <button class="btn-primary" id="restart-btn" type="button">再次出击 · REPLAY</button>
+      <div class="btn-row-end">
+        <button class="btn-primary" id="restart-btn" type="button">再次出击 · REPLAY</button>
+        <button class="btn-endless hidden" id="endless-btn" type="button">无尽波次 →</button>
+      </div>
+      <div class="best-line" id="end-best-line">历史最佳 · 0 分 · 0 HIT</div>
     </div>
   </div>
 
@@ -796,6 +825,8 @@
           maxCombo: 0,
           comboTimer: 0,
           hitstop: 0,
+          slowMoTimer: 0,
+          endless: false,
           shake: 0,
           destroyedBuildings: 0,
           totalBuildings: BUILDING_LAYOUT.length,
@@ -869,10 +900,49 @@
         } else if (waveNum === 2) {
           this._addKaiju('volt', -14, -18);
           this._addKaiju('volt', 14, -14);
-        } else {
+        } else if (waveNum === 3) {
           this._addKaiju('crimson_boss', 0, -20);
+        } else {
+          // Endless escalating waves beyond Wave 3!
+          const sc = 1 + (waveNum - 3) * 0.22;
+          const spawnScaled = (type, x, z) => {
+            this._addKaiju(type, x, z);
+            const k = this.state.kaijus[this.state.kaijus.length - 1];
+            k.maxHp = Math.round(k.maxHp * sc);
+            k.hp = k.maxHp;
+            k.speed = Math.min(11.5, k.speed * (1 + (waveNum - 3) * 0.04));
+          };
+          if (waveNum % 2 === 0) {
+            spawnScaled('volt', -15, -18);
+            spawnScaled('striker', 0, -22);
+            spawnScaled('volt', 15, -16);
+          } else {
+            spawnScaled('crimson_boss', 0, -22);
+            spawnScaled('striker', -15, -16);
+          }
         }
-        this.emit('wave_start', { wave: waveNum, isBoss: waveNum === 3 });
+        this.emit('wave_start', { wave: waveNum, isBoss: waveNum === 3 || (waveNum > 3 && waveNum % 2 === 1) });
+      }
+
+      startEndlessWave() {
+        const s = this.state;
+        s.endless = true;
+        s.phase = 'playing';
+        s.maxWaves = Math.max(s.maxWaves, s.wave + 99);
+        s.player.hp = Math.min(s.player.maxHp, s.player.hp + 120);
+        s.player.energy = Math.min(s.player.maxEnergy, s.player.energy + 35);
+        this.spawnWave(s.wave + 1);
+        return s;
+      }
+
+      getStyleRank() {
+        const c = this.state.combo;
+        if (c >= 26) return { rank: 'SSS', mult: 2.2, cls: 'rank-sss' };
+        if (c >= 18) return { rank: 'S',   mult: 1.85, cls: 'rank-s' };
+        if (c >= 12) return { rank: 'A',   mult: 1.55, cls: '' };
+        if (c >= 7)  return { rank: 'B',   mult: 1.35, cls: '' };
+        if (c >= 3)  return { rank: 'C',   mult: 1.15, cls: '' };
+        return { rank: 'D', mult: 1.0, cls: '' };
       }
 
       _addKaiju(type, x, z) {
@@ -925,8 +995,9 @@
         if (this.state.combo > this.state.maxCombo) {
           this.state.maxCombo = this.state.combo;
         }
-        this.state.comboTimer = 4.0;
-        this.state.score += Math.round(points * (1 + Math.min(this.state.combo, 20) * 0.08));
+        this.state.comboTimer = 4.2;
+        const sr = this.getStyleRank();
+        this.state.score += Math.round(points * sr.mult);
       }
 
       _damageKaiju(k, amount, kbX, kbZ, source, stunSec = 0) {
@@ -1131,10 +1202,35 @@
         p.dashDirX = mx;
         p.dashDirZ = mz;
         p.dashTimer = 0.24;
-        p.invulnTimer = Math.max(p.invulnTimer, 0.32);
+        p.invulnTimer = Math.max(p.invulnTimer, 0.34);
         p.dashCooldown = 1.1;
-        this.emit('dash', { x: p.x, z: p.z, dirX: mx, dirZ: mz });
-        return { ok: true };
+
+        // Perfect Dodge (JUST EVADE!) check against imminent kaiju attacks or nearby fireballs
+        let perfect = false;
+        for (const k of s.kaijus) {
+          if (k.state === 'dead') continue;
+          if ((k.state === 'windup' || k.state === 'attack') && dist2D(p.x, p.z, k.telegraphX, k.telegraphZ) <= k.telegraphRadius + 4.2) {
+            perfect = true; break;
+          }
+          if (k.state === 'windup' && dist2D(p.x, p.z, k.x, k.z) < 9.5) {
+            perfect = true; break;
+          }
+        }
+        if (!perfect) {
+          for (const fb of s.fireballs) {
+            if (dist2D(p.x, p.z, fb.x, fb.z) < 6.5) { perfect = true; break; }
+          }
+        }
+        if (perfect) {
+          s.slowMoTimer = 0.42;
+          p.invulnTimer = Math.max(p.invulnTimer, 0.6);
+          p.energy = Math.min(p.maxEnergy, p.energy + 25);
+          p.rocketCooldown = 0;
+          this._addCombo(240);
+          this.emit('perfect_dodge', { x: p.x, z: p.z });
+        }
+        this.emit('dash', { x: p.x, z: p.z, dirX: mx, dirZ: mz, perfect });
+        return { ok: true, perfect };
       }
 
       fireBeam() {
@@ -1182,11 +1278,15 @@
       }
 
       stepSimulation(rawDt) {
-        const dt = Math.min(Math.max(rawDt, 0), 0.05);
+        let dt = Math.min(Math.max(rawDt, 0), 0.05);
         const s = this.state;
         if (s.phase !== 'playing') {
-          s.time += dt;
+          if (s.phase !== 'paused') s.time += dt;
           return;
+        }
+        if (s.slowMoTimer > 0) {
+          s.slowMoTimer = Math.max(0, s.slowMoTimer - dt);
+          dt *= 0.35;
         }
 
         s.shake = Math.max(0, s.shake - dt * 3.8);
@@ -1575,13 +1675,13 @@
           if (remove) s.fireballs.splice(i, 1);
         }
 
-        // 5. 波次推进与胜利判定
+        // 5. 波次推进与胜利判定（支持无尽模式继续推进）
         if (aliveCount === 0) {
-          if (s.wave < s.maxWaves) {
+          if (s.endless || s.wave < s.maxWaves) {
             if (s.waveDelay <= 0) {
               s.waveDelay = 1.6;
               // 波次间小额回复装甲
-              p.hp = Math.min(p.maxHp, p.hp + 60);
+              p.hp = Math.min(p.maxHp, p.hp + 70);
             } else {
               s.waveDelay -= dt;
               if (s.waveDelay <= 0) {
@@ -3435,6 +3535,14 @@
             spawnFloatText(e.x, 7.2, e.z, 'STUN 2.5s!', 'heavy');
             showBanner('ROCKET PUNCH! 眩晕 2.5s!', '#33f2ff');
             break;
+          case 'perfect_dodge':
+            sound.sfxStun();
+            spawnShockwave(e.x, e.z, 0x33f2ff, 11.5, 0.42, true);
+            spawnBurst(e.x, 2.8, e.z, 0x33f2ff, 22, 16, 1.0, 12, true);
+            spawnFloatText(e.x, 6.2, e.z, 'JUST EVADE!', 'heavy');
+            showBanner('JUST EVADE! 飞拳重置 +25% 能量', '#33f2ff');
+            flashScreen('rgba(51, 242, 255, 0.34)', 0.25);
+            break;
           case 'dash':
             sound.sfxDash();
             spawnDashAfterimage(e.x, e.z, sim.state.player.yaw);
@@ -3518,13 +3626,22 @@
       }
     }
 
+    const KM_BEST_KEY = 'kaiju_mecha_best_v1';
+    let kmBest = { score: 0, combo: 0 };
+    try { const raw = localStorage.getItem(KM_BEST_KEY); if (raw) kmBest = Object.assign(kmBest, JSON.parse(raw)); } catch (_) {}
+
     function showEndScreen(won) {
       const s = sim.state;
+      if (s.score > kmBest.score) kmBest.score = s.score;
+      if (s.maxCombo > kmBest.combo) kmBest.combo = s.maxCombo;
+      try { localStorage.setItem(KM_BEST_KEY, JSON.stringify(kmBest)); } catch (_) {}
       document.getElementById('end-kicker').textContent = won ? 'MISSION COMPLETE // ALL KAIJU CLEARED' : 'MECHA CRITICAL // MISSION FAILED';
       document.getElementById('end-title').textContent = won ? '城市已守护!' : '机甲损毁';
       document.getElementById('res-score').textContent = String(s.score);
       document.getElementById('res-combo').textContent = `${s.maxCombo} HIT`;
       document.getElementById('res-time').textContent = `${s.time.toFixed(1)}s`;
+      document.getElementById('end-best-line').textContent = `历史最佳 · ${kmBest.score} 分 · ${kmBest.combo} HIT`;
+      document.getElementById('endless-btn').classList.toggle('hidden', !won);
       elEndOverlay.classList.remove('hidden');
     }
 
@@ -3547,6 +3664,14 @@
 
     document.getElementById('start-btn').addEventListener('click', startOrRestart);
     document.getElementById('restart-btn').addEventListener('click', startOrRestart);
+    document.getElementById('endless-btn').addEventListener('click', () => {
+      sound.unlock();
+      sim.startEndlessWave();
+      syncKaijuMeshes();
+      sound.startBGM();
+      elEndOverlay.classList.add('hidden');
+      showBanner(`ENDLESS WAVE ${sim.state.wave} // 极限突击!`, '#33f2ff');
+    });
     elMute.addEventListener('click', () => {
       sound.setMuted(!sound.muted);
       elMute.textContent = sound.muted ? '🔇 MUTE' : '🔊 BGM';
@@ -3571,6 +3696,10 @@
       if (ev.code === 'KeyM') {
         sound.setMuted(!sound.muted);
         elMute.textContent = sound.muted ? '🔇 MUTE' : '🔊 BGM';
+      }
+      if (ev.code === 'KeyP' || ev.code === 'Escape') {
+        if (sim.state.phase === 'playing') { sim.state.phase = 'paused'; showBanner('PAUSED · 按 P 继续', '#9db4d8'); return; }
+        if (sim.state.phase === 'paused') { sim.state.phase = 'playing'; showBanner('RESUME!', '#33f2ff'); return; }
       }
       if (sim.state.phase !== 'playing') return;
       if (performance.now() - lastMouseMoveTime > 1500) {
@@ -4089,7 +4218,7 @@
         elBeamStatus.textContent = `光束 ${ePct}%`;
       }
 
-      elWaveBadge.textContent = s.wave === 3 ? 'WAVE 3 / 3 · FINAL BOSS' : `WAVE ${s.wave} / ${s.maxWaves}`;
+      elWaveBadge.textContent = s.endless ? `ENDLESS WAVE ${s.wave}` : (s.wave === 3 ? 'WAVE 3 / 3 · FINAL BOSS' : `WAVE ${s.wave} / ${s.maxWaves}`);
       const boss = s.kaijus.find((k) => k.isBoss && k.state !== 'dead');
       if (boss) {
         elBossWrap.classList.add('visible');
@@ -4103,9 +4232,12 @@
       elScore.textContent = String(s.score);
       elBldg.textContent = `${s.totalBuildings - s.destroyedBuildings}/${s.totalBuildings}`;
       if (s.combo >= 2) {
+        const sr = sim.getStyleRank();
+        const rankEl = document.getElementById('style-rank');
+        if (rankEl) { rankEl.textContent = `${sr.rank} · ${sr.mult.toFixed(1)}x`; rankEl.className = sr.cls; }
         elComboText.textContent = `${s.combo} HIT!`;
         elCombo.classList.add('visible');
-        elComboTimerFill.style.width = `${Math.max(0, Math.min(1, s.comboTimer / 4.0)) * 100}%`;
+        elComboTimerFill.style.width = `${Math.max(0, Math.min(1, s.comboTimer / 4.2)) * 100}%`;
         if (s.combo > prevComboCount) {
           elCombo.classList.remove('pop');
           void elCombo.offsetWidth;
