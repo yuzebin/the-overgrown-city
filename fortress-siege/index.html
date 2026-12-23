@@ -195,80 +195,111 @@
     }
     .icon-btn:active { transform: scale(0.92) translateY(1px); }
 
-    /* Bottom Overdrive Bar */
+    /* Bottom 3-Skill Action Bar */
     .hud-bottom {
       position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      height: 46px;
       z-index: 12;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       pointer-events: none;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
     .hud-bottom.hidden { opacity: 0; transform: translateY(16px); }
 
-    .fever-wrap {
+    .skill-btn {
+      position: relative;
       flex: 1;
-      height: 28px;
-      padding: 3px 4px;
-      border-radius: 999px;
-      background: var(--slate);
+      height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 240, 168, 0.36);
+      background: rgba(14, 22, 30, 0.78);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(240, 194, 60, 0.45);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
-    }
-    .fever-bar {
-      flex: 1;
-      height: 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--cream);
       overflow: hidden;
-      margin-left: 6px;
-    }
-    .fever-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #2575fc 0%, #58b8ff 50%, #f8d828 100%);
-      transition: width 0.1s linear;
-    }
-    .fever-btn {
-      height: 30px;
-      padding: 0 13px;
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 240, 168, 0.85);
-      background: linear-gradient(180deg, #ffe26a 0%, #e5a91f 100%);
-      color: #352100;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
       cursor: pointer;
       pointer-events: auto;
-      box-shadow: 0 3px 0 #8a580b, 0 6px 14px rgba(0, 0, 0, 0.3);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 6px 14px rgba(0, 0, 0, 0.3);
+      transition: transform 0.08s ease, border-color 0.16s ease, box-shadow 0.08s ease;
     }
-    .fever-btn:disabled {
-      opacity: 0.42;
-      filter: grayscale(0.45);
-      cursor: default;
-      box-shadow: none;
+    .skill-btn .skill-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      top: 0;
+      width: 0%;
+      z-index: 0;
+      opacity: 0.38;
+      transition: width 0.1s linear;
     }
-    .fever-btn:not(:disabled):active {
+    .skill-btn.ice .skill-fill { background: linear-gradient(90deg, #0ea5e9, #67e8f9); }
+    .skill-btn.strike .skill-fill { background: linear-gradient(90deg, #f97316, #fbbf24); }
+    .skill-btn.fever .skill-fill { background: linear-gradient(90deg, #2575fc, #f8d828); }
+    .skill-btn .skill-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    }
+    .skill-key {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.42);
+      color: rgba(255, 248, 220, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .skill-btn.ready.ice {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: #cffafe;
+      color: #082f49;
+      box-shadow: 0 3px 0 #0c4a6e, 0 8px 18px rgba(56, 189, 248, 0.38);
+    }
+    .skill-btn.ready.strike {
+      background: linear-gradient(180deg, #fb923c 0%, #dc2626 100%);
+      border-color: #fef08a;
+      color: #fff8e7;
+      box-shadow: 0 3px 0 #7f1d1d, 0 8px 18px rgba(249, 115, 22, 0.38);
+    }
+    .skill-btn.ready.fever {
+      background: linear-gradient(180deg, #ffe26a 0%, #e5a91f 100%);
+      border-color: #fff6c8;
+      color: #352100;
+      box-shadow: 0 3px 0 #8a580b, 0 8px 18px rgba(250, 204, 21, 0.42);
+    }
+    .skill-btn.ready .skill-content { text-shadow: none; }
+    .skill-btn.ready .skill-fill { opacity: 0; }
+    .skill-btn:not(:disabled):active {
       transform: scale(0.95) translateY(2px);
-      box-shadow: 0 1px 0 #8a580b;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
     }
-    .fever-btn.active {
-      background: linear-gradient(180deg, #ff6363 0%, #d62828 100%);
-      color: #fff6c8;
-      border-color: #ffe26a;
-      box-shadow: 0 3px 0 #7b1111;
+    .skill-btn:disabled { cursor: default; }
+    .skill-btn.active {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border-color: #fde047;
+      color: #fff7cc;
+      box-shadow: 0 3px 0 #7f1d1d;
     }
+
+    /* Compact shield pips for 8 HP */
+    .hp-pips { gap: 2px; }
+    .pip { width: 6px; height: 11px; }
 
     /* Subtle first-run drag hint */
     .drag-hint {
@@ -529,12 +560,20 @@
 
     <div class="drag-hint hidden" id="dragHint">← 滑动蓝炮 →</div>
 
-    <!-- Bottom Overdrive bar -->
+    <!-- Bottom 3-Skill Action Bar -->
     <div class="hud-bottom hidden" id="hudBottom">
-      <div class="fever-wrap">
-        <div class="fever-bar"><div class="fever-fill" id="feverFill"></div></div>
-        <button class="fever-btn" id="btnFever" disabled>×99 狂热</button>
-      </div>
+      <button class="skill-btn ice" id="btnFreeze" disabled>
+        <div class="skill-fill" id="freezeFill"></div>
+        <div class="skill-content"><span>❄</span><span id="freezeTxt">冰封</span><span class="skill-key">Q</span></div>
+      </button>
+      <button class="skill-btn strike" id="btnStrike" disabled>
+        <div class="skill-fill" id="strikeFill"></div>
+        <div class="skill-content"><span>☄</span><span id="strikeTxt">轰炸</span><span class="skill-key">E</span></div>
+      </button>
+      <button class="skill-btn fever" id="btnFever" disabled>
+        <div class="skill-fill" id="feverFill"></div>
+        <div class="skill-content"><span id="feverTxt">×99 狂热</span><span class="skill-key">␣</span></div>
+      </button>
     </div>
 
     <!-- Title Screen -->
@@ -585,7 +624,7 @@
     // =========================================================================
     const BP = {
       bridge: { xMin: -6.8, xMax: 6.8, zMin: -4.2, zMax: 13.5, y: 0.0, deckThickness: 3.4 },
-      cannon: { z: 6.2, xMin: -5.1, xMax: 5.1, muzzleY: 1.05, muzzleOffsetZ: -1.25 },
+      cannon: { z: 5.8, xMin: -5.1, xMax: 5.1, muzzleY: 1.05, muzzleOffsetZ: -1.25 },
       bonusGate: { z: 3.1, width: 2.85, xMin: -4.2, xMax: 4.2, multiplier: 2 },
       stations: {
         left:   { x: -4.35, z: -3.15, width: 3.25, depth: 2.55, labelOffsetZ: 1.55, tierCosts: [10, 35, 90] },
@@ -617,12 +656,15 @@
     };
 
     const STAGES = [
-      // Stage 1: slightly gentler red speed & spawn rate so players enjoy building up the iconic x99 surge
-      { id: 0, name: '断崖长桥', totalRed: 1100, spawnRate: 13, bruteChance: 0.012, redSpeed: 2.35, bossHp: 0,  bonusSpeed: 1.5, leftCost: 10, rightCost: 290, endless: false },
-      { id: 1, name: '双峡险关', totalRed: 1650, spawnRate: 21, bruteChance: 0.026, redSpeed: 3.05, bossHp: 0,  bonusSpeed: 2.15, leftCost: 12, rightCost: 290, endless: false },
-      { id: 2, name: '赤潮总攻', totalRed: 2300, spawnRate: 27, bruteChance: 0.036, redSpeed: 3.25, bossHp: 95, bonusSpeed: 2.55, leftCost: 15, rightCost: 290, endless: false },
-      { id: 3, name: '无尽守城', totalRed: 99999, spawnRate: 20, bruteChance: 0.028, redSpeed: 2.95, bossHp: 80, bonusSpeed: 2.2, leftCost: 10, rightCost: 290, endless: true },
+      { id: 0, name: '断崖长桥', totalRed: 800,  spawnRate: 9.5,  bruteChance: 0.01,  redSpeed: 1.85, bossHp: 0,  bonusSpeed: 1.45, leftCost: 10, rightCost: 290, endless: false },
+      { id: 1, name: '双峡险关', totalRed: 1200, spawnRate: 13.5, bruteChance: 0.018, redSpeed: 2.15, bossHp: 0,  bonusSpeed: 1.9,  leftCost: 12, rightCost: 290, endless: false },
+      { id: 2, name: '赤潮总攻', totalRed: 1650, spawnRate: 17.5, bruteChance: 0.025, redSpeed: 2.35, bossHp: 85, bonusSpeed: 2.25, leftCost: 15, rightCost: 290, endless: false },
+      { id: 3, name: '无尽守城', totalRed: 99999, spawnRate: 12.5, bruteChance: 0.02, redSpeed: 2.05, bossHp: 75, bonusSpeed: 1.95, leftCost: 10, rightCost: 290, endless: true },
     ];
+
+    const GOLD_TIERS = [45, 110, 200, 320]; // Auto cannon Lv.1 -> Lv.5
+    const LEFT_TIER_COSTS = [10, 30, 60];
+    const MAX_RING = 48;
 
     const MAX_RED = 2400;
     const MAX_BLUE = 1400;
@@ -984,6 +1026,24 @@
       },
       fever() {
         [392, 494, 587, 784].forEach((f, i) => this.tone(f, f * 1.04, 0.28, 'triangle', 0.14, i * 0.055));
+      },
+      freeze() {
+        this.noiseBurst(0.28, 3200, 0.14);
+        [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, f * 0.92, 0.34, 'sine', 0.12, i * 0.04));
+      },
+      airstrike() {
+        this.noiseBurst(0.32, 950, 0.2);
+        this.tone(420, 95, 0.38, 'sawtooth', 0.14, 0);
+      },
+      crateHit() {
+        this.tone(480 + Math.random() * 140, 260, 0.05, 'triangle', 0.09);
+      },
+      crateBreak() {
+        [523, 659, 784].forEach((f, i) => this.tone(f, f * 1.08, 0.18, 'triangle', 0.13, i * 0.035));
+        this.noiseBurst(0.14, 1600, 0.11);
+      },
+      levelUp() {
+        [440, 554, 659, 880].forEach((f, i) => this.tone(f, f, 0.28, 'triangle', 0.15, i * 0.05));
       },
       victory() {
         [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, 0.48, 'triangle', 0.18, i * 0.09));
@@ -1605,6 +1665,37 @@
     breechCap.position.set(0, 0.03, 0.68);
     cannonBarrelGrp.add(breechCap);
 
+    // Champion charge ring wrapping the cannon breech (fills & glows cyan-gold as 15th shot approaches!)
+    const chargeRingMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.72 });
+    const chargeRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 24), chargeRingMat);
+    chargeRing.rotation.x = Math.PI / 2;
+    chargeRing.position.set(0, 0.28, 0.05);
+    cannonGroup.add(chargeRing);
+
+    // Auto-evolved side twin barrels (revealed at Cannon Lv.3+ and golden trim at Lv.5)
+    const sideBarrels = [];
+    for (const sx of [-1, 1]) {
+      const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.35, 10), matGold);
+      sb.rotation.x = Math.PI / 2 - 0.14;
+      sb.position.set(sx * 0.54, 0.12, -0.15);
+      sb.visible = false;
+      sb.castShadow = true;
+      cannonBarrelGrp.add(sb);
+      sideBarrels.push(sb);
+    }
+
+    // Subtle aiming guide strip on the bridge ahead of the cannon barrel
+    const aimLen = Math.max(2, BP.cannon.z - BP.stations.center.z - 0.6);
+    const aimGuideMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.22, depthWrite: false });
+    const aimGuide = new THREE.Mesh(new THREE.PlaneGeometry(0.68, aimLen), aimGuideMat);
+    aimGuide.rotation.x = -Math.PI / 2;
+    aimGuide.position.set(0, 0.035, -(aimLen / 2 + 1.1));
+    cannonGroup.add(aimGuide);
+
+    // Supply crate container group
+    const crateLayer = new THREE.Group();
+    scene.add(crateLayer);
+
     // Subtle ground contact shadow beneath cannon
     const shadowDisc = new THREE.Mesh(
       new THREE.CircleGeometry(1.15, 18),
@@ -1715,6 +1806,15 @@
     coinInst.frustumCulled = false;
     scene.add(coinInst);
 
+    const ringInst = new THREE.InstancedMesh(
+      new THREE.TorusGeometry(1.0, 0.09, 6, 28).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.78, depthWrite: false }),
+      MAX_RING
+    );
+    ringInst.count = 0;
+    ringInst.frustumCulled = false;
+    scene.add(ringInst);
+
     const dummy = new THREE.Object3D();
     const tmpCol = new THREE.Color();
 
@@ -1727,32 +1827,53 @@
     const projPool = [];
     const partPool = [];
     const coinPool = [];
+    const ringPool = [];
+    const cratePool = [];
+    const chargeOrbPool = [];
+    const airstrikeQueue = [];
+
+    const CRATE_SPECS = {
+      charge: { icon: '⚡', color: '#eab308', accent: '#fff4a8', hp: 6, toast: '充能补给：炮台 -35！' },
+      weapon: { icon: '🔫', color: '#2563eb', accent: '#bae6fd', hp: 7, toast: '火力超频 +6s & +30 金币！' },
+      ice:    { icon: '❄',  color: '#06b6d4', accent: '#cffafe', hp: 5, toast: '冰爆震荡：冻结赤潮！' },
+      shield: { icon: '🛡', color: '#16a34a', accent: '#dcfce7', hp: 5, toast: '护盾 +2 & 蓝巨人增援！' },
+    };
+    const crateBoxGeo = new THREE.BoxGeometry(1.18, 0.92, 1.05);
+    const crateTrimGeo = new THREE.BoxGeometry(1.26, 0.16, 1.13);
 
     const state = {
       phase: 'title', // title | playing | paused | victory | defeat
       stageIdx: 0,
       endlessWave: 1,
       time: 0,
-      hp: 5,
-      maxHp: 5,
+      hp: 8,
+      maxHp: 8,
       gold: 0,
       kills: 0,
-      totalRed: 1100,
+      totalRed: 800,
       redSpawned: 0,
-      redRemaining: 1100,
+      redRemaining: 800,
       blueSpawned: 0,
       shotsFired: 0,
+      cannonLv: 1,
       cannonX: 0.55,
       targetCannonX: 0.55,
       cannonRecoil: 0,
       fireTimer: 0,
+      rapidTimer: 0,
       firing: true,
       redSpawnAcc: 0,
       bossSpawned: false,
       bonusX: -1.6,
       bonusDir: 1,
-      feverMeter: 0,
+      feverMeter: 30,
       feverTimer: 0,
+      freezeMeter: 60,
+      freezeTimer: 0,
+      strikeMeter: 45,
+      breachShieldTimer: 0,
+      crateSpawnTimer: 5.5,
+      cratesBroken: 0,
       peakMult: 3,
       hitstop: 0,
       shake: 0,
@@ -1859,6 +1980,159 @@
       });
     }
 
+    function spawnRing(x, y, z, colorHex = '#ffd54a', maxScale = 3.2, life = 0.42) {
+      if (ringPool.length >= MAX_RING) return;
+      ringPool.push({ x, y: Math.max(0.06, y), z, colorHex, scale: 0.35, maxScale, life, maxLife: life });
+    }
+
+    function clearCrates() {
+      for (const c of cratePool) {
+        crateLayer.remove(c.mesh);
+        if (c.labelEntry?.tex) c.labelEntry.tex.dispose();
+        if (c.label?.material) c.label.material.dispose();
+      }
+      cratePool.length = 0;
+    }
+
+    function spawnCrate(forcedType = null, forcedX = null, forcedZ = null) {
+      if (cratePool.length >= 3) return;
+      const types = ['charge', 'weapon', 'ice', 'shield'];
+      let type = forcedType;
+      if (!type) {
+        if (state.hp <= 4 && rand() < 0.45) type = 'shield';
+        else if (state.right.level === 0 && rand() < 0.45) type = 'charge';
+        else type = types[Math.floor(rand() * types.length)];
+      }
+      const spec = CRATE_SPECS[type] || CRATE_SPECS.charge;
+      const grp = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.42, metalness: 0.25 });
+      const body = new THREE.Mesh(crateBoxGeo, bodyMat);
+      body.position.y = 0.48;
+      body.castShadow = true;
+      grp.add(body);
+      const trim = new THREE.Mesh(crateTrimGeo, matGold);
+      trim.position.y = 0.52;
+      grp.add(trim);
+      const labelEntry = makeLabelCanvas();
+      updateLabelCanvas(labelEntry, `${spec.icon}${spec.hp}`, spec.accent);
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelEntry.tex, transparent: true, depthTest: false }));
+      label.scale.set(2.3, 0.86, 1);
+      label.position.set(0, 1.48, 0.15);
+      label.renderOrder = 23;
+      grp.add(label);
+      const x = forcedX !== null ? forcedX : lerp(-3.9, 3.9, rand());
+      const z = forcedZ !== null ? forcedZ : lerp(-0.5, 2.4, rand());
+      grp.position.set(x, 0, z);
+      crateLayer.add(grp);
+      cratePool.push({
+        type, spec, mesh: grp, labelEntry, label,
+        x, z, vx: (rand() < 0.5 ? -1 : 1) * (0.45 + rand() * 0.45),
+        hp: spec.hp, maxHp: spec.hp, punch: 0,
+      });
+    }
+
+    function applyCrateReward(c) {
+      state.cratesBroken++;
+      state.feverMeter = Math.min(100, state.feverMeter + 14);
+      state.freezeMeter = Math.min(100, state.freezeMeter + 12);
+      state.strikeMeter = Math.min(100, state.strikeMeter + 12);
+      audio.crateBreak();
+      spawnExplosion(c.x, 0.8, c.z, c.spec.accent, 22, 1.15);
+      spawnRing(c.x, 0.08, c.z, c.spec.accent, 3.2, 0.48);
+      spawnGoldBurst(c.x, 1.1, c.z, 8);
+      state.gold += 14;
+      showToast(c.spec.toast, 1.55);
+
+      if (c.type === 'charge') {
+        const targetSide = state.left.cost > 0 ? 'left' : 'right';
+        const tx = BP.stations[targetSide].x;
+        const tz = BP.stations[targetSide].z;
+        for (let k = 0; k < 7; k++) {
+          chargeOrbPool.push({
+            side: targetSide,
+            amount: 5,
+            x: c.x + (rand() - 0.5) * 0.8,
+            y: 0.9 + k * 0.14,
+            z: c.z,
+            tx, ty: 1.8, tz,
+            t: -k * 0.06,
+          });
+        }
+      } else if (c.type === 'weapon') {
+        state.rapidTimer = Math.max(state.rapidTimer, 6.0);
+        state.gold += 30;
+        checkCannonEvolution();
+      } else if (c.type === 'ice') {
+        applyFreezeWave(4.5, false);
+      } else if (c.type === 'shield') {
+        state.hp = Math.min(state.maxHp, state.hp + 2);
+        spawnGiant('blue', c.x - 0.65, c.z, 18, 1);
+        spawnGiant('blue', c.x + 0.65, c.z, 18, 1);
+      }
+    }
+
+    function checkCannonEvolution() {
+      const prevLv = state.cannonLv;
+      let lv = 1;
+      for (let i = 0; i < GOLD_TIERS.length; i++) {
+        if (state.gold >= GOLD_TIERS[i]) lv = i + 2;
+      }
+      if (lv > prevLv) {
+        state.cannonLv = lv;
+        sideBarrels[0].visible = lv >= 3;
+        sideBarrels[1].visible = lv >= 3;
+        if (lv >= 5) muzzleRing.scale.setScalar(1.22);
+        audio.levelUp();
+        spawnRing(state.cannonX, 0.12, BP.cannon.z, '#ffe26a', 3.4, 0.5);
+        spawnExplosion(state.cannonX, 1.0, BP.cannon.z, '#ffe26a', 18, 1.0);
+        showToast(`主炮进化 LV.${lv}！`, 1.45);
+      }
+    }
+
+    function applyFreezeWave(duration = 5.0, fromUltimate = true) {
+      state.freezeTimer = Math.max(state.freezeTimer, duration);
+      state.shake = Math.max(state.shake, 0.28);
+      audio.freeze();
+      spawnRing(0, 0.12, 2.0, '#67e8f9', 9.5, 0.68);
+      spawnRing(-1.4, 0.18, -5.0, '#67e8f9', 7.2, 0.6);
+      // Vaporize threatening reds on the bridge deck immediately!
+      for (let j = redPool.length - 1; j >= 0; j--) {
+        const r = redPool[j];
+        if (r.t >= 0.96 || r.z > -3.2) {
+          spawnPart(r.x, r.y + 0.4, r.z, (rand() - 0.5) * 3, 2.8 + rand() * 2, (rand() - 0.5) * 3, '#a5f3fc', 0.7, 0.4, 10);
+          redPool.splice(j, 1);
+          state.kills++;
+          state.redRemaining = Math.max(0, state.redRemaining - 1);
+          state.gold += 1;
+        }
+      }
+      if (fromUltimate) showToast('冰封千里！赤潮冻结', 1.6);
+    }
+
+    function triggerFreeze() {
+      if (state.phase !== 'playing' || state.freezeMeter < 100) return;
+      state.freezeMeter = 0;
+      applyFreezeWave(5.0, true);
+    }
+
+    function triggerAirstrike() {
+      if (state.phase !== 'playing' || state.strikeMeter < 100) return;
+      state.strikeMeter = 0;
+      state.shake = Math.max(state.shake, 0.45);
+      audio.airstrike();
+      showToast('地毯式轰炸来袭！', 1.65);
+      for (let i = 0; i < 14; i++) {
+        const t = 0.96 - (i / 13) * 0.88;
+        const s = sampleCanyon(t);
+        airstrikeQueue.push({
+          delay: i * 0.11,
+          tx: s.x + (rand() - 0.5) * 2.4,
+          ty: s.y,
+          tz: s.z + (rand() - 0.5) * 1.4,
+        });
+      }
+    }
+
     function seedInitialCanyonWave() {
       redPool.length = 0;
       bluePool.length = 0;
@@ -1866,16 +2140,18 @@
       projPool.length = 0;
       partPool.length = 0;
       coinPool.length = 0;
-      // Dense crimson army carpeting the S-curve canyon right down to the frontline mouth!
-      for (let i = 0; i < 1050; i++) {
-        const t = Math.pow(rand(), 0.78) * 0.86;
-        const lat = (rand() * 2 - 1) * 0.9;
+      ringPool.length = 0;
+      chargeOrbPool.length = 0;
+      airstrikeQueue.length = 0;
+      clearCrates();
+      // Balanced initial density (260 reds, t <= 0.72): lush visual S-curve with fair 6-7s ramp-up!
+      const count = state.phase === 'title' ? 560 : 260;
+      const maxT = state.phase === 'title' ? 0.88 : 0.72;
+      for (let i = 0; i < count; i++) {
+        const t = 0.02 + Math.pow(rand(), 0.82) * (maxT - 0.02);
+        const lat = (rand() * 2 - 1) * 0.88;
         spawnRedUnit(t, lat);
       }
-      // Keep initial bridge mouth clear & balance Stage 1 red horde speed so player can comfortably feed left 10 turret
-      redPool.forEach((r) => {
-        if (r.t > 0.82) r.lat = clamp(r.lat * 0.55 + 0.12, -0.6, 0.6);
-      });
       state.redSpawned = redPool.length;
     }
 
@@ -1942,30 +2218,37 @@
       state.right.recoil = Math.max(0, state.right.recoil - dt * 6.0);
     }
 
-    function feedTurret(side, x, y, z) {
+    function feedTurret(side, x, y, z, amount = 1) {
       const st = state[side];
       if (st.cost <= 0 && st.level > 0) {
-        state.feverMeter = Math.min(100, state.feverMeter + 1.4);
-        st.fireTimer -= 0.08;
+        state.feverMeter = Math.min(100, state.feverMeter + 1.5 * amount);
+        st.fireTimer -= 0.08 * Math.min(amount, 3);
         st.punch = Math.min(1, st.punch + 0.35);
         return;
       }
-      st.cost = Math.max(0, st.cost - 1);
+      st.cost = Math.max(0, st.cost - amount);
       st.punch = Math.min(1, st.punch + 0.55);
-      state.gold += side === 'right' ? 2 : 1;
-      state.feverMeter = Math.min(100, state.feverMeter + (side === 'right' ? 0.9 : 0.7));
+      state.gold += (side === 'right' ? 2 : 1) * amount;
+      checkCannonEvolution();
+      state.feverMeter = Math.min(100, state.feverMeter + (side === 'right' ? 1.5 : 1.1) * amount);
       audio.feed();
       spawnPart(x, y + 1.4, z + 0.6, (rand() - 0.5) * 4, 3.2 + rand() * 3, (rand() - 0.5) * 3, '#ffe26a', 0.7, 0.35, 11);
-      if (rand() < 0.32) spawnGoldBurst(x, y + 1.7, z + 0.6, 1);
+      if (rand() < 0.32 || amount > 1) spawnGoldBurst(x, y + 1.7, z + 0.6, amount > 1 ? 6 : 1);
 
       if (st.cost === 0) {
         st.level++;
+        // Left turret supports multi-tier evolution (10 -> 30 -> 60 -> MAX)
+        if (side === 'left' && st.level < LEFT_TIER_COSTS.length) {
+          st.maxCost = LEFT_TIER_COSTS[st.level];
+          st.cost = st.maxCost;
+        }
         state.hitstop = 0.065;
         state.shake = Math.max(state.shake, side === 'right' ? 0.55 : 0.32);
         audio.unlock();
+        spawnRing(x, 0.12, z + 0.2, '#ffe264', side === 'right' ? 4.8 : 3.4, 0.56);
         spawnExplosion(x, y + 1.8, z + 0.4, '#ffe264', side === 'right' ? 32 : 20, side === 'right' ? 1.45 : 1.05);
         spawnGoldBurst(x, y + 2.1, z + 0.6, side === 'right' ? 22 : 10);
-        showToast(side === 'right' ? '290 蓝金巨炮觉醒！' : '黄金火箭台已就绪！');
+        showToast(side === 'right' ? '290 蓝金巨炮觉醒！' : `黄金火箭台 LV.${st.level}！`);
       }
     }
 
@@ -1982,40 +2265,47 @@
     function triggerFever() {
       if (state.phase !== 'playing' || state.feverTimer > 0 || state.feverMeter < 100) return;
       state.feverMeter = 0;
-      state.feverTimer = 7.5;
+      state.feverTimer = 8.0;
       state.peakMult = 99;
-      state.gateScale = 1.26;
+      state.gateScale = 1.28;
       state.gateFlash = 1;
-      state.shake = Math.max(state.shake, 0.35);
+      state.shake = Math.max(state.shake, 0.38);
       audio.fever();
       showToast('×99 狂热觉醒！', 1.8);
+      spawnRing(BP.stations.center.x, 0.14, BP.stations.center.z, '#ffef6b', 5.2, 0.58);
       spawnExplosion(BP.stations.center.x, 1.3, BP.stations.center.z, '#ffef6b', 28, 1.3);
-      // Immediately launch a squad of 3 Blue Champions!
-      spawnGiant('blue', BP.cannon.xMin * 0.2, BP.cannon.z - 1.5, 16, 1);
-      spawnGiant('blue', 0, BP.cannon.z - 1.5, 18, 1);
-      spawnGiant('blue', BP.cannon.xMax * 0.2, BP.cannon.z - 1.5, 16, 1);
+      // Launch a squad of 4 Armored Blue Champions!
+      spawnGiant('blue', -1.8, BP.cannon.z - 1.5, 18, 1);
+      spawnGiant('blue', -0.6, BP.cannon.z - 1.5, 20, 1);
+      spawnGiant('blue',  0.6, BP.cannon.z - 1.5, 20, 1);
+      spawnGiant('blue',  1.8, BP.cannon.z - 1.5, 18, 1);
     }
 
     function fireRocketSalvo(side) {
       const sx = BP.stations[side].x;
       const sz = BP.stations[side].z - 0.5;
       const sy = side === 'right' ? 2.6 : 1.55;
-      const count = side === 'right' ? 6 : 2 + Math.min(2, state.left.level);
+      const count = side === 'right' ? 7 : 2 + Math.min(3, state.left.level);
+      // Smart targeting: prioritize frontmost reds (highest z / threatening the bridge deck first!)
+      let frontTargets = null;
+      if (redPool.length > 0) {
+        frontTargets = redPool.slice().sort((a, b) => b.z - a.z);
+      }
       for (let i = 0; i < count; i++) {
         if (projPool.length >= MAX_PROJ) break;
-        // Prefer targeting active red units along the S-curve canyon
         let tx = -2.2 + (rand() - 0.5) * 4.0;
         let ty = 1.2;
         let tz = -8.0 - rand() * 14.0;
-        if (redPool.length > 0) {
-          const pick = redPool[Math.floor(rand() * redPool.length)];
-          tx = pick.x + (rand() - 0.5) * 0.6;
+        if (frontTargets && frontTargets.length > 0) {
+          const poolSpan = Math.min(frontTargets.length, side === 'right' ? 36 : 18);
+          const pick = frontTargets[Math.floor(rand() * poolSpan)];
+          tx = pick.x + (rand() - 0.5) * 0.5;
           ty = pick.y + 0.35;
-          tz = pick.z + (rand() - 0.5) * 0.6;
+          tz = pick.z + (rand() - 0.5) * 0.5;
         }
         const ox = sx + (rand() - 0.5) * 1.4;
         const oy = sy + (rand() - 0.5) * 0.8;
-        const speed = side === 'right' ? 22 : 18;
+        const speed = side === 'right' ? 25 : 21;
         const dist = Math.hypot(tx - ox, ty - oy, tz - sz) || 1;
         projPool.push({
           x: ox, y: oy, z: sz,
@@ -2024,8 +2314,8 @@
           vz: ((tz - sz) / dist) * speed,
           tx, ty, tz,
           color: side === 'right' && i % 2 === 0 ? '#3b8eff' : '#ffd23b',
-          radius: side === 'right' ? 2.55 : 1.75,
-          life: 1.4,
+          radius: side === 'right' ? 3.35 : 2.35,
+          life: 1.45,
         });
       }
       state[side].recoil = 1;
@@ -2046,24 +2336,37 @@
       state.redRemaining = st.totalRed;
       state.blueSpawned = 0;
       state.shotsFired = 0;
+      state.cannonLv = 1;
+      sideBarrels[0].visible = false;
+      sideBarrels[1].visible = false;
+      muzzleRing.scale.setScalar(1.0);
       // Initial cannonX is slightly left-of-center to show clear aiming line, and red wave stays center
       state.cannonX = 0.55;
       state.targetCannonX = 0.55;
       state.cannonRecoil = 0;
       state.fireTimer = 0;
+      state.rapidTimer = 0;
       state.firing = true;
       state.redSpawnAcc = 0;
       state.bossSpawned = false;
       state.bonusX = -1.6;
       state.bonusDir = 1;
-      state.feverMeter = 18;
+      state.feverMeter = 30;
       state.feverTimer = 0;
+      state.freezeMeter = 60;
+      state.freezeTimer = 0;
+      state.strikeMeter = 45;
+      state.breachShieldTimer = 0;
+      state.crateSpawnTimer = 5.0;
+      state.cratesBroken = 0;
       state.peakMult = 3;
       state.hitstop = 0;
       state.shake = 0;
       state.left = { tier: 0, cost: st.leftCost, maxCost: st.leftCost, level: 0, fireTimer: 0.4, recoil: 0, spin: 0, punch: 0 };
       state.right = { tier: 0, cost: st.rightCost, maxCost: st.rightCost, level: 0, fireTimer: 0.35, recoil: 0, spin: 0, punch: 0 };
       seedInitialCanyonWave();
+      // Spawn one friendly opening charge crate on the bridge during active play
+      if (state.phase === 'playing') spawnCrate('charge', -2.0, 1.3);
       updateStationVisuals(0);
       syncHUD();
     }
@@ -2120,20 +2423,48 @@
 
       const st = getStage();
 
-      // Fever countdown
-      if (state.feverTimer > 0) {
-        state.feverTimer = Math.max(0, state.feverTimer - dt);
+      // Fever, Freeze, Strike & Breach timers
+      if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - dt);
+      if (state.freezeTimer > 0) state.freezeTimer = Math.max(0, state.freezeTimer - dt);
+      if (state.rapidTimer > 0) state.rapidTimer = Math.max(0, state.rapidTimer - dt);
+      if (state.breachShieldTimer > 0) state.breachShieldTimer = Math.max(0, state.breachShieldTimer - dt);
+      if (state.feverTimer <= 0) state.freezeMeter = Math.min(100, state.freezeMeter + dt * (100 / 16));
+      state.strikeMeter = Math.min(100, state.strikeMeter + dt * (100 / 20));
+      state.feverMeter = Math.min(100, state.feverMeter + dt * 1.15);
+
+      // Tint red soldiers icy cyan while frozen!
+      if (state.freezeTimer > 0) {
+        redInst.material.color.lerp(tmpCol.set('#67d5ff'), clamp(dt * 8, 0, 1));
+      } else {
+        redInst.material.color.lerp(tmpCol.set('#d82929'), clamp(dt * 6, 0, 1));
       }
 
-      // Smooth cannon steering + wheel spin
+      // Snappier steering + horizontal bank tilt + squash/stretch recoil
       const prevX = state.cannonX;
-      state.cannonX = lerp(state.cannonX, clamp(state.targetCannonX, BP.cannon.xMin, BP.cannon.xMax), clamp(dt * 15, 0, 1));
+      state.cannonX = lerp(state.cannonX, clamp(state.targetCannonX, BP.cannon.xMin, BP.cannon.xMax), clamp(dt * 24, 0, 1));
       const dxCannon = state.cannonX - prevX;
       cannonGroup.position.x = state.cannonX;
-      for (const w of cannonWheels) w.rotation.y -= dxCannon * 1.6;
-      state.cannonRecoil = Math.max(0, state.cannonRecoil - dt * 7.5);
+      cannonGroup.rotation.z = lerp(cannonGroup.rotation.z, clamp(-dxCannon * 0.35, -0.18, 0.18), clamp(dt * 16, 0, 1));
+      for (const w of cannonWheels) w.rotation.y -= dxCannon * 1.9;
+      state.cannonRecoil = Math.max(0, state.cannonRecoil - dt * 8.5);
       cannonBarrelGrp.position.z = state.cannonRecoil * 0.34;
       cannonBarrelGrp.rotation.x = state.cannonRecoil * 0.06;
+      const sq = state.cannonRecoil * 0.14;
+      cannonBarrelGrp.scale.set(1 + sq * 0.7, 1 + sq * 0.7, 1 - sq);
+
+      // Dynamic aim guide color (gold on turrets, bright yellow on multiplier gate, cyan on crate)
+      const aimCrate = cratePool.some((c) => Math.abs(c.x - state.cannonX) < 0.95);
+      if (aimCrate) aimGuideMat.color.set('#38bdf8');
+      else if (Math.abs(state.cannonX - BP.stations.left.x) < BP.stations.left.width / 2 || Math.abs(state.cannonX - BP.stations.right.x) < BP.stations.right.width / 2) aimGuideMat.color.set('#fbbf24');
+      else if (Math.abs(state.cannonX - BP.stations.center.x) < BP.stations.center.width / 2) aimGuideMat.color.set('#fef08a');
+      else aimGuideMat.color.set('#7dd3fc');
+      aimGuideMat.opacity = state.feverTimer > 0 ? 0.34 : 0.2;
+
+      // Champion charge ring glow (fills every 15 shots)
+      const champProg = (state.shotsFired % 15) / 15;
+      chargeRing.scale.setScalar(0.85 + champProg * 0.32);
+      chargeRingMat.color.set(champProg > 0.78 ? '#fde047' : '#38bdf8');
+      chargeRingMat.opacity = 0.3 + champProg * 0.6;
 
       // Sweeping tactical x2 bonus gate
       state.bonusX += state.bonusDir * st.bonusSpeed * dt;
@@ -2141,28 +2472,90 @@
       if (state.bonusX < BP.bonusGate.xMin) { state.bonusX = BP.bonusGate.xMin; state.bonusDir = 1; }
       bonusGroup.position.x = state.bonusX;
 
-      // Cannon firing blue soldiers (+ faster during Fever!)
+      // Supply crate spawning & drift across mid-bridge
+      state.crateSpawnTimer -= dt;
+      if (state.crateSpawnTimer <= 0) {
+        state.crateSpawnTimer = 9.0 + rand() * 3.0;
+        spawnCrate();
+      }
+      for (let i = cratePool.length - 1; i >= 0; i--) {
+        const c = cratePool[i];
+        c.x += c.vx * dt;
+        if (c.x > 4.6) { c.x = 4.6; c.vx = -Math.abs(c.vx); }
+        if (c.x < -4.6) { c.x = -4.6; c.vx = Math.abs(c.vx); }
+        c.punch = Math.max(0, c.punch - dt * 6);
+        const sc = 1 + c.punch * 0.16;
+        c.mesh.position.set(c.x, Math.sin(state.time * 4 + i) * 0.05, c.z);
+        c.mesh.scale.set(sc, sc, sc);
+      }
+
+      // Process homing golden charge orbs flying from broken charge crates into turrets
+      for (let i = chargeOrbPool.length - 1; i >= 0; i--) {
+        const o = chargeOrbPool[i];
+        o.t += dt * 2.1;
+        if (o.t < 0) continue;
+        if (o.t >= 1) {
+          feedTurret(o.side, o.tx, 0.8, o.tz, o.amount);
+          chargeOrbPool.splice(i, 1);
+          continue;
+        }
+        const ox = lerp(o.x, o.tx, o.t);
+        const oz = lerp(o.z, o.tz, o.t);
+        const oy = lerp(o.y, o.ty, o.t) + Math.sin(o.t * Math.PI) * 2.1;
+        spawnPart(ox, oy, oz, 0, 0.15, 0, '#ffe26a', 0.85, 0.14, 0);
+      }
+
+      // Process staggered carpet airstrike shells sweeping up the S-curve canyon
+      for (let i = airstrikeQueue.length - 1; i >= 0; i--) {
+        const a = airstrikeQueue[i];
+        a.delay -= dt;
+        if (a.delay <= 0) {
+          projPool.push({
+            x: a.tx + (rand() - 0.5) * 1.4,
+            y: a.ty + 15.5,
+            z: a.tz + 1.2,
+            vx: (rand() - 0.5) * 1.5,
+            vy: -28,
+            vz: -2.0,
+            tx: a.tx, ty: a.ty, tz: a.tz,
+            color: i % 2 === 0 ? '#ff6a2b' : '#ffe264',
+            radius: 3.85,
+            life: 0.9,
+          });
+          airstrikeQueue.splice(i, 1);
+        }
+      }
+
+      // Cannon firing blue soldiers (scales with Cannon Lv.1..5 + Rapid-Fire + Fever!)
       if (state.firing) {
         state.fireTimer -= dt;
-        const interval = state.feverTimer > 0 ? 0.09 : 0.145;
+        const lvRate = [0.145, 0.125, 0.115, 0.105, 0.095][clamp(state.cannonLv - 1, 0, 4)];
+        const multSpeed = (state.feverTimer > 0 ? 0.58 : 1.0) * (state.rapidTimer > 0 ? 0.65 : 1.0);
+        const interval = Math.max(0.055, lvRate * multSpeed);
         if (state.fireTimer <= 0) {
           state.fireTimer = interval;
-          const burst = state.feverTimer > 0 ? 3 : 2;
+          const baseBurst = state.cannonLv >= 5 ? 5 : state.cannonLv >= 4 ? 4 : state.cannonLv >= 3 ? 3 : 2;
+          const burst = Math.min(6, baseBurst + (state.feverTimer > 0 ? 1 : 0) + (state.rapidTimer > 0 ? 1 : 0));
           for (let i = 0; i < burst; i++) {
-            const spread = (i - (burst - 1) / 2) * 0.36;
-            spawnBlueUnit(state.cannonX + spread, BP.cannon.z + BP.cannon.muzzleOffsetZ, spread * 0.45);
+            const spread = (i - (burst - 1) / 2) * 0.33;
+            spawnBlueUnit(state.cannonX + spread, BP.cannon.z + BP.cannon.muzzleOffsetZ, spread * 0.42);
           }
           state.shotsFired++;
+          // Every 15 shots automatically launch an Armored Blue Champion!
+          if (state.shotsFired % 15 === 0) {
+            spawnGiant('blue', state.cannonX, BP.cannon.z - 1.35, 18, 1);
+            spawnRing(state.cannonX, 0.1, BP.cannon.z - 1.0, '#38bdf8', 2.2, 0.38);
+          }
           state.cannonRecoil = 0.85;
-          spawnPart(state.cannonX, 1.15, BP.cannon.z - 1.35, (rand() - 0.5) * 1.2, 1.4, -2.2, '#e6f0ff', 0.9, 0.24, 0);
+          spawnPart(state.cannonX, 1.15, BP.cannon.z - 1.35, (rand() - 0.5) * 1.2, 1.4, -2.2, state.feverTimer > 0 ? '#fde047' : '#e6f0ff', 0.9, 0.24, 0);
           audio.cannon();
         }
       }
 
-      // Auto-firing unlocked turrets
+      // Auto-firing unlocked turrets (doubled during Fever!)
       if (state.left.level > 0) {
         state.left.fireTimer -= dt;
-        const cd = Math.max(0.45, 1.15 - state.left.level * 0.18);
+        const cd = Math.max(0.32, (1.05 - state.left.level * 0.18) * (state.feverTimer > 0 ? 0.55 : 1.0));
         if (state.left.fireTimer <= 0) {
           state.left.fireTimer = cd;
           fireRocketSalvo('left');
@@ -2170,7 +2563,7 @@
       }
       if (state.right.level > 0) {
         state.right.fireTimer -= dt;
-        const cd = state.feverTimer > 0 ? 0.32 : 0.52;
+        const cd = state.feverTimer > 0 ? 0.28 : 0.46;
         if (state.right.fireTimer <= 0) {
           state.right.fireTimer = cd;
           fireRocketSalvo('right');
@@ -2216,6 +2609,33 @@
             b.bonusPassed = true;
             spawnBlueUnit(b.x + 0.35, b.z - 0.3, 0.65, true, false);
             audio.gate();
+          }
+
+          // Check hit on shootable 3D supply crates on mid-bridge
+          let hitCrate = false;
+          for (let ci = cratePool.length - 1; ci >= 0; ci--) {
+            const c = cratePool[ci];
+            if (Math.abs(b.z - c.z) < 0.72 && Math.abs(b.x - c.x) < 0.8) {
+              c.hp--;
+              c.punch = 1;
+              audio.crateHit();
+              spawnPart(c.x, 0.7, c.z, (rand() - 0.5) * 3, 2.5, (rand() - 0.5) * 3, c.spec.accent, 0.65, 0.25, 12);
+              if (c.hp <= 0) {
+                applyCrateReward(c);
+                crateLayer.remove(c.mesh);
+                if (c.labelEntry?.tex) c.labelEntry.tex.dispose();
+                if (c.label?.material) c.label.material.dispose();
+                cratePool.splice(ci, 1);
+              } else {
+                updateLabelCanvas(c.labelEntry, `${c.spec.icon}${c.hp}`, c.spec.accent);
+              }
+              hitCrate = true;
+              break;
+            }
+          }
+          if (hitCrate) {
+            bluePool.splice(i, 1);
+            continue;
           }
 
           // Center yellow multiplier gate triggers on apron (z <= cSt.z + 1.45) with tactile repulsion push
@@ -2272,11 +2692,12 @@
         }
       }
 
-      // Red soldiers funnel down center lane past frontline so left 10 & right 290 turrets stay feedable!
+      // Red soldiers funnel down center lane; slowed to 0.22x during Freeze, protected by Breach Shield barrier!
+      const freezeFactor = state.freezeTimer > 0 ? 0.22 : 1.0;
       for (let i = redPool.length - 1; i >= 0; i--) {
         const r = redPool[i];
         if (r.t < 1.0) {
-          r.t += dt * (r.speed / 27.5);
+          r.t += dt * (r.speed / 27.5) * freezeFactor;
           if (r.t >= 1.0) {
             r.t = 1.0;
             r.bridgeLaneX = clamp((rand() - 0.5) * 3.8 - 0.2, -2.3, 2.2);
@@ -2291,16 +2712,27 @@
         } else {
           r.x = lerp(r.x, r.bridgeLaneX, clamp(dt * 2.2, 0, 1));
           r.y = 0;
-          r.z += r.speed * 0.88 * dt;
+          r.z += r.speed * 0.88 * freezeFactor * dt;
           if (r.z > BP.bridge.zMax - 0.6) {
             redPool.splice(i, 1);
             state.redRemaining = Math.max(0, state.redRemaining - 1);
-            state.hp = Math.max(0, state.hp - 1);
-            state.shake = Math.max(state.shake, 0.55);
-            audio.boom();
-            if (state.hp <= 0) {
-              endGame('defeat');
-              return;
+            if (state.breachShieldTimer <= 0) {
+              state.hp = Math.max(0, state.hp - 1);
+              state.breachShieldTimer = 1.25;
+              state.shake = Math.max(state.shake, 0.55);
+              audio.boom();
+              spawnRing(0, 0.14, BP.bridge.zMax - 1.2, '#38bdf8', 7.5, 0.55);
+              // Clear clustered reds near the rear breach line so one wave never wipes multiple HP at once
+              for (let k = redPool.length - 1; k >= 0; k--) {
+                if (redPool[k].z > BP.bridge.zMax - 4.2) {
+                  spawnPart(redPool[k].x, 0.4, redPool[k].z, (rand() - 0.5) * 3, 3.0, -3.0, '#7dd3fc', 0.65, 0.35, 11);
+                  redPool.splice(k, 1);
+                }
+              }
+              if (state.hp <= 0) {
+                endGame('defeat');
+                return;
+              }
             }
           }
         }
@@ -2315,13 +2747,16 @@
           if (dz > 0.72 || dz < -0.72) continue;
           const dx = b.x - r.x;
           if (dx * dx + dz * dz < 0.44) {
-            spawnPart((b.x + r.x) * 0.5, (b.y + r.y) * 0.5 + 0.45, (b.z + r.z) * 0.5, (rand() - 0.5) * 3.5, 2.5 + rand() * 2, (rand() - 0.5) * 3.5, '#ff4d4d', 0.65, 0.25, 11);
+            spawnPart((b.x + r.x) * 0.5, (b.y + r.y) * 0.5 + 0.45, (b.z + r.z) * 0.5, (rand() - 0.5) * 3.5, 2.5 + rand() * 2, (rand() - 0.5) * 3.5, state.freezeTimer > 0 ? '#a5f3fc' : '#ff4d4d', 0.65, 0.25, 11);
             audio.clash();
             redPool.splice(j, 1);
             bluePool.splice(i, 1);
             state.kills++;
+            state.gold += rand() < 0.28 ? 1 : 0;
             state.redRemaining = Math.max(0, state.redRemaining - 1);
-            state.feverMeter = Math.min(100, state.feverMeter + 0.16);
+            state.feverMeter = Math.min(100, state.feverMeter + 0.42);
+            state.freezeMeter = Math.min(100, state.freezeMeter + 0.22);
+            state.strikeMeter = Math.min(100, state.strikeMeter + 0.2);
             break;
           }
         }
@@ -2356,8 +2791,11 @@
               g.hitFlash = 1;
               if (g.hp <= 0) {
                 spawnExplosion(g.x, g.y + 0.8, g.z, '#ff5938', 20, 1.15);
+                spawnRing(g.x, g.y + 0.08, g.z, '#ff8f4f', 3.0, 0.45);
                 spawnGoldBurst(g.x, g.y + 1.0, g.z, 8);
+                spawnCrate(null, clamp(g.x, -3.5, 3.5), clamp(g.z, -0.4, 2.3));
                 state.gold += 15;
+                checkCannonEvolution();
                 state.kills += 5;
                 giantPool.splice(i, 1);
                 break;
@@ -2365,8 +2803,20 @@
             }
           }
         } else {
-          // Blue Champion plows straight up crushing reds!
+          // Blue Champion contributes -15 if marching directly into a turret bay, otherwise plows up crushing reds!
           g.z -= g.speed * dt;
+          if (g.z <= BP.stations.left.z + 1.0 && g.z >= BP.stations.left.z - 0.8) {
+            if (state.left.cost > 0 && Math.abs(g.x - BP.stations.left.x) <= BP.stations.left.width / 2 + 0.3) {
+              feedTurret('left', BP.stations.left.x, 0.6, BP.stations.left.z, 15);
+              giantPool.splice(i, 1);
+              continue;
+            }
+            if (state.right.cost > 0 && Math.abs(g.x - BP.stations.right.x) <= BP.stations.right.width / 2 + 0.3) {
+              feedTurret('right', BP.stations.right.x, 0.8, BP.stations.right.z, 15);
+              giantPool.splice(i, 1);
+              continue;
+            }
+          }
           if (g.z < BP.bridge.zMin) {
             g.t -= dt * (g.speed / 28);
             const s = sampleCanyon(g.t);
@@ -2375,7 +2825,7 @@
           }
           for (let j = redPool.length - 1; j >= 0; j--) {
             const r = redPool[j];
-            if (Math.abs(r.z - g.z) < 1.0 && Math.abs(r.x - g.x) < 1.0) {
+            if (Math.abs(r.z - g.z) < 1.05 && Math.abs(r.x - g.x) < 1.05) {
               redPool.splice(j, 1);
               state.kills++;
               state.redRemaining = Math.max(0, state.redRemaining - 1);
@@ -2399,8 +2849,9 @@
         const hitGround = (p.z <= p.tz + 0.6 && p.vy < 0) || p.life <= 0 || p.y <= 0.1;
         if (hitGround) {
           spawnExplosion(p.x, Math.max(0.25, p.y), p.z, p.color === '#3b8eff' ? '#58c2ff' : '#ff9f2e', 14, 1.05);
+          spawnRing(p.x, Math.max(0.08, p.y - 0.1), p.z, p.color === '#3b8eff' ? '#58c2ff' : '#ffcf54', p.radius * 0.92, 0.4);
           audio.boom();
-          state.shake = Math.max(state.shake, 0.2);
+          state.shake = Math.max(state.shake, 0.22);
           const r2 = p.radius * p.radius;
           for (let j = redPool.length - 1; j >= 0; j--) {
             const r = redPool[j];
@@ -2409,7 +2860,9 @@
               redPool.splice(j, 1);
               state.kills++;
               state.redRemaining = Math.max(0, state.redRemaining - 1);
-              state.feverMeter = Math.min(100, state.feverMeter + 0.15);
+              state.feverMeter = Math.min(100, state.feverMeter + 0.35);
+              state.freezeMeter = Math.min(100, state.freezeMeter + 0.18);
+              state.strikeMeter = Math.min(100, state.strikeMeter + 0.15);
             }
           }
           for (let j = giantPool.length - 1; j >= 0; j--) {
@@ -2417,12 +2870,14 @@
             if (g.team !== 'red') continue;
             const dx = g.x - p.x, dz = g.z - p.z;
             if (dx * dx + dz * dz < r2 * 1.35) {
-              g.hp -= 3;
+              g.hp -= 4;
               g.hitFlash = 1;
               if (g.hp <= 0) {
                 spawnExplosion(g.x, g.y + 0.8, g.z, '#ff6d30', 22, 1.25);
                 spawnGoldBurst(g.x, g.y + 1.0, g.z, 10);
+                spawnCrate(null, clamp(g.x, -3.5, 3.5), clamp(g.z, -0.4, 2.3));
                 state.gold += 20;
+                checkCannonEvolution();
                 giantPool.splice(j, 1);
               }
             }
@@ -2447,6 +2902,13 @@
         cn.x += cn.vx * dt; cn.y += cn.vy * dt; cn.z += cn.vz * dt;
         cn.vy -= 14 * dt; cn.rot += 8 * dt;
         if (cn.y < 0.16) { cn.y = 0.16; cn.vy *= -0.45; }
+      }
+      for (let i = ringPool.length - 1; i >= 0; i--) {
+        const rg = ringPool[i];
+        rg.life -= dt;
+        if (rg.life <= 0) { ringPool.splice(i, 1); continue; }
+        const p = 1 - rg.life / rg.maxLife;
+        rg.scale = lerp(0.35, rg.maxScale, 1 - (1 - p) * (1 - p));
       }
 
       // Stage victory / endless wave progression
@@ -2562,6 +3024,22 @@
         coinInst.setMatrixAt(i, dummy.matrix);
       }
       coinInst.instanceMatrix.needsUpdate = true;
+
+      // 3D expanding shockwave rings
+      ringInst.count = ringPool.length;
+      for (let i = 0; i < ringPool.length; i++) {
+        const rg = ringPool[i];
+        const k = clamp(rg.life / rg.maxLife, 0, 1);
+        dummy.position.set(rg.x, rg.y, rg.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(rg.scale, 0.65 + k * 0.65, rg.scale);
+        dummy.updateMatrix();
+        ringInst.setMatrixAt(i, dummy.matrix);
+        tmpCol.set(rg.colorHex);
+        ringInst.setColorAt(i, tmpCol);
+      }
+      ringInst.instanceMatrix.needsUpdate = true;
+      if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
     }
 
     // =========================================================================
@@ -2580,7 +3058,14 @@
     const stageTagEl = document.getElementById('stageTag');
     const goldValEl = document.getElementById('goldVal');
     const feverFillEl = document.getElementById('feverFill');
+    const feverTxtEl = document.getElementById('feverTxt');
+    const freezeFillEl = document.getElementById('freezeFill');
+    const freezeTxtEl = document.getElementById('freezeTxt');
+    const strikeFillEl = document.getElementById('strikeFill');
+    const strikeTxtEl = document.getElementById('strikeTxt');
     const btnFever = document.getElementById('btnFever');
+    const btnFreeze = document.getElementById('btnFreeze');
+    const btnStrike = document.getElementById('btnStrike');
     const btnMute = document.getElementById('btnMute');
 
     // Build stage selection pills
@@ -2615,15 +3100,33 @@
       goldValEl.textContent = String(state.gold);
       const pips = hpPipsEl.children;
       for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('lost', i >= state.hp);
+      // Freeze button (Q)
+      const frzReady = state.freezeMeter >= 100;
+      freezeFillEl.style.width = `${clamp(state.freezeMeter, 0, 100).toFixed(1)}%`;
+      btnFreeze.disabled = !frzReady;
+      btnFreeze.classList.toggle('ready', frzReady);
+      freezeTxtEl.textContent = state.freezeTimer > 0 ? `冰封 ${state.freezeTimer.toFixed(1)}s` : '冰封';
+
+      // Airstrike button (E)
+      const strReady = state.strikeMeter >= 100;
+      strikeFillEl.style.width = `${clamp(state.strikeMeter, 0, 100).toFixed(1)}%`;
+      btnStrike.disabled = !strReady;
+      btnStrike.classList.toggle('ready', strReady);
+      strikeTxtEl.textContent = airstrikeQueue.length > 0 ? '轰炸中!' : '轰炸';
+
+      // Fever button (Space)
       if (state.feverTimer > 0) {
-        feverFillEl.style.width = `${((state.feverTimer / 7.5) * 100).toFixed(1)}%`;
-        btnFever.textContent = `狂热 ${state.feverTimer.toFixed(1)}s`;
+        feverFillEl.style.width = `${((state.feverTimer / 8.0) * 100).toFixed(1)}%`;
+        feverTxtEl.textContent = `狂热 ${state.feverTimer.toFixed(1)}s`;
         btnFever.disabled = true;
+        btnFever.classList.remove('ready');
         btnFever.classList.add('active');
       } else {
+        const fReady = state.feverMeter >= 100;
         feverFillEl.style.width = `${clamp(state.feverMeter, 0, 100).toFixed(1)}%`;
-        btnFever.textContent = '×99 狂热';
-        btnFever.disabled = state.feverMeter < 100;
+        feverTxtEl.textContent = '×99 狂热';
+        btnFever.disabled = !fReady;
+        btnFever.classList.toggle('ready', fReady);
         btnFever.classList.remove('active');
       }
       dragHint.classList.toggle('hidden', state.phase !== 'playing' || state.hasMoved);
@@ -2632,8 +3135,8 @@
     function startGame(idx = state.stageIdx) {
       audio.init();
       audio.tap();
-      resetStage(idx);
       state.phase = 'playing';
+      resetStage(idx);
       document.getElementById('toastBanner').classList.remove('show');
       clearTimeout(showToast._tid);
       titleOverlay.classList.add('hidden');
@@ -2662,6 +3165,8 @@
     }
 
     document.getElementById('btnStart').addEventListener('click', () => startGame(state.stageIdx));
+    btnFreeze.addEventListener('click', () => { audio.init(); triggerFreeze(); });
+    btnStrike.addEventListener('click', () => { audio.init(); triggerAirstrike(); });
     btnFever.addEventListener('click', () => { audio.init(); triggerFever(); });
     btnMute.addEventListener('click', () => {
       audio.init();
@@ -2713,6 +3218,8 @@
     window.addEventListener('keydown', (e) => {
       if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') { keys.left = true; state.hasMoved = true; }
       if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') { keys.right = true; state.hasMoved = true; }
+      if ((e.key === 'q' || e.key === 'Q') && state.phase === 'playing') { audio.init(); triggerFreeze(); }
+      if ((e.key === 'e' || e.key === 'E') && state.phase === 'playing') { audio.init(); triggerAirstrike(); }
       if (e.key === ' ' && state.phase === 'playing') { e.preventDefault(); audio.init(); triggerFever(); }
       if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (state.phase === 'playing' || state.phase === 'paused')) {
         state.phase = state.phase === 'playing' ? 'paused' : 'playing';
@@ -2787,14 +3294,21 @@
       setCannonX: (x) => { state.cannonX = state.targetCannonX = clamp(x, BP.cannon.xMin, BP.cannon.xMax); state.hasMoved = true; },
       setFiring: (v) => { state.firing = Boolean(v); },
       triggerFever: () => { state.feverMeter = 100; triggerFever(); },
+      triggerFreeze: () => { state.freezeMeter = 100; triggerFreeze(); },
+      triggerAirstrike: () => { state.strikeMeter = 100; triggerAirstrike(); },
+      spawnCrate: (type = 'charge', x = -2.0, z = 1.4) => spawnCrate(type, x, z),
       unlockTurret: (side) => unlockTurretDirect(side),
       setShowcase: (m) => applyShowcase(m),
       getState: () => ({
         phase: state.phase,
         stageIdx: state.stageIdx,
         hp: state.hp,
+        maxHp: state.maxHp,
         gold: state.gold,
         kills: state.kills,
+        cannonLv: state.cannonLv,
+        crateCount: cratePool.length,
+        cratesBroken: state.cratesBroken,
         redCount: redPool.length,
         blueCount: bluePool.length,
         blueSpawned: state.blueSpawned,
@@ -2806,6 +3320,8 @@
         gateMultiplier: currentGateMultiplier(),
         peakMult: state.peakMult,
         feverTimer: state.feverTimer,
+        freezeTimer: state.freezeTimer,
+        airstrikePending: airstrikeQueue.length,
       }),
     };
 
@@ -2832,8 +3348,8 @@
       lastTs = ts;
 
       if (state.phase === 'playing') {
-        if (keys.left) state.targetCannonX -= 8.8 * rawDt;
-        if (keys.right) state.targetCannonX += 8.8 * rawDt;
+        if (keys.left) state.targetCannonX -= 11.2 * rawDt;
+        if (keys.right) state.targetCannonX += 11.2 * rawDt;
       }
 
       acc += rawDt;
