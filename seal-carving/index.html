@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>山河印记 · 铁笔游山河</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='8' fill='%23c43224'/%3E%3Crect x='11' y='11' width='42' height='42' rx='4' fill='none' stroke='%23f7eedc' stroke-width='2.5'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='serif' font-weight='bold' fill='%23f7eedc'%3E印%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -299,21 +302,21 @@
     }
 
     .bench-side {
-      width: 210px;
+      width: 226px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       overflow-y: auto;
       scrollbar-width: none;
     }
     .bench-side::-webkit-scrollbar { display: none; }
 
     .side-card {
-      padding: 11px 12px;
+      padding: 9px 11px;
       border-radius: 8px;
       font-size: 12.5px;
-      line-height: 1.45;
+      line-height: 1.4;
     }
     .side-title {
       font-size: 12px;
@@ -768,29 +771,46 @@
             <div class="stat-chip"><strong id="biteStat">0</strong>切刀咬石</div>
             <div class="stat-chip"><strong id="slipStat">0</strong>滑刀</div>
           </div>
-          <div style="display:flex;gap:5px;margin-top:8px;">
-            <button class="ghost-btn" id="btnHone" style="flex:1;padding:0 6px;">磨刀 (H)</button>
-            <button class="ghost-btn" id="btnBrush" style="flex:1;padding:0 6px;">拂粉 (B)</button>
+          <!-- 转刀调角控件 (平刃 / 角入出锋) -->
+          <div style="margin-top:8px;padding-top:7px;border-top:1px dashed #bfa686;">
+            <div class="meter-row">
+              <span>转刀角（滚轮 / Q E）</span>
+              <strong id="knifeAngleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">35°</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+              <canvas id="angle-dial" width="38" height="38" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid #9d8263;background:#fbf5e8;cursor:pointer;" title="点按旋转 15°"></canvas>
+              <input type="range" id="knifeAngleSlider" min="0" max="175" step="5" value="35" style="flex:1;min-width:0;" />
+            </div>
+            <div style="display:flex;gap:3px;margin-top:5px;">
+              <button class="ghost-btn angle-preset" data-ang="0" style="flex:1;height:24px;padding:0;font-size:11px;">0°</button>
+              <button class="ghost-btn angle-preset" data-ang="45" style="flex:1;height:24px;padding:0;font-size:11px;">45°</button>
+              <button class="ghost-btn angle-preset" data-ang="90" style="flex:1;height:24px;padding:0;font-size:11px;">90°</button>
+              <button class="ghost-btn angle-preset" data-ang="135" style="flex:1;height:24px;padding:0;font-size:11px;">135°</button>
+            </div>
+            <button class="ghost-btn active" id="btnBladeTilt" style="width:100%;height:26px;margin-top:4px;font-size:11px;">角入出锋 (F) · 三角锋</button>
+          </div>
+          <!-- 下刀力度与收笔减力 -->
+          <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #bfa686;">
+            <div class="meter-row">
+              <span>下刀力度 (W/S · Shift轻)</span>
+              <strong id="forceVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">75%</strong>
+            </div>
+            <input type="range" id="forceSlider" min="25" max="100" step="5" value="75" style="width:100%;margin-top:2px;" />
+            <div style="display:flex;gap:3px;margin-top:4px;">
+              <button class="ghost-btn force-preset" data-force="0.35" style="flex:0 0 34px;height:24px;padding:0;font-size:11px;">轻</button>
+              <button class="ghost-btn force-preset" data-force="0.75" style="flex:0 0 34px;height:24px;padding:0;font-size:11px;">中</button>
+              <button class="ghost-btn force-preset" data-force="1.0"  style="flex:0 0 34px;height:24px;padding:0;font-size:11px;">重</button>
+              <button class="ghost-btn active" id="btnAutoTaper" style="flex:1;height:24px;padding:0 4px;font-size:10.5px;">收笔减力 (T)</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:6px;">
+            <button class="ghost-btn" id="btnHone" style="flex:1;height:30px;padding:0 6px;">磨刀 (H)</button>
+            <button class="ghost-btn" id="btnBrush" style="flex:1;height:30px;padding:0 6px;">拂粉 (B)</button>
           </div>
           <div id="lampRow" style="display:none;margin-top:7px;">
             <div class="meter-row"><span>斜灯角度</span><span id="lampVal">-42°</span></div>
             <input type="range" id="lampSlider" min="-160" max="20" value="-42" style="width:100%;" />
           </div>
-        </div>
-
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>自定私印</span></div>
-          <div class="custom-row">
-            <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
-            <select class="custom-input" id="customStyleSelect" style="flex:0 0 82px;">
-              <option value="baiwen">白文</option>
-              <option value="zhuwen">朱文</option>
-              <option value="zhepai">浙派</option>
-              <option value="wanpai">皖派</option>
-              <option value="guxi">古玺</option>
-            </select>
-          </div>
-          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;margin-top:6px;">拓入印面</button>
         </div>
       </aside>
 
@@ -805,7 +825,7 @@
         </div>
       </div>
 
-      <aside class="bench-side">
+      <aside class="bench-side bench-right">
         <div class="side-card paper-panel">
           <div class="side-title"><span>朱砂试拓</span><span id="rotLabel">0°</span></div>
           <div class="mini-stamp-wrap">
@@ -823,6 +843,40 @@
           <div style="display:flex;gap:5px;margin-top:8px;">
             <button class="ghost-btn" id="btnToMap" style="flex:1;padding:0 6px;">寻石采料</button>
             <button class="ghost-btn" id="btnToComm" style="flex:1;padding:0 6px;">换委托</button>
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>自定私印</span><span class="tag" id="curFontTag">缪篆</span></div>
+          <div class="custom-row">
+            <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
+            <select class="custom-input" id="customStyleSelect" style="flex:0 0 68px;">
+              <option value="baiwen">白文</option>
+              <option value="zhuwen">朱文</option>
+              <option value="zhepai">浙派</option>
+              <option value="wanpai">皖派</option>
+              <option value="guxi">古玺</option>
+            </select>
+          </div>
+          <div class="custom-row">
+            <select class="custom-input" id="customFontSelect" title="选择印文字体">
+              <option value="xiaozhuan">小篆 · 玉筋</option>
+              <option value="miaozhuan" selected>汉印缪篆</option>
+              <option value="hanli">汉隶 · 隶书</option>
+              <option value="weibei">魏碑方楷</option>
+              <option value="xingkai">行楷闲章</option>
+              <option value="yuanzhu">元朱细篆</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:2px;font-size:11px;white-space:nowrap;cursor:pointer;color:var(--ink-soft);">
+              <input type="checkbox" id="customGridCheck" />界格
+            </label>
+          </div>
+          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;height:30px;margin-top:5px;">拓入印面</button>
+          <div class="side-title" style="margin-top:8px;font-size:11px;"><span>古代名家印文</span><span style="color:var(--ink-soft);" id="masterIdxTag">1/12</span></div>
+          <div class="custom-row">
+            <button class="ghost-btn" id="btnMasterPrev" style="width:26px;height:28px;padding:0;flex-shrink:0;" title="上一印">‹</button>
+            <select class="custom-input" id="masterSelect" style="height:28px;font-size:11.5px;" title="切换古代名家印文"></select>
+            <button class="ghost-btn" id="btnMasterNext" style="width:26px;height:28px;padding:0;flex-shrink:0;" title="下一印">›</button>
           </div>
         </div>
       </aside>
@@ -866,13 +920,20 @@
       <div class="grid-cards" id="shopGrid"></div>
     </section>
 
-    <!-- 4. COMMISSIONS -->
+    <!-- 4. COMMISSIONS & ANCIENT MASTERS -->
     <section class="view scroll-view" id="view-commissions">
       <div class="section-header">
-        <h2>文人治印委托</h2>
-        <span style="font-size:12.5px;color:var(--ink-soft);">涵括汉白文 · 细朱文 · 浙派 · 皖派 · 古玺</span>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <h2 id="commSectionTitle">文人治印委托</h2>
+          <div style="display:flex;gap:4px;">
+            <button class="ghost-btn active" id="subTabComm" style="height:28px;font-size:12px;padding:0 10px;">文人委托</button>
+            <button class="ghost-btn" id="subTabMasters" style="height:28px;font-size:12px;padding:0 10px;">名家名印 (12)</button>
+          </div>
+        </div>
+        <span style="font-size:12.5px;color:var(--ink-soft);">小篆 · 缪篆 · 汉隶 · 魏碑 · 行楷 · 元朱</span>
       </div>
       <div class="grid-cards" id="commGrid"></div>
+      <div class="grid-cards" id="masterGrid" style="display:none;"></div>
     </section>
 
     <!-- 5. ALBUM -->
@@ -970,6 +1031,30 @@
       wanpai: { id: 'wanpai', name: '皖派冲刀', mode: 'intaglio', pref: 'thrust', chipPref: 0.12, desc: '鼓励蓄力长推，线条劲挺利落' },
       guxi:   { id: 'guxi',   name: '战国古玺', mode: 'intaglio', pref: 'step',   chipPref: 0.65, desc: '鼓励击边做残，古拙残破有致' },
     };
+
+    const SEAL_FONTS = {
+      xiaozhuan: { id: 'xiaozhuan', name: '小篆 · 玉筋', short: '小篆', family: '"ZCOOL XiaoWei", "STFangsong", "FZKeBenFangSongS-R-GB", "STSong", serif', sx: 0.72, sy: 1.24, strokeMul: 0.030, join: 'round', cap: 'round', tiltDeg: 0,    flare: false },
+      miaozhuan: { id: 'miaozhuan', name: '汉印缪篆',     short: '缪篆', family: '"STSong", "Songti SC", "FZBoYaFangKanSongK", serif',                            sx: 0.96, sy: 1.04, strokeMul: 0.056, join: 'miter', cap: 'square', tiltDeg: 0,   flare: false },
+      hanli:     { id: 'hanli',     name: '汉隶 · 隶书', short: '汉隶', family: '"Baoli SC", "STLiti", "LiSu", "STSong", serif',                                 sx: 1.12, sy: 0.86, strokeMul: 0.036, join: 'round', cap: 'butt',   tiltDeg: 0,   flare: true  },
+      weibei:    { id: 'weibei',    name: '魏碑方楷',     short: '魏碑', family: '"HYWeiBeiJ", "Weibei SC", "FZChuSuiLiangkaiShuS", "STKaiti", serif',            sx: 0.92, sy: 1.06, strokeMul: 0.040, join: 'bevel', cap: 'square', tiltDeg: 0,   flare: false },
+      xingkai:   { id: 'xingkai',   name: '行楷闲章',     short: '行楷', family: '"Ma Shan Zheng", "Xingkai SC", "FZZJ-XYZXKJF", "LXGW WenKai", "STKaiti", serif', sx: 0.94, sy: 1.04, strokeMul: 0.022, join: 'round', cap: 'round', tiltDeg: -3.5, flare: false },
+      yuanzhu:   { id: 'yuanzhu',   name: '元朱细篆',     short: '元朱', family: '"ZCOOL XiaoWei", "FZKeBenFangSongS-R-GB", "STFangsong", "STSong", serif',       sx: 0.78, sy: 1.18, strokeMul: 0.014, join: 'round', cap: 'round', tiltDeg: 0,    flare: false },
+    };
+
+    const MASTER_SEALS = [
+      { id: 'm1',  era: '秦',   master: '铁线小篆', text: '山河无恙', font: 'xiaozhuan', style: 'zhuwen', mode: 'step',   grid: false, note: '玉筋铁线小篆，线条匀圆修长，清朗端庄。' },
+      { id: 'm2',  era: '西汉', master: '官印满白', text: '长乐未央', font: 'miaozhuan', style: 'baiwen', mode: 'step',   grid: true,  note: '汉印典范，田字界格浑厚朴茂、庄严气象。' },
+      { id: 'm3',  era: '西汉', master: '吉语印',   text: '大吉羊',   font: 'miaozhuan', style: 'baiwen', mode: 'step',   grid: false, note: '汉代三字吉语印，右一左二错落有致。' },
+      { id: 'm4',  era: '东汉', master: '急就章',   text: '千秋万岁', font: 'miaozhuan', style: 'baiwen', mode: 'step',   grid: true,  note: '端严方正，横平竖直满白布局。' },
+      { id: 'm5',  era: '元',   master: '赵孟頫',   text: '松雪斋',   font: 'yuanzhu',   style: 'zhuwen', mode: 'step',   grid: false, note: '元朱文开山鼻祖，圆润流美、细边留白。' },
+      { id: 'm6',  era: '明',   master: '文彭',     text: '三桥居士', font: 'xiaozhuan', style: 'zhuwen', mode: 'step',   grid: false, note: '明代文人流派印开山，清雅冲和、不激不厉。' },
+      { id: 'm7',  era: '明',   master: '何震',     text: '放情诗酒', font: 'miaozhuan', style: 'wanpai', mode: 'thrust', grid: false, note: '徽派开山，单刀猛利冲刀、爽利痛快。' },
+      { id: 'm8',  era: '清',   master: '丁敬',     text: '龙泓馆印', font: 'miaozhuan', style: 'zhepai', mode: 'step',   grid: false, note: '西泠八家之首，步步切刀、苍茫生涩。' },
+      { id: 'm9',  era: '清',   master: '邓石如',   text: '江流有声', font: 'hanli',     style: 'wanpai', mode: 'thrust', grid: false, note: '印从书出、以隶入篆、疏密对比强烈。' },
+      { id: 'm10', era: '清',   master: '赵之谦',   text: '悲盦居士', font: 'weibei',    style: 'baiwen', mode: 'step',   grid: false, note: '融魏碑入印，方折峻拔、奇崛清刚。' },
+      { id: 'm11', era: '清',   master: '吴昌硕',   text: '苦铁道人', font: 'xiaozhuan', style: 'guxi',   mode: 'step',   grid: false, note: '钝刀硬入、石鼓遗风、斑驳残破古拙。' },
+      { id: 'm12', era: '近代', master: '齐白石',   text: '借山翁',   font: 'hanli',     style: 'wanpai', mode: 'thrust', grid: false, note: '单刀直入、大刀阔斧、痛快淋漓。' },
+    ];
 
     const COMMISSIONS = [
       { id: 'c1',  patron: '青田塾师', title: '清风斋印', text: '清风',     style: 'baiwen', reward: 68,  desc: '两字满白，初学者宜用青田石试刀。' },
@@ -1077,16 +1162,21 @@
         o.connect(g); g.connect(this.master);
         o.start(t); o.stop(t + dur + 0.02);
       },
-      // Discrete stone-bite crunch!
-      bite(hardness = 0.9, brittleness = 0.5) {
-        const baseF = 1150 + hardness * 950 + (Math.random() - 0.5) * 280;
-        this.burst(0.048, baseF, 2.2, 0.24 + brittleness * 0.09, Math.random());
-        this.burst(0.075, baseF * 2.1, 4.5, 0.12, Math.random());
-        this.tone(175 + hardness * 65, 68, 0.042, 'triangle', 0.12);
+      // Discrete stone-bite crunch! (scales with force)
+      bite(hardness = 0.9, brittleness = 0.5, force = 0.75) {
+        const f = clamp(force, 0.2, 1.0);
+        const baseF = 1150 + hardness * 950 + (1 - f) * 420 + (Math.random() - 0.5) * 260;
+        this.burst(0.042 + f * 0.015, baseF, 2.2, (0.14 + brittleness * 0.07) * (0.45 + f * 0.65), Math.random());
+        this.burst(0.068, baseF * 2.1, 4.5, 0.08 * (0.45 + f * 0.6), Math.random());
+        this.tone(175 + hardness * 65 - f * 25, 68, 0.042, 'triangle', 0.1 * (0.4 + f * 0.65));
       },
-      thrust(hardness = 0.9) {
-        const f = 900 + hardness * 850 + Math.random() * 240;
-        this.burst(0.055, f, 3.6, 0.14, Math.random());
+      thrust(hardness = 0.9, force = 0.75) {
+        const f = clamp(force, 0.2, 1.0);
+        const freq = 900 + hardness * 850 + (1 - f) * 350 + Math.random() * 220;
+        this.burst(0.052, freq, 3.6, 0.12 * (0.45 + f * 0.65), Math.random());
+      },
+      feather() {
+        this.burst(0.075, 2400, 3.8, 0.06, Math.random());
       },
       chip() {
         this.burst(0.06, 2200 + Math.random() * 600, 1.9, 0.26, Math.random());
@@ -1113,6 +1203,7 @@
         this.burst(0.03, f * 3.1, 4.0, 0.08, Math.random());
       },
       rotate() { this.tone(140, 210, 0.09, 'triangle', 0.1); this.burst(0.06, 480, 2.0, 0.08, Math.random()); },
+      turnKnife() { this.tone(390, 520, 0.028, 'triangle', 0.05); },
       stamp() {
         this.tone(135, 48, 0.22, 'sine', 0.28);
         this.burst(0.14, 420, 1.4, 0.14, Math.random());
@@ -1162,9 +1253,20 @@
       activeTab: 'bench',
       activeRegionId: 'qingtian',
       activeCommissionIdx: 0,
-      activeDraft: { title: '清风斋印', text: '清风', style: 'baiwen', reward: 68, isCustom: false },
+      activeDraft: { title: '清风斋印', text: '清风', style: 'baiwen', font: 'miaozhuan', grid: false, masterNote: '', reward: 68, isCustom: false },
+      activeMasterIdx: 0,
+      commSubTab: 'comm',
       mode: 'step', // step | thrust | chip
       rotDeg: 0,
+      knifeAngleDeg: 35, // Screen-space flat-blade edge orientation (0..180)
+      bladeTilt: 0.65,   // 0 = 平刃 symmetrical, 0.65 = 角入出锋 triangular calligraphic tip
+      force: 0.75,       // User-adjustable carving pressure (0.25..1.0)
+      shiftLight: false, // Holding Shift drops pressure mid-stroke for manual feathering
+      autoTaper: true,   // Automatically lighten & taper on stroke release (收笔减力)
+      penPressure: 1.0,  // Real stylus pressure when available
+      strokeDist: 0,
+      lastDirX: 0,
+      lastDirY: 1,
       sharpness: 1.0,
       lampAngleDeg: -42,
       bites: 0,
@@ -1269,15 +1371,16 @@
           hardness[i] = h;
         }
       }
-      renderDraftMask(game.activeDraft.text, game.activeDraft.style);
+      renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid);
       shadeRect(0, 0, GRID - 1, GRID - 1);
       previewDirty = true;
     }
 
-    // Authentic right-to-left seal composition mirrored horizontally onto the stone face
-    function renderDraftMask(text, styleId) {
+    // Authentic right-to-left seal composition with 6 selectable scripts + optional Han 田字界格
+    function renderDraftMask(text, styleId, fontId = 'miaozhuan', useGrid = false) {
       const clean = (text || '印').replace(/\s+/g, '').slice(0, 4) || '印';
       const style = STYLES[styleId] || STYLES.baiwen;
+      const fontProf = SEAL_FONTS[fontId] || SEAL_FONTS.miaozhuan;
       const off = document.createElement('canvas');
       off.width = GRID; off.height = GRID;
       const ctx = off.getContext('2d');
@@ -1293,36 +1396,59 @@
       u.textAlign = 'center';
       u.textBaseline = 'middle';
 
-      const drawChar = (ch, cx, cy, size, sx = 0.88, sy = 1.12) => {
+      const drawChar = (ch, cx, cy, size, baseSX = 0.9, baseSY = 1.08) => {
         u.save();
         u.translate(cx, cy);
+        if (fontProf.tiltDeg) u.rotate((fontProf.tiltDeg * Math.PI) / 180);
+        // Blend layout slot aspect with script proportion profile
+        const sx = baseSX * fontProf.sx;
+        const sy = baseSY * fontProf.sy;
         u.scale(sx, sy);
-        u.font = `900 ${size}px "STSong", "Songti SC", "Kaiti SC", "PingFang SC", serif`;
+        u.font = `900 ${size}px ${fontProf.family}`;
+        u.lineJoin = fontProf.join || 'round';
+        u.lineCap = fontProf.cap || 'round';
         u.fillText(ch, 0, 0);
-        // Slightly thicken for sturdy readable seal strokes
-        u.lineWidth = Math.max(1.8, size * 0.032);
-        u.strokeStyle = '#fff';
-        u.strokeText(ch, 0, 0);
+        if (fontProf.strokeMul > 0) {
+          u.lineWidth = Math.max(1.2, size * fontProf.strokeMul);
+          u.strokeStyle = '#fff';
+          u.strokeText(ch, 0, 0);
+        }
+        // Subtle Han clerical horizontal wave emphasis (蚕头燕尾 hint)
+        if (fontProf.flare) {
+          u.globalAlpha = 0.55;
+          u.fillText(ch, 1.5, 0);
+          u.fillText(ch, -1.5, 0.8);
+          u.globalAlpha = 1;
+        }
         u.restore();
       };
 
       const chars = Array.from(clean);
       if (chars.length === 1) {
-        drawChar(chars[0], 128, 128, 148, 0.92, 1.08);
+        drawChar(chars[0], 128, 128, 140, 0.95, 0.98);
       } else if (chars.length === 2) {
-        // Traditional vertical seal read right-to-left (for 2 chars centered side-by-side)
-        drawChar(chars[0], 172, 128, 108, 0.78, 1.32);
-        drawChar(chars[1], 84,  128, 108, 0.78, 1.32);
+        drawChar(chars[0], 172, 128, 102, 0.84, 1.15);
+        drawChar(chars[1], 84,  128, 102, 0.84, 1.15);
       } else if (chars.length === 3) {
-        drawChar(chars[0], 174, 128, 92, 0.78, 1.38);
-        drawChar(chars[1], 84,  84,  78, 0.84, 1.05);
-        drawChar(chars[2], 84,  174, 78, 0.84, 1.05);
+        drawChar(chars[0], 174, 128, 88, 0.84, 1.22);
+        drawChar(chars[1], 84,  84,  74, 0.90, 0.96);
+        drawChar(chars[2], 84,  174, 74, 0.90, 0.96);
       } else {
-        // Han 4-char grid (right column top->bottom, left column top->bottom)
-        drawChar(chars[0], 174, 82,  82, 0.84, 1.02);
-        drawChar(chars[1], 174, 174, 82, 0.84, 1.02);
-        drawChar(chars[2], 82,  82,  82, 0.84, 1.02);
-        drawChar(chars[3], 82,  174, 82, 0.84, 1.02);
+        drawChar(chars[0], 174, 82,  76, 0.92, 0.94);
+        drawChar(chars[1], 174, 174, 76, 0.92, 0.94);
+        drawChar(chars[2], 82,  82,  76, 0.92, 0.94);
+        drawChar(chars[3], 82,  174, 76, 0.92, 0.94);
+      }
+
+      // Authentic Han 田字界格 cross-dividers when enabled
+      if (useGrid && chars.length >= 2) {
+        u.strokeStyle = '#fff';
+        u.lineWidth = style.mode === 'relief' ? 3.5 : 4.2;
+        u.beginPath();
+        u.moveTo(128, 22); u.lineTo(128, GRID - 22);
+        if (chars.length >= 4) { u.moveTo(22, 128); u.lineTo(GRID - 22, 128); }
+        else if (chars.length === 3) { u.moveTo(22, 128); u.lineTo(128, 128); }
+        u.stroke();
       }
 
       // Mirror horizontally for real seal carving ("反刻正印")
@@ -1341,10 +1467,8 @@
           charMask[i] = isChar ? 1 : 0;
           const insideFace = x >= border && x < GRID - border && y >= border && y < GRID - border;
           if (style.mode === 'intaglio') {
-            // 白文: carve inside the character strokes
             draftMask[i] = isChar && insideFace ? 1 : 0;
           } else {
-            // 朱文: carve away background while keeping strokes & border frame intact
             draftMask[i] = !isChar && insideFace ? 1 : 0;
           }
         }
@@ -1459,14 +1583,90 @@
       }
     }
 
-    function chiselMark(cx, cy, dirX, dirY, widthPx, cutDepth, isStepBite = false, isChip = false) {
+    function getStoneKnifeRad() {
+      return ((game.knifeAngleDeg - game.rotDeg) * Math.PI) / 180;
+    }
+
+    function setKnifeAngle(deg, silent = false) {
+      const norm = ((Math.round(deg) % 180) + 180) % 180;
+      if (norm === game.knifeAngleDeg) return;
+      game.knifeAngleDeg = norm;
+      const valEl = document.getElementById('knifeAngleVal');
+      const sliderEl = document.getElementById('knifeAngleSlider');
+      if (valEl) valEl.textContent = `${norm}°`;
+      if (sliderEl) sliderEl.value = String(norm);
+      drawAngleDial();
+      if (!silent) audio.turnKnife();
+    }
+
+    function toggleBladeTilt() {
+      game.bladeTilt = game.bladeTilt > 0.1 ? 0.0 : 0.65;
+      const btn = document.getElementById('btnBladeTilt');
+      if (btn) {
+        const angled = game.bladeTilt > 0.1;
+        btn.classList.toggle('active', angled);
+        btn.textContent = angled ? '角入出锋 (F) · 三角锋' : '平刃 (F) · 方折头';
+      }
+      drawAngleDial();
+      audio.turnKnife();
+      toast(game.bladeTilt > 0.1 ? '已切至「角入出锋」三角笔锋' : '已切至「平刃」方折平头', 1.1);
+    }
+
+    function drawAngleDial() {
+      const d = document.getElementById('angle-dial');
+      if (!d) return;
+      const ctx = d.getContext('2d');
+      const W = d.width, H = d.height, cx = W / 2, cy = H / 2;
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(130, 98, 62, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, 4); ctx.lineTo(cx, H - 4); ctx.moveTo(4, cy); ctx.lineTo(W - 4, cy); ctx.stroke();
+      const rad = (game.knifeAngleDeg * Math.PI) / 180;
+      const ex = Math.cos(rad) * 13, ey = Math.sin(rad) * 13;
+      ctx.strokeStyle = '#2b2119';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - ex, cy - ey); ctx.lineTo(cx + ex, cy + ey); ctx.stroke();
+      if (game.bladeTilt > 0.1) {
+        ctx.fillStyle = '#c43224';
+        ctx.beginPath(); ctx.arc(cx + ex, cy + ey, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function getEffectiveForce() {
+      const base = game.shiftLight ? Math.min(game.force, 0.34) : game.force;
+      return clamp(base * game.penPressure, 0.15, 1.0);
+    }
+
+    function setForce(val, silent = false) {
+      const f = clamp(Math.round(Number(val) * 20) / 20, 0.25, 1.0);
+      game.force = f;
+      const pct = Math.round(f * 100);
+      const valEl = document.getElementById('forceVal');
+      const slEl = document.getElementById('forceSlider');
+      if (valEl) valEl.textContent = game.shiftLight ? `${pct}%·轻` : `${pct}%`;
+      if (slEl) slEl.value = String(pct);
+      if (!silent) audio.turnKnife();
+    }
+
+    function toggleAutoTaper() {
+      game.autoTaper = !game.autoTaper;
+      const btn = document.getElementById('btnAutoTaper');
+      if (btn) btn.classList.toggle('active', game.autoTaper);
+      audio.turnKnife();
+      toast(game.autoTaper ? '已开启「收笔减力」提刀出尖' : '已关闭「收笔减力」', 1.1);
+    }
+
+    // Razor-thin flat-chisel blade stamp using manual knife angle, asymmetric corner tilt & carving force!
+    function stampFlatBlade(cx, cy, widthPx, cutDepth, isChip = false, forceOverride = null) {
       const st = STONES[save.selectedStone] || STONES.fengmen;
-      // More natural flat-chisel groove profile + subtle rocky fracture so step-cuts form crisp overlapping wedges!
-      const rx = widthPx * 0.64;
-      const ry = isStepBite ? Math.max(4.4, widthPx * 0.56) : widthPx * 0.52;
-      const ang = Math.atan2(dirY, dirX);
-      const ca = Math.cos(-ang), sa = Math.sin(-ang);
-      const pad = Math.ceil(Math.max(rx, ry) + 4);
+      const f = clamp(forceOverride !== null ? forceOverride : getEffectiveForce(), 0.14, 1.0);
+      const bladeRad = isChip ? Math.PI * 0.25 : getStoneKnifeRad();
+      const halfLen = widthPx * 0.62 * (isChip ? 1.0 : lerp(0.36, 1.06, f));
+      const halfThick = Math.max(1.1, widthPx * (isChip ? 0.36 : 0.165 * lerp(0.55, 1.06, f)));
+      const effDepth = cutDepth * (isChip ? 1.0 : lerp(0.34, 1.04, f));
+      const ca = Math.cos(-bladeRad), sa = Math.sin(-bladeRad);
+      const pad = Math.ceil(Math.max(halfLen, halfThick) + 4);
       const x0 = Math.max(0, Math.floor(cx - pad));
       const y0 = Math.max(0, Math.floor(cy - pad));
       const x1 = Math.min(GRID - 1, Math.ceil(cx + pad));
@@ -1476,30 +1676,84 @@
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const dx = x - cx, dy = y - cy;
-          // Rotate into blade-local frame for authentic flat-chisel rectangular-wedge groove!
+          // lu runs along blade cutting edge, lv runs perpendicular (thickness)
           const lu = dx * ca - dy * sa;
           const lv = dx * sa + dy * ca;
-          // Superellipse norm (power 2.6) gives crisp chiseled flat-knife facets instead of bubbly dots!
-          const nd = Math.pow(Math.pow(Math.abs(lu / ry), 2.6) + Math.pow(Math.abs(lv / rx), 2.6), 1 / 2.6);
-          const i = y * GRID + x;
+          const aLu = Math.abs(lu) / halfLen;
+          const aLv = Math.abs(lv) / halfThick;
+          if (aLu > 1.55 || aLv > 2.2) continue;
 
-          if (nd < 1.0) {
+          const i = y * GRID + x;
+          if (aLu <= 1.0 && aLv <= 1.0) {
             if (gritMask[i]) hitGrit = true;
-            const edgeNoise = 0.9 + (hash2(x, y, 77) - 0.5) * (0.2 + st.brittleness * 0.25);
-            const prof = clamp((1 - Math.pow(nd, 2.2)) * 1.25, 0, 1) * edgeNoise;
-            const dInc = cutDepth * prof * (isStepBite ? 1.12 : 0.92);
+            // Corner-entry asymmetric depth creates genuine triangular calligraphic tips ("切出笔锋")!
+            const uNorm = (lu / halfLen + 1) * 0.5; // 0 heel -> 1 sharp leading corner
+            const tiltProfile = game.bladeTilt > 0.05 && !isChip
+              ? lerp(1.0, Math.pow(uNorm, 1.35), game.bladeTilt)
+              : 1.0;
+            // Crisp flat-edge bevel perpendicular to blade
+            const across = 1 - Math.pow(aLv, 2.2);
+            const edgeNoise = 0.92 + (hash2(x, y, 77) - 0.5) * (0.16 + st.brittleness * 0.22);
+            const dInc = effDepth * tiltProfile * clamp(across * 1.18, 0, 1) * edgeNoise;
             const prev = depth[i];
-            depth[i] = clamp(Math.max(prev, prev * 0.65 + dInc), 0, 1);
+            if (dInc > 0.05) depth[i] = clamp(Math.max(prev, dInc), 0, 1);
             dust[i] = Math.max(0, dust[i] * 0.35);
-          } else if (nd < 1.55) {
-            const rimAmt = (1 - (nd - 1.0) / 0.55) * (isChip ? 0.48 : 0.28);
-            dust[i] = clamp(dust[i] + rimAmt * (0.45 + hash2(x, y, 19) * 0.7), 0, 1);
+          } else {
+            // Subtle white stone powder pushed beside the blade edges (proportional to force)
+            const rimAmt = (isChip ? 0.36 : 0.22 * f) * clamp(1 - Math.max(aLu - 1, aLv - 1) * 0.9, 0, 1);
+            if (rimAmt > 0.02) dust[i] = clamp(dust[i] + rimAmt * (0.45 + hash2(x, y, 19) * 0.65), 0, 1);
           }
         }
       }
-      shadeRect(x0, y0, x1, y1);
+      return { x0, y0, x1, y1, hitGrit };
+    }
+
+    // Sweep the flat blade continuously from (u0,v0) -> (u1,v1) so thickness obeys W * |sin(θ - strokeDir)| * force!
+    function chiselMark(u0, v0, u1, v1, widthPx, cutDepth, isStepBite = false, isChip = false, forceOverride = null) {
+      const dist = Math.hypot(u1 - u0, v1 - v0);
+      const subSteps = isChip ? 1 : Math.max(1, Math.ceil(dist / 1.5));
+      let minX = GRID, minY = GRID, maxX = 0, maxY = 0, hitGrit = false;
+      for (let s = 0; s <= subSteps; s++) {
+        const t = subSteps === 0 ? 1 : s / subSteps;
+        const env = isStepBite
+          ? (t < 0.22 ? 1.0 : lerp(1.0, 0.78, (t - 0.22) / 0.78))
+          : 1.0;
+        const r = stampFlatBlade(lerp(u0, u1, t), lerp(v0, v1, t), widthPx * (isStepBite ? lerp(1.04, 0.88, t) : 1.0), cutDepth * env, isChip, forceOverride);
+        if (r.hitGrit) hitGrit = true;
+        if (r.x0 < minX) minX = r.x0;
+        if (r.y0 < minY) minY = r.y0;
+        if (r.x1 > maxX) maxX = r.x1;
+        if (r.y1 > maxY) maxY = r.y1;
+      }
+      if (minX <= maxX) shadeRect(minX, minY, maxX, maxY);
       previewDirty = true;
       return hitGrit;
+    }
+
+    // Authentic 「收笔减力 · 提刀出尖」 follow-through feather when lifting blade at stroke end!
+    function applyReleaseTaper() {
+      if (!game.autoTaper || game.mode === 'chip' || game.strokeDist < 8) return;
+      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
+      const startF = getEffectiveForce();
+      const taperLen = clamp(6.5 + startF * 6.5, 7, 13.5);
+      const steps = 8;
+      let minX = GRID, minY = GRID, maxX = 0, maxY = 0;
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const px = clamp(game.bladeU + game.lastDirX * taperLen * t, 4, GRID - 5);
+        const py = clamp(game.bladeV + game.lastDirY * taperLen * t, 4, GRID - 5);
+        const fStep = lerp(startF * 0.78, 0.14, Math.pow(t, 0.85));
+        const wStep = knife.widthPx * lerp(0.76, 0.18, t);
+        const r = stampFlatBlade(px, py, wStep, 0.76, false, fStep);
+        if (r.x0 < minX) minX = r.x0;
+        if (r.y0 < minY) minY = r.y0;
+        if (r.x1 > maxX) maxX = r.x1;
+        if (r.y1 > maxY) maxY = r.y1;
+      }
+      if (minX <= maxX) shadeRect(minX, minY, maxX, maxY);
+      spawnChips(game.bladeU + game.lastDirX * taperLen * 0.7, game.bladeV + game.lastDirY * taperLen * 0.7, game.lastDirX, game.lastDirY, 2, '#f2ecdf');
+      audio.feather();
+      previewDirty = true;
     }
 
     function applyEntryBite(u, v) {
@@ -1507,10 +1761,8 @@
       const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
       if (game.mode === 'chip') {
         const edgeDist = Math.min(u, GRID - 1 - u, v, GRID - 1 - v);
-        if (edgeDist > 26) {
-          toast('击边请点按印面四周边缘', 1.2);
-        }
-        chiselMark(u, v, 0.7, 0.7, knife.widthPx * 1.15, 0.92, true, true);
+        if (edgeDist > 26) toast('击边请点按印面四周边缘', 1.2);
+        chiselMark(u, v, u, v, knife.widthPx * 1.15, 0.92, true, true);
         game.chips++;
         game.hitstop = 0.028;
         game.joltX = (Math.random() - 0.5) * 3.8;
@@ -1519,15 +1771,16 @@
         audio.chip();
         return;
       }
-      // Subtle initial bite into stone surface ("入刀")
-      chiselMark(u, v, 0, -1, knife.widthPx * 0.78, 0.52, true, false);
+      const effF = getEffectiveForce();
+      // Initial flat-blade bite into stone surface ("落刀成锋")
+      chiselMark(u, v, u, v, knife.widthPx * 0.96, 0.72, true, false);
       game.bites++;
-      game.knifeDip = 1;
+      game.knifeDip = 0.4 + effF * 0.7;
       game.hitstop = 0.018;
-      game.joltX = (Math.random() - 0.5) * 1.6;
-      game.joltY = 1.6;
-      spawnChips(u, v, 0, -1, 4, `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
-      audio.bite(st.hardness, st.brittleness);
+      game.joltX = (Math.random() - 0.5) * 1.6 * effF;
+      game.joltY = 1.6 * effF;
+      spawnChips(u, v, 0, -1, Math.max(2, Math.round(4 * effF)), `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+      audio.bite(st.hardness, st.brittleness, effF);
     }
 
     function stepBladePhysics(targetU, targetV, dt) {
@@ -1545,6 +1798,7 @@
       if (dist < 0.5) return;
 
       const nx = dx / dist, ny = dy / dist;
+      const effF = getEffectiveForce();
       const ci = clamp(Math.round(game.bladeV), 0, GRID - 1) * GRID + clamp(Math.round(game.bladeU), 0, GRID - 1);
       const localHard = hardness[ci] * (gritMask[ci] ? (1 - knife.gritPiercing * 0.65) : 1.0);
       const dullFactor = lerp(1.65, 1.0, game.sharpness);
@@ -1558,21 +1812,23 @@
           const stepLen = clamp(6.6 + (knife.cutBonus - 1) * 3.0, 6.2, 9.6);
           const nextU = clamp(game.bladeU + nx * stepLen, 8, GRID - 9);
           const nextV = clamp(game.bladeV + ny * stepLen, 8, GRID - 9);
-          const hitGrit = chiselMark(nextU, nextV, nx, ny, knife.widthPx, 0.86, true, false);
+          const hitGrit = chiselMark(game.bladeU, game.bladeV, nextU, nextV, knife.widthPx, 0.88, true, false);
+          game.strokeDist += Math.hypot(nextU - game.bladeU, nextV - game.bladeV);
+          game.lastDirX = nx; game.lastDirY = ny;
           game.bladeU = nextU;
           game.bladeV = nextV;
           game.bites++;
-          game.knifeDip = 1.0;
+          game.knifeDip = 0.35 + effF * 0.7;
           game.hitstop = 0.022;
-          game.joltX = -nx * (hitGrit ? 3.5 : 1.6);
-          game.joltY = -ny * (hitGrit ? 3.5 : 1.6);
-          game.sharpness = Math.max(0.18, game.sharpness - 0.0045 / knife.durability * localHard);
-          spawnChips(nextU, nextV, -nx, -ny, hitGrit ? 9 : 6, hitGrit ? '#fff3a8' : `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+          game.joltX = -nx * (hitGrit ? 3.5 : 1.6) * effF;
+          game.joltY = -ny * (hitGrit ? 3.5 : 1.6) * effF;
+          game.sharpness = Math.max(0.18, game.sharpness - 0.0045 / knife.durability * localHard * effF);
+          spawnChips(nextU, nextV, -nx, -ny, hitGrit ? 9 : Math.max(2, Math.round(6 * effF)), hitGrit ? '#fff3a8' : `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
           if (hitGrit && knife.gritPiercing < 0.7) {
             audio.grit();
             toast('撞上砂丁！可慢切或换破砂刀', 1.1);
           } else {
-            audio.bite(st.hardness, st.brittleness);
+            audio.bite(st.hardness, st.brittleness, effF);
           }
           game.tension = Math.hypot(game.handU - game.bladeU, game.handV - game.bladeV);
         }
@@ -1591,7 +1847,7 @@
           const sy = nx * (Math.random() < 0.5 ? -1 : 1);
           const endU = clamp(game.bladeU + (nx + sx * 1.4) * 12, 8, GRID - 9);
           const endV = clamp(game.bladeV + (ny + sy * 1.4) * 12, 8, GRID - 9);
-          chiselMark((game.bladeU + endU) * 0.5, (game.bladeV + endV) * 0.5, endU - game.bladeU, endV - game.bladeV, knife.widthPx * 0.42, 0.44, false, false);
+          chiselMark(game.bladeU, game.bladeV, endU, endV, knife.widthPx * 0.45, 0.48, false, false);
           game.bladeU = endU; game.bladeV = endV;
           game.slips++;
           game.thrustActive = false;
@@ -1602,20 +1858,18 @@
           return;
         }
         const moveLen = Math.min(dist, 5.2 + knife.thrustBonus * 2.4);
-        const steps = Math.max(1, Math.ceil(moveLen / 3.0));
-        let hitGrit = false;
-        for (let s = 1; s <= steps; s++) {
-          const nu = lerp(game.bladeU, game.bladeU + nx * moveLen, s / steps);
-          const nv = lerp(game.bladeV, game.bladeV + ny * moveLen, s / steps);
-          if (chiselMark(nu, nv, nx, ny, knife.widthPx * 0.88, 0.82, false, false)) hitGrit = true;
-        }
-        game.bladeU = clamp(game.bladeU + nx * moveLen, 8, GRID - 9);
-        game.bladeV = clamp(game.bladeV + ny * moveLen, 8, GRID - 9);
+        const endU = clamp(game.bladeU + nx * moveLen, 8, GRID - 9);
+        const endV = clamp(game.bladeV + ny * moveLen, 8, GRID - 9);
+        const hitGrit = chiselMark(game.bladeU, game.bladeV, endU, endV, knife.widthPx * 0.94, 0.84, false, false);
+        game.strokeDist += Math.hypot(endU - game.bladeU, endV - game.bladeV);
+        game.lastDirX = nx; game.lastDirY = ny;
+        game.bladeU = endU;
+        game.bladeV = endV;
         game.thrusts++;
-        game.sharpness = Math.max(0.18, game.sharpness - 0.0022 / knife.durability * localHard);
-        if (Math.random() < 0.45) spawnChips(game.bladeU, game.bladeV, -nx, -ny, 3, `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+        game.sharpness = Math.max(0.18, game.sharpness - 0.0022 / knife.durability * localHard * effF);
+        if (Math.random() < 0.45) spawnChips(game.bladeU, game.bladeV, -nx, -ny, Math.max(1, Math.round(3 * effF)), `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
         if (hitGrit && Math.random() < 0.35 && knife.gritPiercing < 0.7) audio.grit();
-        else if (Math.random() < 0.55) audio.thrust(st.hardness);
+        else if (Math.random() < 0.55) audio.thrust(st.hardness, effF);
         game.tension = dist * 0.4;
       }
       // Subtle particle update tick if called synchronously by automation
@@ -1932,22 +2186,55 @@
       const kv = ((game.pointerDown ? game.bladeV : game.hoverV) / GRID - 0.5) * STONE_PX;
       carveCtx.restore();
 
-      // Draw knife in canvas upright coordinates so it always sits naturally in the hand!
+      // Draw live on-stone blade-edge projection reticle & articulated rotating carving knife!
       const rad = (game.rotDeg * Math.PI) / 180;
       const screenKX = cx + ku * Math.cos(rad) - kv * Math.sin(rad);
       const screenKY = cy + ku * Math.sin(rad) + kv * Math.cos(rad);
-      const dip = game.knifeDip * 5;
+      const effF = getEffectiveForce();
+      const dip = game.knifeDip * 5 - (1 - effF) * 8;
+      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
+      const bladeScreenRad = (game.knifeAngleDeg * Math.PI) / 180;
+      const edgePx = knife.widthPx * (STONE_PX / GRID) * 0.62 * lerp(0.36, 1.06, effF);
+
+      // Crisp blade-edge guide line on the stone face (shows EXACT cut width & angle before pressing down!)
+      if (game.mode !== 'chip') {
+        const ex = Math.cos(bladeScreenRad) * edgePx;
+        const ey = Math.sin(bladeScreenRad) * edgePx;
+        carveCtx.save();
+        carveCtx.strokeStyle = 'rgba(24, 16, 10, 0.72)';
+        carveCtx.lineWidth = 4.2;
+        carveCtx.lineCap = 'round';
+        carveCtx.beginPath();
+        carveCtx.moveTo(screenKX - ex, screenKY - ey);
+        carveCtx.lineTo(screenKX + ex, screenKY + ey);
+        carveCtx.stroke();
+        carveCtx.strokeStyle = '#fff3b8';
+        carveCtx.lineWidth = 2.0;
+        carveCtx.beginPath();
+        carveCtx.moveTo(screenKX - ex, screenKY - ey);
+        carveCtx.lineTo(screenKX + ex, screenKY + ey);
+        carveCtx.stroke();
+        // Vermilion dot marks the sharp deep-biting corner in 角入出锋 mode!
+        if (game.bladeTilt > 0.1) {
+          carveCtx.fillStyle = '#c43224';
+          carveCtx.beginPath();
+          carveCtx.arc(screenKX + ex, screenKY + ey, 3.6, 0, Math.PI * 2);
+          carveCtx.fill();
+        }
+        carveCtx.restore();
+      }
+
+      // Articulated carving knife rotated dynamically with knifeAngleDeg
       carveCtx.save();
       carveCtx.translate(screenKX, screenKY + dip);
-      carveCtx.rotate(-0.62 + (game.pointerDown ? 0.1 : 0));
+      carveCtx.rotate(bladeScreenRad - Math.PI * 0.5 + (game.bladeTilt > 0.1 ? 0.16 : 0));
       // Soft contact shadow
       carveCtx.fillStyle = 'rgba(0,0,0,0.22)';
       carveCtx.beginPath();
-      carveCtx.ellipse(18, 12, 26, 6, 0.4, 0, Math.PI * 2);
+      carveCtx.ellipse(16, -24, 10, 32, 0.28, 0, Math.PI * 2);
       carveCtx.fill();
       // Steel chisel blade
-      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
-      const bw = clamp(knife.widthPx * 1.15, 7, 17);
+      const bw = clamp(knife.widthPx * 1.45, 9, 22);
       carveCtx.fillStyle = knife.id === 'knife_tungsten' ? '#58626e' : knife.id === 'knife_xiling' ? '#dce2e8' : '#b8bec4';
       carveCtx.strokeStyle = '#252a30';
       carveCtx.lineWidth = 1.5;
@@ -2265,6 +2552,14 @@
 
     function renderCommissions() {
       const grid = document.getElementById('commGrid');
+      const mGrid = document.getElementById('masterGrid');
+      const showMasters = game.commSubTab === 'masters';
+      grid.style.display = showMasters ? 'none' : 'grid';
+      mGrid.style.display = showMasters ? 'grid' : 'none';
+      document.getElementById('commSectionTitle').textContent = showMasters ? '古代名家印文库' : '文人治印委托';
+      document.getElementById('subTabComm').classList.toggle('active', !showMasters);
+      document.getElementById('subTabMasters').classList.toggle('active', showMasters);
+
       grid.innerHTML = '';
       COMMISSIONS.forEach((c, idx) => {
         const st = STYLES[c.style];
@@ -2291,6 +2586,34 @@
           openTab('bench');
         });
         grid.appendChild(card);
+      });
+
+      mGrid.innerHTML = '';
+      MASTER_SEALS.forEach((ms, idx) => {
+        const st = STYLES[ms.style];
+        const fn = SEAL_FONTS[ms.font];
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <div>
+            <div class="item-head">
+              <strong style="font-size:16px;">${ms.text}</strong>
+              <span class="tag gold">${fn.short}</span>
+            </div>
+            <div style="font-size:11.5px;color:#7a6045;margin-top:2px;">${ms.era} · ${ms.master} · ${st.name}${ms.grid ? ' · 界格' : ''}</div>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px;">${ms.note}</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+            <span class="tag red">${ms.mode === 'thrust' ? '推荐冲刀' : '推荐切刀'}</span>
+            <button class="ghost-btn">临摹此印</button>
+          </div>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          audio.init();
+          loadMasterSeal(idx);
+          openTab('bench');
+        });
+        mGrid.appendChild(card);
       });
     }
 
@@ -2342,10 +2665,18 @@
       document.getElementById('curStoneName').textContent = st.name;
       document.getElementById('curStoneNote').textContent = st.note;
       document.getElementById('stoneRegionTag').textContent = reg ? reg.province : '';
+      const fontProf = SEAL_FONTS[game.activeDraft.font] || SEAL_FONTS.miaozhuan;
       document.getElementById('curStyleTag').textContent = STYLES[game.activeDraft.style].name;
+      document.getElementById('curFontTag').textContent = fontProf.short;
+      document.getElementById('customFontSelect').value = fontProf.id;
+      document.getElementById('customStyleSelect').value = game.activeDraft.style;
+      document.getElementById('customGridCheck').checked = Boolean(game.activeDraft.grid);
+      document.getElementById('masterIdxTag').textContent = `${game.activeMasterIdx + 1}/${MASTER_SEALS.length}`;
+      const mSel = document.getElementById('masterSelect');
+      if (mSel) mSel.value = String(game.activeMasterIdx);
       document.getElementById('activeDraftTitle').textContent = `${game.activeDraft.title} · ${game.activeDraft.text}`;
-      document.getElementById('commissionRewardTag').textContent = game.activeDraft.isCustom ? '私印' : `${game.activeDraft.reward}两`;
-      document.getElementById('commissionDesc').textContent = game.activeDraft.isCustom ? '自定私印，可导出高清宣纸 PNG 收藏。' : (COMMISSIONS[game.activeCommissionIdx]?.desc || '');
+      document.getElementById('commissionRewardTag').textContent = game.activeDraft.isCustom ? '私印 / 临摹' : `${game.activeDraft.reward}两`;
+      document.getElementById('commissionDesc').textContent = game.activeDraft.masterNote || (game.activeDraft.isCustom ? '自定私印，可导出高清宣纸 PNG 收藏。' : (COMMISSIONS[game.activeCommissionIdx]?.desc || ''));
       document.getElementById('lampRow').style.display = CLAMPS[save.equippedClamp].lampControl ? 'block' : 'none';
     }
 
@@ -2362,19 +2693,59 @@
     function startCommission(idx) {
       const c = COMMISSIONS[clamp(idx, 0, COMMISSIONS.length - 1)];
       game.activeCommissionIdx = idx;
-      game.activeDraft = { id: c.id, title: c.title, text: c.text, style: c.style, reward: c.reward, isCustom: false };
+      const defaultFont = c.style === 'zhuwen' ? 'yuanzhu' : c.style === 'zhepai' ? 'xiaozhuan' : c.style === 'wanpai' ? 'hanli' : 'miaozhuan';
+      game.activeDraft = { id: c.id, title: c.title, text: c.text, style: c.style, font: defaultFont, grid: c.text.length === 4 && c.style === 'baiwen', masterNote: '', reward: c.reward, isCustom: false };
       generateStoneBlock(save.selectedStone);
       syncSelectors();
       updateBenchMeters();
     }
 
-    function startCustom(text, styleId = 'baiwen') {
+    function startCustom(text, styleId = 'baiwen', fontId = null, useGrid = null) {
       const clean = (text || '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').slice(0, 4) || '山河';
-      game.activeDraft = { id: 'custom', title: '自定私印', text: clean, style: STYLES[styleId] ? styleId : 'baiwen', reward: 40, isCustom: true };
+      const font = fontId && SEAL_FONTS[fontId] ? fontId : (document.getElementById('customFontSelect')?.value || 'miaozhuan');
+      const grid = useGrid !== null ? Boolean(useGrid) : Boolean(document.getElementById('customGridCheck')?.checked);
+      game.activeDraft = { id: 'custom', title: '自定私印', text: clean, style: STYLES[styleId] ? styleId : 'baiwen', font, grid, masterNote: '', reward: 40, isCustom: true };
+      document.getElementById('customTextInput').value = clean;
       generateStoneBlock(save.selectedStone);
       syncSelectors();
       updateBenchMeters();
-      toast(`已拓入「${clean}」反字印稿`);
+      toast(`已拓入「${clean}」（${SEAL_FONTS[font].short}）`);
+    }
+
+    function setFont(fontId) {
+      if (!SEAL_FONTS[fontId]) return;
+      game.activeDraft.font = fontId;
+      renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid);
+      shadeRect(0, 0, GRID - 1, GRID - 1);
+      syncSelectors();
+      previewDirty = true;
+      toast(`已切换字体：${SEAL_FONTS[fontId].name}`, 1.1);
+    }
+
+    function loadMasterSeal(idxOrId) {
+      let idx = typeof idxOrId === 'number'
+        ? ((idxOrId % MASTER_SEALS.length) + MASTER_SEALS.length) % MASTER_SEALS.length
+        : MASTER_SEALS.findIndex(m => m.id === idxOrId);
+      if (idx < 0) idx = 0;
+      const ms = MASTER_SEALS[idx];
+      game.activeMasterIdx = idx;
+      game.activeDraft = {
+        id: ms.id,
+        title: `${ms.era}·${ms.master}`,
+        text: ms.text,
+        style: ms.style,
+        font: ms.font,
+        grid: Boolean(ms.grid),
+        masterNote: `${ms.era}·${ms.master}：${ms.note}`,
+        reward: 60,
+        isCustom: true,
+      };
+      document.getElementById('customTextInput').value = ms.text;
+      setMode(ms.mode || 'step');
+      generateStoneBlock(save.selectedStone);
+      syncSelectors();
+      updateBenchMeters();
+      toast(`临摹 ${ms.era}·${ms.master}「${ms.text}」`);
     }
 
     function setMode(m) {
@@ -2442,6 +2813,31 @@
       shadeRect(0, 0, GRID - 1, GRID - 1);
     });
 
+    // 转刀 controls (slider, dial click, presets, blade tilt toggle, wheel)
+    document.getElementById('knifeAngleSlider').addEventListener('input', (e) => {
+      audio.init();
+      setKnifeAngle(Number(e.target.value), true);
+    });
+    document.getElementById('angle-dial').addEventListener('click', () => {
+      audio.init();
+      setKnifeAngle(game.knifeAngleDeg + 15);
+    });
+    document.querySelectorAll('.angle-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.init();
+        setKnifeAngle(Number(btn.dataset.ang));
+      });
+    });
+    document.getElementById('btnBladeTilt').addEventListener('click', () => {
+      audio.init();
+      toggleBladeTilt();
+    });
+    carveCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      audio.init();
+      setKnifeAngle(game.knifeAngleDeg + (e.deltaY > 0 ? 10 : -10));
+    }, { passive: false });
+
     document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.addEventListener('click', () => { audio.init(); setMode(b.dataset.mode); }));
     document.getElementById('btnRotate').addEventListener('click', () => { audio.init(); rotateSeal(); });
     document.getElementById('btnResetFace').addEventListener('click', () => { audio.init(); generateStoneBlock(save.selectedStone); updateBenchMeters(); toast('印面已重新磨平'); });
@@ -2450,8 +2846,35 @@
     document.getElementById('btnFinishStamp').addEventListener('click', () => { audio.init(); finishStamp(); });
     document.getElementById('btnApplyCustom').addEventListener('click', () => {
       audio.init();
-      startCustom(document.getElementById('customTextInput').value, document.getElementById('customStyleSelect').value);
+      startCustom(
+        document.getElementById('customTextInput').value,
+        document.getElementById('customStyleSelect').value,
+        document.getElementById('customFontSelect').value,
+        document.getElementById('customGridCheck').checked
+      );
     });
+    document.getElementById('customFontSelect').addEventListener('change', (e) => {
+      audio.init();
+      setFont(e.target.value);
+    });
+    document.getElementById('customGridCheck').addEventListener('change', (e) => {
+      audio.init();
+      game.activeDraft.grid = Boolean(e.target.checked);
+      renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid);
+      shadeRect(0, 0, GRID - 1, GRID - 1);
+      previewDirty = true;
+    });
+
+    // Ancient Master Seal selector & prev/next quick cycling
+    const masterSelEl = document.getElementById('masterSelect');
+    masterSelEl.innerHTML = MASTER_SEALS.map((m, i) => `<option value="${i}">${m.era}·${m.master} — ${m.text}</option>`).join('');
+    masterSelEl.addEventListener('change', (e) => { audio.init(); loadMasterSeal(Number(e.target.value)); });
+    document.getElementById('btnMasterPrev').addEventListener('click', () => { audio.init(); loadMasterSeal(game.activeMasterIdx - 1); });
+    document.getElementById('btnMasterNext').addEventListener('click', () => { audio.init(); loadMasterSeal(game.activeMasterIdx + 1); });
+
+    // Sub-tabs inside Commissions view (文人委托 / 名家名印)
+    document.getElementById('subTabComm').addEventListener('click', () => { game.commSubTab = 'comm'; renderCommissions(); });
+    document.getElementById('subTabMasters').addEventListener('click', () => { game.commSubTab = 'masters'; renderCommissions(); });
     document.getElementById('btnMute').addEventListener('click', () => {
       audio.init(); audio.setMuted(!audio.muted);
       document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪';
@@ -2475,6 +2898,22 @@
       toast('已导出高清宣纸印章 PNG');
     });
 
+    // Force adjustment & auto-taper controls (W/S, presets, Shift light hold, T auto-taper)
+    document.getElementById('forceSlider').addEventListener('input', (e) => {
+      audio.init();
+      setForce(Number(e.target.value) / 100, true);
+    });
+    document.querySelectorAll('.force-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.init();
+        setForce(Number(btn.dataset.force));
+      });
+    });
+    document.getElementById('btnAutoTaper').addEventListener('click', () => {
+      audio.init();
+      toggleAutoTaper();
+    });
+
     // Carving canvas pointer events
     carveCanvas.addEventListener('pointerdown', (e) => {
       audio.init();
@@ -2482,6 +2921,8 @@
       if (!pt.inside) return;
       carveCanvas.setPointerCapture(e.pointerId);
       game.pointerDown = true;
+      game.penPressure = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.15, 0.25, 1.0) : 1.0;
+      game.strokeDist = 0;
       game.handU = game.bladeU = clamp(pt.u, 8, GRID - 9);
       game.handV = game.bladeV = clamp(pt.v, 8, GRID - 9);
       game.tension = 0;
@@ -2493,23 +2934,50 @@
       const pt = canvasToStoneLocal(e.clientX, e.clientY);
       game.hoverU = pt.u; game.hoverV = pt.v; game.hoverInStone = pt.inside;
       if (!game.pointerDown) return;
+      if (e.pointerType === 'pen' && e.pressure > 0) game.penPressure = clamp(e.pressure * 1.15, 0.25, 1.0);
       stepBladePhysics(pt.u, pt.v, 1 / 60);
       updateBenchMeters();
     });
-    const endCarve = () => { game.pointerDown = false; game.tension = 0; game.thrustActive = false; };
+    const endCarve = () => {
+      if (game.pointerDown) applyReleaseTaper();
+      game.pointerDown = false;
+      game.penPressure = 1.0;
+      game.strokeDist = 0;
+      game.tension = 0;
+      game.thrustActive = false;
+      updateBenchMeters();
+    };
     carveCanvas.addEventListener('pointerup', endCarve);
     carveCanvas.addEventListener('pointercancel', endCarve);
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Shift' && !game.shiftLight) {
+        game.shiftLight = true;
+        setForce(game.force, true);
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (e.key === '1') setMode('step');
       if (e.key === '2') setMode('thrust');
       if (e.key === '3') setMode('chip');
+      if (e.key === 'q' || e.key === 'Q') { audio.init(); setKnifeAngle(game.knifeAngleDeg - 15); }
+      if (e.key === 'e' || e.key === 'E') { audio.init(); setKnifeAngle(game.knifeAngleDeg + 15); }
+      if (e.key === 'w' || e.key === 'W' || e.key === '=' || e.key === '+') { audio.init(); setForce(game.force + 0.1); }
+      if (e.key === 's' || e.key === 'S' || e.key === '-') { audio.init(); setForce(game.force - 0.1); }
+      if (e.key === 't' || e.key === 'T') { audio.init(); toggleAutoTaper(); }
+      if (e.key === '[') { audio.init(); setKnifeAngle(game.knifeAngleDeg - 5); }
+      if (e.key === ']') { audio.init(); setKnifeAngle(game.knifeAngleDeg + 5); }
+      if (e.key === 'f' || e.key === 'F') { audio.init(); toggleBladeTilt(); }
       if (e.key === 'r' || e.key === 'R') rotateSeal();
       if (e.key === 'b' || e.key === 'B') brushDust();
       if (e.key === 'h' || e.key === 'H') honeKnife();
       if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Shift' && game.shiftLight) {
+        game.shiftLight = false;
+        setForce(game.force, true);
+      }
     });
 
     // =========================================================================
@@ -2548,7 +3016,16 @@
     generateStoneBlock(save.selectedStone);
     syncSelectors();
     updateBenchMeters();
+    drawAngleDial();
     rollBoulders('qingtian');
+    // Re-render draft once web calligraphy fonts finish loading
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid);
+        shadeRect(0, 0, GRID - 1, GRID - 1);
+        previewDirty = true;
+      }).catch(() => {});
+    }
     requestAnimationFrame(tick);
 
     // Deterministic verification hook
@@ -2556,10 +3033,14 @@
       enterGame: () => document.getElementById('btnEnter').click(),
       openTab: (t) => openTab(t),
       startCommission: (i) => startCommission(i),
-      startCustom: (txt, style) => startCustom(txt, style),
+      startCustom: (txt, style, font, grid) => startCustom(txt, style, font, grid),
+      setFont: (f) => setFont(f),
+      loadMasterSeal: (idOrIdx) => loadMasterSeal(idOrIdx),
+      openMasterLibrary: () => { game.commSubTab = 'masters'; openTab('commissions'); },
       setMode: (m) => setMode(m),
       carveStroke: (u0, v0, u1, v1, steps = 20) => {
         game.pointerDown = true;
+        game.strokeDist = 0;
         game.handU = game.bladeU = u0;
         game.handV = game.bladeV = v0;
         game.tension = 0; game.thrustActive = false;
@@ -2567,13 +3048,43 @@
         for (let s = 1; s <= steps; s++) {
           stepBladePhysics(lerp(u0, u1, s / steps), lerp(v0, v1, s / steps), 1 / 60);
         }
-        game.pointerDown = false; game.tension = 0; game.thrustActive = false;
+        applyReleaseTaper();
+        game.pointerDown = false; game.strokeDist = 0; game.tension = 0; game.thrustActive = false;
         updateBenchMeters();
         previewDirty = true;
+      },
+      setForce: (v) => setForce(v, true),
+      setAutoTaper: (b) => {
+        game.autoTaper = Boolean(b);
+        const btn = document.getElementById('btnAutoTaper');
+        if (btn) btn.classList.toggle('active', game.autoTaper);
+      },
+      sampleRowStats: (v, u0 = 0, u1 = GRID - 1) => {
+        const y = clamp(Math.round(v), 0, GRID - 1);
+        let width = 0, maxD = 0;
+        for (let x = Math.max(0, Math.floor(u0)); x <= Math.min(GRID - 1, Math.ceil(u1)); x++) {
+          const d = depth[y * GRID + x];
+          if (d > 0.08) width++;
+          if (d > maxD) maxD = d;
+        }
+        return { y, width, maxD };
       },
       brushDust: () => brushDust(),
       honeKnife: () => honeKnife(),
       rotateSeal: () => rotateSeal(),
+      setKnifeAngle: (deg) => setKnifeAngle(deg, true),
+      rotateKnife: (delta) => setKnifeAngle(game.knifeAngleDeg + delta, true),
+      setBladeTilt: (val) => {
+        game.bladeTilt = clamp(Number(val) || 0, 0, 0.85);
+        const btn = document.getElementById('btnBladeTilt');
+        if (btn) {
+          const angled = game.bladeTilt > 0.1;
+          btn.classList.toggle('active', angled);
+          btn.textContent = angled ? '角入出锋 (F) · 三角锋' : '平刃 (F) · 方折头';
+        }
+        drawAngleDial();
+      },
+      resetFace: () => { generateStoneBlock(save.selectedStone); updateBenchMeters(); },
       mineAndGrind: (regId, idx = 0) => {
         game.activeRegionId = regId;
         rollBoulders(regId);
@@ -2587,6 +3098,10 @@
       finishStamp: () => finishStamp(),
       getState: () => {
         const m = computeMetrics();
+        let draftHash = 2166136261 >>> 0;
+        for (let i = 0; i < draftMask.length; i += 4) {
+          draftHash = Math.imul(draftHash ^ draftMask[i], 16777619) >>> 0;
+        }
         return {
           tab: game.activeTab,
           silver: save.silver,
@@ -2594,6 +3109,15 @@
           knife: save.equippedKnife,
           clamp: save.equippedClamp,
           mode: game.mode,
+          font: game.activeDraft.font,
+          style: game.activeDraft.style,
+          draftText: game.activeDraft.text,
+          draftHash,
+          masterCount: MASTER_SEALS.length,
+          knifeAngleDeg: game.knifeAngleDeg,
+          bladeTilt: game.bladeTilt,
+          force: game.force,
+          autoTaper: game.autoTaper,
           sharpness: game.sharpness,
           biteCount: game.bites,
           thrustCount: game.thrusts,
