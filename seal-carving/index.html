@@ -1,0 +1,2614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>山河印记 · 铁笔游山河</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='8' fill='%23c43224'/%3E%3Crect x='11' y='11' width='42' height='42' rx='4' fill='none' stroke='%23f7eedc' stroke-width='2.5'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='serif' font-weight='bold' fill='%23f7eedc'%3E印%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #f4ebd9;
+      --paper-hi: #fbf6eb;
+      --paper-dk: #e5d6ba;
+      --wood: #3e2d21;
+      --wood-mid: #573f2e;
+      --wood-lt: #7c5c43;
+      --ink: #2b2119;
+      --ink-soft: #635143;
+      --jade: #4c766c;
+      --jade-lt: #6f9486;
+      --brass: #b89146;
+      --gold: #dfaa3f;
+      --cinnabar: #c43224;
+      --cinnabar-dk: #8f1d14;
+      --serif: "STSong", "Songti SC", "Kaiti SC", "STKaiti", "Hiragino Mincho ProN", "PingFang SC", serif;
+      --calli: "STKaiti", "Kaiti SC", "STSong", "Songti SC", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 30% 15%, #5b4331 0%, #3a2a1e 55%, #241911 100%);
+      color: var(--ink);
+      font-family: var(--serif);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Subtle paper grain overlay */
+    .paper-panel {
+      background:
+        repeating-linear-gradient(0deg, rgba(120, 92, 60, 0.028) 0 1px, transparent 1px 4px),
+        linear-gradient(180deg, var(--paper-hi) 0%, var(--paper) 100%);
+      border: 1.5px solid #9d8263;
+      box-shadow: 0 10px 30px rgba(18, 12, 7, 0.34), inset 0 1px 0 rgba(255, 252, 244, 0.8);
+    }
+
+    /* Top Xuan-Paper Navigation Bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(248, 240, 224, 0.96), rgba(235, 221, 196, 0.94));
+      border-bottom: 1.5px solid #9e8160;
+      box-shadow: 0 4px 16px rgba(16, 10, 6, 0.28);
+    }
+    .topbar.hidden { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .seal-badge {
+      width: 28px; height: 28px;
+      border-radius: 4px;
+      background: var(--cinnabar);
+      color: #fbf3e4;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--calli);
+      font-weight: 900;
+      font-size: 16px;
+      border: 1.5px solid var(--cinnabar-dk);
+      box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.35);
+    }
+    .brand-title {
+      font-family: var(--calli);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--serif);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.08s ease;
+    }
+    .tab-btn:hover { background: rgba(120, 90, 56, 0.1); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--cinnabar);
+      color: #fdf6e8;
+      border-color: var(--cinnabar-dk);
+      box-shadow: 0 2px 0 var(--cinnabar-dk);
+    }
+    .tab-btn:active { transform: translateY(1px); }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .silver-pill {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(184, 145, 70, 0.18);
+      border: 1px solid #b58d42;
+      font-size: 13px;
+      font-weight: 800;
+      color: #5c3f0e;
+      display: flex; align-items: center; gap: 5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .silver-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff4c2, #dfa938 65%, #8f6210);
+      border: 1px solid #7d530a;
+    }
+    .icon-btn {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      border: 1px solid #a88d6d;
+      background: var(--paper-hi);
+      color: var(--ink);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* Main Workspace Container */
+    .workspace {
+      position: fixed;
+      inset: 52px 0 0 0;
+      overflow: hidden;
+    }
+    .workspace.hidden { display: none; }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: auto;
+    }
+    .view.active { display: flex; }
+
+    /* ============================================================
+       TITLE SCREEN (Xuan-Paper Scroll Opening)
+       ============================================================ */
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(250, 242, 224, 0.96) 0%, rgba(235, 220, 192, 0.98) 65%, rgba(210, 189, 154, 1) 100%);
+    }
+    .title-screen.hidden { display: none; }
+
+    .title-card {
+      position: relative;
+      width: min(680px, 100%);
+      padding: 44px 36px 40px;
+      border-radius: 12px;
+      text-align: center;
+      border: 2px solid #8c6c4a;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(76, 118, 108, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 84% 78%, rgba(196, 50, 36, 0.08) 0%, transparent 48%),
+        linear-gradient(180deg, #fcf7ec 0%, #f1e5ce 100%);
+      box-shadow: 0 26px 70px rgba(32, 20, 10, 0.28), inset 0 0 0 6px rgba(140, 108, 74, 0.12);
+    }
+    .title-seal {
+      width: 68px; height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 6px;
+      background: var(--cinnabar);
+      color: #fbf3e4;
+      font-family: var(--calli);
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      padding: 6px;
+      border: 2px solid var(--cinnabar-dk);
+      box-shadow: 0 8px 20px rgba(156, 30, 20, 0.28), inset 0 0 0 2px rgba(255, 244, 224, 0.35);
+      transform: rotate(-3deg);
+    }
+    .title-seal span { font-size: 21px; }
+    .title-h1 {
+      font-family: var(--calli);
+      font-size: clamp(42px, 7vw, 62px);
+      letter-spacing: 0.16em;
+      color: #261a12;
+      font-weight: 700;
+    }
+    .title-sub {
+      margin-top: 8px;
+      font-size: 14px;
+      letter-spacing: 0.32em;
+      color: #6b523d;
+      font-weight: 700;
+    }
+    .title-mountains {
+      margin: 22px auto 26px;
+      width: min(460px, 100%);
+      height: 82px;
+      opacity: 0.9;
+    }
+    .primary-btn {
+      height: 48px;
+      padding: 0 34px;
+      border-radius: 8px;
+      border: 1.5px solid var(--cinnabar-dk);
+      background: linear-gradient(180deg, #d13d2e 0%, var(--cinnabar) 100%);
+      color: #fdf6e8;
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--cinnabar-dk), 0 10px 22px rgba(143, 29, 20, 0.28);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .primary-btn:hover { filter: brightness(1.05); }
+    .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--cinnabar-dk); }
+    .ghost-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 6px;
+      border: 1px solid #9d7f5e;
+      background: var(--paper-hi);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #c9b496;
+      transition: transform 0.08s ease, background 0.14s ease;
+    }
+    .ghost-btn:hover { background: #fffbf2; }
+    .ghost-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #c9b496; }
+    .ghost-btn.active {
+      background: var(--wood);
+      color: #f9eed9;
+      border-color: #24180f;
+      box-shadow: 0 2px 0 #1f140d;
+    }
+
+    /* ============================================================
+       VIEW 1: CARVING BENCH (核心治印案台)
+       ============================================================ */
+    #view-bench {
+      align-items: stretch;
+      justify-content: center;
+      padding: 12px;
+      gap: 12px;
+      background:
+        repeating-linear-gradient(90deg, rgba(20, 12, 6, 0.08) 0 2px, transparent 2px 18px),
+        radial-gradient(ellipse at 34% 18%, rgba(255, 224, 152, 0.14) 0%, transparent 52%),
+        linear-gradient(180deg, #4f3a2a 0%, #3a291d 55%, #2b1e14 100%);
+    }
+
+    .bench-side {
+      width: 210px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .bench-side::-webkit-scrollbar { display: none; }
+
+    .side-card {
+      padding: 11px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .side-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--cinnabar-dk);
+      border-bottom: 1px dashed #bfa686;
+      padding-bottom: 4px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bench-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #carve-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100dvh - 122px);
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .bench-hud-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mode-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1.5px solid #9e7e5a;
+      background: rgba(249, 241, 224, 0.94);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #4d3724;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .mode-btn.active {
+      background: var(--cinnabar);
+      color: #fdf6e8;
+      border-color: var(--cinnabar-dk);
+      box-shadow: 0 2px 0 #5a120b;
+    }
+    .mode-btn:active { transform: translateY(1px); }
+
+    .mini-stamp-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    #preview-canvas {
+      width: 138px;
+      height: 138px;
+      border-radius: 4px;
+      background: #f8f0df;
+      border: 1.5px solid #b59a78;
+      box-shadow: inset 0 1px 6px rgba(60, 38, 16, 0.14);
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-top: 4px;
+      color: var(--ink-soft);
+    }
+    .meter-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(68, 48, 30, 0.16);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--jade), #8bb39d);
+      transition: width 0.15s ease;
+    }
+    .meter-fill.warn { background: linear-gradient(90deg, #d97706, #c43224); }
+
+    .stat-chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .stat-chip {
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: rgba(120, 90, 56, 0.1);
+      text-align: center;
+      font-size: 11px;
+    }
+    .stat-chip strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .custom-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .custom-input {
+      flex: 1;
+      min-width: 0;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid #9d8263;
+      background: #fffdf8;
+      font-family: var(--serif);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    select.custom-input { cursor: pointer; }
+
+    /* ============================================================
+       VIEW 2: CHINA SCROLL MAP & QUARRY (九州寻石)
+       ============================================================ */
+    #view-map {
+      padding: 16px;
+      gap: 14px;
+      background: linear-gradient(180deg, #e8dcc4 0%, #dcd0b6 100%);
+      align-items: stretch;
+    }
+    .map-canvas-wrap {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #8c6d4c;
+      background: #f2e8d4;
+      box-shadow: 0 12px 32px rgba(40, 26, 12, 0.22);
+    }
+    #map-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .region-panel {
+      width: 340px;
+      flex-shrink: 0;
+      padding: 16px;
+      border-radius: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .boulder-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .boulder-card {
+      padding: 10px 6px;
+      border-radius: 8px;
+      border: 1.5px solid #a88e6e;
+      background: #faf2e2;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.14s ease;
+    }
+    .boulder-card:hover { transform: translateY(-2px); border-color: var(--cinnabar); }
+    .boulder-swatch {
+      width: 48px; height: 42px;
+      margin: 0 auto 6px;
+      border-radius: 42% 58% 48% 52% / 55% 42% 58% 45%;
+      border: 1.5px solid rgba(50, 38, 24, 0.45);
+      box-shadow: inset -6px -6px 12px rgba(0, 0, 0, 0.2), inset 4px 4px 8px rgba(255, 255, 255, 0.3);
+    }
+    .grind-box {
+      padding: 10px;
+      border-radius: 8px;
+      background: #e6d7bd;
+      border: 1px dashed #8f7250;
+      text-align: center;
+    }
+    #grind-canvas {
+      width: 100%;
+      height: 112px;
+      border-radius: 6px;
+      background: #6c655c;
+      margin-top: 6px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    /* ============================================================
+       VIEW 3/4/5: SHOP, COMMISSIONS & ALBUM
+       ============================================================ */
+    .scroll-view {
+      padding: 18px;
+      flex-direction: column;
+      gap: 14px;
+      background: linear-gradient(180deg, #eadfc8 0%, #dfd2b8 100%);
+    }
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    .item-card {
+      padding: 14px;
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      justify-content: space-between;
+    }
+    .item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(76, 118, 108, 0.16);
+      color: var(--jade);
+      border: 1px solid rgba(76, 118, 108, 0.35);
+    }
+    .tag.red {
+      background: rgba(196, 50, 36, 0.12);
+      color: var(--cinnabar-dk);
+      border-color: rgba(196, 50, 36, 0.3);
+    }
+    .tag.gold {
+      background: rgba(223, 170, 63, 0.22);
+      color: #6b4708;
+      border-color: rgba(184, 145, 70, 0.45);
+    }
+
+    .album-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      border: 1px solid #bda482;
+      background: #faf2e2;
+      object-fit: contain;
+    }
+
+    .section-header {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1.5px solid #9f8463;
+      padding-bottom: 6px;
+    }
+    .section-header h2 {
+      font-family: var(--calli);
+      font-size: 24px;
+      color: var(--ink);
+      letter-spacing: 0.08em;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 80;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(42, 30, 20, 0.9);
+      color: #faf0dc;
+      border: 1px solid var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Stamp Result Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(24, 16, 10, 0.64);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.hidden { display: none; }
+    .result-card {
+      width: min(440px, 100%);
+      padding: 24px 22px 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    #result-stamp-canvas {
+      width: 240px;
+      height: 240px;
+      margin: 10px auto 12px;
+      display: block;
+      border-radius: 6px;
+      border: 1.5px solid #b59a78;
+      background: #f8f0df;
+      box-shadow: 0 8px 24px rgba(40, 24, 10, 0.18);
+    }
+    .grade-seal {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 4px;
+      background: var(--cinnabar);
+      color: #fdf5e6;
+      font-family: var(--calli);
+      font-size: 20px;
+      font-weight: 900;
+      border: 1.5px solid var(--cinnabar-dk);
+      margin-bottom: 6px;
+    }
+
+      /* Responsive Mobile Layout: show stone bench right away above controls */
+      @media (max-width: 900px) {
+        .brand-title { display: none; }
+        #view-bench {
+          flex-direction: column;
+          justify-content: flex-start;
+          overflow-y: auto;
+          padding: 8px;
+          gap: 8px;
+        }
+        .bench-center { order: -1; flex: 0 0 auto; }
+        .bench-side {
+          width: 100%;
+          flex-direction: row;
+          flex-wrap: wrap;
+          overflow: visible;
+        }
+        .side-card { flex: 1; min-width: 150px; }
+        #carve-canvas { max-height: 52dvh; }
+        #preview-canvas { width: 92px; height: 92px; }
+        #view-map { flex-direction: column; overflow-y: auto; }
+        .map-canvas-wrap { min-height: 260px; }
+        .region-panel { width: 100%; }
+      }
+  </style>
+</head>
+<body>
+
+  <!-- Title Screen -->
+  <div class="title-screen" id="titleScreen">
+    <div class="title-card">
+      <div class="title-seal"><span>铁</span><span>笔</span><span>山</span><span>河</span></div>
+      <div class="title-h1">山河印记</div>
+      <div class="title-sub">游历九州 · 一刀一石 · 铁笔传薪</div>
+      <svg class="title-mountains" viewBox="0 0 460 82" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 72 Q68 20 132 54 T255 34 T368 58 T460 36 V82 H0 Z" fill="#6b8e70" opacity=".28"/>
+        <path d="M0 78 Q92 42 178 64 T332 46 T460 68 V82 H0 Z" fill="#4c766c" opacity=".36"/>
+        <path d="M18 76 Q140 68 260 74 T448 70" fill="none" stroke="#8a6c4b" stroke-width="1.2" stroke-dasharray="4 4" opacity=".6"/>
+      </svg>
+      <div>
+        <button class="primary-btn" id="btnEnter">展卷治印</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar hidden" id="topbar">
+    <div class="brand">
+      <div class="seal-badge">印</div>
+      <span class="brand-title">山河印记</span>
+    </div>
+    <nav class="nav-tabs" id="navTabs">
+      <button class="tab-btn active" data-tab="bench">治印案台</button>
+      <button class="tab-btn" data-tab="map">九州寻石</button>
+      <button class="tab-btn" data-tab="shop">各地工坊</button>
+      <button class="tab-btn" data-tab="commissions">治印委托</button>
+      <button class="tab-btn" data-tab="album">山河印谱</button>
+    </nav>
+    <div class="top-right">
+      <div class="silver-pill"><span class="silver-dot"></span><span id="silverVal">60</span>两</div>
+      <button class="icon-btn" id="btnMute" title="静音">♪</button>
+    </div>
+  </header>
+
+  <main class="workspace hidden" id="workspace">
+
+    <!-- 1. CARVING BENCH -->
+    <section class="view active" id="view-bench">
+      <aside class="bench-side">
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>当前印料</span><span id="stoneRegionTag">青田</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <strong id="curStoneName" style="font-size:15px;">封门青</strong>
+            <span class="tag" id="curStyleTag">汉满白文</span>
+          </div>
+          <div id="curStoneNote" style="font-size:11.5px;color:var(--ink-soft);margin-top:3px;">松脆爽利，清脆咔嚓</div>
+          <div class="custom-row" style="margin-top:7px;">
+            <select class="custom-input" id="stoneSelect" title="切换石库"></select>
+          </div>
+          <div class="meter-row"><span>刀刃锋利</span><span id="sharpText">100%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="sharpFill" style="width:100%"></div></div>
+          <div class="meter-row"><span>石面石粉</span><span id="dustText">0%</span></div>
+          <div class="meter-bar"><div class="meter-fill warn" id="dustFill" style="width:0%"></div></div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>刀与印床</span></div>
+          <div class="custom-row">
+            <select class="custom-input" id="knifeSelect" title="选择刻刀"></select>
+          </div>
+          <div class="custom-row">
+            <select class="custom-input" id="clampSelect" title="选择印床"></select>
+          </div>
+          <div class="stat-chips">
+            <div class="stat-chip"><strong id="biteStat">0</strong>切刀咬石</div>
+            <div class="stat-chip"><strong id="slipStat">0</strong>滑刀</div>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:8px;">
+            <button class="ghost-btn" id="btnHone" style="flex:1;padding:0 6px;">磨刀 (H)</button>
+            <button class="ghost-btn" id="btnBrush" style="flex:1;padding:0 6px;">拂粉 (B)</button>
+          </div>
+          <div id="lampRow" style="display:none;margin-top:7px;">
+            <div class="meter-row"><span>斜灯角度</span><span id="lampVal">-42°</span></div>
+            <input type="range" id="lampSlider" min="-160" max="20" value="-42" style="width:100%;" />
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>自定私印</span></div>
+          <div class="custom-row">
+            <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
+            <select class="custom-input" id="customStyleSelect" style="flex:0 0 82px;">
+              <option value="baiwen">白文</option>
+              <option value="zhuwen">朱文</option>
+              <option value="zhepai">浙派</option>
+              <option value="wanpai">皖派</option>
+              <option value="guxi">古玺</option>
+            </select>
+          </div>
+          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;margin-top:6px;">拓入印面</button>
+        </div>
+      </aside>
+
+      <div class="bench-center">
+        <canvas id="carve-canvas" width="560" height="560"></canvas>
+        <div class="bench-hud-row">
+          <button class="mode-btn active" data-mode="step" id="modeStep">切刀 (1)</button>
+          <button class="mode-btn" data-mode="thrust" id="modeThrust">冲刀 (2)</button>
+          <button class="mode-btn" data-mode="chip" id="modeChip">击边 (3)</button>
+          <button class="mode-btn" id="btnRotate">转石 (R)</button>
+          <button class="mode-btn" id="btnResetFace">重磨印面</button>
+        </div>
+      </div>
+
+      <aside class="bench-side">
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>朱砂试拓</span><span id="rotLabel">0°</span></div>
+          <div class="mini-stamp-wrap">
+            <canvas id="preview-canvas" width="200" height="200"></canvas>
+            <div style="font-size:12px;color:var(--ink-soft);" id="activeDraftTitle">清风斋印 · 清风</div>
+            <button class="primary-btn" id="btnFinishStamp" style="width:100%;height:40px;font-size:15px;padding:0 12px;">蘸泥钤印</button>
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>当前委托</span><span id="commissionRewardTag">68两</span></div>
+          <div id="commissionDesc" style="font-size:12px;color:var(--ink-soft);">两字满白，初学者宜用青田石试刀。</div>
+          <div class="meter-row" style="margin-top:7px;"><span>章法契合</span><span id="accText">0%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="accFill" style="width:0%"></div></div>
+          <div style="display:flex;gap:5px;margin-top:8px;">
+            <button class="ghost-btn" id="btnToMap" style="flex:1;padding:0 6px;">寻石采料</button>
+            <button class="ghost-btn" id="btnToComm" style="flex:1;padding:0 6px;">换委托</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 2. CHINA SCROLL MAP & QUARRY -->
+    <section class="view" id="view-map">
+      <div class="map-canvas-wrap">
+        <canvas id="map-canvas" width="840" height="580"></canvas>
+      </div>
+      <div class="region-panel paper-panel" id="regionPanel">
+        <div class="side-title"><span id="regTitle">青田山口</span><span class="tag" id="regProv">浙江</span></div>
+        <p id="regDesc" style="font-size:13px;color:var(--ink-soft);line-height:1.5;">浙南石乡，封门青细腻松脆，初学者练手佳地。</p>
+        <div id="regLockBox" style="display:none;text-align:center;padding:12px;border-radius:8px;background:rgba(196,50,36,0.08);border:1px dashed var(--cinnabar);">
+          <div id="regUnlockLabel" style="font-size:13px;margin-bottom:8px;">需盘缠解锁</div>
+          <button class="primary-btn" id="btnUnlockReg" style="height:36px;font-size:14px;padding:0 20px;">启程解锁</button>
+        </div>
+        <div id="quarryArea">
+          <div class="side-title" style="margin-top:4px;"><span>山野采石</span><span style="font-size:11px;color:var(--ink-soft);">轻敲选料</span></div>
+          <div class="boulder-grid" id="boulderGrid"></div>
+          <div id="boulderClue" style="font-size:12px;color:var(--jade);margin-top:6px;min-height:18px;">点击原石轻敲辨质，再入磨面盘磨平。</div>
+          <div class="grind-box" id="grindBox" style="display:none;margin-top:8px;">
+            <div style="font-size:12px;font-weight:700;">砂纸磨平印面：<span id="grindTargetName">封门青</span>（<span id="grindPct">0%</span>）</div>
+            <canvas id="grind-canvas" width="300" height="112"></canvas>
+            <div style="font-size:11px;color:var(--ink-soft);margin-top:3px;">左右划动磨平石面，即可收入石库</div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="ghost-btn" id="btnRefreshBoulders" style="flex:1;">再寻一批</button>
+            <button class="ghost-btn" id="btnGoRegionShop" style="flex:1;">进当地工坊</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. REGIONAL SHOPS -->
+    <section class="view scroll-view" id="view-shop">
+      <div class="section-header">
+        <h2>各地特色工坊</h2>
+        <span style="font-size:12.5px;color:var(--ink-soft);">名刀 · 印床 · 八宝印泥</span>
+      </div>
+      <div class="grid-cards" id="shopGrid"></div>
+    </section>
+
+    <!-- 4. COMMISSIONS -->
+    <section class="view scroll-view" id="view-commissions">
+      <div class="section-header">
+        <h2>文人治印委托</h2>
+        <span style="font-size:12.5px;color:var(--ink-soft);">涵括汉白文 · 细朱文 · 浙派 · 皖派 · 古玺</span>
+      </div>
+      <div class="grid-cards" id="commGrid"></div>
+    </section>
+
+    <!-- 5. ALBUM -->
+    <section class="view scroll-view" id="view-album">
+      <div class="section-header">
+        <h2>山河印谱</h2>
+        <span id="albumCountText" style="font-size:12.5px;color:var(--ink-soft);">共藏 0 枚</span>
+      </div>
+      <div class="grid-cards" id="albumGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Stamp Finish Result Modal -->
+  <div class="modal-bg hidden" id="resultModal">
+    <div class="result-card paper-panel">
+      <div class="grade-seal" id="resGrade">甲上</div>
+      <div style="font-family:var(--calli);font-size:22px;font-weight:700;" id="resTitle">清风斋印</div>
+      <canvas id="result-stamp-canvas" width="480" height="480"></canvas>
+      <div id="resPoem" style="font-size:13px;color:var(--ink-soft);margin-bottom:8px;line-height:1.5;">刀锋沉着，金石气足。</div>
+      <div class="stat-chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">
+        <div class="stat-chip"><strong id="resAcc">88%</strong>章法</div>
+        <div class="stat-chip"><strong id="resStyle">92%</strong>刀韵</div>
+        <div class="stat-chip"><strong id="resReward">+68两</strong>润格</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="ghost-btn" id="btnExportPng">导出 PNG</button>
+        <button class="ghost-btn" id="btnResAlbum">入印谱</button>
+        <button class="primary-btn" id="btnResClose" style="height:36px;font-size:14px;padding:0 22px;">再刻一方</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. BLUEPRINT DATA (aligned with pipeline/blueprint/seal_blueprint.json)
+    // =========================================================================
+    const GRID = 256;
+    const STONE_PX = 380; // Stone rendered size inside 560x560 canvas
+    const SAVE_KEY = 'seal_carving_v1';
+
+    const REGIONS = [
+      { id: 'qingtian', name: '青田山口', province: '浙江', x: 0.78, y: 0.68, unlockCost: 0, desc: '浙南石乡，封门青细腻松脆，初学者练手佳地。', stones: ['fengmen', 'dengguang'], shopItems: ['clamp_pine', 'knife_zhu'] },
+      { id: 'shoushan', name: '福州寿山', province: '福建', x: 0.69, y: 0.80, unlockCost: 80, desc: '溪涧温润，高山芙蓉如脂，偶遇稀世田黄。', stones: ['gaoshan', 'furong', 'tianhuang'], shopItems: ['knife_bevel', 'ink_babao'] },
+      { id: 'suzhou', name: '苏州徽州', province: '江皖', x: 0.68, y: 0.50, unlockCost: 120, desc: '姑苏精工印床与徽州宽铲，文人雅玩聚散之所。', stones: ['huizhou', 'laowo'], shopItems: ['clamp_rosewood', 'knife_wide'] },
+      { id: 'changhua', name: '昌化西泠', province: '浙江', x: 0.56, y: 0.61, unlockCost: 180, desc: '鸡血红脉炽烈，内藏石英砂丁，孤山旧肆名刀荟萃。', stones: ['changhua_dong', 'jixue'], shopItems: ['knife_xiling', 'clamp_brass'] },
+      { id: 'balin', name: '赤峰巴林', province: '内蒙', x: 0.64, y: 0.25, unlockCost: 280, desc: '塞北明珠，巴林冻清透微脆，铁匠善铸破砂钨钢刀。', stones: ['balin_dong', 'balin_jixue'], shopItems: ['knife_tungsten'] },
+    ];
+
+    const STONES = {
+      fengmen:       { id: 'fengmen',       name: '封门青',     region: 'qingtian', hardness: 0.92, brittleness: 0.55, gritProb: 0.02, baseRGB: [196, 206, 186], veinRGB: [148, 166, 138], coreRGB: [152, 162, 144], rarity: 1, value: 24,  note: '松脆爽利，清脆咔嚓' },
+      dengguang:     { id: 'dengguang',     name: '灯光冻',     region: 'qingtian', hardness: 0.85, brittleness: 0.48, gritProb: 0.01, baseRGB: [224, 214, 174], veinRGB: [194, 178, 128], coreRGB: [182, 170, 134], rarity: 2, value: 46,  note: '通透微黄，受刀匀润' },
+      gaoshan:       { id: 'gaoshan',       name: '高山石',     region: 'shoushan', hardness: 0.78, brittleness: 0.34, gritProb: 0.00, baseRGB: [216, 198, 172], veinRGB: [186, 152, 124], coreRGB: [174, 156, 132], rarity: 1, value: 30,  note: '温润绵密，入门良料' },
+      furong:        { id: 'furong',        name: '芙蓉石',     region: 'shoushan', hardness: 0.72, brittleness: 0.28, gritProb: 0.00, baseRGB: [232, 222, 208], veinRGB: [214, 190, 182], coreRGB: [194, 182, 168], rarity: 2, value: 64,  note: '凝脂如玉，切刀顺滑' },
+      tianhuang:     { id: 'tianhuang',     name: '稀世田黄',   region: 'shoushan', hardness: 0.76, brittleness: 0.25, gritProb: 0.00, baseRGB: [226, 184,  86], veinRGB: [188, 132,  42], coreRGB: [186, 144,  62], rarity: 3, value: 160, note: '金黄萝卜丝，温腻无瑕' },
+      huizhou:       { id: 'huizhou',       name: '徽州青石',   region: 'suzhou',   hardness: 1.12, brittleness: 0.44, gritProb: 0.06, baseRGB: [150, 156, 152], veinRGB: [112, 120, 118], coreRGB: [114, 120, 118], rarity: 1, value: 28,  note: '沉实硬朗，练臂好石' },
+      laowo:         { id: 'laowo',         name: '老挝冻',     region: 'suzhou',   hardness: 0.80, brittleness: 0.40, gritProb: 0.02, baseRGB: [204, 188, 166], veinRGB: [168, 144, 118], coreRGB: [166, 150, 132], rarity: 1, value: 34,  note: '清秀平易，纹理疏朗' },
+      changhua_dong: { id: 'changhua_dong', name: '昌化冻',     region: 'changhua', hardness: 1.06, brittleness: 0.50, gritProb: 0.12, baseRGB: [186, 182, 174], veinRGB: [146, 142, 134], coreRGB: [144, 140, 132], rarity: 2, value: 52,  note: '韧中微脆，偶遇砂丁' },
+      jixue:         { id: 'jixue',         name: '昌化鸡血石', region: 'changhua', hardness: 1.24, brittleness: 0.52, gritProb: 0.22, baseRGB: [206, 198, 184], veinRGB: [186,  36,  32], coreRGB: [156, 122, 112], rarity: 3, value: 150, note: '鲜红血脉，砂丁暗藏' },
+      balin_dong:    { id: 'balin_dong',    name: '巴林冻',     region: 'balin',    hardness: 0.90, brittleness: 0.72, gritProb: 0.04, baseRGB: [202, 212, 214], veinRGB: [158, 176, 182], coreRGB: [158, 168, 170], rarity: 2, value: 60,  note: '清透高脆，易出古残' },
+      balin_jixue:   { id: 'balin_jixue',   name: '巴林鸡血冻', region: 'balin',    hardness: 0.98, brittleness: 0.76, gritProb: 0.08, baseRGB: [212, 206, 196], veinRGB: [204,  46,  44], coreRGB: [166, 142, 138], rarity: 3, value: 140, note: '透澈红霞，崩口古朴' },
+    };
+
+    const KNIVES = {
+      knife_iron:     { id: 'knife_iron',     kind: 'knife', name: '青田铁刀',       region: 'qingtian', widthPx: 10.5, sharpness: 1.0,  gritPiercing: 0.0,  cutBonus: 1.0,  thrustBonus: 1.0,  durability: 1.0,  price: 0,   desc: '5mm 平口铁刀，初学者标配' },
+      knife_zhu:      { id: 'knife_zhu',      kind: 'knife', name: '永康细朱刀',     region: 'qingtian', widthPx: 6.4,  sharpness: 1.15, gritPiercing: 0.1,  cutBonus: 1.15, thrustBonus: 1.05, durability: 1.15, price: 55,  desc: '2.8mm 窄平口，专攻细朱文' },
+      knife_bevel:    { id: 'knife_bevel',    kind: 'knife', name: '榕城斜口刀',     region: 'shoushan', widthPx: 9.2,  sharpness: 1.25, gritPiercing: 0.2,  cutBonus: 1.32, thrustBonus: 1.1,  durability: 1.25, price: 90,  desc: '斜刃易入石，浙派切刀省力 25%' },
+      knife_wide:     { id: 'knife_wide',     kind: 'knife', name: '徽州宽口铲刀',   region: 'suzhou',   widthPx: 15.0, sharpness: 1.2,  gritPiercing: 0.15, cutBonus: 0.95, thrustBonus: 1.25, durability: 1.3,  price: 115, desc: '8mm 宽铲，朱文清底飞快' },
+      knife_xiling:   { id: 'knife_xiling',   kind: 'knife', name: '西泠白钢精刀',   region: 'changhua', widthPx: 8.8,  sharpness: 1.48, gritPiercing: 0.45, cutBonus: 1.35, thrustBonus: 1.42, durability: 1.8,  price: 175, desc: '锋利倍增，冲刀疾走稳如丝' },
+      knife_tungsten: { id: 'knife_tungsten', kind: 'knife', name: '巴林钨钢破砂刀', region: 'balin',    widthPx: 9.4,  sharpness: 1.65, gritPiercing: 1.0,  cutBonus: 1.45, thrustBonus: 1.48, durability: 2.2,  price: 240, desc: '无视砂丁硬点，克尽鸡血石' },
+    };
+
+    const CLAMPS = {
+      clamp_hand:     { id: 'clamp_hand',     kind: 'clamp', name: '徒手捏石',       region: 'qingtian', stability: 0.72, rotStepDeg: 90, slipGuard: 0.0,  lampControl: false, price: 0,   desc: '掌心抵石，用力易晃易滑' },
+      clamp_pine:     { id: 'clamp_pine',     kind: 'clamp', name: '山口松木印床',   region: 'qingtian', stability: 1.08, rotStepDeg: 90, slipGuard: 0.42, lampControl: false, price: 45,  desc: '单螺杆木夹，滑刀率大减' },
+      clamp_rosewood: { id: 'clamp_rosewood', kind: 'clamp', name: '苏州紫檀双丝床', region: 'suzhou',   stability: 1.34, rotStepDeg: 45, slipGuard: 0.75, lampControl: false, price: 140, desc: '双螺杆零晃动，支持 45° 旋转' },
+      clamp_brass:    { id: 'clamp_brass',    kind: 'clamp', name: '西泠黄铜精密床', region: 'changhua', stability: 1.56, rotStepDeg: 15, slipGuard: 0.94, lampControl: true,  price: 230, desc: '全向细转锁死砂丁，解锁调灯' },
+    };
+
+    const INKS = {
+      ink_basic: { id: 'ink_basic', kind: 'ink', name: '普通朱砂泥',   region: 'qingtian', rgb: [196, 52, 36], richness: 0.84, price: 0,  desc: '淡雅微透，略显飞白' },
+      ink_babao: { id: 'ink_babao', kind: 'ink', name: '八宝朱砂印泥', region: 'shoushan', rgb: [192, 34, 24], richness: 0.98, price: 85, desc: '红润沉着，久不褪色' },
+    };
+
+    const STYLES = {
+      baiwen: { id: 'baiwen', name: '汉满白文', mode: 'intaglio', pref: 'step',   chipPref: 0.15, desc: '阴文：顺着淡墨反字笔画一刀刀刻入' },
+      zhuwen: { id: 'zhuwen', name: '元细朱文', mode: 'relief',   pref: 'step',   chipPref: 0.10, desc: '阳文：铲除留白底石，保留凸起朱线' },
+      zhepai: { id: 'zhepai', name: '浙派切刀', mode: 'intaglio', pref: 'step',   chipPref: 0.25, desc: '鼓励步步顿切，金石波折味足' },
+      wanpai: { id: 'wanpai', name: '皖派冲刀', mode: 'intaglio', pref: 'thrust', chipPref: 0.12, desc: '鼓励蓄力长推，线条劲挺利落' },
+      guxi:   { id: 'guxi',   name: '战国古玺', mode: 'intaglio', pref: 'step',   chipPref: 0.65, desc: '鼓励击边做残，古拙残破有致' },
+    };
+
+    const COMMISSIONS = [
+      { id: 'c1',  patron: '青田塾师', title: '清风斋印', text: '清风',     style: 'baiwen', reward: 68,  desc: '两字满白，初学者宜用青田石试刀。' },
+      { id: 'c2',  patron: '孤山茶客', title: '松涛茶印', text: '松涛',     style: 'zhepai', reward: 82,  desc: '浙派切刀，步步顿挫方见金石气。' },
+      { id: 'c3',  patron: '山塘书商', title: '藏书朱印', text: '墨香',     style: 'zhuwen', reward: 95,  desc: '元细朱文，留白干净，朱线亭亭。' },
+      { id: 'c4',  patron: '皖南画师', title: '徽墨闲章', text: '山远',     style: 'wanpai', reward: 110, desc: '皖派冲刀，长刀劲利如扫秋毫。' },
+      { id: 'c5',  patron: '闽中举人', title: '读书斋印', text: '静观',     style: 'baiwen', reward: 120, desc: '四平八稳，沉着厚重。' },
+      { id: 'c6',  patron: '西泠社友', title: '金石私章', text: '金石乐',   style: 'zhepai', reward: 148, desc: '三字右起错落，刀痕须带波折。' },
+      { id: 'c7',  patron: '北地藏家', title: '古玺残印', text: '大吉',     style: 'guxi',   reward: 165, desc: '边栏宜略作残破，愈古愈佳。' },
+      { id: 'c8',  patron: '苏州园林', title: '四字鉴藏', text: '江山如画', style: 'baiwen', reward: 210, desc: '汉印四字田字格，须得稳固印床。' },
+      { id: 'c9',  patron: '京华翰林', title: '御赐朱章', text: '清虚堂印', style: 'zhuwen', reward: 260, desc: '宽铲清底、细刀修线，考校全功。' },
+      { id: 'c10', patron: '海上名宿', title: '压卷重印', text: '山河印记', style: 'guxi',   reward: 360, desc: '古玺重器，宜以鸡血或田黄刻之。' },
+    ];
+
+    const ALL_SHOP_ITEMS = [...Object.values(KNIVES), ...Object.values(CLAMPS), ...Object.values(INKS)].filter(i => i.price > 0);
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    function hash2(x, y, seed = 17) {
+      let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+      n = (n ^ (n >>> 13)) >>> 0;
+      n = Math.imul(n, 1274126177) >>> 0;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function valueNoise(x, y, seed = 17) {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      const xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed);
+      const c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+      return lerp(lerp(a, b, u), lerp(c, d, u), v);
+    }
+
+    function fbm(x, y, seed = 17) {
+      let v = 0, amp = 0.5, freq = 1;
+      for (let i = 0; i < 4; i++) {
+        v += valueNoise(x * freq, y * freq, seed + i * 31) * amp;
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    // =========================================================================
+    // 2. GRANULAR MINERAL WEB AUDIO ENGINE
+    // =========================================================================
+    const audio = {
+      ctx: null, master: null, muted: false, noiseBuf: null,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.45;
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 5;
+        const analyser = this.ctx.createAnalyser();
+        analyser.fftSize = 64;
+        this.master.connect(comp); comp.connect(analyser); analyser.connect(this.ctx.destination);
+        // Reusable 1.2s pink-ish mineral noise buffer
+        const len = Math.floor(this.ctx.sampleRate * 1.2);
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.08 * white) / 1.08;
+          data[i] = white * 0.65 + last * 0.9;
+        }
+        window.__audio = { ctx: this.ctx, analyser };
+      },
+      setMuted(m) {
+        this.muted = m;
+        if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.45, this.ctx.currentTime, 0.02);
+      },
+      burst(dur, freq, q = 3.0, gain = 0.22, startOffset = 0) {
+        if (!this.ctx || this.muted || !this.noiseBuf) return;
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(freq, t);
+        flt.Q.setValueAtTime(q, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(gain, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(flt); flt.connect(g); g.connect(this.master);
+        src.start(t, startOffset % 0.8, dur + 0.02);
+      },
+      tone(f0, f1, dur, type = 'triangle', gain = 0.14, delay = 0) {
+        if (!this.ctx || this.muted) return;
+        const t = this.ctx.currentTime + delay;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(gain, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(this.master);
+        o.start(t); o.stop(t + dur + 0.02);
+      },
+      // Discrete stone-bite crunch!
+      bite(hardness = 0.9, brittleness = 0.5) {
+        const baseF = 1150 + hardness * 950 + (Math.random() - 0.5) * 280;
+        this.burst(0.048, baseF, 2.2, 0.24 + brittleness * 0.09, Math.random());
+        this.burst(0.075, baseF * 2.1, 4.5, 0.12, Math.random());
+        this.tone(175 + hardness * 65, 68, 0.042, 'triangle', 0.12);
+      },
+      thrust(hardness = 0.9) {
+        const f = 900 + hardness * 850 + Math.random() * 240;
+        this.burst(0.055, f, 3.6, 0.14, Math.random());
+      },
+      chip() {
+        this.burst(0.06, 2200 + Math.random() * 600, 1.9, 0.26, Math.random());
+        this.tone(360, 120, 0.05, 'triangle', 0.15);
+      },
+      grit() {
+        // Quartz sand-dot metallic ping
+        this.tone(2450 + Math.random() * 400, 1680, 0.11, 'sine', 0.18);
+        this.burst(0.035, 3600, 5.5, 0.18, Math.random());
+      },
+      slip() {
+        // Metallic screech on slipped knife
+        this.tone(1450, 2650, 0.12, 'sawtooth', 0.09);
+        this.burst(0.11, 2900, 6.0, 0.15, Math.random());
+      },
+      brush() { this.burst(0.18, 2200, 1.1, 0.12, Math.random()); },
+      hone() {
+        this.burst(0.12, 1650, 2.5, 0.14, Math.random());
+        this.tone(720, 880, 0.08, 'sine', 0.06);
+      },
+      knock(hardness) {
+        const f = 320 + hardness * 480;
+        this.tone(f, f * 0.68, 0.14, 'triangle', 0.2);
+        this.burst(0.03, f * 3.1, 4.0, 0.08, Math.random());
+      },
+      rotate() { this.tone(140, 210, 0.09, 'triangle', 0.1); this.burst(0.06, 480, 2.0, 0.08, Math.random()); },
+      stamp() {
+        this.tone(135, 48, 0.22, 'sine', 0.28);
+        this.burst(0.14, 420, 1.4, 0.14, Math.random());
+        [293.66, 440, 587.33].forEach((f, i) => this.tone(f, f, 0.65, 'triangle', 0.08, 0.08 + i * 0.06));
+      },
+      guqin() {
+        const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+        scale.slice(0, 3).forEach((f, i) => this.tone(f, f * 0.995, 0.8, 'triangle', 0.065, i * 0.11));
+      },
+    };
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const defaultSave = () => ({
+      silver: 60,
+      unlockedRegions: ['qingtian'],
+      ownedKnives: ['knife_iron'],
+      ownedClamps: ['clamp_hand'],
+      ownedInks: ['ink_basic'],
+      stoneVault: ['fengmen', 'fengmen', 'gaoshan'],
+      equippedKnife: 'knife_iron',
+      equippedClamp: 'clamp_hand',
+      equippedInk: 'ink_basic',
+      selectedStone: 'fengmen',
+      completedCommissions: [],
+      album: [], // { title, text, style, stoneName, grade, acc, styleScore, reward, dataUrl, date }
+    });
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return defaultSave();
+        const parsed = JSON.parse(raw);
+        return { ...defaultSave(), ...parsed };
+      } catch {
+        return defaultSave();
+      }
+    }
+
+    const save = loadSave();
+    function persist() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    }
+
+    const game = {
+      activeTab: 'bench',
+      activeRegionId: 'qingtian',
+      activeCommissionIdx: 0,
+      activeDraft: { title: '清风斋印', text: '清风', style: 'baiwen', reward: 68, isCustom: false },
+      mode: 'step', // step | thrust | chip
+      rotDeg: 0,
+      sharpness: 1.0,
+      lampAngleDeg: -42,
+      bites: 0,
+      thrusts: 0,
+      chips: 0,
+      slips: 0,
+      hitstop: 0,
+      joltX: 0,
+      joltY: 0,
+      // Hand vs blade spring-detent state
+      pointerDown: false,
+      handU: 128, handV: 128,
+      bladeU: 128, bladeV: 128,
+      tension: 0,
+      thrustActive: false,
+      hoverU: 165, hoverV: 165,
+      hoverInStone: false,
+      knifeDip: 0,
+      particles: [],
+      boulders: [],
+      grindingStone: null,
+      grindProgress: 0,
+      lastStampDataUrl: '',
+    };
+
+    // 256x256 Heightfield Buffers
+    const depth = new Float32Array(GRID * GRID);
+    const hardness = new Float32Array(GRID * GRID);
+    const dust = new Float32Array(GRID * GRID);
+    const baseRGB = new Uint8ClampedArray(GRID * GRID * 3);
+    const gritMask = new Uint8Array(GRID * GRID);
+    const draftMask = new Uint8Array(GRID * GRID); // 1 = target carved area for evaluation
+    const charMask = new Uint8Array(GRID * GRID);  // 1 = character stroke (upright on stone mirrored)
+
+    // Offscreen heightfield canvas (lit via Sobel normals)
+    const faceCanvas = document.createElement('canvas');
+    faceCanvas.width = GRID; faceCanvas.height = GRID;
+    const faceCtx = faceCanvas.getContext('2d');
+    const faceImg = faceCtx.createImageData(GRID, GRID);
+
+    const carveCanvas = document.getElementById('carve-canvas');
+    const carveCtx = carveCanvas.getContext('2d');
+    const previewCanvas = document.getElementById('preview-canvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    let previewDirty = true;
+
+    function toast(msg, dur = 1.65) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), dur * 1000);
+    }
+
+    // =========================================================================
+    // 4. STONE TEXTURE, MIRROR DRAFT GENERATOR & NORMAL-LIT RENDERER
+    // =========================================================================
+    function generateStoneBlock(stoneId) {
+      const st = STONES[stoneId] || STONES.fengmen;
+      depth.fill(0);
+      dust.fill(0);
+      gritMask.fill(0);
+      game.bites = 0; game.thrusts = 0; game.chips = 0; game.slips = 0;
+      const seed = stoneId.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 17, 13);
+
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const i = y * GRID + x;
+          const n1 = fbm(x * 0.025, y * 0.025, seed);
+          const n2 = fbm(x * 0.08 + 7, y * 0.045, seed + 51);
+          const micro = (hash2(x, y, seed + 99) - 0.5) * 12;
+
+          let vein = 0;
+          if (st.id === 'tianhuang') {
+            // Iconic radish-silk fine veins
+            vein = Math.pow(Math.abs(Math.sin((x * 0.12 + n1 * 3.8))), 6) * 0.45 + n2 * 0.25;
+          } else if (st.id === 'jixue' || st.id === 'balin_jixue') {
+            // Vivid cinnabar blood ribbons
+            vein = clamp((n1 - 0.54) * 3.4 + (n2 - 0.62) * 1.8, 0, 1);
+          } else {
+            // Natural layered mineral flow
+            vein = clamp((Math.sin(y * 0.045 + n1 * 4.5) * 0.5 + 0.5) * 0.42 + n2 * 0.22, 0, 1);
+          }
+
+          baseRGB[i * 3]     = clamp(lerp(st.baseRGB[0], st.veinRGB[0], vein) + micro, 0, 255);
+          baseRGB[i * 3 + 1] = clamp(lerp(st.baseRGB[1], st.veinRGB[1], vein) + micro, 0, 255);
+          baseRGB[i * 3 + 2] = clamp(lerp(st.baseRGB[2], st.veinRGB[2], vein) + micro, 0, 255);
+
+          // Local mineral hardness + occasional hard quartz sand dots (砂丁)
+          let h = st.hardness * (0.86 + n2 * 0.28);
+          if (st.gritProb > 0 && hash2(x >> 2, y >> 2, seed + 303) < st.gritProb * 0.09) {
+            const dx = (x & 3) - 1.5, dy = (y & 3) - 1.5;
+            if (dx * dx + dy * dy <= 2.4) {
+              gritMask[i] = 1;
+              h = st.hardness * 2.15;
+              // Tiny glittering gray-white speck
+              baseRGB[i * 3]     = Math.min(255, baseRGB[i * 3] + 28);
+              baseRGB[i * 3 + 1] = Math.min(255, baseRGB[i * 3 + 1] + 28);
+              baseRGB[i * 3 + 2] = Math.min(255, baseRGB[i * 3 + 2] + 30);
+            }
+          }
+          hardness[i] = h;
+        }
+      }
+      renderDraftMask(game.activeDraft.text, game.activeDraft.style);
+      shadeRect(0, 0, GRID - 1, GRID - 1);
+      previewDirty = true;
+    }
+
+    // Authentic right-to-left seal composition mirrored horizontally onto the stone face
+    function renderDraftMask(text, styleId) {
+      const clean = (text || '印').replace(/\s+/g, '').slice(0, 4) || '印';
+      const style = STYLES[styleId] || STYLES.baiwen;
+      const off = document.createElement('canvas');
+      off.width = GRID; off.height = GRID;
+      const ctx = off.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, GRID, GRID);
+
+      // Draw upright first on temp canvas, then mirror horizontally onto off
+      const up = document.createElement('canvas');
+      up.width = GRID; up.height = GRID;
+      const u = up.getContext('2d');
+      u.clearRect(0, 0, GRID, GRID);
+      u.fillStyle = '#fff';
+      u.textAlign = 'center';
+      u.textBaseline = 'middle';
+
+      const drawChar = (ch, cx, cy, size, sx = 0.88, sy = 1.12) => {
+        u.save();
+        u.translate(cx, cy);
+        u.scale(sx, sy);
+        u.font = `900 ${size}px "STSong", "Songti SC", "Kaiti SC", "PingFang SC", serif`;
+        u.fillText(ch, 0, 0);
+        // Slightly thicken for sturdy readable seal strokes
+        u.lineWidth = Math.max(1.8, size * 0.032);
+        u.strokeStyle = '#fff';
+        u.strokeText(ch, 0, 0);
+        u.restore();
+      };
+
+      const chars = Array.from(clean);
+      if (chars.length === 1) {
+        drawChar(chars[0], 128, 128, 148, 0.92, 1.08);
+      } else if (chars.length === 2) {
+        // Traditional vertical seal read right-to-left (for 2 chars centered side-by-side)
+        drawChar(chars[0], 172, 128, 108, 0.78, 1.32);
+        drawChar(chars[1], 84,  128, 108, 0.78, 1.32);
+      } else if (chars.length === 3) {
+        drawChar(chars[0], 174, 128, 92, 0.78, 1.38);
+        drawChar(chars[1], 84,  84,  78, 0.84, 1.05);
+        drawChar(chars[2], 84,  174, 78, 0.84, 1.05);
+      } else {
+        // Han 4-char grid (right column top->bottom, left column top->bottom)
+        drawChar(chars[0], 174, 82,  82, 0.84, 1.02);
+        drawChar(chars[1], 174, 174, 82, 0.84, 1.02);
+        drawChar(chars[2], 82,  82,  82, 0.84, 1.02);
+        drawChar(chars[3], 82,  174, 82, 0.84, 1.02);
+      }
+
+      // Mirror horizontally for real seal carving ("反刻正印")
+      ctx.save();
+      ctx.translate(GRID, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(up, 0, 0);
+      ctx.restore();
+
+      const pixels = ctx.getImageData(0, 0, GRID, GRID).data;
+      const border = 22;
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const i = y * GRID + x;
+          const isChar = pixels[i * 4] > 110;
+          charMask[i] = isChar ? 1 : 0;
+          const insideFace = x >= border && x < GRID - border && y >= border && y < GRID - border;
+          if (style.mode === 'intaglio') {
+            // 白文: carve inside the character strokes
+            draftMask[i] = isChar && insideFace ? 1 : 0;
+          } else {
+            // 朱文: carve away background while keeping strokes & border frame intact
+            draftMask[i] = !isChar && insideFace ? 1 : 0;
+          }
+        }
+      }
+    }
+
+    // Dirty-rect Sobel normal-lit raking-light shader
+    function shadeRect(x0, y0, x1, y1) {
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+      const style = STYLES[game.activeDraft.style] || STYLES.baiwen;
+      const rad = (game.lampAngleDeg * Math.PI) / 180;
+      const lx = Math.cos(rad) * 0.78;
+      const ly = Math.sin(rad) * 0.78;
+      const lz = 0.62;
+      const d = faceImg.data;
+      const bx0 = clamp(Math.floor(x0) - 2, 0, GRID - 1);
+      const by0 = clamp(Math.floor(y0) - 2, 0, GRID - 1);
+      const bx1 = clamp(Math.ceil(x1) + 2, 0, GRID - 1);
+      const by1 = clamp(Math.ceil(y1) + 2, 0, GRID - 1);
+
+      for (let y = by0; y <= by1; y++) {
+        const yu = Math.max(0, y - 1) * GRID;
+        const yd = Math.min(GRID - 1, y + 1) * GRID;
+        const yc = y * GRID;
+        for (let x = bx0; x <= bx1; x++) {
+          const i = yc + x;
+          const xl = Math.max(0, x - 1);
+          const xr = Math.min(GRID - 1, x + 1);
+          const h = depth[i];
+
+          // Subtle natural stone grain & lighter crisp raking-light carved facets
+          const dx = (depth[yc + xr] - depth[yc + xl]) * 3.8;
+          const dy = (depth[yd + x] - depth[yu + x]) * 3.8;
+          const invLen = 1 / Math.hypot(dx, dy, 1);
+          const nx = -dx * invLen, ny = -dy * invLen, nz = invLen;
+          const ndl = clamp(nx * lx + ny * ly + nz * lz, 0.26, 1.42);
+
+          // Uncarved face -> freshly exposed lighter stone core in carved groove!
+          let r = lerp(baseRGB[i * 3],     Math.min(255, st.coreRGB[0] + 18), h * 0.52);
+          let g = lerp(baseRGB[i * 3 + 1], Math.min(255, st.coreRGB[1] + 18), h * 0.52);
+          let b = lerp(baseRGB[i * 3 + 2], Math.min(255, st.coreRGB[2] + 16), h * 0.52);
+
+          // Crisp fractured mineral lip highlight
+          const slope = Math.hypot(dx, dy);
+          if (slope > 0.28) {
+            const rim = clamp((slope - 0.28) * 0.44, 0, 0.48);
+            r = lerp(r, 246, rim);
+            g = lerp(g, 242, rim);
+            b = lerp(b, 232, rim);
+          }
+
+          // Softer trench ambient occlusion (preserves luminous pale carved mineral look!)
+          const ao = 1.0 - h * 0.26;
+          const shade = ndl * ao;
+          r *= shade; g *= shade; b *= shade;
+
+          // Subtle faint mirrored ink draft painted on untouched face
+          if (h < 0.22) {
+            const alpha = (1 - h / 0.22);
+            if (style.mode === 'intaglio' && draftMask[i]) {
+              r = lerp(r, 42, alpha * 0.36);
+              g = lerp(g, 34, alpha * 0.36);
+              b = lerp(b, 28, alpha * 0.36);
+            } else if (style.mode === 'relief' && charMask[i]) {
+              r = lerp(r, 178, alpha * 0.32);
+              g = lerp(g, 52,  alpha * 0.32);
+              b = lerp(b, 42,  alpha * 0.32);
+            }
+          }
+
+          // Outer frame hairline guide
+          if (x === 21 || x === GRID - 22 || y === 21 || y === GRID - 22) {
+            r = lerp(r, 120, 0.22); g = lerp(g, 92, 0.22); b = lerp(b, 62, 0.22);
+          }
+
+          // Chalky stone dust specks piled along cut grooves
+          const ds = dust[i];
+          if (ds > 0.04) {
+            const da = clamp(ds * 0.72, 0, 0.72);
+            r = lerp(r, 246, da);
+            g = lerp(g, 242, da);
+            b = lerp(b, 232, da);
+          }
+
+          faceImg.data[i * 4]     = clamp(r, 0, 255);
+          faceImg.data[i * 4 + 1] = clamp(g, 0, 255);
+          faceImg.data[i * 4 + 2] = clamp(b, 0, 255);
+          faceImg.data[i * 4 + 3] = 255;
+        }
+      }
+      faceCtx.putImageData(faceImg, 0, 0, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1);
+    }
+
+    // =========================================================================
+    // 5. SPRING-DETENT CARVING PHYSICS ("一刀一刀刻进石头")
+    // =========================================================================
+    function spawnChips(u, v, dirX, dirY, count = 6, color = '#ece6d8') {
+      const ang = Math.atan2(dirY, dirX);
+      for (let i = 0; i < count; i++) {
+        if (game.particles.length > 260) break;
+        const spread = (Math.random() - 0.5) * 1.4;
+        const spd = 1.4 + Math.random() * 4.2;
+        game.particles.push({
+          u, v,
+          vx: Math.cos(ang + spread) * spd,
+          vy: Math.sin(ang + spread) * spd - 0.6,
+          size: 1.8 + Math.random() * 3.0,
+          life: 0.28 + Math.random() * 0.28,
+          maxLife: 0.56,
+          color: i % 3 === 0 ? '#f6f1e4' : color,
+        });
+      }
+    }
+
+    function chiselMark(cx, cy, dirX, dirY, widthPx, cutDepth, isStepBite = false, isChip = false) {
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+      // More natural flat-chisel groove profile + subtle rocky fracture so step-cuts form crisp overlapping wedges!
+      const rx = widthPx * 0.64;
+      const ry = isStepBite ? Math.max(4.4, widthPx * 0.56) : widthPx * 0.52;
+      const ang = Math.atan2(dirY, dirX);
+      const ca = Math.cos(-ang), sa = Math.sin(-ang);
+      const pad = Math.ceil(Math.max(rx, ry) + 4);
+      const x0 = Math.max(0, Math.floor(cx - pad));
+      const y0 = Math.max(0, Math.floor(cy - pad));
+      const x1 = Math.min(GRID - 1, Math.ceil(cx + pad));
+      const y1 = Math.min(GRID - 1, Math.ceil(cy + pad));
+
+      let hitGrit = false;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx, dy = y - cy;
+          // Rotate into blade-local frame for authentic flat-chisel rectangular-wedge groove!
+          const lu = dx * ca - dy * sa;
+          const lv = dx * sa + dy * ca;
+          // Superellipse norm (power 2.6) gives crisp chiseled flat-knife facets instead of bubbly dots!
+          const nd = Math.pow(Math.pow(Math.abs(lu / ry), 2.6) + Math.pow(Math.abs(lv / rx), 2.6), 1 / 2.6);
+          const i = y * GRID + x;
+
+          if (nd < 1.0) {
+            if (gritMask[i]) hitGrit = true;
+            const edgeNoise = 0.9 + (hash2(x, y, 77) - 0.5) * (0.2 + st.brittleness * 0.25);
+            const prof = clamp((1 - Math.pow(nd, 2.2)) * 1.25, 0, 1) * edgeNoise;
+            const dInc = cutDepth * prof * (isStepBite ? 1.12 : 0.92);
+            const prev = depth[i];
+            depth[i] = clamp(Math.max(prev, prev * 0.65 + dInc), 0, 1);
+            dust[i] = Math.max(0, dust[i] * 0.35);
+          } else if (nd < 1.55) {
+            const rimAmt = (1 - (nd - 1.0) / 0.55) * (isChip ? 0.48 : 0.28);
+            dust[i] = clamp(dust[i] + rimAmt * (0.45 + hash2(x, y, 19) * 0.7), 0, 1);
+          }
+        }
+      }
+      shadeRect(x0, y0, x1, y1);
+      previewDirty = true;
+      return hitGrit;
+    }
+
+    function applyEntryBite(u, v) {
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
+      if (game.mode === 'chip') {
+        const edgeDist = Math.min(u, GRID - 1 - u, v, GRID - 1 - v);
+        if (edgeDist > 26) {
+          toast('击边请点按印面四周边缘', 1.2);
+        }
+        chiselMark(u, v, 0.7, 0.7, knife.widthPx * 1.15, 0.92, true, true);
+        game.chips++;
+        game.hitstop = 0.028;
+        game.joltX = (Math.random() - 0.5) * 3.8;
+        game.joltY = (Math.random() - 0.5) * 3.8;
+        spawnChips(u, v, 128 - u, 128 - v, 11, '#dfd6c2');
+        audio.chip();
+        return;
+      }
+      // Subtle initial bite into stone surface ("入刀")
+      chiselMark(u, v, 0, -1, knife.widthPx * 0.78, 0.52, true, false);
+      game.bites++;
+      game.knifeDip = 1;
+      game.hitstop = 0.018;
+      game.joltX = (Math.random() - 0.5) * 1.6;
+      game.joltY = 1.6;
+      spawnChips(u, v, 0, -1, 4, `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+      audio.bite(st.hardness, st.brittleness);
+    }
+
+    function stepBladePhysics(targetU, targetV, dt) {
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
+      const clampTool = CLAMPS[save.equippedClamp] || CLAMPS.clamp_hand;
+
+      game.handU = clamp(targetU, 8, GRID - 9);
+      game.handV = clamp(targetV, 8, GRID - 9);
+      if (game.mode === 'chip') return;
+
+      const dx = game.handU - game.bladeU;
+      const dy = game.handV - game.bladeV;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.5) return;
+
+      const nx = dx / dist, ny = dy / dist;
+      const ci = clamp(Math.round(game.bladeV), 0, GRID - 1) * GRID + clamp(Math.round(game.bladeU), 0, GRID - 1);
+      const localHard = hardness[ci] * (gritMask[ci] ? (1 - knife.gritPiercing * 0.65) : 1.0);
+      const dullFactor = lerp(1.65, 1.0, game.sharpness);
+      const effResist = (localHard * dullFactor) / (knife.sharpness * clampTool.stability);
+
+      if (game.mode === 'step') {
+        // 浙派切刀: discrete bite-by-bite spring detent! ("咔—咔—咔")
+        const biteThreshold = clamp(7.2 * effResist / knife.cutBonus, 4.8, 16.5);
+        game.tension = dist;
+        if (dist >= biteThreshold) {
+          const stepLen = clamp(6.6 + (knife.cutBonus - 1) * 3.0, 6.2, 9.6);
+          const nextU = clamp(game.bladeU + nx * stepLen, 8, GRID - 9);
+          const nextV = clamp(game.bladeV + ny * stepLen, 8, GRID - 9);
+          const hitGrit = chiselMark(nextU, nextV, nx, ny, knife.widthPx, 0.86, true, false);
+          game.bladeU = nextU;
+          game.bladeV = nextV;
+          game.bites++;
+          game.knifeDip = 1.0;
+          game.hitstop = 0.022;
+          game.joltX = -nx * (hitGrit ? 3.5 : 1.6);
+          game.joltY = -ny * (hitGrit ? 3.5 : 1.6);
+          game.sharpness = Math.max(0.18, game.sharpness - 0.0045 / knife.durability * localHard);
+          spawnChips(nextU, nextV, -nx, -ny, hitGrit ? 9 : 6, hitGrit ? '#fff3a8' : `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+          if (hitGrit && knife.gritPiercing < 0.7) {
+            audio.grit();
+            toast('撞上砂丁！可慢切或换破砂刀', 1.1);
+          } else {
+            audio.bite(st.hardness, st.brittleness);
+          }
+          game.tension = Math.hypot(game.handU - game.bladeU, game.handV - game.bladeV);
+        }
+      } else {
+        // 皖派冲刀: entry hold -> smooth powerful gliding cut (with slip risk on grit/poor clamp!)
+        const entryThresh = clamp(6.0 * effResist / knife.thrustBonus, 4.0, 12.0);
+        if (!game.thrustActive) {
+          game.tension = dist;
+          if (dist < entryThresh) return;
+          game.thrustActive = true;
+        }
+        const slipChance = Math.max(0, (dist - 18) * 0.0065 * localHard * (1 - clampTool.slipGuard));
+        if (Math.random() < slipChance) {
+          // Knife slips laterally off line!
+          const sx = -ny * (Math.random() < 0.5 ? -1 : 1);
+          const sy = nx * (Math.random() < 0.5 ? -1 : 1);
+          const endU = clamp(game.bladeU + (nx + sx * 1.4) * 12, 8, GRID - 9);
+          const endV = clamp(game.bladeV + (ny + sy * 1.4) * 12, 8, GRID - 9);
+          chiselMark((game.bladeU + endU) * 0.5, (game.bladeV + endV) * 0.5, endU - game.bladeU, endV - game.bladeV, knife.widthPx * 0.42, 0.44, false, false);
+          game.bladeU = endU; game.bladeV = endV;
+          game.slips++;
+          game.thrustActive = false;
+          game.joltX = sx * 4.5; game.joltY = sy * 4.5;
+          spawnChips(endU, endV, sx, sy, 8, '#ffe6b0');
+          audio.slip();
+          toast('滑刀！旋紧印床或慢推稳住', 1.25);
+          return;
+        }
+        const moveLen = Math.min(dist, 5.2 + knife.thrustBonus * 2.4);
+        const steps = Math.max(1, Math.ceil(moveLen / 3.0));
+        let hitGrit = false;
+        for (let s = 1; s <= steps; s++) {
+          const nu = lerp(game.bladeU, game.bladeU + nx * moveLen, s / steps);
+          const nv = lerp(game.bladeV, game.bladeV + ny * moveLen, s / steps);
+          if (chiselMark(nu, nv, nx, ny, knife.widthPx * 0.88, 0.82, false, false)) hitGrit = true;
+        }
+        game.bladeU = clamp(game.bladeU + nx * moveLen, 8, GRID - 9);
+        game.bladeV = clamp(game.bladeV + ny * moveLen, 8, GRID - 9);
+        game.thrusts++;
+        game.sharpness = Math.max(0.18, game.sharpness - 0.0022 / knife.durability * localHard);
+        if (Math.random() < 0.45) spawnChips(game.bladeU, game.bladeV, -nx, -ny, 3, `rgb(${st.coreRGB[0]},${st.coreRGB[1]},${st.coreRGB[2]})`);
+        if (hitGrit && Math.random() < 0.35 && knife.gritPiercing < 0.7) audio.grit();
+        else if (Math.random() < 0.55) audio.thrust(st.hardness);
+        game.tension = dist * 0.4;
+      }
+      // Subtle particle update tick if called synchronously by automation
+      void dt;
+    }
+
+    function brushDust() {
+      let cleared = 0;
+      for (let i = 0; i < dust.length; i++) {
+        if (dust[i] > 0.01) {
+          cleared += dust[i];
+          dust[i] *= 0.08;
+        }
+      }
+      shadeRect(0, 0, GRID - 1, GRID - 1);
+      audio.brush();
+      for (let i = 0; i < 16; i++) {
+        spawnChips(40 + Math.random() * 176, 40 + Math.random() * 176, 1, -0.35, 1, '#f4efe2');
+      }
+      if (cleared > 5) toast('棕毛刷已拂净石粉', 1.1);
+      updateBenchMeters();
+    }
+
+    function honeKnife() {
+      game.sharpness = 1.0;
+      audio.hone();
+      spawnChips(game.bladeU, game.bladeV, 0.5, -0.8, 10, '#fff2b8');
+      toast('磨刀毕，刃口如新', 1.2);
+      updateBenchMeters();
+    }
+
+    function rotateSeal() {
+      const cl = CLAMPS[save.equippedClamp] || CLAMPS.clamp_hand;
+      game.rotDeg = (game.rotDeg + cl.rotStepDeg) % 360;
+      audio.rotate();
+      document.getElementById('rotLabel').textContent = `${game.rotDeg}°`;
+    }
+
+    // =========================================================================
+    // 6. STAMP RENDERING ("反刻正印" -> REAL XUAN-PAPER CINNABAR IMPRINT)
+    // =========================================================================
+    function renderStampToCanvas(targetCanvas, paperBg = true) {
+      const size = targetCanvas.width;
+      const ctx = targetCanvas.getContext('2d');
+      const ink = INKS[save.equippedInk] || INKS.ink_basic;
+
+      if (paperBg) {
+        ctx.fillStyle = '#f8f0df';
+        ctx.fillRect(0, 0, size, size);
+        // Subtle Xuan paper fibers
+        ctx.fillStyle = 'rgba(130, 102, 70, 0.05)';
+        for (let i = 0; i < 120; i++) {
+          ctx.fillRect(hash2(i, 1, 7) * size, hash2(i, 2, 13) * size, 2 + hash2(i, 3, 21) * 14, 1);
+        }
+      } else {
+        ctx.clearRect(0, 0, size, size);
+      }
+
+      const margin = Math.round(size * 0.12);
+      const inner = size - margin * 2;
+      const tmp = document.createElement('canvas');
+      tmp.width = GRID; tmp.height = GRID;
+      const tctx = tmp.getContext('2d');
+      const img = tctx.createImageData(GRID, GRID);
+
+      let dustSum = 0;
+      for (let i = 0; i < dust.length; i++) dustSum += dust[i];
+      const dustPenalty = clamp(dustSum / 14000, 0, 0.25);
+
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          // Flip horizontally back to upright positive reading ("正字")!
+          const sx = GRID - 1 - x;
+          const si = y * GRID + sx;
+          const di = (y * GRID + x) * 4;
+          const h = depth[si];
+          // Uncarved high surface prints cinnabar ink
+          if (h < 0.34) {
+            // Subtle flying-white speckles (natural Xuan-paper absorption, crisp readable seal!)
+            const grain = fbm(x * 0.22, y * 0.22, 91);
+            const speckle = grain < (0.20 + (1 - ink.richness) * 0.14 + dustPenalty * 0.45) ? 0.45 : 1.0;
+            const alpha = clamp((1 - h / 0.34) * 1.65 * Math.min(1, ink.richness + 0.08) * speckle, 0, 1);
+            img.data[di]     = clamp(ink.rgb[0] + (grain - 0.5) * 14, 0, 255);
+            img.data[di + 1] = clamp(ink.rgb[1] + (grain - 0.5) * 8, 0, 255);
+            img.data[di + 2] = clamp(ink.rgb[2] + (grain - 0.5) * 6, 0, 255);
+            img.data[di + 3] = Math.round(alpha * 248);
+          }
+        }
+      }
+      tctx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(tmp, margin, margin, inner, inner);
+    }
+
+    function computeMetrics() {
+      let target = 0, hitTarget = 0, carvedOutside = 0, carvedTotal = 0, dustSum = 0, borderChips = 0;
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const i = y * GRID + x;
+          const h = depth[i];
+          dustSum += dust[i];
+          const isCarved = h > 0.34;
+          if (isCarved) carvedTotal++;
+          if (draftMask[i]) {
+            target++;
+            if (isCarved) hitTarget++;
+          } else if (isCarved) {
+            const onBorder = x < 24 || x >= GRID - 24 || y < 24 || y >= GRID - 24;
+            if (onBorder) borderChips++;
+            else carvedOutside++;
+          }
+        }
+      }
+      const recall = target > 0 ? hitTarget / target : 0;
+      const precision = (hitTarget + carvedOutside) > 0 ? hitTarget / (hitTarget + carvedOutside) : 0;
+      const acc = clamp(recall * 0.72 + precision * 0.28, 0, 1);
+      return { target, hitTarget, carvedTotal, carvedOutside, dustSum, borderChips, recall, precision, acc };
+    }
+
+    function finishStamp() {
+      const m = computeMetrics();
+      if (m.carvedTotal < 180) {
+        toast('尚未落刀成章，先在印面上刻几刀吧', 1.5);
+        return null;
+      }
+      const style = STYLES[game.activeDraft.style] || STYLES.baiwen;
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+      const totalActions = Math.max(1, game.bites + game.thrusts);
+      const stepRatio = game.bites / totalActions;
+      const styleMatch = style.pref === 'step' ? clamp(stepRatio * 1.15, 0.45, 1) : clamp((1 - stepRatio) * 1.2 + 0.2, 0.45, 1);
+      const chipBonus = style.id === 'guxi' ? clamp(game.chips * 0.14 + m.borderChips / 400, 0, 0.22) : 0.08;
+      const slipPenalty = Math.min(0.32, game.slips * 0.07);
+      const dustClean = clamp(1 - m.dustSum / 18000, 0.65, 1);
+      const styleScore = clamp(styleMatch * 0.75 + chipBonus + dustClean * 0.18 - slipPenalty, 0.35, 1);
+
+      const overall = clamp(m.acc * 0.56 + styleScore * 0.36 + (st.rarity - 1) * 0.04, 0.2, 1);
+      const grade = overall >= 0.8 ? '甲上' : overall >= 0.64 ? '甲' : overall >= 0.48 ? '乙' : '丙';
+      const mult = grade === '甲上' ? 1.35 : grade === '甲' ? 1.12 : grade === '乙' ? 0.92 : 0.7;
+      const reward = Math.round((game.activeDraft.isCustom ? 40 : game.activeDraft.reward) * mult + st.value * 0.22);
+
+      const poems = {
+        '甲上': '金石铿锵，章法严整，颇得秦汉遗韵。',
+        '甲':   '刀锋沉着，朱白相生，堪入雅集清赏。',
+        '乙':   '颇具意趣，尚须多加拂尘磨刀、稳执印床。',
+        '丙':   '初试铁笔，不妨切换切刀沿着反字再雕几分。',
+      };
+
+      const resCanvas = document.getElementById('result-stamp-canvas');
+      renderStampToCanvas(resCanvas, true);
+      game.lastStampDataUrl = resCanvas.toDataURL('image/png');
+
+      save.silver += reward;
+      if (!game.activeDraft.isCustom && !save.completedCommissions.includes(game.activeDraft.id)) {
+        save.completedCommissions.push(game.activeDraft.id);
+      }
+      save.album.unshift({
+        title: game.activeDraft.title,
+        text: game.activeDraft.text,
+        style: style.name,
+        stoneName: st.name,
+        grade,
+        acc: Math.round(m.acc * 100),
+        styleScore: Math.round(styleScore * 100),
+        reward,
+        dataUrl: game.lastStampDataUrl,
+        date: new Date().toLocaleDateString('zh-CN'),
+      });
+      if (save.album.length > 24) save.album.length = 24;
+      persist();
+      syncTopBar();
+      audio.stamp();
+
+      document.getElementById('resGrade').textContent = grade;
+      document.getElementById('resTitle').textContent = `${game.activeDraft.title} · ${game.activeDraft.text}`;
+      document.getElementById('resPoem').textContent = poems[grade];
+      document.getElementById('resAcc').textContent = `${Math.round(m.acc * 100)}%`;
+      document.getElementById('resStyle').textContent = `${Math.round(styleScore * 100)}%`;
+      document.getElementById('resReward').textContent = `+${reward}两`;
+      document.getElementById('resultModal').classList.remove('hidden');
+      renderAlbum();
+      return { grade, reward, acc: m.acc, styleScore };
+    }
+
+    // =========================================================================
+    // 7. BENCH CANVAS COMPOSITING (CLAMP, ROTATED STONE, KNIFE, PARTICLES)
+    // =========================================================================
+    function canvasToStoneLocal(clientX, clientY) {
+      const rect = carveCanvas.getBoundingClientRect();
+      const cx = ((clientX - rect.left) / rect.width) * carveCanvas.width;
+      const cy = ((clientY - rect.top) / rect.height) * carveCanvas.height;
+      const ox = carveCanvas.width / 2;
+      const oy = carveCanvas.height / 2;
+      const rad = (-game.rotDeg * Math.PI) / 180;
+      const dx = cx - ox, dy = cy - oy;
+      const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+      const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+      const u = (rx / STONE_PX + 0.5) * GRID;
+      const v = (ry / STONE_PX + 0.5) * GRID;
+      return { u, v, inside: u >= 0 && u < GRID && v >= 0 && v < GRID };
+    }
+
+    function drawClampAndStone() {
+      const W = carveCanvas.width, H = carveCanvas.height;
+      const cx = W / 2 + game.joltX, cy = H / 2 + game.joltY;
+      const cl = CLAMPS[save.equippedClamp] || CLAMPS.clamp_hand;
+      const st = STONES[save.selectedStone] || STONES.fengmen;
+
+      carveCtx.clearRect(0, 0, W, H);
+
+      // Soft warm wood desk pad shadow
+      const bg = carveCtx.createRadialGradient(W * 0.32, H * 0.22, 40, W * 0.5, H * 0.5, W * 0.65);
+      bg.addColorStop(0, 'rgba(255, 226, 160, 0.14)');
+      bg.addColorStop(1, 'rgba(24, 15, 8, 0.28)');
+      carveCtx.fillStyle = bg;
+      carveCtx.fillRect(0, 0, W, H);
+
+      // Draw physical clamp jaws (evolves visibly with equipped clamp!)
+      if (cl.id !== 'clamp_hand') {
+        const isBrass = cl.id === 'clamp_brass';
+        const isRose = cl.id === 'clamp_rosewood';
+        const woodCol = isBrass ? '#594228' : isRose ? '#461f1a' : '#8b6844';
+        const metalCol = isBrass ? '#d1aa52' : '#a8a298';
+        // Clamp bed base
+        carveCtx.save();
+        carveCtx.translate(cx, cy);
+        carveCtx.fillStyle = 'rgba(0,0,0,0.34)';
+        carveCtx.fillRect(-234, -220, 476, 466);
+        carveCtx.fillStyle = woodCol;
+        carveCtx.strokeStyle = '#24160c';
+        carveCtx.lineWidth = 3;
+        carveCtx.beginPath();
+        carveCtx.roundRect(-232, -230, 464, 460, 14);
+        carveCtx.fill();
+        carveCtx.stroke();
+        // Top & bottom clamping bars
+        carveCtx.fillStyle = isBrass ? '#b8903a' : isRose ? '#612c24' : '#a57f57';
+        carveCtx.fillRect(-220, -214, 440, 26);
+        carveCtx.fillRect(-220, 188, 440, 26);
+        // Brass/steel threaded screw rods on right side
+        carveCtx.fillStyle = metalCol;
+        carveCtx.fillRect(216, -24, 52, 16);
+        if (isRose || isBrass) carveCtx.fillRect(216, 42, 52, 16);
+        carveCtx.beginPath();
+        carveCtx.arc(266, -16, 13, 0, Math.PI * 2);
+        carveCtx.fill();
+        carveCtx.stroke();
+        carveCtx.restore();
+      } else {
+        // Wooden rubberized desk mat for freehand mode
+        carveCtx.save();
+        carveCtx.translate(cx, cy);
+        carveCtx.fillStyle = 'rgba(0,0,0,0.28)';
+        carveCtx.fillRect(-204, -198, 412, 412);
+        carveCtx.fillStyle = '#5a4332';
+        carveCtx.strokeStyle = '#2c1f16';
+        carveCtx.lineWidth = 2;
+        carveCtx.fillRect(-206, -206, 412, 412);
+        carveCtx.strokeRect(-206, -206, 412, 412);
+        carveCtx.restore();
+      }
+
+      // Draw rotated seal stone + side bevel thickness
+      carveCtx.save();
+      carveCtx.translate(cx, cy);
+      carveCtx.rotate((game.rotDeg * Math.PI) / 180);
+
+      const hs = STONE_PX / 2;
+      // 3D beveled stone drop thickness
+      carveCtx.fillStyle = `rgb(${Math.max(20, st.baseRGB[0] - 58)}, ${Math.max(20, st.baseRGB[1] - 58)}, ${Math.max(20, st.baseRGB[2] - 58)})`;
+      carveCtx.fillRect(-hs, -hs + 12, STONE_PX, STONE_PX);
+      // Stone outer rim shadow
+      carveCtx.fillStyle = 'rgba(0,0,0,0.22)';
+      carveCtx.fillRect(-hs - 6, -hs - 2, STONE_PX + 12, STONE_PX + 18);
+
+      // Heightfield stone face
+      carveCtx.drawImage(faceCanvas, -hs, -hs, STONE_PX, STONE_PX);
+      carveCtx.strokeStyle = 'rgba(42, 30, 18, 0.55)';
+      carveCtx.lineWidth = 2.5;
+      carveCtx.strokeRect(-hs, -hs, STONE_PX, STONE_PX);
+
+      // Draw stone chip particles in stone-local coordinates
+      for (let i = 0; i < game.particles.length; i++) {
+        const p = game.particles[i];
+        const px = (p.u / GRID - 0.5) * STONE_PX;
+        const py = (p.v / GRID - 0.5) * STONE_PX;
+        carveCtx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+        carveCtx.fillStyle = p.color;
+        carveCtx.fillRect(px - p.size / 2, py - p.size / 2, p.size, p.size);
+      }
+      carveCtx.globalAlpha = 1;
+
+      // Tension vector line when blade is biting & hand pulling forward!
+      if (game.pointerDown && game.tension > 1.5 && game.mode !== 'chip') {
+        const bu = (game.bladeU / GRID - 0.5) * STONE_PX;
+        const bv = (game.bladeV / GRID - 0.5) * STONE_PX;
+        const hu = (game.handU / GRID - 0.5) * STONE_PX;
+        const hv = (game.handV / GRID - 0.5) * STONE_PX;
+        carveCtx.strokeStyle = game.tension > 9 ? '#fde047' : 'rgba(255, 240, 180, 0.85)';
+        carveCtx.lineWidth = 2.4;
+        carveCtx.setLineDash([4, 3]);
+        carveCtx.beginPath();
+        carveCtx.moveTo(bu, bv);
+        carveCtx.lineTo(hu, hv);
+        carveCtx.stroke();
+        carveCtx.setLineDash([]);
+        carveCtx.fillStyle = '#c43224';
+        carveCtx.beginPath();
+        carveCtx.arc(bu, bv, 3.8, 0, Math.PI * 2);
+        carveCtx.fill();
+      }
+
+      // Draw articulated carving knife hovering/leaning at blade tip
+      const ku = ((game.pointerDown ? game.bladeU : game.hoverU) / GRID - 0.5) * STONE_PX;
+      const kv = ((game.pointerDown ? game.bladeV : game.hoverV) / GRID - 0.5) * STONE_PX;
+      carveCtx.restore();
+
+      // Draw knife in canvas upright coordinates so it always sits naturally in the hand!
+      const rad = (game.rotDeg * Math.PI) / 180;
+      const screenKX = cx + ku * Math.cos(rad) - kv * Math.sin(rad);
+      const screenKY = cy + ku * Math.sin(rad) + kv * Math.cos(rad);
+      const dip = game.knifeDip * 5;
+      carveCtx.save();
+      carveCtx.translate(screenKX, screenKY + dip);
+      carveCtx.rotate(-0.62 + (game.pointerDown ? 0.1 : 0));
+      // Soft contact shadow
+      carveCtx.fillStyle = 'rgba(0,0,0,0.22)';
+      carveCtx.beginPath();
+      carveCtx.ellipse(18, 12, 26, 6, 0.4, 0, Math.PI * 2);
+      carveCtx.fill();
+      // Steel chisel blade
+      const knife = KNIVES[save.equippedKnife] || KNIVES.knife_iron;
+      const bw = clamp(knife.widthPx * 1.15, 7, 17);
+      carveCtx.fillStyle = knife.id === 'knife_tungsten' ? '#58626e' : knife.id === 'knife_xiling' ? '#dce2e8' : '#b8bec4';
+      carveCtx.strokeStyle = '#252a30';
+      carveCtx.lineWidth = 1.5;
+      carveCtx.beginPath();
+      carveCtx.moveTo(-bw * 0.5, 0);
+      carveCtx.lineTo(bw * 0.5, 0);
+      carveCtx.lineTo(bw * 0.42, -52);
+      carveCtx.lineTo(-bw * 0.42, -52);
+      carveCtx.closePath();
+      carveCtx.fill();
+      carveCtx.stroke();
+      // Bright bevel highlight
+      carveCtx.fillStyle = 'rgba(255,255,255,0.45)';
+      carveCtx.fillRect(-bw * 0.4, -10, bw * 0.8, 9);
+      // Red/cord-wrapped wood handle
+      carveCtx.fillStyle = knife.id === 'knife_bevel' ? '#8b261e' : '#4a2d1d';
+      carveCtx.beginPath();
+      carveCtx.roundRect(-9, -124, 18, 74, 5);
+      carveCtx.fill();
+      carveCtx.stroke();
+      // Brass ferrule
+      carveCtx.fillStyle = '#d4aa4c';
+      carveCtx.fillRect(-9.5, -58, 19, 8);
+      carveCtx.restore();
+    }
+
+    function updateBenchMeters() {
+      const m = computeMetrics();
+      document.getElementById('sharpText').textContent = `${Math.round(game.sharpness * 100)}%`;
+      document.getElementById('sharpFill').style.width = `${Math.round(game.sharpness * 100)}%`;
+      const dustPct = clamp(Math.round((m.dustSum / 14000) * 100), 0, 100);
+      document.getElementById('dustText').textContent = `${dustPct}%`;
+      document.getElementById('dustFill').style.width = `${dustPct}%`;
+      document.getElementById('accText').textContent = `${Math.round(m.acc * 100)}%`;
+      document.getElementById('accFill').style.width = `${Math.round(m.acc * 100)}%`;
+      document.getElementById('biteStat').textContent = String(game.bites);
+      document.getElementById('slipStat').textContent = String(game.slips);
+    }
+
+    // =========================================================================
+    // 8. CHINA SCROLL MAP, QUARRY MINING & SANDPAPER GRINDING
+    // =========================================================================
+    const mapCanvas = document.getElementById('map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+
+    function drawChinaMap() {
+      const W = mapCanvas.width, H = mapCanvas.height;
+      mapCtx.fillStyle = '#f2e6cf';
+      mapCtx.fillRect(0, 0, W, H);
+
+      // Ink-wash mountains background
+      mapCtx.fillStyle = 'rgba(108, 142, 118, 0.22)';
+      mapCtx.beginPath();
+      mapCtx.moveTo(0, H * 0.42);
+      mapCtx.quadraticCurveTo(W * 0.18, H * 0.16, W * 0.36, H * 0.34);
+      mapCtx.quadraticCurveTo(W * 0.56, H * 0.12, W * 0.78, H * 0.3);
+      mapCtx.lineTo(W, H * 0.22); mapCtx.lineTo(W, 0); mapCtx.lineTo(0, 0);
+      mapCtx.closePath();
+      mapCtx.fill();
+
+      // Clearer stylized China landmass silhouette (Northeast cock's head, Shandong/Yangtze bays, Fujian/Guangdong arc, Southwest Tibet plateau)
+      mapCtx.save();
+      mapCtx.fillStyle = '#e5d6b7';
+      mapCtx.strokeStyle = '#6b533b';
+      mapCtx.lineWidth = 2.4;
+      mapCtx.beginPath();
+      mapCtx.moveTo(W * 0.14, H * 0.34);
+      mapCtx.lineTo(W * 0.24, H * 0.21);
+      mapCtx.lineTo(W * 0.42, H * 0.26);
+      mapCtx.lineTo(W * 0.56, H * 0.24);
+      mapCtx.lineTo(W * 0.68, H * 0.11);
+      mapCtx.lineTo(W * 0.80, H * 0.16);
+      mapCtx.lineTo(W * 0.77, H * 0.30);
+      mapCtx.lineTo(W * 0.71, H * 0.35);
+      mapCtx.lineTo(W * 0.78, H * 0.42);
+      mapCtx.lineTo(W * 0.73, H * 0.49);
+      mapCtx.lineTo(W * 0.81, H * 0.58);
+      mapCtx.lineTo(W * 0.78, H * 0.72);
+      mapCtx.lineTo(W * 0.67, H * 0.84);
+      mapCtx.lineTo(W * 0.52, H * 0.83);
+      mapCtx.lineTo(W * 0.43, H * 0.79);
+      mapCtx.lineTo(W * 0.30, H * 0.72);
+      mapCtx.lineTo(W * 0.17, H * 0.58);
+      mapCtx.lineTo(W * 0.11, H * 0.46);
+      mapCtx.closePath();
+      mapCtx.fill();
+      mapCtx.stroke();
+      mapCtx.restore();
+
+      // Yangtze & Yellow Rivers (blue-green mineral ink)
+      mapCtx.strokeStyle = 'rgba(76, 118, 108, 0.55)';
+      mapCtx.lineWidth = 3.2;
+      mapCtx.beginPath();
+      mapCtx.moveTo(W * 0.24, H * 0.52);
+      mapCtx.bezierCurveTo(W * 0.40, H * 0.46, W * 0.56, H * 0.62, W * 0.76, H * 0.54);
+      mapCtx.stroke();
+      mapCtx.strokeStyle = 'rgba(176, 134, 72, 0.5)';
+      mapCtx.lineWidth = 2.6;
+      mapCtx.beginPath();
+      mapCtx.moveTo(W * 0.30, H * 0.38);
+      mapCtx.bezierCurveTo(W * 0.46, H * 0.33, W * 0.58, H * 0.43, W * 0.72, H * 0.37);
+      mapCtx.stroke();
+
+      // Travel dashed route connecting unlocked regions
+      mapCtx.strokeStyle = 'rgba(196, 50, 36, 0.45)';
+      mapCtx.lineWidth = 1.8;
+      mapCtx.setLineDash([6, 5]);
+      mapCtx.beginPath();
+      REGIONS.forEach((r, idx) => {
+        const px = r.x * W, py = r.y * H;
+        if (idx === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
+      });
+      mapCtx.stroke();
+      mapCtx.setLineDash([]);
+
+      // Map title cartouche
+      mapCtx.fillStyle = '#2b2119';
+      mapCtx.font = '700 26px "STKaiti", "Kaiti SC", "STSong", serif';
+      mapCtx.fillText('九州寻石图', 28, 46);
+      mapCtx.fillStyle = '#6e5842';
+      mapCtx.font = '600 13px "STSong", serif';
+      mapCtx.fillText('点按朱砂地标，启程采石访肆', 28, 70);
+
+      // Draw 5 Region vermilion seals
+      REGIONS.forEach((r) => {
+        const px = r.x * W, py = r.y * H;
+        const unlocked = save.unlockedRegions.includes(r.id);
+        const active = r.id === game.activeRegionId;
+        mapCtx.save();
+        if (active) {
+          mapCtx.strokeStyle = 'rgba(196, 50, 36, 0.55)';
+          mapCtx.lineWidth = 2.5;
+          mapCtx.beginPath();
+          mapCtx.arc(px, py, 24, 0, Math.PI * 2);
+          mapCtx.stroke();
+        }
+        mapCtx.fillStyle = unlocked ? '#c43224' : '#7b6c5a';
+        mapCtx.strokeStyle = unlocked ? '#7a1910' : '#4a3f34';
+        mapCtx.lineWidth = 2;
+        mapCtx.beginPath();
+        mapCtx.roundRect(px - 16, py - 16, 32, 32, 5);
+        mapCtx.fill();
+        mapCtx.stroke();
+        mapCtx.fillStyle = '#fbf3e4';
+        mapCtx.font = '900 15px "STSong", serif';
+        mapCtx.textAlign = 'center';
+        mapCtx.textBaseline = 'middle';
+        mapCtx.fillText(r.name[0], px, py + 1);
+        // Label pill
+        mapCtx.fillStyle = 'rgba(250, 243, 228, 0.92)';
+        mapCtx.fillRect(px - 38, py + 20, 76, 20);
+        mapCtx.strokeStyle = '#9b7f5d';
+        mapCtx.lineWidth = 1;
+        mapCtx.strokeRect(px - 38, py + 20, 76, 20);
+        mapCtx.fillStyle = '#2b2119';
+        mapCtx.font = '700 11.5px "STSong", serif';
+        mapCtx.fillText(unlocked ? r.name : `${r.name}🔒`, px, py + 31);
+        mapCtx.restore();
+      });
+    }
+
+    function rollBoulders(regionId) {
+      const reg = REGIONS.find(r => r.id === regionId) || REGIONS[0];
+      game.boulders = [];
+      for (let i = 0; i < 3; i++) {
+        const pool = reg.stones;
+        let sid = pool[Math.floor(Math.random() * pool.length)];
+        // Make rarest stone slightly rarer
+        if (STONES[sid].rarity === 3 && Math.random() < 0.45 && pool.length > 1) sid = pool[0];
+        game.boulders.push({ sid, inspected: false });
+      }
+      renderRegionPanel();
+    }
+
+    function renderRegionPanel() {
+      const reg = REGIONS.find(r => r.id === game.activeRegionId) || REGIONS[0];
+      const unlocked = save.unlockedRegions.includes(reg.id);
+      document.getElementById('regTitle').textContent = reg.name;
+      document.getElementById('regProv').textContent = reg.province;
+      document.getElementById('regDesc').textContent = reg.desc;
+      document.getElementById('regLockBox').style.display = unlocked ? 'none' : 'block';
+      document.getElementById('regUnlockLabel').textContent = `需盘缠 ${reg.unlockCost} 两启程前往${reg.name}`;
+      document.getElementById('quarryArea').style.display = unlocked ? 'block' : 'none';
+
+      const grid = document.getElementById('boulderGrid');
+      grid.innerHTML = '';
+      if (unlocked) {
+        if (!game.boulders.length) rollBoulders(reg.id);
+        game.boulders.forEach((b, idx) => {
+          const st = STONES[b.sid];
+          const card = document.createElement('div');
+          card.className = 'boulder-card';
+          card.innerHTML = `
+            <div class="boulder-swatch" style="background:linear-gradient(135deg, rgb(${st.baseRGB.join(',')}), rgb(${st.veinRGB.join(',')}));"></div>
+            <div style="font-size:12px;font-weight:800;">${st.name}</div>
+            <div style="font-size:10.5px;color:#6b523d;">${b.inspected ? `硬${Math.round(st.hardness*10)} 砂${Math.round(st.gritProb*100)}%` : '点击敲击'}</div>
+          `;
+          card.addEventListener('click', () => {
+            audio.init();
+            audio.knock(st.hardness);
+            b.inspected = true;
+            game.grindingStone = b.sid;
+            game.grindProgress = 0;
+            document.getElementById('boulderClue').textContent = `「${st.name}」：${st.note}（稀有 ${'★'.repeat(st.rarity)}）`;
+            document.getElementById('grindBox').style.display = 'block';
+            document.getElementById('grindTargetName').textContent = st.name;
+            document.getElementById('grindPct').textContent = '0%';
+            drawGrindCanvas();
+            renderRegionPanel();
+          });
+          grid.appendChild(card);
+        });
+      }
+      drawChinaMap();
+    }
+
+    const grindCanvas = document.getElementById('grind-canvas');
+    const grindCtx = grindCanvas.getContext('2d');
+    let grinding = false;
+    function drawGrindCanvas() {
+      const W = grindCanvas.width, H = grindCanvas.height;
+      grindCtx.fillStyle = '#5e5750';
+      grindCtx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) {
+        grindCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.14)';
+        grindCtx.fillRect(hash2(i, 4, 3) * W, hash2(i, 7, 11) * H, 2, 2);
+      }
+      // Circular stone flattening progress
+      const cx = lerp(60, W - 60, clamp(game.grindProgress / 100, 0, 1));
+      const st = STONES[game.grindingStone] || STONES.fengmen;
+      grindCtx.fillStyle = `rgb(${st.baseRGB.join(',')})`;
+      grindCtx.strokeStyle = '#2b2016';
+      grindCtx.lineWidth = 2;
+      grindCtx.beginPath();
+      grindCtx.roundRect(cx - 34, H / 2 - 26, 68, 52, 6);
+      grindCtx.fill(); grindCtx.stroke();
+    }
+    function advanceGrind(amt) {
+      if (!game.grindingStone) return;
+      game.grindProgress = Math.min(100, game.grindProgress + amt);
+      document.getElementById('grindPct').textContent = `${Math.round(game.grindProgress)}%`;
+      if (Math.random() < 0.45) audio.burst(0.05, 1300, 1.5, 0.08, Math.random());
+      drawGrindCanvas();
+      if (game.grindProgress >= 100) {
+        const sid = game.grindingStone;
+        save.stoneVault.push(sid);
+        save.selectedStone = sid;
+        game.grindingStone = null;
+        game.grindProgress = 0;
+        document.getElementById('grindBox').style.display = 'none';
+        persist();
+        syncSelectors();
+        toast(`已磨平「${STONES[sid].name}」，收入石库！`);
+        rollBoulders(game.activeRegionId);
+      }
+    }
+    grindCanvas.addEventListener('pointerdown', (e) => { audio.init(); grinding = true; advanceGrind(18); });
+    window.addEventListener('pointermove', (e) => { if (grinding) advanceGrind(6); });
+    window.addEventListener('pointerup', () => { grinding = false; });
+
+    // =========================================================================
+    // 9. SHOP, COMMISSIONS, ALBUM & SELECTORS
+    // =========================================================================
+    function ownedItem(item) {
+      if (item.kind === 'knife') return save.ownedKnives.includes(item.id);
+      if (item.kind === 'clamp') return save.ownedClamps.includes(item.id);
+      return save.ownedInks.includes(item.id);
+    }
+
+    function buyItem(itemId) {
+      const item = ALL_SHOP_ITEMS.find(x => x.id === itemId);
+      if (!item) return false;
+      if (ownedItem(item)) return true;
+      if (save.silver < item.price) { toast(`银两不足，还差 ${item.price - save.silver} 两`); return false; }
+      save.silver -= item.price;
+      if (item.kind === 'knife') { save.ownedKnives.push(item.id); save.equippedKnife = item.id; }
+      if (item.kind === 'clamp') { save.ownedClamps.push(item.id); save.equippedClamp = item.id; }
+      if (item.kind === 'ink')   { save.ownedInks.push(item.id);   save.equippedInk = item.id; }
+      persist();
+      syncTopBar();
+      syncSelectors();
+      renderShop();
+      previewDirty = true;
+      audio.guqin();
+      toast(`已购得「${item.name}」并装备`);
+      return true;
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+      ALL_SHOP_ITEMS.forEach((item) => {
+        const reg = REGIONS.find(r => r.id === item.region);
+        const owned = ownedItem(item);
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <div>
+            <div class="item-head">
+              <strong style="font-size:15px;">${item.name}</strong>
+              <span class="tag ${item.kind === 'clamp' ? 'gold' : item.kind === 'ink' ? 'red' : ''}">${item.kind === 'knife' ? '刻刀' : item.kind === 'clamp' ? '印床' : '印泥'}</span>
+            </div>
+            <div style="font-size:11.5px;color:#7a6045;margin-top:3px;">产地：${reg ? reg.name : ''}</div>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px;">${item.desc}</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+            <span style="font-weight:800;color:#6b4708;">${item.price} 两</span>
+            <button class="${owned ? 'ghost-btn' : 'primary-btn'}" style="height:32px;font-size:12.5px;padding:0 14px;" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : '购入'}</button>
+          </div>
+        `;
+        if (!owned) card.querySelector('button').addEventListener('click', () => { audio.init(); buyItem(item.id); });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderCommissions() {
+      const grid = document.getElementById('commGrid');
+      grid.innerHTML = '';
+      COMMISSIONS.forEach((c, idx) => {
+        const st = STYLES[c.style];
+        const done = save.completedCommissions.includes(c.id);
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <div>
+            <div class="item-head">
+              <strong style="font-size:16px;">${c.title}「${c.text}」</strong>
+              <span class="tag ${done ? 'gold' : 'red'}">${done ? '已完成' : st.name}</span>
+            </div>
+            <div style="font-size:11.5px;color:#7a6045;margin-top:2px;">委托人：${c.patron} · ${st.name}</div>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px;">${c.desc}</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+            <span style="font-weight:800;color:var(--cinnabar-dk);">润格 ${c.reward} 两</span>
+            <button class="ghost-btn">接单治印</button>
+          </div>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          audio.init();
+          startCommission(idx);
+          openTab('bench');
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderAlbum() {
+      const grid = document.getElementById('albumGrid');
+      document.getElementById('albumCountText').textContent = `共藏 ${save.album.length} 枚`;
+      grid.innerHTML = '';
+      if (!save.album.length) {
+        grid.innerHTML = '<div class="paper-panel" style="padding:24px;border-radius:10px;text-align:center;color:var(--ink-soft);grid-column:1/-1;">尚未钤印成章。请前往「治印案台」刻完一方并蘸泥钤印。</div>';
+        return;
+      }
+      save.album.forEach((a) => {
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <img class="album-thumb" src="${a.dataUrl}" alt="${a.text}" />
+          <div class="item-head" style="margin-top:4px;">
+            <strong>${a.title}「${a.text}」</strong>
+            <span class="tag red">${a.grade}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-soft);">${a.stoneName} · ${a.style} · 章法${a.acc}%</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function syncTopBar() {
+      document.getElementById('silverVal').textContent = String(save.silver);
+    }
+
+    function syncSelectors() {
+      const stoneSel = document.getElementById('stoneSelect');
+      const unique = [...new Set(save.stoneVault)];
+      if (!unique.length) unique.push('fengmen');
+      stoneSel.innerHTML = unique.map(sid => `<option value="${sid}">${STONES[sid].name}（硬${Math.round(STONES[sid].hardness*10)}）</option>`).join('');
+      if (!unique.includes(save.selectedStone)) save.selectedStone = unique[0];
+      stoneSel.value = save.selectedStone;
+
+      const knifeSel = document.getElementById('knifeSelect');
+      knifeSel.innerHTML = save.ownedKnives.map(id => `<option value="${id}">${KNIVES[id].name}</option>`).join('');
+      knifeSel.value = save.equippedKnife;
+
+      const clampSel = document.getElementById('clampSelect');
+      clampSel.innerHTML = save.ownedClamps.map(id => `<option value="${id}">${CLAMPS[id].name}</option>`).join('');
+      clampSel.value = save.equippedClamp;
+
+      const st = STONES[save.selectedStone];
+      const reg = REGIONS.find(r => r.id === st.region);
+      document.getElementById('curStoneName').textContent = st.name;
+      document.getElementById('curStoneNote').textContent = st.note;
+      document.getElementById('stoneRegionTag').textContent = reg ? reg.province : '';
+      document.getElementById('curStyleTag').textContent = STYLES[game.activeDraft.style].name;
+      document.getElementById('activeDraftTitle').textContent = `${game.activeDraft.title} · ${game.activeDraft.text}`;
+      document.getElementById('commissionRewardTag').textContent = game.activeDraft.isCustom ? '私印' : `${game.activeDraft.reward}两`;
+      document.getElementById('commissionDesc').textContent = game.activeDraft.isCustom ? '自定私印，可导出高清宣纸 PNG 收藏。' : (COMMISSIONS[game.activeCommissionIdx]?.desc || '');
+      document.getElementById('lampRow').style.display = CLAMPS[save.equippedClamp].lampControl ? 'block' : 'none';
+    }
+
+    function openTab(tabName) {
+      game.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tabName}`));
+      if (tabName === 'map') { renderRegionPanel(); drawChinaMap(); }
+      if (tabName === 'shop') renderShop();
+      if (tabName === 'commissions') renderCommissions();
+      if (tabName === 'album') renderAlbum();
+    }
+
+    function startCommission(idx) {
+      const c = COMMISSIONS[clamp(idx, 0, COMMISSIONS.length - 1)];
+      game.activeCommissionIdx = idx;
+      game.activeDraft = { id: c.id, title: c.title, text: c.text, style: c.style, reward: c.reward, isCustom: false };
+      generateStoneBlock(save.selectedStone);
+      syncSelectors();
+      updateBenchMeters();
+    }
+
+    function startCustom(text, styleId = 'baiwen') {
+      const clean = (text || '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').slice(0, 4) || '山河';
+      game.activeDraft = { id: 'custom', title: '自定私印', text: clean, style: STYLES[styleId] ? styleId : 'baiwen', reward: 40, isCustom: true };
+      generateStoneBlock(save.selectedStone);
+      syncSelectors();
+      updateBenchMeters();
+      toast(`已拓入「${clean}」反字印稿`);
+    }
+
+    function setMode(m) {
+      game.mode = m;
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+    }
+
+    // =========================================================================
+    // 10. EVENT WIRING
+    // =========================================================================
+    document.getElementById('btnEnter').addEventListener('click', () => {
+      audio.init(); audio.guqin();
+      document.getElementById('titleScreen').classList.add('hidden');
+      document.getElementById('topbar').classList.remove('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+      openTab('bench');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { audio.init(); openTab(b.dataset.tab); }));
+    document.getElementById('btnToMap').addEventListener('click', () => openTab('map'));
+    document.getElementById('btnToComm').addEventListener('click', () => openTab('commissions'));
+    document.getElementById('btnGoRegionShop').addEventListener('click', () => openTab('shop'));
+    document.getElementById('btnRefreshBoulders').addEventListener('click', () => rollBoulders(game.activeRegionId));
+    document.getElementById('btnUnlockReg').addEventListener('click', () => {
+      audio.init();
+      const reg = REGIONS.find(r => r.id === game.activeRegionId);
+      if (!reg) return;
+      if (save.silver < reg.unlockCost) { toast(`盘缠不足，还差 ${reg.unlockCost - save.silver} 两`); return; }
+      save.silver -= reg.unlockCost;
+      save.unlockedRegions.push(reg.id);
+      persist(); syncTopBar(); audio.guqin();
+      toast(`已启程抵达「${reg.name}」！`);
+      rollBoulders(reg.id);
+    });
+
+    mapCanvas.addEventListener('click', (e) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) / rect.width;
+      const my = (e.clientY - rect.top) / rect.height;
+      let hit = null, bestD = 0.085;
+      REGIONS.forEach((r) => {
+        const d = Math.hypot(mx - r.x, my - r.y);
+        if (d < bestD) { bestD = d; hit = r; }
+      });
+      if (hit) {
+        audio.init(); audio.knock(0.8);
+        game.activeRegionId = hit.id;
+        rollBoulders(hit.id);
+      }
+    });
+
+    document.getElementById('stoneSelect').addEventListener('change', (e) => {
+      save.selectedStone = e.target.value; persist();
+      generateStoneBlock(save.selectedStone); syncSelectors(); updateBenchMeters();
+    });
+    document.getElementById('knifeSelect').addEventListener('change', (e) => {
+      save.equippedKnife = e.target.value; persist(); syncSelectors();
+    });
+    document.getElementById('clampSelect').addEventListener('change', (e) => {
+      save.equippedClamp = e.target.value; persist(); syncSelectors();
+    });
+    document.getElementById('lampSlider').addEventListener('input', (e) => {
+      game.lampAngleDeg = Number(e.target.value);
+      document.getElementById('lampVal').textContent = `${game.lampAngleDeg}°`;
+      shadeRect(0, 0, GRID - 1, GRID - 1);
+    });
+
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.addEventListener('click', () => { audio.init(); setMode(b.dataset.mode); }));
+    document.getElementById('btnRotate').addEventListener('click', () => { audio.init(); rotateSeal(); });
+    document.getElementById('btnResetFace').addEventListener('click', () => { audio.init(); generateStoneBlock(save.selectedStone); updateBenchMeters(); toast('印面已重新磨平'); });
+    document.getElementById('btnHone').addEventListener('click', () => { audio.init(); honeKnife(); });
+    document.getElementById('btnBrush').addEventListener('click', () => { audio.init(); brushDust(); });
+    document.getElementById('btnFinishStamp').addEventListener('click', () => { audio.init(); finishStamp(); });
+    document.getElementById('btnApplyCustom').addEventListener('click', () => {
+      audio.init();
+      startCustom(document.getElementById('customTextInput').value, document.getElementById('customStyleSelect').value);
+    });
+    document.getElementById('btnMute').addEventListener('click', () => {
+      audio.init(); audio.setMuted(!audio.muted);
+      document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪';
+    });
+
+    document.getElementById('btnResClose').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.add('hidden');
+      generateStoneBlock(save.selectedStone);
+      updateBenchMeters();
+    });
+    document.getElementById('btnResAlbum').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.add('hidden');
+      openTab('album');
+    });
+    document.getElementById('btnExportPng').addEventListener('click', () => {
+      if (!game.lastStampDataUrl) return;
+      const a = document.createElement('a');
+      a.download = `山河印记-${game.activeDraft.text}.png`;
+      a.href = game.lastStampDataUrl;
+      a.click();
+      toast('已导出高清宣纸印章 PNG');
+    });
+
+    // Carving canvas pointer events
+    carveCanvas.addEventListener('pointerdown', (e) => {
+      audio.init();
+      const pt = canvasToStoneLocal(e.clientX, e.clientY);
+      if (!pt.inside) return;
+      carveCanvas.setPointerCapture(e.pointerId);
+      game.pointerDown = true;
+      game.handU = game.bladeU = clamp(pt.u, 8, GRID - 9);
+      game.handV = game.bladeV = clamp(pt.v, 8, GRID - 9);
+      game.tension = 0;
+      game.thrustActive = false;
+      applyEntryBite(game.bladeU, game.bladeV);
+      updateBenchMeters();
+    });
+    carveCanvas.addEventListener('pointermove', (e) => {
+      const pt = canvasToStoneLocal(e.clientX, e.clientY);
+      game.hoverU = pt.u; game.hoverV = pt.v; game.hoverInStone = pt.inside;
+      if (!game.pointerDown) return;
+      stepBladePhysics(pt.u, pt.v, 1 / 60);
+      updateBenchMeters();
+    });
+    const endCarve = () => { game.pointerDown = false; game.tension = 0; game.thrustActive = false; };
+    carveCanvas.addEventListener('pointerup', endCarve);
+    carveCanvas.addEventListener('pointercancel', endCarve);
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === '1') setMode('step');
+      if (e.key === '2') setMode('thrust');
+      if (e.key === '3') setMode('chip');
+      if (e.key === 'r' || e.key === 'R') rotateSeal();
+      if (e.key === 'b' || e.key === 'B') brushDust();
+      if (e.key === 'h' || e.key === 'H') honeKnife();
+      if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; }
+    });
+
+    // =========================================================================
+    // 11. MAIN ANIMATION LOOP & DETERMINISTIC TEST API (window.__game)
+    // =========================================================================
+    let lastTs = performance.now();
+    function tick(ts) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (game.hitstop > 0) game.hitstop = Math.max(0, game.hitstop - dt);
+      game.joltX *= 0.72;
+      game.joltY *= 0.72;
+      game.knifeDip = Math.max(0, game.knifeDip - dt * 8);
+
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const p = game.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) { game.particles.splice(i, 1); continue; }
+        p.u += p.vx; p.v += p.vy;
+        p.vy += 0.24;
+      }
+
+      if (game.activeTab === 'bench') {
+        drawClampAndStone();
+        if (previewDirty) {
+          previewDirty = false;
+          renderStampToCanvas(previewCanvas, true);
+        }
+      }
+    }
+
+    // Boot
+    syncTopBar();
+    generateStoneBlock(save.selectedStone);
+    syncSelectors();
+    updateBenchMeters();
+    rollBoulders('qingtian');
+    requestAnimationFrame(tick);
+
+    // Deterministic verification hook
+    window.__game = {
+      enterGame: () => document.getElementById('btnEnter').click(),
+      openTab: (t) => openTab(t),
+      startCommission: (i) => startCommission(i),
+      startCustom: (txt, style) => startCustom(txt, style),
+      setMode: (m) => setMode(m),
+      carveStroke: (u0, v0, u1, v1, steps = 20) => {
+        game.pointerDown = true;
+        game.handU = game.bladeU = u0;
+        game.handV = game.bladeV = v0;
+        game.tension = 0; game.thrustActive = false;
+        applyEntryBite(u0, v0);
+        for (let s = 1; s <= steps; s++) {
+          stepBladePhysics(lerp(u0, u1, s / steps), lerp(v0, v1, s / steps), 1 / 60);
+        }
+        game.pointerDown = false; game.tension = 0; game.thrustActive = false;
+        updateBenchMeters();
+        previewDirty = true;
+      },
+      brushDust: () => brushDust(),
+      honeKnife: () => honeKnife(),
+      rotateSeal: () => rotateSeal(),
+      mineAndGrind: (regId, idx = 0) => {
+        game.activeRegionId = regId;
+        rollBoulders(regId);
+        const sid = game.boulders[idx % game.boulders.length].sid;
+        save.stoneVault.push(sid);
+        save.selectedStone = sid;
+        persist(); syncSelectors();
+        return sid;
+      },
+      buyItem: (id) => buyItem(id),
+      finishStamp: () => finishStamp(),
+      getState: () => {
+        const m = computeMetrics();
+        return {
+          tab: game.activeTab,
+          silver: save.silver,
+          stone: save.selectedStone,
+          knife: save.equippedKnife,
+          clamp: save.equippedClamp,
+          mode: game.mode,
+          sharpness: game.sharpness,
+          biteCount: game.bites,
+          thrustCount: game.thrusts,
+          chipCount: game.chips,
+          slipCount: game.slips,
+          carvedCells: m.carvedTotal,
+          draftCells: m.target,
+          dustSum: m.dustSum,
+          accuracy: m.acc,
+          albumCount: save.album.length,
+          vaultCount: save.stoneVault.length,
+        };
+      },
+    };
+  })();
+  </script>
+</body>
+</html>
