@@ -3,10 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
   <title>山河印记 · 铁笔游山河</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap" />
+  <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/236/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/820/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/2486/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/957/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/229/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/45/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/445/main/result.css" referrerpolicy="no-referrer" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='8' fill='%23c43224'/%3E%3Crect x='11' y='11' width='42' height='42' rx='4' fill='none' stroke='%23f7eedc' stroke-width='2.5'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='serif' font-weight='bold' fill='%23f7eedc'%3E印%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -774,12 +780,12 @@
           <!-- 转刀调角控件 (平刃 / 角入出锋) -->
           <div style="margin-top:8px;padding-top:7px;border-top:1px dashed #bfa686;">
             <div class="meter-row">
-              <span>转刀角（滚轮 / Q E）</span>
+              <span>转刀角（←/→ · Q/E）</span>
               <strong id="knifeAngleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">35°</strong>
             </div>
             <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
               <canvas id="angle-dial" width="38" height="38" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid #9d8263;background:#fbf5e8;cursor:pointer;" title="点按旋转 15°"></canvas>
-              <input type="range" id="knifeAngleSlider" min="0" max="175" step="5" value="35" style="flex:1;min-width:0;" />
+              <input type="range" id="knifeAngleSlider" min="0" max="179" step="1" value="35" style="flex:1;min-width:0;" />
             </div>
             <div style="display:flex;gap:3px;margin-top:5px;">
               <button class="ghost-btn angle-preset" data-ang="0" style="flex:1;height:24px;padding:0;font-size:11px;">0°</button>
@@ -792,10 +798,10 @@
           <!-- 下刀力度与收笔减力 -->
           <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #bfa686;">
             <div class="meter-row">
-              <span>下刀力度 (W/S · Shift轻)</span>
+              <span>下刀力度（↑/↓ · Shift轻）</span>
               <strong id="forceVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">75%</strong>
             </div>
-            <input type="range" id="forceSlider" min="25" max="100" step="5" value="75" style="width:100%;margin-top:2px;" />
+            <input type="range" id="forceSlider" min="25" max="100" step="1" value="75" style="width:100%;margin-top:2px;" />
             <div style="display:flex;gap:3px;margin-top:4px;">
               <button class="ghost-btn force-preset" data-force="0.35" style="flex:0 0 34px;height:24px;padding:0;font-size:11px;">轻</button>
               <button class="ghost-btn force-preset" data-force="0.75" style="flex:0 0 34px;height:24px;padding:0;font-size:11px;">中</button>
@@ -847,7 +853,7 @@
         </div>
 
         <div class="side-card paper-panel">
-          <div class="side-title"><span>自定私印</span><span class="tag" id="curFontTag">缪篆</span></div>
+          <div class="side-title"><span>自定私印</span><span class="tag" id="curFontTag">汉篆</span></div>
           <div class="custom-row">
             <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
             <select class="custom-input" id="customStyleSelect" style="flex:0 0 68px;">
@@ -860,12 +866,13 @@
           </div>
           <div class="custom-row">
             <select class="custom-input" id="customFontSelect" title="选择印文字体">
-              <option value="xiaozhuan">小篆 · 玉筋</option>
-              <option value="miaozhuan" selected>汉印缪篆</option>
-              <option value="hanli">汉隶 · 隶书</option>
-              <option value="weibei">魏碑方楷</option>
-              <option value="xingkai">行楷闲章</option>
-              <option value="yuanzhu">元朱细篆</option>
+              <option value="xiaozhuan">秦小篆 · 峄山碑</option>
+              <option value="miaozhuan" selected>说文汉篆 · 崇羲</option>
+              <option value="yuanzhu">元朱细篆 · 铁线</option>
+              <option value="guzhuan">战国古篆 · 中山王</option>
+              <option value="hanli">汉隶 · 临海隶书</option>
+              <option value="weibei">碑刻方楷 · 奏章</option>
+              <option value="xingkai">行楷闲章 · 静龙</option>
             </select>
             <label style="display:flex;align-items:center;gap:2px;font-size:11px;white-space:nowrap;cursor:pointer;color:var(--ink-soft);">
               <input type="checkbox" id="customGridCheck" />界格
@@ -930,7 +937,7 @@
             <button class="ghost-btn" id="subTabMasters" style="height:28px;font-size:12px;padding:0 10px;">名家名印 (12)</button>
           </div>
         </div>
-        <span style="font-size:12.5px;color:var(--ink-soft);">小篆 · 缪篆 · 汉隶 · 魏碑 · 行楷 · 元朱</span>
+        <span style="font-size:12.5px;color:var(--ink-soft);">小篆 · 汉篆 · 古篆 · 汉隶 · 碑楷 · 行楷</span>
       </div>
       <div class="grid-cards" id="commGrid"></div>
       <div class="grid-cards" id="masterGrid" style="display:none;"></div>
@@ -1032,13 +1039,20 @@
       guxi:   { id: 'guxi',   name: '战国古玺', mode: 'intaglio', pref: 'step',   chipPref: 0.65, desc: '鼓励击边做残，古拙残破有致' },
     };
 
+    // Compact Simplified -> Traditional map for authentic Shuowen Small Seal (崇羲篆体)
+    const SEAL_S2T = {
+      风:'風',无:'無',长:'長',乐:'樂',万:'萬',岁:'歲',斋:'齋',桥:'橋',诗:'詩',龙:'龍',馆:'館',声:'聲',铁:'鐵',画:'畫',涛:'濤',静:'靜',观:'觀',远:'遠',书:'書',华:'華',国:'國',云:'雲',东:'東',门:'門',马:'馬',飞:'飛',气:'氣',时:'時',义:'義',礼:'禮',爱:'愛',宝:'寶',双:'雙',兰:'蘭',鹤:'鶴',凤:'鳳',鱼:'魚',鸟:'鳥',虫:'蟲',兴:'興',发:'發',财:'財',贵:'貴',荣:'榮',顺:'順',宁:'寧',韵:'韻',禅:'禪',诚:'誠',阳:'陽',阴:'陰',间:'間',边:'邊',广:'廣',旧:'舊',绝:'絕',圣:'聖',贤:'賢',笔:'筆',纸:'紙',砚:'硯',词:'詞',梦:'夢',缘:'緣',经:'經',轩:'軒',阁:'閣',楼:'樓',台:'臺',园:'園',庐:'廬',庄:'莊',镇:'鎮',县:'縣',乡:'鄉',岭:'嶺',岛:'島',车:'車',归:'歸',来:'來',游:'遊',览:'覽',赏:'賞',听:'聽',闻:'聞',见:'見',识:'識',学:'學',习:'習',读:'讀',写:'寫',记:'記',录:'錄',鉴:'鑑',赠:'贈',赐:'賜',题:'題',赞:'讚',铭:'銘',联:'聯',对:'對',调:'調',节:'節',动:'動',灵:'靈',怀:'懷',忆:'憶',欢:'歡',觉:'覺',虚:'虛',实:'實',净:'淨',洁:'潔',纯:'純',朴:'樸',浊:'濁',轻:'輕',缓:'緩',刚:'剛',强:'強',浓:'濃',红:'紅',黄:'黃',蓝:'藍',绿:'綠',苍:'蒼',银:'銀',铜:'銅',钢:'鋼',汉:'漢',晋:'晉',吴:'吳',齐:'齊',鲁:'魯',赵:'趙',韩:'韓',苏:'蘇',闽:'閩',粤:'粵',两:'兩',单:'單',众:'眾',独:'獨',闲:'閒',隐:'隱',渔:'漁',将:'將',师:'師',宾:'賓',妇:'婦',儿:'兒',孙:'孫',后:'後',内:'內',头:'頭',严:'嚴',肃:'肅',仪:'儀',规:'規',准:'準',权:'權',数:'數',计:'計',谋:'謀',断:'斷',决:'決',败:'敗',胜:'勝',负:'負',开:'開',关:'關',启:'啟',闭:'閉',进:'進',离:'離',别:'別',运:'運',禄:'祿',祯:'禎',庆:'慶',贺:'賀',愿:'願',祷:'禱',护:'護',卫:'衛',压:'壓',驱:'驅',龟:'龜',狮:'獅',鸡:'雞',虾:'蝦',贝:'貝',鹰:'鷹',鸥:'鷗',鹭:'鷺',莺:'鶯',蝉:'蟬',萤:'螢',莲:'蓮',枫:'楓',杨:'楊',枣:'棗',樱:'櫻',麦:'麥',谷:'穀',粮:'糧',丰:'豐',满:'滿',余:'餘',泽:'澤',雾:'霧',霭:'靄',岚:'嵐',电:'電',凉:'涼',热:'熱',温:'溫',湿:'濕',昼:'晝',晓:'曉',业:'業',达:'達',畅:'暢',恒:'恆',谧:'謐',焕:'煥',辉:'輝',灿:'燦',烂:'爛',锦:'錦',绣:'繡',绚:'絢',丽:'麗',绮:'綺',罗:'羅',绸:'綢',缎:'緞',丝:'絲',线:'線',缕:'縷',结:'結',织:'織',编:'編',铸:'鑄',锻:'鍛',炼:'煉',烧:'燒',砖:'磚',墙:'牆',栋:'棟',户:'戶',阶:'階',栏:'欄',槛:'檻',帐:'帳',帘:'簾',灯:'燈',烛:'燭',尘:'塵',砾:'礫',渊:'淵',湾:'灣',滩:'灘',澜:'瀾',涟:'漣',涌:'湧',腾:'騰',跃:'躍',飘:'飄',荡:'蕩',摇:'搖',谢:'謝',叶:'葉',种:'種',丛:'叢',郁:'鬱',葱:'蔥',荫:'蔭',旷:'曠',芜:'蕪',遥:'遙',滨:'濱',杰:'傑',伟:'偉',军:'軍',鹏:'鵬',锐:'銳',润:'潤',语:'語',瑶:'瑤',琼:'瓊',颖:'穎',娴:'嫻',艳:'艷',娇:'嬌',陈:'陳',张:'張',刘:'劉',郑:'鄭',许:'許',邓:'鄧',冯:'馮',萧:'蕭',蒋:'蔣',吕:'呂',卢:'盧',钟:'鐘',谭:'譚',陆:'陸',贾:'賈',韦:'韋',邹:'鄒',闫:'閆',顾:'顧',龚:'龔',钱:'錢',汤:'湯',
+    };
+    const toSealTrad = (str) => Array.from(str || '').map(ch => SEAL_S2T[ch] || ch).join('');
+
     const SEAL_FONTS = {
-      xiaozhuan: { id: 'xiaozhuan', name: '小篆 · 玉筋', short: '小篆', family: '"ZCOOL XiaoWei", "STFangsong", "FZKeBenFangSongS-R-GB", "STSong", serif', sx: 0.72, sy: 1.24, strokeMul: 0.030, join: 'round', cap: 'round', tiltDeg: 0,    flare: false },
-      miaozhuan: { id: 'miaozhuan', name: '汉印缪篆',     short: '缪篆', family: '"STSong", "Songti SC", "FZBoYaFangKanSongK", serif',                            sx: 0.96, sy: 1.04, strokeMul: 0.056, join: 'miter', cap: 'square', tiltDeg: 0,   flare: false },
-      hanli:     { id: 'hanli',     name: '汉隶 · 隶书', short: '汉隶', family: '"Baoli SC", "STLiti", "LiSu", "STSong", serif',                                 sx: 1.12, sy: 0.86, strokeMul: 0.036, join: 'round', cap: 'butt',   tiltDeg: 0,   flare: true  },
-      weibei:    { id: 'weibei',    name: '魏碑方楷',     short: '魏碑', family: '"HYWeiBeiJ", "Weibei SC", "FZChuSuiLiangkaiShuS", "STKaiti", serif',            sx: 0.92, sy: 1.06, strokeMul: 0.040, join: 'bevel', cap: 'square', tiltDeg: 0,   flare: false },
-      xingkai:   { id: 'xingkai',   name: '行楷闲章',     short: '行楷', family: '"Ma Shan Zheng", "Xingkai SC", "FZZJ-XYZXKJF", "LXGW WenKai", "STKaiti", serif', sx: 0.94, sy: 1.04, strokeMul: 0.022, join: 'round', cap: 'round', tiltDeg: -3.5, flare: false },
-      yuanzhu:   { id: 'yuanzhu',   name: '元朱细篆',     short: '元朱', family: '"ZCOOL XiaoWei", "FZKeBenFangSongS-R-GB", "STFangsong", "STSong", serif',       sx: 0.78, sy: 1.18, strokeMul: 0.014, join: 'round', cap: 'round', tiltDeg: 0,    flare: false },
+      xiaozhuan: { id: 'xiaozhuan', name: '秦小篆 · 峄山碑', short: '小篆', family: '"峄山碑篆体", "NNV Trien", "Chong Xi Small Seal", serif', loadFamilies: ['峄山碑篆体', 'NNV Trien'], useTrad: false, weight: '400', sx: 0.92, sy: 1.08, strokeMul: 0.012, join: 'round', cap: 'round', tiltDeg: 0 },
+      miaozhuan: { id: 'miaozhuan', name: '说文汉篆 · 崇羲', short: '汉篆', family: '"Chong Xi Small Seal", "峄山碑篆体", "NNV Trien", serif', loadFamilies: ['Chong Xi Small Seal', '峄山碑篆体', 'NNV Trien'], useTrad: true, weight: '400', sx: 0.98, sy: 1.02, strokeMul: 0.020, join: 'round', cap: 'round', tiltDeg: 0 },
+      yuanzhu:   { id: 'yuanzhu',   name: '元朱细篆 · 铁线', short: '元朱', family: '"NNV Trien", "峄山碑篆体", serif', loadFamilies: ['NNV Trien', '峄山碑篆体'], useTrad: false, weight: '400', sx: 0.90, sy: 1.12, strokeMul: 0.008, join: 'round', cap: 'round', tiltDeg: 0 },
+      guzhuan:   { id: 'guzhuan',   name: '战国古篆 · 中山王', short: '古篆', family: '"Jingfeng_ZSKSS", "NNV Trien", serif', loadFamilies: ['Jingfeng_ZSKSS', 'NNV Trien'], useTrad: false, weight: '400', sx: 0.96, sy: 1.08, strokeMul: 0.018, join: 'round', cap: 'round', tiltDeg: 0 },
+      hanli:     { id: 'hanli',     name: '汉隶 · 临海隶书', short: '汉隶', family: '"临海体", "Baoli SC", "STLiti", serif', loadFamilies: ['临海体'], useTrad: false, weight: '400', sx: 1.04, sy: 0.92, strokeMul: 0, join: 'round', cap: 'round', tiltDeg: 0 },
+      weibei:    { id: 'weibei',    name: '碑刻方楷 · 奏章', short: '碑楷', family: '"nzgrRuYinZouZhangKai", "Weibei SC", "STKaiti", serif', loadFamilies: ['nzgrRuYinZouZhangKai'], useTrad: false, weight: '400', sx: 0.95, sy: 1.04, strokeMul: 0.010, join: 'bevel', cap: 'square', tiltDeg: 0 },
+      xingkai:   { id: 'xingkai',   name: '行楷闲章 · 静龙', short: '行楷', family: '"YFJLXS", "Xingkai SC", "STKaiti", serif', loadFamilies: ['YFJLXS'], useTrad: false, weight: '400', sx: 0.96, sy: 1.04, strokeMul: 0.006, join: 'round', cap: 'round', tiltDeg: 0 },
     };
 
     const MASTER_SEALS = [
@@ -1051,8 +1065,8 @@
       { id: 'm7',  era: '明',   master: '何震',     text: '放情诗酒', font: 'miaozhuan', style: 'wanpai', mode: 'thrust', grid: false, note: '徽派开山，单刀猛利冲刀、爽利痛快。' },
       { id: 'm8',  era: '清',   master: '丁敬',     text: '龙泓馆印', font: 'miaozhuan', style: 'zhepai', mode: 'step',   grid: false, note: '西泠八家之首，步步切刀、苍茫生涩。' },
       { id: 'm9',  era: '清',   master: '邓石如',   text: '江流有声', font: 'hanli',     style: 'wanpai', mode: 'thrust', grid: false, note: '印从书出、以隶入篆、疏密对比强烈。' },
-      { id: 'm10', era: '清',   master: '赵之谦',   text: '悲盦居士', font: 'weibei',    style: 'baiwen', mode: 'step',   grid: false, note: '融魏碑入印，方折峻拔、奇崛清刚。' },
-      { id: 'm11', era: '清',   master: '吴昌硕',   text: '苦铁道人', font: 'xiaozhuan', style: 'guxi',   mode: 'step',   grid: false, note: '钝刀硬入、石鼓遗风、斑驳残破古拙。' },
+      { id: 'm10', era: '清',   master: '赵之谦',   text: '悲盦居士', font: 'weibei',    style: 'baiwen', mode: 'step',   grid: false, note: '融碑入印，方折峻拔、奇崛清刚。' },
+      { id: 'm11', era: '清',   master: '吴昌硕',   text: '苦铁道人', font: 'guzhuan',   style: 'guxi',   mode: 'step',   grid: false, note: '钝刀硬入、石鼓古篆遗风、斑驳残破古拙。' },
       { id: 'm12', era: '近代', master: '齐白石',   text: '借山翁',   font: 'hanli',     style: 'wanpai', mode: 'thrust', grid: false, note: '单刀直入、大刀阔斧、痛快淋漓。' },
     ];
 
@@ -1263,6 +1277,11 @@
       force: 0.75,       // User-adjustable carving pressure (0.25..1.0)
       shiftLight: false, // Holding Shift drops pressure mid-stroke for manual feathering
       autoTaper: true,   // Automatically lighten & taper on stroke release (收笔减力)
+      hudFade: 0,
+      arrowKeys: { up: false, down: false, left: false, right: false },
+      arrowHoldTime: 0,
+      arrowForceAcc: 0,
+      arrowAngleAcc: 0,
       penPressure: 1.0,  // Real stylus pressure when available
       strokeDist: 0,
       lastDirX: 0,
@@ -1376,11 +1395,37 @@
       previewDirty = true;
     }
 
-    // Authentic right-to-left seal composition with 6 selectable scripts + optional Han 田字界格
-    function renderDraftMask(text, styleId, fontId = 'miaozhuan', useGrid = false) {
+    // On-demand WOFF2 unicode-range slice loader for cn-font-split calligraphy fonts
+    let draftFontReqId = 0;
+    let lastDraftFontPromise = Promise.resolve();
+
+    function scheduleDraftFontLoad(text, styleId, fontId, useGrid) {
+      const fontProf = SEAL_FONTS[fontId] || SEAL_FONTS.miaozhuan;
+      const clean = (text || '印').replace(/\s+/g, '').slice(0, 4) || '印';
+      const displayClean = fontProf.useTrad ? toSealTrad(clean) : clean;
+      const weight = fontProf.weight || '400';
+      const fams = fontProf.loadFamilies || [];
+      if (!fams.length || !document.fonts || typeof document.fonts.load !== 'function') return;
+      const reqId = ++draftFontReqId;
+      lastDraftFontPromise = Promise.allSettled(
+        fams.map((fam) => document.fonts.load(`${weight} 76px "${fam}"`, displayClean))
+      ).then(() => {
+        if (reqId !== draftFontReqId) return;
+        if (game.activeDraft.text !== text || game.activeDraft.font !== fontId) return;
+        renderDraftMask(text, styleId, fontId, useGrid, true);
+        shadeRect(0, 0, GRID - 1, GRID - 1);
+        previewDirty = true;
+        updateBenchMeters();
+      });
+    }
+
+    // Authentic right-to-left seal composition with 7 real WebFont calligraphy scripts + optional Han 田字界格
+    function renderDraftMask(text, styleId, fontId = 'miaozhuan', useGrid = false, skipLoad = false) {
       const clean = (text || '印').replace(/\s+/g, '').slice(0, 4) || '印';
       const style = STYLES[styleId] || STYLES.baiwen;
       const fontProf = SEAL_FONTS[fontId] || SEAL_FONTS.miaozhuan;
+      const displayClean = fontProf.useTrad ? toSealTrad(clean) : clean;
+      const weight = fontProf.weight || '400';
       const off = document.createElement('canvas');
       off.width = GRID; off.height = GRID;
       const ctx = off.getContext('2d');
@@ -1404,26 +1449,19 @@
         const sx = baseSX * fontProf.sx;
         const sy = baseSY * fontProf.sy;
         u.scale(sx, sy);
-        u.font = `900 ${size}px ${fontProf.family}`;
+        u.font = `${weight} ${size}px ${fontProf.family}`;
         u.lineJoin = fontProf.join || 'round';
         u.lineCap = fontProf.cap || 'round';
         u.fillText(ch, 0, 0);
         if (fontProf.strokeMul > 0) {
-          u.lineWidth = Math.max(1.2, size * fontProf.strokeMul);
+          u.lineWidth = Math.max(0.8, size * fontProf.strokeMul);
           u.strokeStyle = '#fff';
           u.strokeText(ch, 0, 0);
-        }
-        // Subtle Han clerical horizontal wave emphasis (蚕头燕尾 hint)
-        if (fontProf.flare) {
-          u.globalAlpha = 0.55;
-          u.fillText(ch, 1.5, 0);
-          u.fillText(ch, -1.5, 0.8);
-          u.globalAlpha = 1;
         }
         u.restore();
       };
 
-      const chars = Array.from(clean);
+      const chars = Array.from(displayClean);
       if (chars.length === 1) {
         drawChar(chars[0], 128, 128, 140, 0.95, 0.98);
       } else if (chars.length === 2) {
@@ -1463,7 +1501,7 @@
       for (let y = 0; y < GRID; y++) {
         for (let x = 0; x < GRID; x++) {
           const i = y * GRID + x;
-          const isChar = pixels[i * 4] > 110;
+          const isChar = pixels[i * 4] > 90;
           charMask[i] = isChar ? 1 : 0;
           const insideFace = x >= border && x < GRID - border && y >= border && y < GRID - border;
           if (style.mode === 'intaglio') {
@@ -1472,6 +1510,10 @@
             draftMask[i] = !isChar && insideFace ? 1 : 0;
           }
         }
+      }
+
+      if (!skipLoad && document.fonts && typeof document.fonts.load === 'function') {
+        scheduleDraftFontLoad(text, styleId, fontId, useGrid);
       }
     }
 
@@ -1591,6 +1633,7 @@
       const norm = ((Math.round(deg) % 180) + 180) % 180;
       if (norm === game.knifeAngleDeg) return;
       game.knifeAngleDeg = norm;
+      game.hudFade = 1.0;
       const valEl = document.getElementById('knifeAngleVal');
       const sliderEl = document.getElementById('knifeAngleSlider');
       if (valEl) valEl.textContent = `${norm}°`;
@@ -1639,8 +1682,10 @@
     }
 
     function setForce(val, silent = false) {
-      const f = clamp(Math.round(Number(val) * 20) / 20, 0.25, 1.0);
+      const f = clamp(Math.round(Number(val) * 100) / 100, 0.25, 1.0);
+      const changed = f !== game.force;
       game.force = f;
+      if (changed || game.pointerDown || !silent) game.hudFade = 1.0;
       const pct = Math.round(f * 100);
       const valEl = document.getElementById('forceVal');
       const slEl = document.getElementById('forceSlider');
@@ -2259,6 +2304,38 @@
       carveCtx.fillStyle = '#d4aa4c';
       carveCtx.fillRect(-9.5, -58, 19, 8);
       carveCtx.restore();
+
+      // Compact live angle/force pill on canvas during active carving or arrow/slider adjustment
+      if ((game.pointerDown || game.hudFade > 0) && game.mode !== 'chip') {
+        const alpha = game.pointerDown ? 0.92 : clamp(game.hudFade / 0.35, 0, 0.92);
+        const pillW = 186, pillH = 26, pillX = (W - pillW) / 2, pillY = 14;
+        const pct = Math.round(effF * 100);
+        carveCtx.save();
+        carveCtx.globalAlpha = alpha;
+        carveCtx.fillStyle = 'rgba(32, 22, 15, 0.88)';
+        carveCtx.strokeStyle = 'rgba(218, 184, 122, 0.55)';
+        carveCtx.lineWidth = 1;
+        carveCtx.beginPath();
+        carveCtx.roundRect(pillX, pillY, pillW, pillH, 13);
+        carveCtx.fill();
+        carveCtx.stroke();
+        carveCtx.fillStyle = '#f6eedc';
+        carveCtx.font = '12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        carveCtx.textBaseline = 'middle';
+        carveCtx.textAlign = 'left';
+        carveCtx.fillText(`角 ${game.knifeAngleDeg}°`, pillX + 12, pillY + pillH / 2 + 0.5);
+        carveCtx.fillText(`力 ${pct}%${game.shiftLight ? '轻' : ''}`, pillX + 66, pillY + pillH / 2 + 0.5);
+        const barX = pillX + 130, barY = pillY + (pillH - 5) / 2, barW = 44, barH = 5;
+        carveCtx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        carveCtx.beginPath();
+        carveCtx.roundRect(barX, barY, barW, barH, 2.5);
+        carveCtx.fill();
+        carveCtx.fillStyle = '#d94432';
+        carveCtx.beginPath();
+        carveCtx.roundRect(barX, barY, Math.max(4, barW * effF), barH, 2.5);
+        carveCtx.fill();
+        carveCtx.restore();
+      }
     }
 
     function updateBenchMeters() {
@@ -2592,16 +2669,35 @@
       MASTER_SEALS.forEach((ms, idx) => {
         const st = STYLES[ms.style];
         const fn = SEAL_FONTS[ms.font];
+        const disp = fn.useTrad ? toSealTrad(ms.text) : ms.text;
+        const badgeCols = disp.length === 1 ? '1fr' : '1fr 1fr';
+        const badgeChars = Array.from(disp);
+        const ordered = badgeChars.length === 4
+          ? [badgeChars[2], badgeChars[0], badgeChars[3], badgeChars[1]]
+          : badgeChars.length === 3
+            ? [badgeChars[1], badgeChars[0], badgeChars[2]]
+            : badgeChars.length === 2
+              ? [badgeChars[1], badgeChars[0]]
+              : badgeChars;
+        const badgeHTML = badgeChars.length === 3
+          ? `<span style="grid-row:1;grid-column:1;">${badgeChars[1]}</span><span style="grid-row:1/span 2;grid-column:2;display:flex;align-items:center;justify-content:center;">${badgeChars[0]}</span><span style="grid-row:2;grid-column:1;">${badgeChars[2]}</span>`
+          : ordered.map(ch => `<span>${ch}</span>`).join('');
+        const isRelief = st.mode === 'relief';
         const card = document.createElement('div');
         card.className = 'item-card paper-panel';
         card.innerHTML = `
           <div>
-            <div class="item-head">
-              <strong style="font-size:16px;">${ms.text}</strong>
-              <span class="tag gold">${fn.short}</span>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:46px;height:46px;flex-shrink:0;border-radius:4px;background:${isRelief ? '#fbf5e8' : 'var(--cinnabar)'};border:2px solid var(--cinnabar);color:${isRelief ? 'var(--cinnabar)' : '#fbf5e8'};font-family:${fn.family.replace(/"/g, "'")};font-weight:400;font-size:${disp.length <= 2 ? '18px' : '16px'};line-height:1;display:grid;grid-template-columns:${badgeCols};align-items:center;justify-items:center;padding:2px;box-shadow:inset 0 0 0 1px ${isRelief ? 'rgba(196,50,36,0.22)' : 'rgba(255,245,230,0.28)'};">${badgeHTML}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="item-head">
+                  <strong style="font-size:15.5px;">${ms.text}</strong>
+                  <span class="tag gold">${fn.short}</span>
+                </div>
+                <div style="font-size:11.5px;color:#7a6045;margin-top:2px;">${ms.era} · ${ms.master} · ${st.name}${ms.grid ? ' · 界格' : ''}</div>
+              </div>
             </div>
-            <div style="font-size:11.5px;color:#7a6045;margin-top:2px;">${ms.era} · ${ms.master} · ${st.name}${ms.grid ? ' · 界格' : ''}</div>
-            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px;">${ms.note}</p>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:7px;">${ms.note}</p>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
             <span class="tag red">${ms.mode === 'thrust' ? '推荐冲刀' : '推荐切刀'}</span>
@@ -2919,6 +3015,9 @@
       audio.init();
       const pt = canvasToStoneLocal(e.clientX, e.clientY);
       if (!pt.inside) return;
+      if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       carveCanvas.setPointerCapture(e.pointerId);
       game.pointerDown = true;
       game.penPressure = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.15, 0.25, 1.0) : 1.0;
@@ -2950,13 +3049,46 @@
     carveCanvas.addEventListener('pointerup', endCarve);
     carveCanvas.addEventListener('pointercancel', endCarve);
 
+    function isBenchInteractive() {
+      return game.activeTab === 'bench'
+        && !document.getElementById('workspace').classList.contains('hidden')
+        && document.getElementById('resultModal').classList.contains('hidden');
+    }
+    function clearArrowKeys() {
+      game.arrowKeys.up = game.arrowKeys.down = game.arrowKeys.left = game.arrowKeys.right = false;
+      game.arrowHoldTime = 0;
+      game.arrowForceAcc = 0;
+      game.arrowAngleAcc = 0;
+    }
+
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Shift' && !game.shiftLight) {
         game.shiftLight = true;
+        game.hudFade = 1.0;
         setForce(game.force, true);
       }
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const isFormEl = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA');
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (isBenchInteractive() && (game.pointerDown || !isFormEl)) {
+          e.preventDefault();
+          if (!e.repeat) {
+            const hadAny = game.arrowKeys.up || game.arrowKeys.down || game.arrowKeys.left || game.arrowKeys.right;
+            if (!hadAny) {
+              game.arrowHoldTime = 0;
+              game.arrowForceAcc = 0;
+              game.arrowAngleAcc = 0;
+            }
+            audio.init();
+            if (e.key === 'ArrowUp') { game.arrowKeys.up = true; setForce(game.force + 0.05); }
+            else if (e.key === 'ArrowDown') { game.arrowKeys.down = true; setForce(game.force - 0.05); }
+            else if (e.key === 'ArrowLeft') { game.arrowKeys.left = true; setKnifeAngle(game.knifeAngleDeg - 5); }
+            else if (e.key === 'ArrowRight') { game.arrowKeys.right = true; setKnifeAngle(game.knifeAngleDeg + 5); }
+          }
+          return;
+        }
+      }
+      if (isFormEl && !game.pointerDown) return;
       if (e.key === '1') setMode('step');
       if (e.key === '2') setMode('thrust');
       if (e.key === '3') setMode('chip');
@@ -2974,7 +3106,21 @@
       if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; }
     });
     window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp') game.arrowKeys.up = false;
+      else if (e.key === 'ArrowDown') game.arrowKeys.down = false;
+      else if (e.key === 'ArrowLeft') game.arrowKeys.left = false;
+      else if (e.key === 'ArrowRight') game.arrowKeys.right = false;
+      if (!game.arrowKeys.up && !game.arrowKeys.down && !game.arrowKeys.left && !game.arrowKeys.right) {
+        clearArrowKeys();
+      }
       if (e.key === 'Shift' && game.shiftLight) {
+        game.shiftLight = false;
+        setForce(game.force, true);
+      }
+    });
+    window.addEventListener('blur', () => {
+      clearArrowKeys();
+      if (game.shiftLight) {
         game.shiftLight = false;
         setForce(game.force, true);
       }
@@ -2990,6 +3136,35 @@
       lastTs = ts;
 
       if (game.hitstop > 0) game.hitstop = Math.max(0, game.hitstop - dt);
+      if (game.hudFade > 0) game.hudFade = Math.max(0, game.hudFade - dt);
+      const hasArrow = game.arrowKeys.up || game.arrowKeys.down || game.arrowKeys.left || game.arrowKeys.right;
+      if (hasArrow) {
+        if (isBenchInteractive()) {
+          game.arrowHoldTime += dt;
+          if (game.arrowHoldTime >= 0.16) {
+            const fDir = (game.arrowKeys.up ? 1 : 0) - (game.arrowKeys.down ? 1 : 0);
+            if (fDir !== 0) {
+              game.arrowForceAcc += fDir * 0.65 * dt;
+              if (Math.abs(game.arrowForceAcc) >= 0.01) {
+                const step = Math.trunc(game.arrowForceAcc * 100) / 100;
+                game.arrowForceAcc -= step;
+                setForce(game.force + step, true);
+              }
+            }
+            const aDir = (game.arrowKeys.right ? 1 : 0) - (game.arrowKeys.left ? 1 : 0);
+            if (aDir !== 0) {
+              game.arrowAngleAcc += aDir * 95 * dt;
+              if (Math.abs(game.arrowAngleAcc) >= 1) {
+                const step = Math.trunc(game.arrowAngleAcc);
+                game.arrowAngleAcc -= step;
+                setKnifeAngle(game.knifeAngleDeg + step, true);
+              }
+            }
+          }
+        } else {
+          clearArrowKeys();
+        }
+      }
       game.joltX *= 0.72;
       game.joltY *= 0.72;
       game.knifeDip = Math.max(0, game.knifeDip - dt * 8);
@@ -3021,7 +3196,7 @@
     // Re-render draft once web calligraphy fonts finish loading
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid);
+        renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid, true);
         shadeRect(0, 0, GRID - 1, GRID - 1);
         previewDirty = true;
       }).catch(() => {});
@@ -3035,6 +3210,7 @@
       startCommission: (i) => startCommission(i),
       startCustom: (txt, style, font, grid) => startCustom(txt, style, font, grid),
       setFont: (f) => setFont(f),
+      waitForDraftFont: () => lastDraftFontPromise,
       loadMasterSeal: (idOrIdx) => loadMasterSeal(idOrIdx),
       openMasterLibrary: () => { game.commSubTab = 'masters'; openTab('commissions'); },
       setMode: (m) => setMode(m),
