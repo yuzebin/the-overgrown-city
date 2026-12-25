@@ -989,11 +989,11 @@
     const SAVE_KEY = 'seal_carving_v1';
 
     const REGIONS = [
-      { id: 'qingtian', name: '青田山口', province: '浙江', x: 0.78, y: 0.68, unlockCost: 0, desc: '浙南石乡，封门青细腻松脆，初学者练手佳地。', stones: ['fengmen', 'dengguang'], shopItems: ['clamp_pine', 'knife_zhu'] },
-      { id: 'shoushan', name: '福州寿山', province: '福建', x: 0.69, y: 0.80, unlockCost: 80, desc: '溪涧温润，高山芙蓉如脂，偶遇稀世田黄。', stones: ['gaoshan', 'furong', 'tianhuang'], shopItems: ['knife_bevel', 'ink_babao'] },
-      { id: 'suzhou', name: '苏州徽州', province: '江皖', x: 0.68, y: 0.50, unlockCost: 120, desc: '姑苏精工印床与徽州宽铲，文人雅玩聚散之所。', stones: ['huizhou', 'laowo'], shopItems: ['clamp_rosewood', 'knife_wide'] },
-      { id: 'changhua', name: '昌化西泠', province: '浙江', x: 0.56, y: 0.61, unlockCost: 180, desc: '鸡血红脉炽烈，内藏石英砂丁，孤山旧肆名刀荟萃。', stones: ['changhua_dong', 'jixue'], shopItems: ['knife_xiling', 'clamp_brass'] },
-      { id: 'balin', name: '赤峰巴林', province: '内蒙', x: 0.64, y: 0.25, unlockCost: 280, desc: '塞北明珠，巴林冻清透微脆，铁匠善铸破砂钨钢刀。', stones: ['balin_dong', 'balin_jixue'], shopItems: ['knife_tungsten'] },
+      { id: 'qingtian', name: '青田山口', province: '浙江', tag: '青', lon: 120.3, lat: 28.1, labelOffset: [44, -20], unlockCost: 0,   desc: '浙南石乡，封门青细腻松脆，初学者练手佳地。', stones: ['fengmen', 'dengguang'], shopItems: ['clamp_pine', 'knife_zhu'] },
+      { id: 'shoushan', name: '福州寿山', province: '福建', tag: '福', lon: 119.3, lat: 26.0, labelOffset: [-120, 26], unlockCost: 80,  desc: '溪涧温润，高山芙蓉如脂，偶遇稀世田黄。', stones: ['gaoshan', 'furong', 'tianhuang'], shopItems: ['knife_bevel', 'ink_babao'] },
+      { id: 'suzhou',   name: '苏州徽州', province: '江皖', tag: '苏', lon: 119.4, lat: 32.0, labelOffset: [-122, -26], unlockCost: 120, desc: '姑苏精工印床与徽州宽铲，文人雅玩聚散之所。', stones: ['huizhou', 'laowo'], shopItems: ['clamp_rosewood', 'knife_wide'] },
+      { id: 'changhua', name: '昌化西泠', province: '浙江', tag: '昌', lon: 118.4, lat: 29.8, labelOffset: [-128, 10], unlockCost: 180, desc: '鸡血红脉炽烈，内藏石英砂丁，孤山旧肆名刀荟萃。', stones: ['changhua_dong', 'jixue'], shopItems: ['knife_xiling', 'clamp_brass'] },
+      { id: 'balin',    name: '赤峰巴林', province: '内蒙', tag: '赤', lon: 118.8, lat: 43.6, labelOffset: [40, -14], unlockCost: 280, desc: '塞北明珠，巴林冻清透微脆，铁匠善铸破砂钨钢刀。', stones: ['balin_dong', 'balin_jixue'], shopItems: ['knife_tungsten'] },
     ];
 
     const STONES = {
@@ -1266,6 +1266,7 @@
     const game = {
       activeTab: 'bench',
       activeRegionId: 'qingtian',
+      hoverRegionId: null,
       activeCommissionIdx: 0,
       activeDraft: { title: '清风斋印', text: '清风', style: 'baiwen', font: 'miaozhuan', grid: false, masterNote: '', reward: 68, isCustom: false },
       activeMasterIdx: 0,
@@ -2352,124 +2353,760 @@
     }
 
     // =========================================================================
-    // 8. CHINA SCROLL MAP, QUARRY MINING & SANDPAPER GRINDING
+    // 8. CHINA SCROLL MAP (青绿山水古舆图), QUARRY MINING & SANDPAPER GRINDING
     // =========================================================================
     const mapCanvas = document.getElementById('map-canvas');
     const mapCtx = mapCanvas.getContext('2d');
+    const mapBaseCanvas = document.createElement('canvas');
+    const mapBaseCtx = mapBaseCanvas.getContext('2d');
+    let mapBaseKey = '';
+    let mapLogicalW = 840, mapLogicalH = 580, mapDpr = 1;
 
-    function drawChinaMap() {
-      const W = mapCanvas.width, H = mapCanvas.height;
-      mapCtx.fillStyle = '#f2e6cf';
-      mapCtx.fillRect(0, 0, W, H);
+    // Accurate geographic [lon, lat] outline of China (72.5..136E, 17.4..54.2N)
+    const CHINA_MAINLAND = [
+      // Heilongjiang north & Mohe -> Fuyuan beak -> Ussuri/Changbai -> Yalu
+      [121.2, 53.3], [123.5, 53.5], [126.0, 52.8], [127.6, 50.2], [130.5, 48.0],
+      [133.2, 48.2], [134.9, 48.3], [134.2, 46.8], [133.6, 45.1], [131.5, 45.0],
+      [131.2, 43.3], [130.6, 42.4], [128.8, 41.9], [126.8, 41.4], [124.4, 40.0],
+      // Liaodong Peninsula & Bohai Bay
+      [122.4, 39.2], [121.2, 38.7], [121.6, 39.8], [122.2, 40.8], [120.8, 40.6],
+      [119.5, 39.8], [118.4, 39.1], [117.7, 38.9], [118.2, 38.1], [119.3, 37.5],
+      // Shandong Peninsula -> Jiangsu -> Yangtze Estuary -> Hangzhou Bay
+      [120.8, 37.8], [122.5, 37.4], [121.9, 36.7], [120.4, 36.0], [119.5, 35.1],
+      [120.2, 34.1], [120.9, 33.0], [121.9, 31.8], [121.9, 30.9], [120.7, 30.3],
+      // Zhejiang -> Fujian -> Guangdong -> Pearl River Delta -> Leizhou -> Beibu Gulf
+      [122.2, 29.8], [121.7, 28.6], [120.7, 27.5], [119.8, 26.2], [118.6, 24.8],
+      [117.4, 23.8], [116.1, 22.9], [114.6, 22.5], [113.5, 22.1], [112.1, 21.6],
+      [110.8, 21.2], [110.1, 20.2], [109.7, 20.9], [109.1, 21.5], [108.1, 21.5],
+      // Guangxi/Yunnan/Tibet/Himalayas
+      [106.8, 22.5], [105.0, 22.8], [102.6, 22.5], [100.8, 21.2], [99.1, 22.4],
+      [97.9, 24.3], [98.5, 26.8], [97.4, 28.3], [95.0, 29.1], [92.1, 27.8],
+      [88.9, 27.3], [85.4, 28.2], [81.6, 30.2], [79.0, 32.0], [77.6, 34.6],
+      // Pamirs -> Tianshan -> Altai -> Mongolian Plateau
+      [74.9, 37.2], [73.6, 39.4], [75.8, 40.9], [79.2, 42.3], [80.4, 44.6],
+      [83.1, 46.9], [86.0, 48.8], [87.8, 49.1], [90.8, 47.4], [94.8, 44.8],
+      [98.6, 42.8], [103.5, 42.0], [108.2, 42.6], [111.8, 43.8], [115.6, 45.2],
+      [117.6, 47.0], [115.6, 47.9], [118.4, 49.5], [119.8, 51.4],
+    ];
+    const TAIWAN_ISLAND = [
+      [121.5, 25.2], [122.0, 24.9], [121.7, 23.8], [121.3, 22.8], [120.8, 21.9],
+      [120.3, 22.4], [120.1, 23.5], [120.6, 24.6], [121.1, 25.1],
+    ];
+    const HAINAN_ISLAND = [
+      [110.2, 20.1], [110.9, 19.8], [110.7, 19.0], [109.7, 18.2],
+      [108.8, 18.6], [108.7, 19.4], [109.3, 19.9],
+    ];
+    const SMALL_ISLETS = [
+      [122.3, 30.1, 2.2], [122.6, 29.8, 1.5], [121.5, 31.5, 2.0],
+      [119.6, 25.5, 1.6], [118.1, 24.5, 1.4], [113.8, 22.2, 1.3],
+    ];
 
-      // Ink-wash mountains background
-      mapCtx.fillStyle = 'rgba(108, 142, 118, 0.22)';
-      mapCtx.beginPath();
-      mapCtx.moveTo(0, H * 0.42);
-      mapCtx.quadraticCurveTo(W * 0.18, H * 0.16, W * 0.36, H * 0.34);
-      mapCtx.quadraticCurveTo(W * 0.56, H * 0.12, W * 0.78, H * 0.3);
-      mapCtx.lineTo(W, H * 0.22); mapCtx.lineTo(W, 0); mapCtx.lineTo(0, 0);
-      mapCtx.closePath();
-      mapCtx.fill();
+    const MAP_RIVERS = [
+      // 黄河 (true 几-shape Hetao bend)
+      {
+        color: '#b08949', glow: 'rgba(196, 162, 96, 0.34)', width: 2.3,
+        pts: [
+          [95.8, 35.1], [99.4, 34.4], [101.6, 35.6], [103.8, 36.0], [106.2, 38.4],
+          [107.6, 40.4], [109.8, 40.6], [111.3, 39.8], [110.7, 37.2], [110.3, 34.6],
+          [112.4, 34.8], [114.3, 34.9], [116.4, 36.2], [118.1, 37.2], [119.1, 37.8],
+        ],
+      },
+      // 长江 (true W-shape)
+      {
+        color: '#46746b', glow: 'rgba(84, 134, 122, 0.32)', width: 2.8,
+        pts: [
+          [91.4, 33.4], [95.0, 32.0], [98.2, 29.8], [100.1, 27.1], [101.8, 26.5],
+          [104.2, 28.6], [106.6, 29.5], [108.9, 30.8], [111.3, 30.7], [112.8, 29.6],
+          [114.3, 30.6], [116.0, 29.8], [117.3, 30.7], [118.8, 32.1], [120.5, 31.9], [121.8, 31.3],
+        ],
+      },
+      // 珠江
+      {
+        color: '#528078', glow: 'rgba(84, 134, 122, 0.24)', width: 1.7,
+        pts: [[104.5, 24.8], [106.8, 23.8], [109.1, 23.4], [111.3, 23.4], [113.0, 22.8], [113.7, 22.3]],
+      },
+      // 黑龙江 / 松花江
+      {
+        color: '#587d76', glow: 'rgba(92, 132, 124, 0.22)', width: 1.5,
+        pts: [[124.5, 45.2], [126.7, 45.8], [129.6, 46.3], [132.4, 47.4], [134.5, 48.2]],
+      },
+    ];
 
-      // Clearer stylized China landmass silhouette (Northeast cock's head, Shandong/Yangtze bays, Fujian/Guangdong arc, Southwest Tibet plateau)
-      mapCtx.save();
-      mapCtx.fillStyle = '#e5d6b7';
-      mapCtx.strokeStyle = '#6b533b';
-      mapCtx.lineWidth = 2.4;
-      mapCtx.beginPath();
-      mapCtx.moveTo(W * 0.14, H * 0.34);
-      mapCtx.lineTo(W * 0.24, H * 0.21);
-      mapCtx.lineTo(W * 0.42, H * 0.26);
-      mapCtx.lineTo(W * 0.56, H * 0.24);
-      mapCtx.lineTo(W * 0.68, H * 0.11);
-      mapCtx.lineTo(W * 0.80, H * 0.16);
-      mapCtx.lineTo(W * 0.77, H * 0.30);
-      mapCtx.lineTo(W * 0.71, H * 0.35);
-      mapCtx.lineTo(W * 0.78, H * 0.42);
-      mapCtx.lineTo(W * 0.73, H * 0.49);
-      mapCtx.lineTo(W * 0.81, H * 0.58);
-      mapCtx.lineTo(W * 0.78, H * 0.72);
-      mapCtx.lineTo(W * 0.67, H * 0.84);
-      mapCtx.lineTo(W * 0.52, H * 0.83);
-      mapCtx.lineTo(W * 0.43, H * 0.79);
-      mapCtx.lineTo(W * 0.30, H * 0.72);
-      mapCtx.lineTo(W * 0.17, H * 0.58);
-      mapCtx.lineTo(W * 0.11, H * 0.46);
-      mapCtx.closePath();
-      mapCtx.fill();
-      mapCtx.stroke();
-      mapCtx.restore();
+    const MAP_LAKES = [
+      { lon: 100.2, lat: 36.9, rx: 6.5, ry: 3.6, rot: -0.2 }, // 青海湖
+      { lon: 112.9, lat: 29.3, rx: 4.5, ry: 2.8, rot: 0.2 },  // 洞庭湖
+      { lon: 116.3, lat: 29.1, rx: 3.4, ry: 4.4, rot: 0.1 },  // 鄱阳湖
+      { lon: 120.1, lat: 31.2, rx: 3.2, ry: 2.6, rot: 0.0 },  // 太湖
+    ];
 
-      // Yangtze & Yellow Rivers (blue-green mineral ink)
-      mapCtx.strokeStyle = 'rgba(76, 118, 108, 0.55)';
-      mapCtx.lineWidth = 3.2;
-      mapCtx.beginPath();
-      mapCtx.moveTo(W * 0.24, H * 0.52);
-      mapCtx.bezierCurveTo(W * 0.40, H * 0.46, W * 0.56, H * 0.62, W * 0.76, H * 0.54);
-      mapCtx.stroke();
-      mapCtx.strokeStyle = 'rgba(176, 134, 72, 0.5)';
-      mapCtx.lineWidth = 2.6;
-      mapCtx.beginPath();
-      mapCtx.moveTo(W * 0.30, H * 0.38);
-      mapCtx.bezierCurveTo(W * 0.46, H * 0.33, W * 0.58, H * 0.43, W * 0.72, H * 0.37);
-      mapCtx.stroke();
+    // Great Wall north frontier (passes south of 赤峰巴林 43.6N)
+    const GREAT_WALL = [
+      [98.3, 39.8], [101.2, 38.6], [104.1, 38.1], [106.9, 37.9], [109.8, 38.3],
+      [112.3, 39.8], [114.6, 40.4], [116.2, 40.4], [118.0, 40.3], [119.8, 40.0],
+    ];
 
-      // Travel dashed route connecting unlocked regions
-      mapCtx.strokeStyle = 'rgba(196, 50, 36, 0.45)';
-      mapCtx.lineWidth = 1.8;
-      mapCtx.setLineDash([6, 5]);
-      mapCtx.beginPath();
-      REGIONS.forEach((r, idx) => {
-        const px = r.x * W, py = r.y * H;
-        if (idx === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
+    // [lon, lat, scale, tint] grouped into iconic mountain ranges
+    const MOUNTAIN_PEAKS = [
+      // 昆仑 & 喜马拉雅
+      [81.5, 35.8, 1.0, 'west'], [85.0, 35.6, 1.1, 'west'], [89.2, 36.0, 1.0, 'west'], [94.0, 35.8, 0.9, 'west'],
+      [84.2, 30.8, 1.2, 'snow'], [87.6, 29.2, 1.35, 'snow'], [91.2, 29.7, 1.15, 'snow'], [95.2, 30.3, 1.0, 'west'],
+      // 天山 & 祁连山
+      [81.8, 42.6, 0.95, 'ochre'], [86.0, 43.4, 1.05, 'ochre'], [90.2, 43.1, 0.9, 'ochre'],
+      [97.0, 38.8, 0.9, 'ochre'], [100.6, 37.8, 0.9, 'ochre'],
+      // 秦岭 & 太行山 & 横断山
+      [107.2, 33.8, 0.85, 'jade'], [109.6, 33.9, 0.92, 'jade'], [111.8, 34.0, 0.78, 'jade'],
+      [113.6, 36.6, 0.85, 'ochre'], [114.2, 38.6, 0.82, 'ochre'],
+      [99.6, 31.2, 0.95, 'west'], [100.8, 28.8, 0.92, 'jade'],
+      // 大兴安岭 & 长白山
+      [121.4, 48.2, 0.9, 'pine'], [120.2, 45.8, 0.85, 'pine'], [122.4, 50.4, 0.82, 'pine'],
+      [127.8, 42.6, 0.95, 'pine'],
+      // 黄山 / 天目 / 武夷 / 南岭 (around the carving regions)
+      [116.8, 27.6, 0.72, 'jade'], [115.6, 26.2, 0.68, 'jade'], [111.5, 25.4, 0.74, 'jade'],
+      [114.4, 25.4, 0.70, 'jade'], [117.2, 31.3, 0.65, 'jade'],
+    ];
+
+    const ANTIQUE_LABELS = [
+      { text: '漠北', lon: 108.5, lat: 43.8 },
+      { text: '西域', lon: 84.5,  lat: 39.8 },
+      { text: '雪域', lon: 88.2,  lat: 32.8 },
+      { text: '巴蜀', lon: 104.2, lat: 30.8 },
+      { text: '关中', lon: 108.8, lat: 35.1 },
+      { text: '江南', lon: 114.2, lat: 28.2 },
+      { text: '八闽', lon: 117.6, lat: 25.6 },
+      { text: '岭南', lon: 111.4, lat: 23.0 },
+      { text: '辽东', lon: 124.2, lat: 43.8 },
+    ];
+
+    const SEA_LABELS = [
+      { text: '渤海', lon: 119.6, lat: 38.8 },
+      { text: '黄海', lon: 123.6, lat: 34.4 },
+      { text: '东海', lon: 125.0, lat: 28.4 },
+      { text: '南海', lon: 115.6, lat: 19.6 },
+    ];
+
+    const TRAVEL_EDGES = [
+      ['qingtian', 'shoushan'],
+      ['qingtian', 'changhua'],
+      ['changhua', 'suzhou'],
+      ['suzhou', 'balin'],
+    ];
+
+    function projectLonLat(lon, lat, W, H) {
+      const minLon = 72.5, maxLon = 136.0, minLat = 17.4, maxLat = 54.2, cosLat = 0.82;
+      const spanX = (maxLon - minLon) * cosLat;
+      const spanY = maxLat - minLat;
+      const padX = W * 0.86, padY = H * 0.82;
+      const s = Math.min(padX / spanX, padY / spanY);
+      const midX = (minLon + maxLon) * 0.5 * cosLat;
+      const midY = (minLat + maxLat) * 0.5;
+      return {
+        x: W * 0.50 + (lon * cosLat - midX) * s,
+        y: H * 0.52 - (lat - midY) * s,
+      };
+    }
+
+    function tracePoly(ctx, pts, W, H, closed = true) {
+      pts.forEach(([lon, lat], i) => {
+        const p = projectLonLat(lon, lat, W, H);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
       });
-      mapCtx.stroke();
-      mapCtx.setLineDash([]);
+      if (closed) ctx.closePath();
+    }
 
-      // Map title cartouche
-      mapCtx.fillStyle = '#2b2119';
-      mapCtx.font = '700 26px "STKaiti", "Kaiti SC", "STSong", serif';
-      mapCtx.fillText('九州寻石图', 28, 46);
-      mapCtx.fillStyle = '#6e5842';
-      mapCtx.font = '600 13px "STSong", serif';
-      mapCtx.fillText('点按朱砂地标，启程采石访肆', 28, 70);
+    function traceSmoothCurve(ctx, pts, W, H) {
+      const sp = pts.map(([lon, lat]) => projectLonLat(lon, lat, W, H));
+      if (sp.length < 2) return;
+      ctx.moveTo(sp[0].x, sp[0].y);
+      for (let i = 1; i < sp.length - 1; i++) {
+        const mx = (sp[i].x + sp[i + 1].x) * 0.5;
+        const my = (sp[i].y + sp[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(sp[i].x, sp[i].y, mx, my);
+      }
+      ctx.lineTo(sp[sp.length - 1].x, sp[sp.length - 1].y);
+    }
 
-      // Draw 5 Region vermilion seals
+    function drawInkMountainPeak(ctx, x, y, sc, tint) {
+      const w = 22 * sc, h = 15 * sc;
+      const cols = tint === 'snow'
+        ? { l: '#7f9996', r: '#b5c2be', cap: 'rgba(250,247,238,0.82)' }
+        : tint === 'ochre'
+          ? { l: '#9d8258', r: '#c9b086', cap: null }
+          : tint === 'west'
+            ? { l: '#6e8c88', r: '#a9b6a4', cap: 'rgba(246,241,229,0.52)' }
+            : tint === 'pine'
+              ? { l: '#5d7c6d', r: '#8ea692', cap: null }
+              : { l: '#4e796d', r: '#88a895', cap: null };
+      ctx.save();
+      ctx.translate(x, y);
+      // Left shaded slope (石青/石绿阴面)
+      ctx.fillStyle = cols.l;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.62, h * 0.34);
+      ctx.quadraticCurveTo(-w * 0.16, -h * 0.25, 0, -h * 0.72);
+      ctx.quadraticCurveTo(w * 0.04, -h * 0.08, -w * 0.08, h * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      // Right sunlit slope (赭石阳面)
+      ctx.fillStyle = cols.r;
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.72);
+      ctx.quadraticCurveTo(w * 0.22, -h * 0.24, w * 0.62, h * 0.34);
+      ctx.lineTo(-w * 0.08, h * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      // Snow cap for Himalayas
+      if (cols.cap) {
+        ctx.fillStyle = cols.cap;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.18, -h * 0.32);
+        ctx.lineTo(0, -h * 0.72);
+        ctx.lineTo(w * 0.18, -h * 0.30);
+        ctx.lineTo(0, -h * 0.20);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Fine ink contour & ridge stroke (勾勒皴法)
+      ctx.strokeStyle = 'rgba(56, 44, 32, 0.56)';
+      ctx.lineWidth = Math.max(0.75, 0.9 * sc);
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.62, h * 0.34);
+      ctx.quadraticCurveTo(-w * 0.16, -h * 0.25, 0, -h * 0.72);
+      ctx.quadraticCurveTo(w * 0.22, -h * 0.24, w * 0.62, h * 0.34);
+      ctx.moveTo(0, -h * 0.70);
+      ctx.quadraticCurveTo(w * 0.02, -h * 0.12, -w * 0.08, h * 0.34);
+      ctx.stroke();
+      // Secondary companion ridge
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.28, h * 0.02);
+      ctx.lineTo(w * 0.56, -h * 0.26);
+      ctx.lineTo(w * 0.92, h * 0.32);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function syncMapCanvasSize() {
+      const w = Math.round(mapCanvas.clientWidth) || 900;
+      const h = Math.round(mapCanvas.clientHeight) || 700;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (mapCanvas.width !== pw || mapCanvas.height !== ph || mapLogicalW !== w || mapLogicalH !== h || mapDpr !== dpr) {
+        mapCanvas.width = pw;
+        mapCanvas.height = ph;
+        mapLogicalW = w;
+        mapLogicalH = h;
+        mapDpr = dpr;
+        mapBaseKey = '';
+      }
+      const key = `${w}x${h}@${dpr}`;
+      if (mapBaseKey !== key) {
+        bakeChinaMapBase(w, h, dpr);
+        mapBaseKey = key;
+      }
+    }
+
+    function bakeChinaMapBase(W, H, dpr) {
+      mapBaseCanvas.width = Math.round(W * dpr);
+      mapBaseCanvas.height = Math.round(H * dpr);
+      const ctx = mapBaseCtx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. Xuan-paper & mineral sea wash substrate
+      const bg = ctx.createRadialGradient(W * 0.44, H * 0.42, 30, W * 0.50, H * 0.50, Math.max(W, H) * 0.72);
+      bg.addColorStop(0, '#f4ebd7');
+      bg.addColorStop(0.62, '#e8dcc3');
+      bg.addColorStop(1, '#d8c9aa');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle mineral celadon sea wash on eastern & southern sides
+      const seaGrad = ctx.createRadialGradient(W * 0.78, H * 0.66, 20, W * 0.78, H * 0.66, Math.max(W, H) * 0.56);
+      seaGrad.addColorStop(0, 'rgba(164, 190, 184, 0.46)');
+      seaGrad.addColorStop(0.55, 'rgba(182, 202, 196, 0.24)');
+      seaGrad.addColorStop(1, 'rgba(182, 202, 196, 0)');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Procedural silk fiber specks
+      for (let i = 0; i < 650; i++) {
+        const px = hash2(i, 3, 19) * W;
+        const py = hash2(i, 9, 41) * H;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(120, 92, 60, 0.055)' : 'rgba(255, 250, 236, 0.16)';
+        ctx.fillRect(px, py, (i % 5 === 0 ? 12 : 2), 1);
+      }
+
+      // Traditional fish-scale coastal wave arcs (鱼鳞水波纹) in open eastern/southern sea
+      ctx.save();
+      ctx.strokeStyle = 'rgba(72, 108, 104, 0.16)';
+      ctx.lineWidth = 0.85;
+      for (let wy = Math.round(H * 0.30); wy < H - 18; wy += 16) {
+        const off = ((wy / 16) % 2) * 14;
+        for (let wx = Math.round(W * 0.52) + off; wx < W - 16; wx += 28) {
+          ctx.beginPath();
+          ctx.arc(wx, wy, 10, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Receding coastal ripple strokes hugging China, Taiwan, Hainan
+      const drawLandPath = () => {
+        ctx.beginPath();
+        tracePoly(ctx, CHINA_MAINLAND, W, H, true);
+        tracePoly(ctx, TAIWAN_ISLAND, W, H, true);
+        tracePoly(ctx, HAINAN_ISLAND, W, H, true);
+      };
+      ctx.save();
+      ctx.lineJoin = 'round';
+      [18, 11, 5].forEach((lw, idx) => {
+        ctx.strokeStyle = `rgba(74, 114, 108, ${0.065 + idx * 0.04})`;
+        ctx.lineWidth = lw;
+        drawLandPath();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Soft drop shadow beneath landmasses
+      ctx.save();
+      ctx.shadowColor = 'rgba(42, 30, 18, 0.22)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 5;
+      ctx.fillStyle = '#e7d9bc';
+      drawLandPath();
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Clipped interior: 青绿山水 regional mineral pigments + 计里画方 + relief
+      ctx.save();
+      drawLandPath();
+      ctx.clip();
+
+      const landGrad = ctx.createLinearGradient(W * 0.14, H * 0.22, W * 0.84, H * 0.78);
+      landGrad.addColorStop(0, '#eadbbe');
+      landGrad.addColorStop(0.45, '#e6d8ba');
+      landGrad.addColorStop(1, '#dfd2b3');
+      ctx.fillStyle = landGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Regional mineral pigment washes
+      const washes = [
+        { lon: 89,  lat: 33, r: 0.22, col: 'rgba(116, 152, 146, 0.24)' }, // Qinghai-Tibet alpine teal
+        { lon: 86,  lat: 41, r: 0.16, col: 'rgba(196, 156, 98, 0.22)' },  // Tarim warm ochre
+        { lon: 106, lat: 41, r: 0.16, col: 'rgba(188, 152, 102, 0.18)' }, // Gobi ochre
+        { lon: 125, lat: 46, r: 0.16, col: 'rgba(104, 142, 122, 0.22)' }, // Northeast pine celadon
+        { lon: 115, lat: 28, r: 0.20, col: 'rgba(88, 138, 122, 0.20)' },  // Jiangnan malachite mist
+      ];
+      washes.forEach((ws) => {
+        const p = projectLonLat(ws.lon, ws.lat, W, H);
+        const rad = Math.max(W, H) * ws.r;
+        const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, rad);
+        g.addColorStop(0, ws.col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      });
+
+      // Faint antique 计里画方 cartographic grid
+      ctx.strokeStyle = 'rgba(110, 86, 58, 0.08)';
+      ctx.lineWidth = 0.7;
+      for (let gx = 40; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 40; gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // Layered 青绿皴法 mountain peaks (sorted north->south for painterly depth)
+      [...MOUNTAIN_PEAKS].sort((a, b) => b[1] - a[1]).forEach(([lon, lat, sc, tint]) => {
+        const p = projectLonLat(lon, lat, W, H);
+        drawInkMountainPeak(ctx, p.x, p.y, sc * Math.max(0.75, Math.min(1.15, W / 860)), tint);
+      });
+
+      // Jade lakes
+      MAP_LAKES.forEach((lk) => {
+        const p = projectLonLat(lk.lon, lk.lat, W, H);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(lk.rot);
+        ctx.fillStyle = 'rgba(72, 124, 116, 0.52)';
+        ctx.strokeStyle = 'rgba(48, 86, 80, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lk.rx, lk.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Great Wall battlements
+      ctx.save();
+      ctx.strokeStyle = 'rgba(84, 62, 42, 0.62)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      traceSmoothCurve(ctx, GREAT_WALL, W, H);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 62, 42, 0.52)';
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([2, 6]);
+      ctx.beginPath();
+      traceSmoothCurve(ctx, GREAT_WALL, W, H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Double-stroked rivers (mineral glow + crisp brush line)
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      MAP_RIVERS.forEach((rv) => {
+        ctx.strokeStyle = rv.glow;
+        ctx.lineWidth = rv.width * 2.8;
+        ctx.beginPath();
+        traceSmoothCurve(ctx, rv.pts, W, H);
+        ctx.stroke();
+        ctx.strokeStyle = rv.color;
+        ctx.lineWidth = rv.width;
+        ctx.beginPath();
+        traceSmoothCurve(ctx, rv.pts, W, H);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Atmospheric antique province/region inscriptions
+      ctx.save();
+      ctx.fillStyle = 'rgba(82, 64, 46, 0.30)';
+      ctx.font = '600 12px "STSong", "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ANTIQUE_LABELS.forEach((lb) => {
+        const p = projectLonLat(lb.lon, lb.lat, W, H);
+        ctx.fillText(lb.text, p.x, p.y);
+      });
+      ctx.restore();
+
+      ctx.restore(); // end land clip
+
+      // Crisp small islets (Zhoushan, Chongming, etc.)
+      SMALL_ISLETS.forEach(([lon, lat, r]) => {
+        const p = projectLonLat(lon, lat, W, H);
+        ctx.fillStyle = '#e0d2b2';
+        ctx.strokeStyle = '#5a422b';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Crisp hand-inked coastline & border outline
+      ctx.save();
+      ctx.strokeStyle = '#5a422b';
+      ctx.lineWidth = 1.9;
+      ctx.lineJoin = 'round';
+      drawLandPath();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 246, 224, 0.45)';
+      ctx.lineWidth = 0.8;
+      drawLandPath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Vertical antique sea labels
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 88, 84, 0.46)';
+      ctx.font = '600 12px "STKaiti", "STSong", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      SEA_LABELS.forEach((lb) => {
+        const p = projectLonLat(lb.lon, lb.lat, W, H);
+        Array.from(lb.text).forEach((ch, idx) => ctx.fillText(ch, p.x, p.y + idx * 14));
+      });
+      ctx.restore();
+
+      // 3. Double-line antique scroll border with classical corner fretwork (回纹角花)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92, 68, 44, 0.52)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.strokeStyle = 'rgba(138, 108, 72, 0.40)';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(13, 13, W - 26, H - 26);
+      const corners = [[13, 13, 1, 1], [W - 13, 13, -1, 1], [13, H - 13, 1, -1], [W - 13, H - 13, -1, -1]];
+      ctx.strokeStyle = 'rgba(104, 76, 48, 0.55)';
+      ctx.lineWidth = 1.2;
+      corners.forEach(([cx, cy, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * 18); ctx.lineTo(cx + dx * 18, cy + dy * 18);
+        ctx.lineTo(cx + dx * 18, cy);
+        ctx.moveTo(cx + dx * 6, cy + dy * 6); ctx.lineTo(cx + dx * 12, cy + dy * 6);
+        ctx.lineTo(cx + dx * 12, cy + dy * 12); ctx.lineTo(cx + dx * 6, cy + dy * 12);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 4. Scroll title cartouche (vertical on desktop, compact horizontal strip on narrow mobile)
+      ctx.save();
+      if (W < 540) {
+        const cx0 = 20, cy0 = 20, cw = Math.min(200, W - 40), ch = 36;
+        ctx.fillStyle = 'rgba(250, 243, 228, 0.90)';
+        ctx.strokeStyle = '#7c5e3e';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2b2119';
+        ctx.font = '400 18px "峄山碑篆体", "STKaiti", "STSong", serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('九州寻石图', cx0 + 12, cy0 + ch / 2 + 1);
+        ctx.fillStyle = '#b92e20';
+        ctx.beginPath(); ctx.roundRect(cx0 + cw - 30, cy0 + 8, 20, 20, 2); ctx.fill();
+        ctx.fillStyle = '#fbf3e4';
+        ctx.font = '700 8px "STSong", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('山河', cx0 + cw - 20, cy0 + 18.5);
+      } else {
+        const cx0 = 28, cy0 = 26, cw = 54, ch = Math.min(204, H * 0.42);
+        ctx.fillStyle = 'rgba(250, 243, 228, 0.88)';
+        ctx.strokeStyle = '#7c5e3e';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cx0, cy0, cw, ch, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(154, 122, 82, 0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(cx0 + 4, cy0 + 4, cw - 8, ch - 8);
+        ctx.fillStyle = '#2b2119';
+        ctx.font = '400 22px "峄山碑篆体", "STKaiti", "STSong", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const titleChars = ['九', '州', '寻', '石', '图'];
+        const stepY = Math.min(28, (ch - 56) / titleChars.length);
+        titleChars.forEach((tCh, idx) => ctx.fillText(tCh, cx0 + cw / 2, cy0 + 24 + idx * stepY));
+        // Miniature vermilion collector's seal (山河)
+        const sy = cy0 + ch - 30;
+        ctx.fillStyle = '#b92e20';
+        ctx.beginPath();
+        ctx.roundRect(cx0 + cw / 2 - 10, sy, 20, 20, 2);
+        ctx.fill();
+        ctx.fillStyle = '#fbf3e4';
+        ctx.font = '700 8px "STSong", serif';
+        ctx.fillText('山河', cx0 + cw / 2, sy + 10.5);
+        // Horizontal subtle subtitle next to cartouche
+        ctx.fillStyle = '#6b533b';
+        ctx.font = '600 12px "STSong", serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('踏遍名山 · 辨质采石', cx0 + cw + 14, cy0 + 18);
+        ctx.fillStyle = 'rgba(107, 83, 59, 0.68)';
+        ctx.font = '500 11px "STSong", serif';
+        ctx.fillText('点按朱印地标启程访肆', cx0 + cw + 14, cy0 + 36);
+      }
+      ctx.restore();
+
+      // 5. Antique compass rose (司南方位盘, bottom-left)
+      const compX = 56, compY = H - 56, compR = 24;
+      ctx.save();
+      ctx.translate(compX, compY);
+      ctx.fillStyle = 'rgba(250, 243, 228, 0.80)';
+      ctx.strokeStyle = 'rgba(116, 86, 52, 0.58)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, compR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, compR - 4, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 4);
+        const len = i % 2 === 0 ? compR - 7 : compR - 12;
+        ctx.fillStyle = i === 0 ? '#c43224' : i % 2 === 0 ? '#4d3a28' : '#9c8260';
+        ctx.beginPath();
+        ctx.moveTo(0, -len); ctx.lineTo(3.2, 0); ctx.lineTo(-3.2, 0); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#5a422b';
+      ctx.font = '700 9.5px "STSong", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('北', 0, -compR - 7);
+      ctx.fillText('南', 0, compR + 8);
+      ctx.fillText('东', compR + 8, 1);
+      ctx.fillText('西', -compR - 8, 1);
+      ctx.restore();
+
+      // 6. Compact legend (bottom-right)
+      if (W >= 460) {
+        const lx = W - 188, ly = H - 40;
+        ctx.save();
+        ctx.fillStyle = 'rgba(250, 243, 228, 0.84)';
+        ctx.strokeStyle = 'rgba(128, 100, 68, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(lx, ly, 166, 24, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c43224'; ctx.fillRect(lx + 11, ly + 8, 8, 8);
+        ctx.fillStyle = '#3b2d20'; ctx.font = '600 10.5px "STSong", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('已抵', lx + 23, ly + 12.5);
+        ctx.fillStyle = '#7b6c5a'; ctx.fillRect(lx + 57, ly + 8, 8, 8);
+        ctx.fillStyle = '#3b2d20'; ctx.fillText('未启程', lx + 69, ly + 12.5);
+        ctx.strokeStyle = '#c43224'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(lx + 112, ly + 12); ctx.lineTo(lx + 132, ly + 12); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#3b2d20'; ctx.fillText('驿道', lx + 136, ly + 12.5);
+        ctx.restore();
+      }
+    }
+
+    function getRegionLayout(r, W, H) {
+      const p = projectLonLat(r.lon, r.lat, W, H);
+      const compact = W < 540;
+      const bw = compact ? 74 : 112;
+      const bh = compact ? 22 : 36;
+      let offX = compact ? (r.labelOffset[0] < 0 ? -bw - 18 : 18) : r.labelOffset[0];
+      let offY = compact ? (r.id === 'shoushan' ? 30 : r.id === 'suzhou' ? -30 : r.id === 'changhua' ? -6 : r.id === 'qingtian' ? -10 : -14) : r.labelOffset[1];
+      let bx = p.x + offX;
+      let by = p.y + offY;
+      bx = clamp(bx, 18, W - bw - 18);
+      by = clamp(by, 18, H - bh - 18);
+      return { px: p.x, py: p.y, bx, by, bw, bh, compact };
+    }
+
+    function drawChinaMap(timeSec = performance.now() * 0.001) {
+      syncMapCanvasSize();
+      const W = mapLogicalW, H = mapLogicalH, dpr = mapDpr;
+      const ctx = mapCtx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Pre-baked high-detail antique scroll base
+      ctx.drawImage(mapBaseCanvas, 0, 0, W, H);
+
+      // 2. Slow-drifting translucent traditional cloud wisps (流云)
+      const clouds = [
+        { bx: 0.24, by: 0.30, rx: 38, ry: 9, sp: 0.007, ph: 0.2 },
+        { bx: 0.36, by: 0.56, rx: 34, ry: 8, sp: 0.006, ph: 1.8 },
+        { bx: 0.80, by: 0.42, rx: 42, ry: 9, sp: 0.008, ph: 3.1 },
+        { bx: 0.78, by: 0.76, rx: 36, ry: 8, sp: 0.005, ph: 4.5 },
+      ];
+      ctx.save();
+      clouds.forEach((cl) => {
+        const cx = ((cl.bx + timeSec * cl.sp) % 1.1 - 0.05) * W;
+        const cy = cl.by * H + Math.sin(timeSec * 0.35 + cl.ph) * 4;
+        const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, cl.rx);
+        cg.addColorStop(0, 'rgba(255, 251, 242, 0.42)');
+        cg.addColorStop(1, 'rgba(255, 251, 242, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, cl.rx, cl.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // 3. Curved travel routes with animated spark on unlocked legs
+      TRAVEL_EDGES.forEach(([idA, idB], idx) => {
+        const a = REGIONS.find(r => r.id === idA);
+        const b = REGIONS.find(r => r.id === idB);
+        if (!a || !b) return;
+        const pa = projectLonLat(a.lon, a.lat, W, H);
+        const pb = projectLonLat(b.lon, b.lat, W, H);
+        const mx = (pa.x + pb.x) * 0.5 + (idx % 2 === 0 ? -18 : 16);
+        const my = (pa.y + pb.y) * 0.5 + (idx % 2 === 0 ? 10 : -12);
+        const bothOpen = save.unlockedRegions.includes(idA) && save.unlockedRegions.includes(idB);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
+        if (bothOpen) {
+          ctx.strokeStyle = 'rgba(218, 166, 72, 0.38)';
+          ctx.lineWidth = 4.5;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(196, 50, 36, 0.78)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          // Gliding amber travel spark
+          const t = (timeSec * 0.22 + idx * 0.37) % 1;
+          const inv = 1 - t;
+          const sx = inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x;
+          const sy = inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y;
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = 'rgba(116, 86, 56, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      });
+
+      // 4. Region seals, leader lines & non-overlapping Xuan-paper callout plaques
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * 3.1);
       REGIONS.forEach((r) => {
-        const px = r.x * W, py = r.y * H;
+        const lay = getRegionLayout(r, W, H);
         const unlocked = save.unlockedRegions.includes(r.id);
         const active = r.id === game.activeRegionId;
-        mapCtx.save();
+        const hovered = r.id === game.hoverRegionId;
+        const pinHalf = active || hovered ? 13 : 11.5;
+
+        // Thin bronze-ink leader line from pin edge to plaque center
+        ctx.save();
+        const anchorX = lay.px < lay.bx ? lay.bx : lay.px > lay.bx + lay.bw ? lay.bx + lay.bw : lay.bx + lay.bw * 0.5;
+        const anchorY = clamp(lay.py, lay.by + 6, lay.by + lay.bh - 6);
+        ctx.strokeStyle = active ? 'rgba(196, 50, 36, 0.65)' : hovered ? 'rgba(176, 126, 42, 0.72)' : 'rgba(98, 76, 52, 0.42)';
+        ctx.lineWidth = active || hovered ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(lay.px, lay.py);
+        ctx.lineTo(anchorX, anchorY);
+        ctx.stroke();
+
+        // Pulsing concentric aura for active region / warm ring for hover
         if (active) {
-          mapCtx.strokeStyle = 'rgba(196, 50, 36, 0.55)';
-          mapCtx.lineWidth = 2.5;
-          mapCtx.beginPath();
-          mapCtx.arc(px, py, 24, 0, Math.PI * 2);
-          mapCtx.stroke();
+          ctx.strokeStyle = `rgba(196, 50, 36, ${0.28 + pulse * 0.34})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(lay.px, lay.py, 17 + pulse * 6, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (hovered) {
+          ctx.strokeStyle = 'rgba(210, 156, 54, 0.68)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(lay.px, lay.py, 19, 0, Math.PI * 2);
+          ctx.stroke();
         }
-        mapCtx.fillStyle = unlocked ? '#c43224' : '#7b6c5a';
-        mapCtx.strokeStyle = unlocked ? '#7a1910' : '#4a3f34';
-        mapCtx.lineWidth = 2;
-        mapCtx.beginPath();
-        mapCtx.roundRect(px - 16, py - 16, 32, 32, 5);
-        mapCtx.fill();
-        mapCtx.stroke();
-        mapCtx.fillStyle = '#fbf3e4';
-        mapCtx.font = '900 15px "STSong", serif';
-        mapCtx.textAlign = 'center';
-        mapCtx.textBaseline = 'middle';
-        mapCtx.fillText(r.name[0], px, py + 1);
-        // Label pill
-        mapCtx.fillStyle = 'rgba(250, 243, 228, 0.92)';
-        mapCtx.fillRect(px - 38, py + 20, 76, 20);
-        mapCtx.strokeStyle = '#9b7f5d';
-        mapCtx.lineWidth = 1;
-        mapCtx.strokeRect(px - 38, py + 20, 76, 20);
-        mapCtx.fillStyle = '#2b2119';
-        mapCtx.font = '700 11.5px "STSong", serif';
-        mapCtx.fillText(unlocked ? r.name : `${r.name}🔒`, px, py + 31);
-        mapCtx.restore();
+
+        // Carved square seal marker
+        ctx.fillStyle = unlocked ? '#c43224' : '#7b6c5a';
+        ctx.strokeStyle = active ? '#580e08' : hovered ? '#d9a441' : unlocked ? '#7a1910' : '#4a3f34';
+        ctx.lineWidth = active || hovered ? 2.2 : 1.6;
+        ctx.beginPath();
+        ctx.roundRect(lay.px - pinHalf, lay.py - pinHalf, pinHalf * 2, pinHalf * 2, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fbf3e4';
+        ctx.font = `400 ${active || hovered ? 14 : 12.5}px "峄山碑篆体", "STSong", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.tag || r.name[0], lay.px, lay.py + 0.5);
+
+        // Xuan-paper callout plaque
+        ctx.fillStyle = active ? 'rgba(255, 249, 236, 0.96)' : 'rgba(250, 243, 228, 0.92)';
+        ctx.strokeStyle = active ? '#b92e20' : hovered ? '#c79538' : '#9b7f5d';
+        ctx.lineWidth = active || hovered ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.roundRect(lay.bx, lay.by, lay.bw, lay.bh, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#2b2119';
+        ctx.font = '700 11.5px "STSong", serif';
+        if (lay.compact) {
+          ctx.textAlign = 'center';
+          ctx.fillText(unlocked ? r.name : `${r.name}🔒`, lay.bx + lay.bw / 2, lay.by + lay.bh / 2 + 0.5);
+        } else {
+          ctx.fillText(unlocked ? r.name : `${r.name} 🔒`, lay.bx + 7, lay.by + 12);
+          ctx.font = '500 9.5px "STSong", serif';
+          ctx.fillStyle = unlocked ? '#6b533b' : '#8f2e22';
+          const sub = unlocked
+            ? r.stones.slice(0, 2).map(sid => STONES[sid]?.name || '').join(' · ')
+            : `盘缠 ${r.unlockCost} 两`;
+          ctx.fillText(sub, lay.bx + 7, lay.by + 26);
+        }
+        ctx.restore();
       });
     }
 
@@ -2780,7 +3417,7 @@
       game.activeTab = tabName;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tabName}`));
-      if (tabName === 'map') { renderRegionPanel(); drawChinaMap(); }
+      if (tabName === 'map') { syncMapCanvasSize(); renderRegionPanel(); drawChinaMap(performance.now() * 0.001); }
       if (tabName === 'shop') renderShop();
       if (tabName === 'commissions') renderCommissions();
       if (tabName === 'album') renderAlbum();
@@ -2877,19 +3514,43 @@
       rollBoulders(reg.id);
     });
 
-    mapCanvas.addEventListener('click', (e) => {
+    function hitTestMapRegion(clientX, clientY) {
+      syncMapCanvasSize();
       const rect = mapCanvas.getBoundingClientRect();
-      const mx = (e.clientX - rect.left) / rect.width;
-      const my = (e.clientY - rect.top) / rect.height;
-      let hit = null, bestD = 0.085;
-      REGIONS.forEach((r) => {
-        const d = Math.hypot(mx - r.x, my - r.y);
-        if (d < bestD) { bestD = d; hit = r; }
-      });
+      const mx = clientX - rect.left;
+      const my = clientY - rect.top;
+      for (let i = REGIONS.length - 1; i >= 0; i--) {
+        const r = REGIONS[i];
+        const lay = getRegionLayout(r, mapLogicalW, mapLogicalH);
+        const inPin = Math.hypot(mx - lay.px, my - lay.py) <= 18;
+        const inPlaque = mx >= lay.bx && mx <= lay.bx + lay.bw && my >= lay.by && my <= lay.by + lay.bh;
+        if (inPin || inPlaque) return r;
+      }
+      return null;
+    }
+
+    mapCanvas.addEventListener('pointermove', (e) => {
+      const hit = hitTestMapRegion(e.clientX, e.clientY);
+      const nextId = hit ? hit.id : null;
+      if (nextId !== game.hoverRegionId) game.hoverRegionId = nextId;
+      mapCanvas.style.cursor = hit ? 'pointer' : 'default';
+    });
+    mapCanvas.addEventListener('pointerleave', () => {
+      game.hoverRegionId = null;
+      mapCanvas.style.cursor = 'default';
+    });
+    mapCanvas.addEventListener('click', (e) => {
+      const hit = hitTestMapRegion(e.clientX, e.clientY);
       if (hit) {
         audio.init(); audio.knock(0.8);
         game.activeRegionId = hit.id;
         rollBoulders(hit.id);
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (game.activeTab === 'map') {
+        syncMapCanvasSize();
+        drawChinaMap(performance.now() * 0.001);
       }
     });
 
@@ -3183,6 +3844,8 @@
           previewDirty = false;
           renderStampToCanvas(previewCanvas, true);
         }
+      } else if (game.activeTab === 'map') {
+        drawChinaMap(ts * 0.001);
       }
     }
 
@@ -3196,6 +3859,8 @@
     // Re-render draft once web calligraphy fonts finish loading
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
+        mapBaseKey = '';
+        if (game.activeTab === 'map') drawChinaMap(performance.now() * 0.001);
         renderDraftMask(game.activeDraft.text, game.activeDraft.style, game.activeDraft.font, game.activeDraft.grid, true);
         shadeRect(0, 0, GRID - 1, GRID - 1);
         previewDirty = true;
