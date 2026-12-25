@@ -1,0 +1,2427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <title>翰墨游九州 · 文房书艺</title>
+  <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/2/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/31/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/229/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/445/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/82/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/2485/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/236/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/2486/main/result.css" referrerpolicy="no-referrer" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='8' fill='%231f1a16'/%3E%3Crect x='11' y='11' width='42' height='42' rx='4' fill='none' stroke='%23d4a246' stroke-width='2'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='serif' font-weight='bold' fill='%23f5edd9'%3E墨%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #f5edd9;
+      --paper-hi: #fcf7eb;
+      --paper-dk: #e5d6b6;
+      --wood: #3a291d;
+      --wood-mid: #533b2a;
+      --wood-lt: #75553c;
+      --ink: #1e1915;
+      --ink-soft: #635141;
+      --jade: #496f66;
+      --slate: #384743;
+      --brass: #b58d42;
+      --gold: #d4a246;
+      --cinnabar: #c43224;
+      --cinnabar-dk: #8f1d14;
+      --serif: "STSong", "Songti SC", "Kaiti SC", "STKaiti", "PingFang SC", serif;
+      --calli: "LXGW ZhenKai GB", "STKaiti", "Kaiti SC", "STSong", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 32% 14%, #573f2d 0%, #37271b 55%, #221710 100%);
+      color: var(--ink);
+      font-family: var(--serif);
+      user-select: none;
+    }
+
+    .paper-panel {
+      background:
+        repeating-linear-gradient(0deg, rgba(120, 92, 58, 0.025) 0 1px, transparent 1px 4px),
+        linear-gradient(180deg, var(--paper-hi) 0%, var(--paper) 100%);
+      border: 1.5px solid #9d8263;
+      box-shadow: 0 8px 22px rgba(24, 14, 6, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 54px; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 10px;
+      background: linear-gradient(180deg, #faf3e4 0%, #eadbc0 100%);
+      border-bottom: 2px solid #8c6d4c;
+      box-shadow: 0 4px 16px rgba(24, 14, 6, 0.22);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .brand-seal {
+      width: 32px; height: 32px; border-radius: 5px;
+      background: linear-gradient(145deg, #2d2520, #16120f);
+      border: 1.5px solid var(--gold); color: var(--paper-hi);
+      display: grid; place-items: center; font-weight: 700; font-size: 16px;
+      box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.22);
+    }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: 0.1em; color: var(--ink); }
+    .nav-tabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .tab-btn {
+      appearance: none; border: 1px solid transparent; background: transparent;
+      color: var(--ink-soft); font-family: inherit; font-size: 13.5px; font-weight: 700;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { background: rgba(140, 109, 76, 0.14); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--cinnabar); color: #fbf4e6; border-color: var(--cinnabar-dk);
+      box-shadow: 0 2px 6px rgba(143, 29, 20, 0.34);
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .silver-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
+      border-radius: 999px; background: #ede0c4; border: 1.5px solid var(--brass);
+      font-size: 13px; font-weight: 800; color: #5b3c11; font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 6px; border: 1.5px solid #9c805f;
+      background: #f8f0df; color: var(--ink); cursor: pointer; font-size: 14px;
+      display: grid; place-items: center; transition: transform 0.1s ease;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Buttons */
+    .primary-btn {
+      appearance: none; border: 1.5px solid var(--cinnabar-dk);
+      background: linear-gradient(180deg, #d14030 0%, #ad2519 100%);
+      color: #fff6e8; font-family: inherit; font-size: 15px; font-weight: 800;
+      letter-spacing: 0.08em; padding: 0 22px; height: 42px; border-radius: 8px;
+      cursor: pointer; box-shadow: 0 4px 0 #70160f, 0 8px 18px rgba(112, 22, 15, 0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .primary-btn:hover { filter: brightness(1.05); }
+    .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #70160f; }
+
+    .ghost-btn {
+      appearance: none; border: 1.2px solid #9d8263; background: #f8f1e2;
+      color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 700;
+      height: 29px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+      transition: all 0.1s ease; white-space: nowrap;
+    }
+    .ghost-btn:hover { background: #efe2c8; }
+    .ghost-btn:active { transform: scale(0.96); }
+    .ghost-btn.active { background: #2e241b; color: #f6ebd5; border-color: #1a140f; }
+
+    /* Workspace & views */
+    .workspace { position: fixed; inset: 54px 0 0 0; overflow: hidden; }
+    .workspace.hidden { display: none; }
+    .view { display: none; width: 100%; height: 100%; }
+    .view.active { display: flex; }
+
+    /* Title / Cover screen */
+    .title-screen {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(252, 246, 232, 0.96) 0%, rgba(235, 222, 194, 0.95) 60%, rgba(208, 190, 154, 0.98) 100%);
+      overflow: hidden;
+    }
+    .title-screen.hidden { display: none; }
+    .title-bg-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.72; }
+    .title-card {
+      position: relative; z-index: 2; max-width: 520px; width: 100%;
+      padding: 40px 36px 34px; border-radius: 14px; text-align: center;
+      border: 2px solid #8c6d4c;
+      background: linear-gradient(180deg, rgba(252, 247, 235, 0.92), rgba(242, 230, 204, 0.94));
+      box-shadow: 0 22px 54px rgba(34, 22, 10, 0.25), inset 0 0 0 6px rgba(157, 130, 99, 0.14);
+    }
+    .title-seal-badge {
+      display: inline-grid; place-items: center; width: 52px; height: 52px;
+      border-radius: 8px; background: var(--cinnabar); color: #fbf3e4;
+      border: 2px solid var(--cinnabar-dk); font-family: "峄山碑篆体", var(--serif);
+      font-size: 28px; margin-bottom: 14px;
+      box-shadow: 0 6px 14px rgba(143, 29, 20, 0.28);
+    }
+    .title-main { font-size: 42px; font-weight: 400; letter-spacing: 0.18em; color: var(--ink); font-family: var(--calli); line-height: 1.2; }
+    .title-sub { font-size: 14px; color: var(--ink-soft); margin: 10px 0 24px; letter-spacing: 0.12em; }
+    .title-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 24px; }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;
+      background: rgba(73, 111, 102, 0.14); color: #2b4e46; border: 1px solid rgba(73, 111, 102, 0.3);
+      white-space: nowrap;
+    }
+    .tag.gold { background: rgba(212, 162, 70, 0.16); color: #7a5410; border-color: rgba(181, 141, 66, 0.4); }
+    .tag.red { background: rgba(196, 50, 36, 0.12); color: var(--cinnabar-dk); border-color: rgba(196, 50, 36, 0.3); }
+
+    /* View 1: Writing Bench */
+    #view-bench {
+      padding: 12px 16px; gap: 14px; align-items: center; justify-content: center;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 224, 180, 0.02) 0 2px, transparent 2px 14px),
+        radial-gradient(ellipse at 50% 35%, #5b412e 0%, #332317 72%, #1d130c 100%);
+    }
+    .bench-side {
+      width: 242px; flex-shrink: 0; max-height: 100%; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .side-card { padding: 10px 11px; border-radius: 10px; }
+    .side-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 800; color: var(--ink);
+      margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px dashed #bfa686;
+    }
+    .custom-row { display: flex; gap: 5px; margin-top: 4px; align-items: center; }
+    .custom-input {
+      flex: 1; min-width: 0; height: 28px; padding: 0 7px; border-radius: 5px;
+      border: 1.2px solid #a08462; background: #fbf5e8; color: var(--ink);
+      font-family: inherit; font-size: 12px; font-weight: 600; outline: none;
+    }
+    .custom-input:focus { border-color: var(--cinnabar); }
+    .meter-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); margin-top: 5px; }
+    .meter-bar { height: 6px; border-radius: 99px; background: #e0d2b8; overflow: hidden; margin-top: 2px; border: 1px solid #bda483; }
+    .meter-fill { height: 100%; background: linear-gradient(90deg, #496f66, #6d9c8e); transition: width 0.14s ease; }
+    .meter-fill.ink { background: linear-gradient(90deg, #2b231d, #56473b); }
+
+    .inkstone-wrap {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 6px;
+      border-top: 1px dashed #bfa686;
+    }
+    #inkstone-canvas {
+      width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px;
+      border: 1.5px solid #3c342e; cursor: pointer; background: #262321;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+
+    .bench-center {
+      flex: 1; min-width: 0; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    }
+    #write-canvas {
+      width: min(590px, calc(100dvh - 122px), 100%);
+      aspect-ratio: 1 / 1;
+      display: block; border-radius: 8px; cursor: crosshair; touch-action: none;
+      box-shadow: 0 18px 46px rgba(10, 6, 2, 0.55), 0 0 0 2px rgba(196, 160, 102, 0.32);
+    }
+    .bench-hud-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .mode-btn {
+      appearance: none; border: 1.2px solid #9c805f; background: #f6eedb;
+      color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 5px 11px; border-radius: 6px; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: all 0.1s ease;
+    }
+    .mode-btn:hover { background: #ece0c3; }
+    .mode-btn:active { transform: translateY(1px); }
+    .mode-btn.active { background: var(--cinnabar); color: #fbf4e6; border-color: var(--cinnabar-dk); }
+
+    .mini-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    #preview-canvas {
+      width: 112px; height: 112px; border-radius: 4px;
+      border: 1.5px solid #9d8263; background: #f3ead4;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .tone-btn, .guide-btn, .press-preset {
+      flex: 1; height: 24px; padding: 0; font-size: 11px;
+    }
+
+    /* View 2: China Scroll Map */
+    #view-map {
+      padding: 16px; gap: 14px; align-items: stretch;
+      background: linear-gradient(180deg, #e8dcc4 0%, #dcd0b6 100%);
+    }
+    .map-canvas-wrap {
+      flex: 1; min-width: 0; position: relative; border-radius: 10px; overflow: hidden;
+      border: 2px solid #8c6d4c; background: #f2e8d4;
+      box-shadow: 0 12px 32px rgba(40, 26, 12, 0.22);
+    }
+    #map-canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+    .region-panel {
+      width: 320px; flex-shrink: 0; padding: 14px; border-radius: 10px;
+      overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    #craft-canvas {
+      width: 100%; height: 116px; display: block; border-radius: 8px;
+      border: 1.5px solid #8f7454; cursor: pointer; touch-action: none;
+    }
+
+    /* Scroll views: Shop, Lessons, Album */
+    .scroll-view {
+      flex-direction: column; padding: 18px 24px; overflow-y: auto; gap: 14px;
+      background: linear-gradient(180deg, #efe4cd 0%, #e4d5b6 100%);
+    }
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1.5px solid #b89e7d;
+    }
+    .section-header h2 { font-size: 21px; font-weight: 800; color: var(--ink); letter-spacing: 0.06em; }
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 12px;
+      padding-bottom: 24px;
+    }
+    .item-card {
+      padding: 13px; border-radius: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .album-img {
+      width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 6px;
+      background: #efe6d0; border: 1px solid #b69d7d;
+    }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed; top: 66px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      padding: 7px 16px; border-radius: 999px; background: rgba(34, 24, 16, 0.92);
+      border: 1px solid var(--gold); color: #faf2e0; font-size: 13px; font-weight: 700;
+      z-index: 90; opacity: 0; pointer-events: none; transition: all 0.2s ease; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(20, 14, 8, 0.65);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      max-width: 440px; width: 100%; padding: 22px; border-radius: 12px; text-align: center;
+      display: flex; flex-direction: column; gap: 12px; align-items: center;
+    }
+    #result-img {
+      width: 240px; height: 240px; border-radius: 6px; object-fit: contain;
+      border: 4px solid #7a5c3e; background: #ede1c6;
+      box-shadow: 0 10px 24px rgba(30, 18, 6, 0.28);
+    }
+
+    @media (max-width: 980px) {
+      #view-bench { flex-direction: column; overflow-y: auto; justify-content: flex-start; padding: 10px; }
+      .bench-center { order: -1; height: auto; width: 100%; }
+      .bench-side { width: 100%; max-height: none; overflow: visible; flex-direction: row; flex-wrap: wrap; }
+      .bench-side > .side-card { flex: 1; min-width: 230px; }
+      #write-canvas { width: min(94vw, 480px); }
+      #view-map { flex-direction: column; overflow-y: auto; padding: 10px; }
+      .map-canvas-wrap { min-height: 330px; }
+      .region-panel { width: 100%; }
+      .brand-title { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Cover / Title Screen -->
+  <div class="title-screen" id="titleScreen">
+    <svg class="title-bg-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="mt1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#496f66" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#f5edd9" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="mt2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6b7f76" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#f5edd9" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0 540 Q180 370 360 460 T760 420 T1200 490 V720 H0 Z" fill="url(#mt1)" />
+      <path d="M0 470 Q240 280 510 385 T1020 320 T1200 390 V720 H0 Z" fill="url(#mt2)" />
+      <path d="M160 190 Q240 120 330 165 T520 140" fill="none" stroke="#1e1915" stroke-opacity="0.12" stroke-width="10" stroke-linecap="round" />
+      <circle cx="980" cy="145" r="56" fill="#c43224" fill-opacity="0.14" />
+    </svg>
+    <div class="title-card">
+      <div class="title-seal-badge">墨</div>
+      <h1 class="title-main">翰墨游九州</h1>
+      <p class="title-sub">文房四宝游历 · 永字八法 · 五体碑帖 · 落款装裱</p>
+      <div class="title-pills">
+        <span class="tag">真实提按与飞白</span>
+        <span class="tag gold">湖笔 · 宣纸 · 徽墨 · 端砚</span>
+        <span class="tag red">斗方 / 条屏 / 折扇 / 牌匾</span>
+      </div>
+      <button class="primary-btn" id="btnEnter" style="width:200px;height:46px;font-size:16px;">展纸挥毫</button>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-seal">墨</div>
+      <span class="brand-title">翰墨游九州</span>
+    </div>
+    <nav class="nav-tabs" aria-label="主导航">
+      <button class="tab-btn active" data-tab="bench">挥毫书案</button>
+      <button class="tab-btn" data-tab="map">九州访宝</button>
+      <button class="tab-btn" data-tab="shop">文房四肆</button>
+      <button class="tab-btn" data-tab="lessons">碑帖委托</button>
+      <button class="tab-btn" data-tab="album">翰墨藏卷</button>
+    </nav>
+    <div class="top-right">
+      <div class="silver-pill">● <span id="silverText">80</span> 两</div>
+      <button class="icon-btn" id="btnMute" title="音效开关 (M)">♪</button>
+    </div>
+  </header>
+
+  <main class="workspace hidden" id="workspace">
+    <!-- 1. WRITING BENCH -->
+    <section class="view active" id="view-bench">
+      <aside class="bench-side">
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>文房四宝</span><span class="tag" id="curPaperTag">竹纸</span></div>
+          <div class="custom-row"><select class="custom-input" id="brushSelect" title="选择毛笔"></select></div>
+          <div class="custom-row"><select class="custom-input" id="paperSelect" title="选择宣纸"></select></div>
+          <div class="custom-row"><select class="custom-input" id="inkSelect" title="选择墨锭"></select></div>
+          <div class="custom-row"><select class="custom-input" id="inkstoneSelect" title="选择砚台"></select></div>
+          <div class="inkstone-wrap">
+            <canvas id="inkstone-canvas" width="128" height="128" title="划动研墨 · 点按蘸墨 (Space)"></canvas>
+            <div style="flex:1;min-width:0;">
+              <div class="meter-row" style="margin-top:0;"><span>笔毫蓄墨</span><span id="inkLoadText">100%</span></div>
+              <div class="meter-bar"><div class="meter-fill ink" id="inkLoadFill" style="width:100%"></div></div>
+              <div class="meter-row"><span>砚池墨量</span><span id="inkPoolText">100%</span></div>
+              <div class="meter-bar"><div class="meter-fill" id="inkPoolFill" style="width:100%"></div></div>
+              <div style="font-size:10px;color:var(--ink-soft);margin-top:3px;">划圈研墨 · 点按蘸墨</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>运笔与墨韵</span><span id="curScriptTag" class="tag gold">楷书</span></div>
+          <div class="meter-row" style="margin-top:2px;">
+            <span>笔锋偏转（←/→ · Q/E）</span>
+            <strong id="angleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">30°</strong>
+          </div>
+          <input type="range" id="angleSlider" min="0" max="179" step="1" value="30" style="width:100%;margin-top:2px;" />
+          <div class="meter-row">
+            <span>提按笔压（↑/↓ · Shift提锋）</span>
+            <strong id="pressVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">72%</strong>
+          </div>
+          <input type="range" id="pressSlider" min="25" max="100" step="1" value="72" style="width:100%;margin-top:2px;" />
+          <div style="display:flex;gap:3px;margin-top:5px;">
+            <button class="ghost-btn press-preset" data-press="0.32">提</button>
+            <button class="ghost-btn press-preset" data-press="0.68">行</button>
+            <button class="ghost-btn press-preset" data-press="0.96">按</button>
+          </div>
+          <div class="meter-row" style="margin-top:6px;"><span>墨分五色</span><span id="inkToneLabel">浓墨</span></div>
+          <div style="display:flex;gap:3px;margin-top:3px;">
+            <button class="ghost-btn tone-btn" data-tone="jiao">焦</button>
+            <button class="ghost-btn tone-btn active" data-tone="nong">浓</button>
+            <button class="ghost-btn tone-btn" data-tone="zhong">重</button>
+            <button class="ghost-btn tone-btn" data-tone="dan">淡</button>
+            <button class="ghost-btn tone-btn" data-tone="qing">清</button>
+          </div>
+          <div class="meter-row" style="margin-top:6px;"><span>字帖底稿</span></div>
+          <div style="display:flex;gap:3px;margin-top:3px;">
+            <button class="ghost-btn guide-btn active" data-guide="red">描红</button>
+            <button class="ghost-btn guide-btn" data-guide="ghost">淡影</button>
+            <button class="ghost-btn guide-btn" data-guide="blank">临写</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="bench-center">
+        <canvas id="write-canvas" width="600" height="600"></canvas>
+        <div class="bench-hud-row">
+          <button class="mode-btn" id="btnDemo">示范 (P)</button>
+          <button class="mode-btn" id="btnDip">蘸墨 (Space)</button>
+          <button class="mode-btn" id="btnUndo">撤销 (Z)</button>
+          <button class="mode-btn" id="btnClear">换纸重写 (C)</button>
+        </div>
+      </div>
+
+      <aside class="bench-side">
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>落款装裱</span><span id="formatTag">斗方</span></div>
+          <div class="mini-wrap">
+            <canvas id="preview-canvas" width="200" height="200"></canvas>
+            <div style="font-size:11.5px;color:var(--ink-soft);" id="activeTitle">永字八法 · 侧（点）</div>
+            <button class="primary-btn" id="btnFinish" style="width:100%;height:38px;font-size:14px;">落款装裱</button>
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>当前课业</span><span id="rewardTag">40两</span></div>
+          <div id="lessonDesc" style="font-size:11.5px;color:var(--ink-soft);line-height:1.45;">如高峰坠石，藏锋重按即收。</div>
+          <div class="meter-row" style="margin-top:6px;"><span>形神契合</span><span id="accText">0%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="accFill" style="width:0%"></div></div>
+          <div style="display:flex;gap:5px;margin-top:7px;">
+            <button class="ghost-btn" id="btnToMap" style="flex:1;">九州访宝</button>
+            <button class="ghost-btn" id="btnToLessons" style="flex:1;">换碑帖</button>
+          </div>
+        </div>
+
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>自由挥毫</span><span style="font-size:10.5px;color:var(--ink-soft);">1–8 字</span></div>
+          <div class="custom-row">
+            <input class="custom-input" id="customText" maxlength="8" value="宁静致远" placeholder="输入1-8汉字" />
+          </div>
+          <div class="custom-row">
+            <select class="custom-input" id="scriptSelect" title="选择书体"></select>
+            <select class="custom-input" id="formatSelect" style="flex:0 0 74px;" title="选择幅式">
+              <option value="doufang">斗方</option>
+              <option value="tiaoping">条屏</option>
+              <option value="fan">扇面</option>
+              <option value="plaque">牌匾</option>
+            </select>
+          </div>
+          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;margin-top:5px;">铺纸入稿</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 2. CHINA FOUR-TREASURES MAP -->
+    <section class="view" id="view-map">
+      <div class="map-canvas-wrap">
+        <canvas id="map-canvas" width="840" height="580"></canvas>
+      </div>
+      <aside class="region-panel paper-panel">
+        <div class="side-title"><span id="regTitle">湖州善琏</span><span class="tag" id="regProv">浙江 · 湖笔</span></div>
+        <p id="regDesc" style="font-size:12.5px;color:var(--ink-soft);line-height:1.5;">江南笔乡，择毫齐锋，湖笔锋颖锐利、蓄墨浑厚。</p>
+        <div id="regLockBox" style="display:none;text-align:center;padding:12px;border-radius:8px;background:rgba(196,50,36,0.08);border:1px dashed var(--cinnabar);">
+          <div id="regUnlockLabel" style="font-size:12.5px;margin-bottom:8px;">需盘缠解锁</div>
+          <button class="primary-btn" id="btnUnlockReg" style="height:36px;font-size:14px;">启程解锁</button>
+        </div>
+        <div id="craftBox">
+          <div class="side-title"><span id="craftTitle">采风制宝：择毫齐锋</span><span id="craftPct">0%</span></div>
+          <canvas id="craft-canvas" width="300" height="116"></canvas>
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:4px;" id="craftHint">在案盘上左右划动，体验制宝工艺并获文银赏赐</div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="ghost-btn" id="btnResetCraft" style="flex:1;">再制一份</button>
+            <button class="ghost-btn" id="btnGoShop" style="flex:1;">进当地名肆</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 3. FOUR-TREASURES SHOP -->
+    <section class="view scroll-view" id="view-shop">
+      <div class="section-header">
+        <h2>文房四肆</h2>
+        <span style="font-size:12.5px;color:var(--ink-soft);">湖笔 · 宣纸 · 徽墨 · 端砚</span>
+      </div>
+      <div class="grid-cards" id="shopGrid"></div>
+    </section>
+
+    <!-- 4. LESSONS / STELES / COMMISSIONS -->
+    <section class="view scroll-view" id="view-lessons">
+      <div class="section-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 id="lessonSectionTitle">永字八法</h2>
+          <div style="display:flex;gap:4px;">
+            <button class="ghost-btn active" id="subYufa">永字八法 (8)</button>
+            <button class="ghost-btn" id="subSteles">名家碑帖 (12)</button>
+            <button class="ghost-btn" id="subComm">文人委托 (10)</button>
+          </div>
+        </div>
+        <span style="font-size:12px;color:var(--ink-soft);" id="scriptUnlockHint">楷 · 隶 · 行 · 草 · 篆</span>
+      </div>
+      <div class="grid-cards" id="lessonsGrid"></div>
+    </section>
+
+    <!-- 5. ALBUM -->
+    <section class="view scroll-view" id="view-album">
+      <div class="section-header">
+        <h2>翰墨藏卷</h2>
+        <span id="albumCount" style="font-size:12.5px;color:var(--ink-soft);">共藏 0 幅</span>
+      </div>
+      <div class="grid-cards" id="albumGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Result Modal -->
+  <div class="modal-backdrop hidden" id="resultModal">
+    <div class="modal-card paper-panel">
+      <div class="side-title" style="width:100%;margin-bottom:0;"><span id="resTitle">落款装裱</span><span class="tag gold" id="resGrade">甲上</span></div>
+      <img id="result-img" alt="装裱作品预览" />
+      <div style="font-size:13px;color:var(--ink-soft);" id="resStats">形神契合 0% · 提按丰富</div>
+      <div style="font-size:20px;font-weight:800;color:var(--cinnabar-dk);" id="resReward">+40 两</div>
+      <div style="display:flex;gap:8px;width:100%;">
+        <button class="ghost-btn" id="btnExportPng" style="flex:1;height:36px;">导出 PNG</button>
+        <button class="ghost-btn" id="btnResAlbum" style="flex:1;height:36px;">收入藏卷</button>
+        <button class="primary-btn" id="btnResClose" style="flex:1;height:36px;font-size:13px;padding:0 10px;">继续挥毫</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. BLUEPRINT DATA (aligned with pipeline/blueprint/calligraphy_blueprint.json)
+    // =========================================================================
+    const SAVE_KEY = 'calligraphy_craft_v1';
+    const WSIZE = 600;
+    const MASK_N = 150; // Fast 150x150 coverage mask for real-time grading
+
+    const REGIONS = [
+      { id: 'huzhou',     name: '湖州善琏', province: '浙江', treasure: '湖笔', tag: '湖', lon: 120.1, lat: 30.8, labelOffset: [44, -22],   unlockCost: 0,   craftName: '择毫齐锋', craftHint: '在竹席上左右理顺笔毫，齐锋后可得文银', desc: '江南笔乡，择毫齐锋，湖笔锋颖锐利、蓄墨浑厚。', items: ['brush_wolf', 'brush_sheep'] },
+      { id: 'xuancheng',  name: '宣城泾县', province: '安徽', treasure: '宣纸', tag: '宣', lon: 118.4, lat: 30.7, labelOffset: [-128, -32], unlockCost: 70,  craftName: '捞纸晒帘', craftHint: '左右摇匀青檀纸浆，抄成一张净皮宣纸', desc: '青檀皮与沙田稻草浸炼，生宣润墨、熟宣利锋。', items: ['paper_shu', 'paper_sheng'] },
+      { id: 'huizhou',    name: '徽州屯溪', province: '安徽', treasure: '徽墨', tag: '徽', lon: 118.3, lat: 29.7, labelOffset: [-128, 22],  unlockCost: 120, craftName: '杵烟成墨', craftHint: '反复杵捣松烟胶泥，凝炼顶烟油墨锭', desc: '松烟油烟入胶千杵，墨色紫玉光泽、入纸不褪。', items: ['ink_oil', 'ink_pine'] },
+      { id: 'zhaoqing',   name: '肇庆端溪', province: '广东', treasure: '端砚', tag: '肇', lon: 112.5, lat: 23.1, labelOffset: [36, 12],    unlockCost: 190, craftName: '采坑磨砚', craftHint: '划磨老坑水岩砚面，发墨如油久不干涸', desc: '端溪老坑水岩细腻温润，发墨快而呵气成露。', items: ['stone_she', 'stone_duan', 'brush_rabbit'] },
+      { id: 'liulichang', name: '京都琉璃厂', province: '京师', treasure: '碑帖', tag: '京', lon: 116.4, lat: 39.9, labelOffset: [38, -14], unlockCost: 280, craftName: '访碑拓帖', craftHint: '轻拭朱拓碑面，揭取名家孤本拓片', desc: '百代法帖与御制珍宝聚散地，神品名笔藏于深肆。', items: ['brush_shuxu', 'paper_gold', 'ink_cinnabar'] },
+    ];
+
+    const BRUSHES = {
+      brush_jian:   { id: 'brush_jian',   kind: 'brush', name: '善琏兼毫',     region: 'huzhou',     price: 0,   minR: 2.2, maxR: 16.5, elasticity: 0.44, inkCap: 1.0,  split: 0.34, shaft: '#7b5838', tip: '#2a221d', desc: '刚柔相济，初学楷行皆宜' },
+      brush_wolf:   { id: 'brush_wolf',   kind: 'brush', name: '湖州狼毫小楷', region: 'huzhou',     price: 55,  minR: 1.4, maxR: 11.8, elasticity: 0.62, inkCap: 0.92, split: 0.28, shaft: '#5e341f', tip: '#4f351e', desc: '弹性峭拔，最宜欧颜小楷' },
+      brush_sheep:  { id: 'brush_sheep',  kind: 'brush', name: '纯羊毫大楷',   region: 'huzhou',     price: 85,  minR: 2.8, maxR: 22.0, elasticity: 0.28, inkCap: 1.35, split: 0.42, shaft: '#b89f72', tip: '#d8ceb8', desc: '蓄墨饱满，浑厚榜书牌匾' },
+      brush_rabbit: { id: 'brush_rabbit', kind: 'brush', name: '紫毫鸡距笔',   region: 'zhaoqing',   price: 150, minR: 1.2, maxR: 14.2, elasticity: 0.72, inkCap: 1.05, split: 0.22, shaft: '#3d1f18', tip: '#2b1e1a', desc: '健锋利转，行草飞白收放' },
+      brush_shuxu:  { id: 'brush_shuxu',  kind: 'brush', name: '兰亭鼠须神笔', region: 'liulichang', price: 240, minR: 1.1, maxR: 18.0, elasticity: 0.78, inkCap: 1.45, split: 0.18, shaft: '#281812', tip: '#181412', desc: '收尖如针，蓄墨持久不易枯' },
+    };
+
+    const PAPERS = {
+      paper_bamboo: { id: 'paper_bamboo', kind: 'paper', name: '练字竹纸',       region: 'huzhou',     price: 0,   bleed: 0.08, rewardMul: 1.00, bg: '#f1e7cf', bg2: '#e7d8b9', flecks: false, desc: '略带竹纹，受墨平实' },
+      paper_shu:    { id: 'paper_shu',    kind: 'paper', name: '泾县熟宣',       region: 'xuancheng',  price: 45,  bleed: 0.04, rewardMul: 1.08, bg: '#faf4e6', bg2: '#f0e6cf', flecks: false, desc: '矾水匀刷，笔画利落不晕' },
+      paper_sheng:  { id: 'paper_sheng',  kind: 'paper', name: '净皮生宣',       region: 'xuancheng',  price: 90,  bleed: 0.42, rewardMul: 1.15, bg: '#f7f1e1', bg2: '#ece1c7', flecks: false, desc: '顿笔自然洇墨，气韵生动' },
+      paper_gold:   { id: 'paper_gold',   kind: 'paper', name: '御制洒金玉版宣', region: 'liulichang', price: 180, bleed: 0.28, rewardMul: 1.25, bg: '#f6ebd0', bg2: '#e8d4a6', flecks: true,  desc: '金箔星散，委托润格 +25%' },
+    };
+
+    const INKS = {
+      ink_basic:    { id: 'ink_basic',    kind: 'ink', name: '松烟寻常墨',   region: 'huzhou',     price: 0,   richness: 0.86, sheen: 0.05, rgb: [34, 30, 27],   desc: '素雅沉静，日常习字' },
+      ink_oil:      { id: 'ink_oil',      kind: 'ink', name: '屯溪顶烟油烟墨', region: 'huizhou',  price: 60,  richness: 0.96, sheen: 0.24, rgb: [18, 16, 15],   desc: '漆黑泛润，层次分明' },
+      ink_pine:     { id: 'ink_pine',     kind: 'ink', name: '徽州青松古墨', region: 'huizhou',    price: 115, richness: 0.92, sheen: 0.36, rgb: [20, 26, 28],   desc: '微带青蓝古意，清逸高古' },
+      ink_cinnabar: { id: 'ink_cinnabar', kind: 'ink', name: '御制朱砂金墨', region: 'liulichang', price: 210, richness: 1.00, sheen: 0.48, rgb: [148, 28, 22],  desc: '朱红批注吉语，贵气耀目' },
+    };
+
+    const INKSTONES = {
+      stone_clay: { id: 'stone_clay', kind: 'stone', name: '粗陶小砚',       region: 'huzhou',   price: 0,   grindRate: 1.0,  keepWet: 1.0,  desc: '轻巧随身，初学者常用' },
+      stone_she:  { id: 'stone_she',  kind: 'stone', name: '歙县龙尾砚',     region: 'huizhou',  price: 95,  grindRate: 1.45, keepWet: 1.25, desc: '发墨细腻，蘸墨蓄量提升' },
+      stone_duan: { id: 'stone_duan', kind: 'stone', name: '端溪老坑水岩砚', region: 'zhaoqing', price: 195, grindRate: 2.0,  keepWet: 1.60, desc: '研墨如油，久写不竭' },
+    };
+
+    const ALL_ITEMS = [...Object.values(BRUSHES), ...Object.values(PAPERS), ...Object.values(INKS), ...Object.values(INKSTONES)].filter(i => i.price > 0);
+
+    const INK_TONES = {
+      jiao:  { id: 'jiao',  name: '焦墨', alpha: 1.00, bleedMul: 0.5 },
+      nong:  { id: 'nong',  name: '浓墨', alpha: 0.88, bleedMul: 0.9 },
+      zhong: { id: 'zhong', name: '重墨', alpha: 0.68, bleedMul: 1.1 },
+      dan:   { id: 'dan',   name: '淡墨', alpha: 0.42, bleedMul: 1.4 },
+      qing:  { id: 'qing',  name: '清墨', alpha: 0.24, bleedMul: 1.6 },
+    };
+
+    const FORMATS = {
+      doufang:  { id: 'doufang',  name: '斗方' },
+      tiaoping: { id: 'tiaoping', name: '条屏' },
+      fan:      { id: 'fan',      name: '扇面' },
+      plaque:   { id: 'plaque',   name: '牌匾' },
+    };
+
+    const SCRIPTS = {
+      kaishu:   { id: 'kaishu',   name: '楷书 · 欧颜正楷', short: '楷书', family: '"LXGW ZhenKai GB", "Ma Shan Zheng", "STKaiti", serif', loadFamilies: ['LXGW ZhenKai GB', 'Ma Shan Zheng'], unlockCost: 0,   lessonsNeeded: 0 },
+      lishu:    { id: 'lishu',    name: '隶书 · 汉碑曹全', short: '隶书', family: '"临海体", "Baoli SC", "STLiti", serif',                  loadFamilies: ['临海体'],                          unlockCost: 60,  lessonsNeeded: 2 },
+      xingshu:  { id: 'xingshu',  name: '行书 · 兰亭清流', short: '行书', family: '"YFJLXS", "Xingkai SC", "STKaiti", serif',                loadFamilies: ['YFJLXS'],                          unlockCost: 90,  lessonsNeeded: 3 },
+      caoshu:   { id: 'caoshu',   name: '草书 · 狂草飞白', short: '草书', family: '"Liu Jian Mao Cao", "NNV Thao", "YFJLXS", serif',         loadFamilies: ['Liu Jian Mao Cao', 'NNV Thao'],    unlockCost: 130, lessonsNeeded: 4 },
+      zhuanshu: { id: 'zhuanshu', name: '篆书 · 秦峄山碑', short: '篆书', family: '"峄山碑篆体", "NNV Trien", serif',                        loadFamilies: ['峄山碑篆体', 'NNV Trien'],         unlockCost: 150, lessonsNeeded: 5 },
+    };
+
+    const YUFA_LESSONS = [
+      { id: 'y1', name: '侧（点）',   char: '永', mantra: '如高峰坠石，藏锋重按即收。',       reward: 40, path: [[0.46,0.19,0.28],[0.50,0.22,0.72],[0.54,0.26,0.94],[0.51,0.28,0.45]] },
+      { id: 'y2', name: '勒（横）',   char: '一', mantra: '如千里阵云，逆锋起笔，左低右高。', reward: 42, path: [[0.20,0.52,0.42],[0.26,0.51,0.78],[0.50,0.49,0.62],[0.76,0.47,0.85],[0.80,0.50,0.96],[0.75,0.53,0.40]] },
+      { id: 'y3', name: '努（竖）',   char: '中', mantra: '如万岁枯藤，垂露端劲，中锋下行。', reward: 45, path: [[0.49,0.18,0.45],[0.52,0.22,0.88],[0.50,0.50,0.72],[0.50,0.78,0.86],[0.48,0.83,0.50]] },
+      { id: 'y4', name: '趯（钩）',   char: '月', mantra: '如陆断犀象，蓄势蹲锋，迅疾出尖。', reward: 48, path: [[0.56,0.22,0.50],[0.58,0.28,0.80],[0.58,0.72,0.84],[0.55,0.80,0.95],[0.43,0.70,0.24]] },
+      { id: 'y5', name: '策（挑）',   char: '冰', mantra: '如百钧弩发，重按右上，提锋如电。', reward: 46, path: [[0.24,0.66,0.48],[0.28,0.69,0.92],[0.44,0.58,0.64],[0.62,0.46,0.22]] },
+      { id: 'y6', name: '掠（长撇）', char: '月', mantra: '如利剑截角，重起渐轻，弧畅锋利。', reward: 50, path: [[0.62,0.24,0.45],[0.61,0.31,0.88],[0.53,0.52,0.68],[0.38,0.72,0.40],[0.24,0.83,0.18]] },
+      { id: 'y7', name: '啄（短撇）', char: '千', mantra: '如鸟啄食，干脆利落，疾出收尖。',   reward: 48, path: [[0.68,0.26,0.52],[0.65,0.30,0.90],[0.52,0.41,0.55],[0.37,0.49,0.20]] },
+      { id: 'y8', name: '磔（捺）',   char: '人', mantra: '如崩浪雷奔，一波三折，驻锋平出。', reward: 54, path: [[0.28,0.28,0.35],[0.38,0.40,0.54],[0.54,0.58,0.74],[0.68,0.72,0.98],[0.80,0.73,0.58],[0.85,0.71,0.20]] },
+    ];
+
+    const STELES = [
+      { id: 's1',  dynasty: '初唐', author: '欧阳询', title: '九成宫醴泉铭', text: '泉甘',     script: 'kaishu',   format: 'doufang',  reward: 70,  note: '法度森严，险劲峻拔，楷书极则。' },
+      { id: 's2',  dynasty: '盛唐', author: '颜真卿', title: '多宝塔碑',     text: '多宝',     script: 'kaishu',   format: 'doufang',  reward: 76,  note: '点画圆融，端庄厚重，雄浑大气。' },
+      { id: 's3',  dynasty: '中唐', author: '柳公权', title: '玄秘塔碑',     text: '心正',     script: 'kaishu',   format: 'doufang',  reward: 80,  note: '骨力挺拔，内紧外松，心正则笔正。' },
+      { id: 's4',  dynasty: '元',   author: '赵孟頫', title: '胆巴碑',       text: '清虚',     script: 'kaishu',   format: 'doufang',  reward: 86,  note: '秀润流丽，楷中兼行，气息和畅。' },
+      { id: 's5',  dynasty: '东汉', author: '汉隶',   title: '曹全碑',       text: '惠风',     script: 'lishu',    format: 'doufang',  reward: 92,  note: '蚕头燕尾，秀逸舒展，汉隶典范。' },
+      { id: 's6',  dynasty: '东汉', author: '汉隶',   title: '礼器碑',       text: '江汉',     script: 'lishu',    format: 'plaque',   reward: 98,  note: '瘦硬通神，波磔飞扬，古雅肃穆。' },
+      { id: 's7',  dynasty: '东晋', author: '王羲之', title: '兰亭集序',     text: '群贤毕至', script: 'xingshu',  format: 'tiaoping', reward: 118, note: '天下第一行书，牵丝映带、神采飞扬。' },
+      { id: 's8',  dynasty: '北宋', author: '苏轼',   title: '寒食帖',       text: '空庖煮寒', script: 'xingshu',  format: 'fan',      reward: 124, note: '起伏跌宕，墨韵酣畅，情真意切。' },
+      { id: 's9',  dynasty: '北宋', author: '米芾',   title: '蜀素帖',       text: '青松',     script: 'xingshu',  format: 'doufang',  reward: 112, note: '八面出锋，沉着痛快，爽利无比。' },
+      { id: 's10', dynasty: '盛唐', author: '张旭',   title: '古诗四帖',     text: '烟云',     script: 'caoshu',   format: 'tiaoping', reward: 140, note: '狂草奔腾，连绵盘旋，气吞万里。' },
+      { id: 's11', dynasty: '中唐', author: '怀素',   title: '自叙帖',       text: '飞瀑',     script: 'caoshu',   format: 'fan',      reward: 146, note: '圆转疾走，枯湿飞白，如惊蛇入草。' },
+      { id: 's12', dynasty: '秦',   author: '李斯',   title: '峄山刻石',     text: '山河',     script: 'zhuanshu', format: 'plaque',   reward: 156, note: '玉筋铁线，匀圆修长，端严古雅。' },
+    ];
+
+    const COMMISSIONS = [
+      { id: 'cm1',  patron: '西湖茶翁', title: '茶舍题匾', text: '清风茶舍', script: 'kaishu',   format: 'plaque',   reward: 75,  desc: '茶馆门首横匾，端庄清朗。' },
+      { id: 'cm2',  patron: '孤山书院', title: '书斋斗方', text: '静观',     script: 'kaishu',   format: 'doufang',  reward: 68,  desc: '案头静观自得，重在提按沉稳。' },
+      { id: 'cm3',  patron: '江南画师', title: '折扇题词', text: '惠风和畅', script: 'xingshu',  format: 'fan',      reward: 110, desc: '扇面弧度舒展，行书顺势而下。' },
+      { id: 'cm4',  patron: '徽州商贾', title: '堂前牌匾', text: '厚德载物', script: 'lishu',    format: 'plaque',   reward: 125, desc: '厅堂匾额，隶书宽博庄重。' },
+      { id: 'cm5',  patron: '松江琴客', title: '竖幅条屏', text: '高山流水', script: 'xingshu',  format: 'tiaoping', reward: 135, desc: '雅室竖幅，气韵贯通无滞。' },
+      { id: 'cm6',  patron: '岭南举人', title: '新春吉语', text: '福寿康宁', script: 'kaishu',   format: 'plaque',   reward: 115, desc: '新春门庭祝颂，饱满端正。' },
+      { id: 'cm7',  patron: '巴蜀隐士', title: '狂草扇面', text: '云卷云舒', script: 'caoshu',   format: 'fan',      reward: 155, desc: '疾笔挥洒，飞白干湿有致。' },
+      { id: 'cm8',  patron: '泰山道长', title: '篆书山铭', text: '道法自然', script: 'zhuanshu', format: 'tiaoping', reward: 170, desc: '秦篆古意，中锋匀圆如玉筋。' },
+      { id: 'cm9',  patron: '苏州园林', title: '水榭横披', text: '听雨轩',   script: 'lishu',    format: 'plaque',   reward: 160, desc: '亭榭雅额，蚕头燕尾见风神。' },
+      { id: 'cm10', patron: '京华藏家', title: '镇馆重轴', text: '宁静致远', script: 'kaishu',   format: 'tiaoping', reward: 240, desc: '宣纸重器，宜配洒金玉版宣。' },
+    ];
+
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    function hash2(x, y, seed = 17) {
+      let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+      n = (n ^ (n >>> 13)) >>> 0;
+      n = Math.imul(n, 1274126177) >>> 0;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO ENGINE (paper brush friction, dip ripple, ink grind, guqin)
+    // =========================================================================
+    const audio = {
+      ctx: null, master: null, muted: false, noiseBuf: null, lastStrokeSfx: 0,
+      init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.42;
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 4;
+        const analyser = this.ctx.createAnalyser();
+        analyser.fftSize = 64;
+        this.master.connect(comp); comp.connect(analyser); analyser.connect(this.ctx.destination);
+        const len = Math.floor(this.ctx.sampleRate * 1.0);
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = this.noiseBuf.getChannelData(0);
+        let b0 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = b0 * 0.72 + w * 0.28;
+          d[i] = b0 * 1.4;
+        }
+      },
+      setMuted(m) {
+        this.muted = m;
+        if (this.master) this.master.gain.value = m ? 0 : 0.42;
+      },
+      brushSweep(speed = 1, pressure = 0.7, dry = false) {
+        if (!this.ctx || this.muted || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastStrokeSfx < 0.055) return;
+        this.lastStrokeSfx = now;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.value = dry ? (1400 + speed * 120) : (680 + pressure * 420);
+        flt.Q.value = dry ? 1.8 : 0.9;
+        const g = this.ctx.createGain();
+        const amp = clamp(0.04 + pressure * 0.07 + speed * 0.015, 0.03, 0.14);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        src.connect(flt); flt.connect(g); g.connect(this.master);
+        src.start(now, Math.random() * 0.6, 0.09);
+      },
+      dip() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(340, now);
+        o.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 0.17);
+      },
+      grind() {
+        if (!this.ctx || this.muted || !this.noiseBuf) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastStrokeSfx < 0.07) return;
+        this.lastStrokeSfx = now;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass'; flt.frequency.value = 460;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        src.connect(flt); flt.connect(g); g.connect(this.master);
+        src.start(now, Math.random() * 0.5, 0.09);
+      },
+      click() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(520, now);
+        o.frequency.exponentialRampToValueAtTime(280, now + 0.045);
+        g.gain.setValueAtTime(0.1, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 0.055);
+      },
+      guqin() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [261.63, 329.63, 392.0, 523.25].forEach((freq, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.001, now + i * 0.065);
+          g.gain.linearRampToValueAtTime(0.09, now + i * 0.065 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.9);
+          o.connect(g); g.connect(this.master);
+          o.start(now + i * 0.065); o.stop(now + i * 0.065 + 0.95);
+        });
+      },
+    };
+
+    // =========================================================================
+    // 3. STATE & PERSISTENCE
+    // =========================================================================
+    function defaultSave() {
+      return {
+        silver: 80,
+        unlockedRegions: ['huzhou'],
+        unlockedScripts: ['kaishu'],
+        ownedBrushes: ['brush_jian'],
+        ownedPapers: ['paper_bamboo'],
+        ownedInks: ['ink_basic'],
+        ownedInkstones: ['stone_clay'],
+        equippedBrush: 'brush_jian',
+        equippedPaper: 'paper_bamboo',
+        equippedInk: 'ink_basic',
+        equippedInkstone: 'stone_clay',
+        completedYufa: [],
+        completedComm: [],
+        album: [],
+      };
+    }
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return defaultSave();
+        return Object.assign(defaultSave(), JSON.parse(raw));
+      } catch { return defaultSave(); }
+    }
+    const save = loadSave();
+    function persist() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    }
+
+    const game = {
+      activeTab: 'bench',
+      lessonSubTab: 'yufa',
+      activeRegionId: 'huzhou',
+      hoverRegionId: null,
+      activeDraft: {
+        kind: 'yufa', id: 'y1', title: '永字八法 · 侧（点）', text: '永',
+        script: 'kaishu', format: 'doufang', tip: '如高峰坠石，藏锋重按即收。',
+        reward: 40, yufaIdx: 0,
+      },
+      guideMode: 'red', // red | ghost | blank
+      inkTone: 'nong',
+      pressure: 0.72,
+      penPressure: 1.0,
+      shiftLight: false,
+      brushAngleDeg: 30,
+      inkLoad: 1.0,
+      inkPool: 1.0,
+      hudFade: 0,
+      arrowKeys: { up: false, down: false, left: false, right: false },
+      arrowHoldTime: 0,
+      arrowPressAcc: 0,
+      arrowAngleAcc: 0,
+      pointerDown: false,
+      handX: 300, handY: 300,
+      tipX: 300, tipY: 300,
+      hoverX: 300, hoverY: 300,
+      lastTipX: 300, lastTipY: 300,
+      holdTime: 0,
+      strokeCount: 0,
+      pressMin: 1, pressMax: 0,
+      dryMarks: 0,
+      history: [],
+      bleedDrops: [],
+      demoAnim: null,
+      craftProgress: 0,
+      lastDataUrl: '',
+    };
+
+    // Toast
+    let toastTimer = null;
+    function toast(msg, sec = 1.6) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), sec * 1000);
+    }
+
+    // =========================================================================
+    // 4. WRITING BENCH: PAPER, FORMATS, GUIDE FONTS & MULTI-BRISTLE PHYSICS
+    // =========================================================================
+    const writeCanvas = document.getElementById('write-canvas');
+    const writeCtx = writeCanvas.getContext('2d');
+    const previewCanvas = document.getElementById('preview-canvas');
+    const previewCtx = previewCanvas.getContext('2d');
+
+    const paperCanvas = document.createElement('canvas');
+    paperCanvas.width = WSIZE; paperCanvas.height = WSIZE;
+    const paperCtx = paperCanvas.getContext('2d');
+
+    const guideCanvas = document.createElement('canvas');
+    guideCanvas.width = WSIZE; guideCanvas.height = WSIZE;
+    const guideCtx = guideCanvas.getContext('2d');
+
+    const inkCanvas = document.createElement('canvas');
+    inkCanvas.width = WSIZE; inkCanvas.height = WSIZE;
+    const inkCtx = inkCanvas.getContext('2d');
+
+    const guideMask = new Uint8Array(MASK_N * MASK_N);
+    const inkMask = new Uint8Array(MASK_N * MASK_N);
+    let previewDirty = true;
+    let guideReqId = 0;
+    let lastGuideFontPromise = Promise.resolve();
+
+    function traceFormatClip(ctx, fmt, W = WSIZE, H = WSIZE) {
+      ctx.beginPath();
+      if (fmt === 'tiaoping') {
+        ctx.roundRect(145, 36, 310, 528, 3);
+      } else if (fmt === 'fan') {
+        const cx = 300, cy = 524, rOut = 416, rIn = 152, a0 = -Math.PI * 0.5 - 0.78, a1 = -Math.PI * 0.5 + 0.78;
+        ctx.arc(cx, cy, rOut, a0, a1, false);
+        ctx.arc(cx, cy, rIn, a1, a0, true);
+        ctx.closePath();
+      } else if (fmt === 'plaque') {
+        ctx.roundRect(30, 176, 540, 248, 6);
+      } else {
+        ctx.roundRect(64, 64, 472, 472, 4);
+      }
+    }
+
+    function renderPaperLayer() {
+      const p = PAPERS[save.equippedPaper] || PAPERS.paper_bamboo;
+      const fmt = game.activeDraft.format || 'doufang';
+      const ctx = paperCtx;
+      ctx.clearRect(0, 0, WSIZE, WSIZE);
+
+      // Aged silk/wood mat backdrop outside the mounted sheet
+      const mat = ctx.createRadialGradient(300, 240, 40, 300, 300, 440);
+      mat.addColorStop(0, '#e0d3b6');
+      mat.addColorStop(1, '#c3b190');
+      ctx.fillStyle = mat;
+      ctx.fillRect(0, 0, WSIZE, WSIZE);
+
+      // Subtle silk weave texture on mount
+      ctx.strokeStyle = 'rgba(102, 78, 50, 0.05)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < WSIZE; i += 8) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(WSIZE, i); ctx.stroke();
+      }
+
+      // Outer drop shadow behind sheet
+      ctx.save();
+      ctx.shadowColor = 'rgba(34, 22, 10, 0.32)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      traceFormatClip(ctx, fmt);
+      ctx.fillStyle = p.bg;
+      ctx.fill();
+      ctx.restore();
+
+      // Sheet paper body clipped to format
+      ctx.save();
+      traceFormatClip(ctx, fmt);
+      ctx.clip();
+
+      const pg = ctx.createLinearGradient(0, 0, WSIZE, WSIZE);
+      pg.addColorStop(0, p.bg);
+      pg.addColorStop(1, p.bg2);
+      ctx.fillStyle = pg;
+      ctx.fillRect(0, 0, WSIZE, WSIZE);
+
+      // Organic Xuan paper fiber streaks
+      for (let i = 0; i < 420; i++) {
+        const fx = hash2(i, 2, 13) * WSIZE;
+        const fy = hash2(i, 8, 29) * WSIZE;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(130, 100, 62, 0.05)' : 'rgba(255, 255, 245, 0.18)';
+        ctx.fillRect(fx, fy, (i % 5 === 0 ? 18 : 3), 1);
+      }
+
+      // Imperial gold flecks on 洒金宣
+      if (p.flecks) {
+        for (let i = 0; i < 85; i++) {
+          const gx = hash2(i, 4, 71) * WSIZE;
+          const gy = hash2(i, 11, 89) * WSIZE;
+          const gs = 1.5 + hash2(i, 15, 97) * 4.2;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(218, 174, 72, 0.42)' : 'rgba(242, 210, 112, 0.34)';
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(hash2(i, 3, 5) * Math.PI);
+          ctx.fillRect(-gs / 2, -gs / 2, gs, gs * 0.72);
+          ctx.restore();
+        }
+      }
+
+      // Format-specific authentic guidelines
+      if (fmt === 'doufang') {
+        // Vermilion 米字格
+        ctx.strokeStyle = 'rgba(196, 50, 36, 0.36)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(72, 72, 456, 456);
+        ctx.strokeStyle = 'rgba(196, 50, 36, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(300, 72); ctx.lineTo(300, 528);
+        ctx.moveTo(72, 300); ctx.lineTo(528, 300);
+        ctx.moveTo(72, 72); ctx.lineTo(528, 528);
+        ctx.moveTo(528, 72); ctx.lineTo(72, 528);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (fmt === 'tiaoping') {
+        ctx.strokeStyle = 'rgba(160, 128, 86, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(156, 48, 288, 504);
+      } else if (fmt === 'fan') {
+        // Bamboo fan ribs radiating from pivot (300, 524)
+        ctx.strokeStyle = 'rgba(128, 94, 52, 0.22)';
+        ctx.lineWidth = 1.2;
+        const cx = 300, cy = 524;
+        for (let i = -7; i <= 7; i++) {
+          const ang = -Math.PI * 0.5 + (i / 7) * 0.78;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * 150, cy + Math.sin(ang) * 150);
+          ctx.lineTo(cx + Math.cos(ang) * 418, cy + Math.sin(ang) * 418);
+          ctx.stroke();
+        }
+      } else if (fmt === 'plaque') {
+        ctx.strokeStyle = 'rgba(138, 102, 58, 0.42)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(42, 188, 516, 224);
+      }
+      ctx.restore();
+
+      // Mounting frame stroke
+      ctx.save();
+      traceFormatClip(ctx, fmt);
+      if (fmt === 'plaque') {
+        ctx.strokeStyle = '#53351d';
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.strokeStyle = '#d4a246';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (fmt === 'tiaoping') {
+        ctx.strokeStyle = '#8b6d48';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Top & bottom rosewood scroll rods
+        ctx.fillStyle = '#472d1b';
+        ctx.fillRect(126, 26, 348, 12);
+        ctx.fillRect(126, 562, 348, 12);
+        ctx.fillStyle = '#c8a052';
+        ctx.fillRect(118, 25, 10, 14); ctx.fillRect(472, 25, 10, 14);
+        ctx.fillRect(118, 561, 10, 14); ctx.fillRect(472, 561, 10, 14);
+      } else if (fmt === 'fan') {
+        ctx.strokeStyle = '#73502d';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#9c7f5a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle collector's seal outline spot (bottom-left of sheet)
+      if (fmt === 'fan') {
+        ctx.fillStyle = 'rgba(196, 50, 36, 0.12)';
+        ctx.strokeStyle = 'rgba(196, 50, 36, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(102, 292, 24, 24);
+      }
+    }
+
+    function getFormatCharSlots(fmt, count) {
+      const slots = [];
+      if (fmt === 'tiaoping') {
+        const cols = count <= 4 ? 1 : 2;
+        const perCol = Math.ceil(count / cols);
+        const stepY = Math.min(118, 440 / Math.max(1, perCol));
+        const size = Math.min(104, stepY * 0.9);
+        for (let i = 0; i < count; i++) {
+          const col = Math.floor(i / perCol);
+          const row = i % perCol;
+          const x = cols === 1 ? 300 : (col === 0 ? 372 : 228);
+          const startY = 300 - ((Math.min(perCol, count - col * perCol) - 1) * stepY) / 2;
+          slots.push({ x, y: startY + row * stepY, size, rot: 0 });
+        }
+      } else if (fmt === 'fan') {
+        const cx = 300, cy = 524, rMid = 290;
+        const maxSpan = Math.min(1.16, 0.24 * Math.max(1, count));
+        const size = count <= 2 ? 120 : count <= 4 ? 92 : 68;
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0.5 : i / (count - 1);
+          // Right-to-left along fan arc
+          const ang = -Math.PI * 0.5 + lerp(maxSpan * 0.5, -maxSpan * 0.5, t);
+          slots.push({ x: cx + Math.cos(ang) * rMid, y: cy + Math.sin(ang) * rMid, size, rot: ang + Math.PI * 0.5 });
+        }
+      } else if (fmt === 'plaque') {
+        const stepX = Math.min(126, 468 / Math.max(1, count));
+        const size = Math.min(124, stepX * 0.94);
+        const startX = 300 - ((count - 1) * stepX) / 2;
+        for (let i = 0; i < count; i++) {
+          slots.push({ x: startX + i * stepX, y: 300, size, rot: 0 });
+        }
+      } else {
+        // doufang
+        if (count === 1) {
+          slots.push({ x: 300, y: 300, size: 320, rot: 0 });
+        } else if (count === 2) {
+          slots.push({ x: 400, y: 300, size: 186, rot: 0 }, { x: 200, y: 300, size: 186, rot: 0 });
+        } else if (count <= 4) {
+          const pos = [[402, 204], [402, 396], [198, 204], [198, 396]];
+          for (let i = 0; i < count; i++) slots.push({ x: pos[i][0], y: pos[i][1], size: 158, rot: 0 });
+        } else {
+          const cols = Math.ceil(count / 2);
+          const stepX = 380 / Math.max(1, cols);
+          for (let i = 0; i < count; i++) {
+            const r = i % 2, c = Math.floor(i / 2);
+            slots.push({ x: 440 - c * stepX, y: r === 0 ? 215 : 385, size: 108, rot: 0 });
+          }
+        }
+      }
+      return slots;
+    }
+
+    function scheduleGuideFontLoad(text, scriptId) {
+      const sc = SCRIPTS[scriptId] || SCRIPTS.kaishu;
+      const clean = (text || '永').slice(0, 8);
+      if (!document.fonts || typeof document.fonts.load !== 'function') return;
+      const reqId = ++guideReqId;
+      lastGuideFontPromise = Promise.allSettled(
+        sc.loadFamilies.map(fam => document.fonts.load(`400 108px "${fam}"`, clean))
+      ).then(() => {
+        if (reqId !== guideReqId) return;
+        if (game.activeDraft.text !== text || game.activeDraft.script !== scriptId) return;
+        renderGuideLayer(true);
+      });
+    }
+
+    function renderGuideLayer(skipLoad = false) {
+      const d = game.activeDraft;
+      const sc = SCRIPTS[d.script] || SCRIPTS.kaishu;
+      const chars = Array.from((d.text || '永').replace(/\s+/g, '').slice(0, 8) || '永');
+      const slots = getFormatCharSlots(d.format, chars.length);
+
+      guideCtx.clearRect(0, 0, WSIZE, WSIZE);
+      guideCtx.save();
+      traceFormatClip(guideCtx, d.format);
+      guideCtx.clip();
+
+      const col = game.guideMode === 'blank' ? 'rgba(0,0,0,0)'
+        : game.guideMode === 'ghost' ? 'rgba(42, 34, 28, 0.16)'
+        : 'rgba(196, 50, 36, 0.25)';
+
+      guideCtx.fillStyle = col;
+      guideCtx.textAlign = 'center';
+      guideCtx.textBaseline = 'middle';
+
+      // Always render mask from crisp solid offscreen copy regardless of guideMode!
+      const mCan = document.createElement('canvas');
+      mCan.width = MASK_N; mCan.height = MASK_N;
+      const mCtx = mCan.getContext('2d');
+      mCtx.clearRect(0, 0, MASK_N, MASK_N);
+      mCtx.fillStyle = '#000';
+      mCtx.textAlign = 'center';
+      mCtx.textBaseline = 'middle';
+      const ms = MASK_N / WSIZE;
+
+      chars.forEach((ch, idx) => {
+        const s = slots[idx];
+        if (!s) return;
+        guideCtx.save();
+        guideCtx.translate(s.x, s.y);
+        if (s.rot) guideCtx.rotate(s.rot);
+        guideCtx.font = `400 ${s.size}px ${sc.family}`;
+        guideCtx.fillText(ch, 0, 0);
+        guideCtx.restore();
+
+        mCtx.save();
+        mCtx.translate(s.x * ms, s.y * ms);
+        if (s.rot) mCtx.rotate(s.rot);
+        mCtx.font = `400 ${s.size * ms}px ${sc.family}`;
+        mCtx.fillText(ch, 0, 0);
+        mCtx.restore();
+      });
+
+      // Highlight active 永字八法 target stroke path subtly on guide
+      if (d.kind === 'yufa' && typeof d.yufaIdx === 'number') {
+        const lesson = YUFA_LESSONS[d.yufaIdx];
+        if (lesson && lesson.path.length >= 2) {
+          guideCtx.strokeStyle = game.guideMode === 'blank' ? 'rgba(0,0,0,0)' : 'rgba(196, 50, 36, 0.56)';
+          guideCtx.lineWidth = 3;
+          guideCtx.setLineDash([6, 5]);
+          guideCtx.beginPath();
+          lesson.path.forEach(([nx, ny], i) => {
+            const px = 64 + nx * 472, py = 64 + ny * 472;
+            if (i === 0) guideCtx.moveTo(px, py); else guideCtx.lineTo(px, py);
+          });
+          guideCtx.stroke();
+          guideCtx.setLineDash([]);
+          const [sx, sy] = lesson.path[0];
+          guideCtx.fillStyle = game.guideMode === 'blank' ? 'rgba(0,0,0,0)' : '#c43224';
+          guideCtx.beginPath(); guideCtx.arc(64 + sx * 472, 64 + sy * 472, 6, 0, Math.PI * 2); guideCtx.fill();
+        }
+      }
+      guideCtx.restore();
+
+      const data = mCtx.getImageData(0, 0, MASK_N, MASK_N).data;
+      for (let i = 0; i < MASK_N * MASK_N; i++) {
+        guideMask[i] = data[i * 4 + 3] > 60 ? 1 : 0;
+      }
+
+      if (!skipLoad) scheduleGuideFontLoad(d.text, d.script);
+    }
+
+    function resetSheet(clearHistory = true) {
+      inkCtx.clearRect(0, 0, WSIZE, WSIZE);
+      inkMask.fill(0);
+      game.bleedDrops = [];
+      game.strokeCount = 0;
+      game.dryMarks = 0;
+      game.pressMin = 1; game.pressMax = 0;
+      if (clearHistory) game.history = [];
+      renderPaperLayer();
+      renderGuideLayer();
+      previewDirty = true;
+      updateBenchHUD();
+    }
+
+    function pushUndoSnapshot() {
+      try {
+        const snap = {
+          img: inkCtx.getImageData(0, 0, WSIZE, WSIZE),
+          mask: new Uint8Array(inkMask),
+          strokeCount: game.strokeCount,
+        };
+        game.history.push(snap);
+        if (game.history.length > 24) game.history.shift();
+      } catch {}
+    }
+
+    function undoStroke() {
+      const snap = game.history.pop();
+      if (!snap) { toast('无可撤销之笔', 1.0); return; }
+      inkCtx.putImageData(snap.img, 0, 0);
+      inkMask.set(snap.mask);
+      game.strokeCount = snap.strokeCount;
+      previewDirty = true;
+      audio.click();
+      updateBenchHUD();
+    }
+
+    function getEffectivePressure() {
+      const base = game.shiftLight ? Math.min(game.pressure, 0.32) : game.pressure;
+      return clamp(base * game.penPressure, 0.14, 1.0);
+    }
+
+    function setPressure(val, silent = false) {
+      const p = clamp(Math.round(Number(val) * 100) / 100, 0.25, 1.0);
+      const changed = p !== game.pressure;
+      game.pressure = p;
+      if (changed || game.pointerDown || !silent) game.hudFade = 1.0;
+      const pct = Math.round(p * 100);
+      const el = document.getElementById('pressVal');
+      const sl = document.getElementById('pressSlider');
+      if (el) el.textContent = game.shiftLight ? `${pct}%·提` : `${pct}%`;
+      if (sl) sl.value = String(pct);
+      if (!silent) audio.click();
+    }
+
+    function setBrushAngle(deg, silent = false) {
+      const norm = ((Math.round(deg) % 180) + 180) % 180;
+      if (norm === game.brushAngleDeg) return;
+      game.brushAngleDeg = norm;
+      game.hudFade = 1.0;
+      const el = document.getElementById('angleVal');
+      const sl = document.getElementById('angleSlider');
+      if (el) el.textContent = `${norm}°`;
+      if (sl) sl.value = String(norm);
+      if (!silent) audio.click();
+    }
+
+    function dipInk(silent = false) {
+      if (game.inkPool < 0.08) {
+        game.inkPool = 0.25;
+        toast('砚池渐干，已添清水微润', 1.2);
+      }
+      const stone = INKSTONES[save.equippedInkstone] || INKSTONES.stone_clay;
+      const take = Math.min(game.inkPool, 0.22 / stone.keepWet);
+      game.inkPool = Math.max(0.18, game.inkPool - take * 0.45);
+      game.inkLoad = 1.0;
+      game.hudFade = 1.0;
+      drawInkstone();
+      updateBenchHUD();
+      if (!silent) { audio.dip(); toast('蘸墨饱满', 0.9); }
+    }
+
+    function markInkMask(x, y, r) {
+      const s = MASK_N / WSIZE;
+      const cx = x * s, cy = y * s, rr = Math.max(0.8, r * s);
+      const x0 = Math.max(0, Math.floor(cx - rr));
+      const y0 = Math.max(0, Math.floor(cy - rr));
+      const x1 = Math.min(MASK_N - 1, Math.ceil(cx + rr));
+      const y1 = Math.min(MASK_N - 1, Math.ceil(cy + rr));
+      const r2 = rr * rr;
+      for (let py = y0; py <= y1; py++) {
+        for (let px = x0; px <= x1; px++) {
+          if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= r2) {
+            inkMask[py * MASK_N + px] = 1;
+          }
+        }
+      }
+    }
+
+    // Authentic multi-bristle calligraphic brush dab with oblique tip angle, pressure taper & 飞白
+    function stampBrushDab(x, y, pressure, speed) {
+      const brush = BRUSHES[save.equippedBrush] || BRUSHES.brush_jian;
+      const paper = PAPERS[save.equippedPaper] || PAPERS.paper_bamboo;
+      const ink = INKS[save.equippedInk] || INKS.ink_basic;
+      const tone = INK_TONES[game.inkTone] || INK_TONES.nong;
+
+      const speedThin = clamp(1 - speed * 0.018, 0.54, 1.0);
+      const r = lerp(brush.minR, brush.maxR, Math.pow(pressure, 0.85)) * speedThin;
+      const angRad = (game.brushAngleDeg * Math.PI) / 180;
+      const nx = Math.cos(angRad), ny = Math.sin(angRad);
+      const dry = game.inkLoad < brush.split || speed > 22;
+
+      inkCtx.save();
+      traceFormatClip(inkCtx, game.activeDraft.format);
+      inkCtx.clip();
+
+      // 7-bristle tuft creates realistic dry-brush 飞白 streaks when inkLoad drops or sweeping rapidly
+      const bristles = dry ? 7 : 5;
+      const [ir, ig, ib] = ink.rgb;
+      for (let b = 0; b < bristles; b++) {
+        const frac = bristles === 1 ? 0 : (b / (bristles - 1) - 0.5) * 2; // -1..1
+        // Drop outer bristles stochastically when dry for genuine 飞白!
+        if (dry && Math.random() < (1 - game.inkLoad) * (0.35 + Math.abs(frac) * 0.55)) continue;
+        const bx = x + nx * frac * r * 0.62;
+        const by = y + ny * frac * r * 0.62;
+        const br = Math.max(0.8, r * (dry ? 0.34 : 0.66) * (1 - Math.abs(frac) * 0.24));
+        const a = clamp(tone.alpha * ink.richness * (dry ? (0.45 + game.inkLoad * 0.55) : 0.92), 0.12, 0.96);
+        inkCtx.fillStyle = `rgba(${ir},${ig},${ib},${a.toFixed(3)})`;
+        inkCtx.beginPath();
+        inkCtx.ellipse(bx, by, br * 1.12, br * 0.78, angRad, 0, Math.PI * 2);
+        inkCtx.fill();
+      }
+      inkCtx.restore();
+
+      markInkMask(x, y, r * 0.92);
+      if (dry) game.dryMarks++;
+      game.pressMin = Math.min(game.pressMin, pressure);
+      game.pressMax = Math.max(game.pressMax, pressure);
+
+      // Capillary ink bleed drop on absorbent Xuan paper
+      if (paper.bleed >= 0.18 && pressure > 0.62 && game.inkLoad > 0.32 && Math.random() < 0.22) {
+        game.bleedDrops.push({ x, y, r: r * 0.72, maxR: r * (1.15 + paper.bleed * 0.55), alpha: 0.045 * tone.bleedMul * ink.richness, rgb: ink.rgb, life: 14 });
+      }
+    }
+
+    function stepBrushTo(hx, hy, dt, forcePress = null) {
+      const brush = BRUSHES[save.equippedBrush] || BRUSHES.brush_jian;
+      const stone = INKSTONES[save.equippedInkstone] || INKSTONES.stone_clay;
+      game.handX = clamp(hx, 0, WSIZE);
+      game.handY = clamp(hy, 0, WSIZE);
+
+      // Spring-lagged brush tip chase for graceful curves
+      const lag = clamp(brush.elasticity + dt * 12, 0.25, 0.92);
+      game.tipX = lerp(game.tipX, game.handX, lag);
+      game.tipY = lerp(game.tipY, game.handY, lag);
+
+      const dx = game.tipX - game.lastTipX;
+      const dy = game.tipY - game.lastTipY;
+      const dist = Math.hypot(dx, dy);
+      const effP = forcePress !== null ? clamp(forcePress, 0.14, 1.0) : getEffectivePressure();
+
+      if (dist < 0.8) {
+        game.holdTime += dt;
+        if (game.holdTime > 0.09) {
+          stampBrushDab(game.tipX, game.tipY, Math.min(1, effP * 1.12), 0.2);
+          previewDirty = true;
+        }
+        return;
+      }
+      game.holdTime = 0;
+      const steps = Math.max(1, Math.ceil(dist / 1.8));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        stampBrushDab(lerp(game.lastTipX, game.tipX, t), lerp(game.lastTipY, game.tipY, t), effP, dist);
+      }
+      const drain = (dist * 0.00145 * (0.65 + effP * 0.7)) / (brush.inkCap * stone.keepWet);
+      game.inkLoad = clamp(game.inkLoad - drain, 0.08, 1.0);
+      game.lastTipX = game.tipX;
+      game.lastTipY = game.tipY;
+      audio.brushSweep(dist, effP, game.inkLoad < brush.split);
+      previewDirty = true;
+    }
+
+    function computeAccuracy() {
+      let target = 0, hit = 0, painted = 0;
+      for (let i = 0; i < MASK_N * MASK_N; i++) {
+        const g = guideMask[i], k = inkMask[i];
+        if (g) { target++; if (k) hit++; }
+        if (k) painted++;
+      }
+      if (!target || !painted) return { acc: 0, cov: 0, prec: 0, target, painted };
+      const cov = hit / target;
+      const prec = hit / painted;
+      const f1 = (cov + prec) > 0 ? (2 * cov * prec) / (cov + prec) : 0;
+      return { acc: clamp(f1, 0, 1), cov, prec, target, painted };
+    }
+
+    function updateBenchHUD() {
+      const m = computeAccuracy();
+      document.getElementById('inkLoadText').textContent = `${Math.round(game.inkLoad * 100)}%`;
+      document.getElementById('inkLoadFill').style.width = `${Math.round(game.inkLoad * 100)}%`;
+      document.getElementById('inkPoolText').textContent = `${Math.round(game.inkPool * 100)}%`;
+      document.getElementById('inkPoolFill').style.width = `${Math.round(game.inkPool * 100)}%`;
+      document.getElementById('accText').textContent = `${Math.round(m.acc * 100)}%`;
+      document.getElementById('accFill').style.width = `${Math.round(m.acc * 100)}%`;
+    }
+
+    function renderWritingFrame(tsSec) {
+      const ctx = writeCtx;
+      ctx.clearRect(0, 0, WSIZE, WSIZE);
+      ctx.drawImage(paperCanvas, 0, 0);
+      ctx.drawImage(guideCanvas, 0, 0);
+      ctx.drawImage(inkCanvas, 0, 0);
+
+      // Animated 永字八法 ghost brush demo
+      if (game.demoAnim) {
+        const elapsed = Math.max(0, tsSec - game.demoAnim.start);
+        const dur = 1.65;
+        if (elapsed >= dur) {
+          game.demoAnim = null;
+        } else {
+          const pts = game.demoAnim.path;
+          const prog = clamp(elapsed / dur, 0, 1);
+          const maxSeg = prog * (pts.length - 1);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(196, 50, 36, 0.72)';
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          for (let i = 0; i < Math.min(pts.length - 1, Math.ceil(maxSeg)); i++) {
+            const p0 = pts[i], p1 = pts[i + 1];
+            const segT = clamp(maxSeg - i, 0, 1);
+            const x0 = 64 + p0[0] * 472, y0 = 64 + p0[1] * 472;
+            const x1 = 64 + lerp(p0[0], p1[0], segT) * 472;
+            const y1 = 64 + lerp(p0[1], p1[1], segT) * 472;
+            ctx.lineWidth = lerp(4, 24, (p0[2] + p1[2]) * 0.5);
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          }
+          const idx = clamp(Math.floor(maxSeg), 0, pts.length - 2);
+          const lt = clamp(maxSeg - idx, 0, 1);
+          const gx = 64 + lerp(pts[idx][0], pts[idx + 1][0], lt) * 472;
+          const gy = 64 + lerp(pts[idx][1], pts[idx + 1][1], lt) * 472;
+          ctx.fillStyle = '#c43224';
+          ctx.beginPath(); ctx.arc(gx, gy, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Live articulated calligraphy brush cursor
+      const brush = BRUSHES[save.equippedBrush] || BRUSHES.brush_jian;
+      const effP = getEffectivePressure();
+      const bx = game.pointerDown ? game.tipX : game.hoverX;
+      const by = game.pointerDown ? game.tipY : game.hoverY;
+      const rad = (game.brushAngleDeg * Math.PI) / 180;
+      const lift = game.pointerDown ? 0 : 6;
+      const tuftW = lerp(5, 16, effP);
+
+      ctx.save();
+      ctx.translate(bx, by - lift);
+      // Soft contact shadow
+      ctx.fillStyle = 'rgba(20, 12, 6, 0.22)';
+      ctx.beginPath(); ctx.ellipse(14, -18, 8, 28, 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(rad * 0.45 + 0.48);
+      // Bristle tuft
+      ctx.fillStyle = game.inkLoad > 0.25 ? brush.tip : '#8a7a68';
+      ctx.beginPath();
+      ctx.moveTo(0, 2);
+      ctx.quadraticCurveTo(-tuftW * 0.65, -14, -tuftW * 0.52, -32);
+      ctx.lineTo(tuftW * 0.52, -32);
+      ctx.quadraticCurveTo(tuftW * 0.65, -14, 0, 2);
+      ctx.closePath();
+      ctx.fill();
+      // Ox-horn ferrule & bamboo/sandalwood shaft
+      ctx.fillStyle = '#d4a246';
+      ctx.fillRect(-tuftW * 0.55, -40, tuftW * 1.1, 8);
+      ctx.fillStyle = brush.shaft;
+      ctx.strokeStyle = '#1e1610'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(-6.5, -138, 13, 100, 4); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Compact floating pill while writing or adjusting controls
+      if (game.pointerDown || game.hudFade > 0) {
+        const alpha = game.pointerDown ? 0.92 : clamp(game.hudFade / 0.35, 0, 0.92);
+        const pw = 224, ph = 26, px = (WSIZE - pw) / 2, py = 14;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(28, 20, 14, 0.88)';
+        ctx.strokeStyle = 'rgba(212, 162, 70, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 13); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f6eedc';
+        ctx.font = '12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(`锋 ${game.brushAngleDeg}°`, px + 12, py + ph / 2 + 0.5);
+        ctx.fillText(`按 ${Math.round(effP * 100)}%${game.shiftLight ? '提' : ''}`, px + 68, py + ph / 2 + 0.5);
+        ctx.fillText(`墨 ${Math.round(game.inkLoad * 100)}%`, px + 144, py + ph / 2 + 0.5);
+        ctx.restore();
+      }
+    }
+
+    function renderMountedPreview(targetCanvas, withSeal = true) {
+      const ctx = targetCanvas.getContext('2d');
+      const W = targetCanvas.width, H = targetCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(paperCanvas, 0, 0, W, H);
+      ctx.drawImage(inkCanvas, 0, 0, W, H);
+      if (withSeal) {
+        const fmt = game.activeDraft.format;
+        const sx = fmt === 'fan' ? W * 0.19 : fmt === 'tiaoping' ? W * 0.30 : W * 0.14;
+        const sy = fmt === 'fan' ? H * 0.50 : fmt === 'plaque' ? H * 0.55 : H * 0.74;
+        const sw = Math.round(W * 0.085);
+        ctx.fillStyle = '#b92e20';
+        ctx.beginPath(); ctx.roundRect(sx, sy, sw, sw, 2); ctx.fill();
+        ctx.fillStyle = '#fbf4e6';
+        ctx.font = `700 ${Math.round(sw * 0.36)}px "STSong", serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('翰墨', sx + sw / 2, sy + sw / 2 + 0.5);
+      }
+    }
+
+    // Interactive mini inkstone (drag to grind, click to dip)
+    const inkstoneCanvas = document.getElementById('inkstone-canvas');
+    const inkstoneCtx = inkstoneCanvas.getContext('2d');
+    let grindingInk = false;
+    function drawInkstone() {
+      const W = inkstoneCanvas.width, H = inkstoneCanvas.height;
+      const st = INKSTONES[save.equippedInkstone] || INKSTONES.stone_clay;
+      inkstoneCtx.fillStyle = st.id === 'stone_duan' ? '#362e36' : st.id === 'stone_she' ? '#2c3234' : '#433c36';
+      inkstoneCtx.fillRect(0, 0, W, H);
+      inkstoneCtx.strokeStyle = 'rgba(255,255,255,0.12)'; inkstoneCtx.lineWidth = 3;
+      inkstoneCtx.strokeRect(6, 6, W - 12, H - 12);
+      // Ink pool sheen
+      const rad = 18 + game.inkPool * 24;
+      const g = inkstoneCtx.createRadialGradient(W * 0.5, H * 0.56, 3, W * 0.5, H * 0.56, rad);
+      g.addColorStop(0, '#0a0909');
+      g.addColorStop(0.7, '#191819');
+      g.addColorStop(1, 'rgba(30,28,26,0)');
+      inkstoneCtx.fillStyle = g;
+      inkstoneCtx.beginPath(); inkstoneCtx.ellipse(W * 0.5, H * 0.56, rad, rad * 0.72, 0, 0, Math.PI * 2); inkstoneCtx.fill();
+      // Subtle specular highlight
+      inkstoneCtx.fillStyle = `rgba(255,255,255,${(0.14 + game.inkPool * 0.16).toFixed(2)})`;
+      inkstoneCtx.beginPath(); inkstoneCtx.ellipse(W * 0.44, H * 0.48, 9, 4, -0.4, 0, Math.PI * 2); inkstoneCtx.fill();
+    }
+    inkstoneCanvas.addEventListener('pointerdown', () => {
+      audio.init();
+      grindingInk = true;
+      dipInk(false);
+    });
+    inkstoneCanvas.addEventListener('pointermove', () => {
+      if (!grindingInk) return;
+      const st = INKSTONES[save.equippedInkstone] || INKSTONES.stone_clay;
+      game.inkPool = clamp(game.inkPool + 0.028 * st.grindRate, 0, 1);
+      audio.grind();
+      drawInkstone();
+      updateBenchHUD();
+    });
+    window.addEventListener('pointerup', () => { grindingInk = false; });
+
+    function finishArtwork() {
+      const m = computeAccuracy();
+      const variance = clamp(game.pressMax - game.pressMin, 0, 1);
+      const paper = PAPERS[save.equippedPaper] || PAPERS.paper_bamboo;
+      const bonus = (game.guideMode === 'blank' ? 0.12 : 0) + (variance > 0.28 ? 0.08 : 0) + (game.dryMarks > 4 ? 0.05 : 0);
+      const score = clamp(m.acc + bonus, 0, 1);
+      let grade = '丙', gMul = 0.55;
+      if (score >= 0.72) { grade = '甲上'; gMul = 1.45; }
+      else if (score >= 0.52) { grade = '甲'; gMul = 1.2; }
+      else if (score >= 0.30) { grade = '乙'; gMul = 0.9; }
+      const reward = Math.max(18, Math.round((game.activeDraft.reward || 40) * gMul * paper.rewardMul));
+      save.silver += reward;
+      if (game.activeDraft.kind === 'yufa' && !save.completedYufa.includes(game.activeDraft.id)) {
+        save.completedYufa.push(game.activeDraft.id);
+        checkAutoUnlockScripts();
+      }
+      if (game.activeDraft.kind === 'comm' && !save.completedComm.includes(game.activeDraft.id)) {
+        save.completedComm.push(game.activeDraft.id);
+      }
+      const exp = document.createElement('canvas'); exp.width = 480; exp.height = 480;
+      renderMountedPreview(exp, true);
+      const dataUrl = exp.toDataURL('image/png');
+      game.lastDataUrl = dataUrl;
+      save.album.unshift({
+        title: game.activeDraft.title,
+        text: game.activeDraft.text,
+        script: SCRIPTS[game.activeDraft.script].short,
+        format: FORMATS[game.activeDraft.format].name,
+        grade, reward, dataUrl, ts: Date.now(),
+      });
+      if (save.album.length > 24) save.album.pop();
+      persist();
+      syncTopBar();
+      audio.guqin();
+      document.getElementById('resTitle').textContent = `${game.activeDraft.title}「${game.activeDraft.text}」`;
+      document.getElementById('resGrade').textContent = grade;
+      document.getElementById('result-img').src = dataUrl;
+      document.getElementById('resStats').textContent = `形神契合 ${Math.round(m.acc * 100)}% · 提按幅度 ${Math.round(variance * 100)}%`;
+      document.getElementById('resReward').textContent = `+${reward} 两`;
+      document.getElementById('resultModal').classList.remove('hidden');
+      renderAlbum();
+      return { grade, reward, acc: m.acc, score };
+    }
+
+    function checkAutoUnlockScripts() {
+      const done = save.completedYufa.length;
+      Object.values(SCRIPTS).forEach(sc => {
+        if (!save.unlockedScripts.includes(sc.id) && done >= sc.lessonsNeeded && sc.lessonsNeeded > 0) {
+          save.unlockedScripts.push(sc.id);
+          toast(`已习得「${sc.name}」！`, 2.2);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. FOUR-TREASURES HI-DPI 青绿山水古舆图
+    // =========================================================================
+    const mapCanvas = document.getElementById('map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    const mapBaseCanvas = document.createElement('canvas');
+    const mapBaseCtx = mapBaseCanvas.getContext('2d');
+    let mapBaseKey = '', mapLogicalW = 840, mapLogicalH = 580, mapDpr = 1;
+
+    const CHINA_MAINLAND = [
+      [121.2,53.3],[123.5,53.5],[126.0,52.8],[127.6,50.2],[130.5,48.0],[133.2,48.2],[134.9,48.3],[134.2,46.8],[133.6,45.1],[131.5,45.0],
+      [131.2,43.3],[130.6,42.4],[128.8,41.9],[126.8,41.4],[124.4,40.0],[122.4,39.2],[121.2,38.7],[121.6,39.8],[122.2,40.8],[120.8,40.6],
+      [119.5,39.8],[118.4,39.1],[117.7,38.9],[118.2,38.1],[119.3,37.5],[120.8,37.8],[122.5,37.4],[121.9,36.7],[120.4,36.0],[119.5,35.1],
+      [120.2,34.1],[120.9,33.0],[121.9,31.8],[121.9,30.9],[120.7,30.3],[122.2,29.8],[121.7,28.6],[120.7,27.5],[119.8,26.2],[118.6,24.8],
+      [117.4,23.8],[116.1,22.9],[114.6,22.5],[113.5,22.1],[112.1,21.6],[110.8,21.2],[110.1,20.2],[109.7,20.9],[109.1,21.5],[108.1,21.5],
+      [106.8,22.5],[105.0,22.8],[102.6,22.5],[100.8,21.2],[99.1,22.4],[97.9,24.3],[98.5,26.8],[97.4,28.3],[95.0,29.1],[92.1,27.8],
+      [88.9,27.3],[85.4,28.2],[81.6,30.2],[79.0,32.0],[77.6,34.6],[74.9,37.2],[73.6,39.4],[75.8,40.9],[79.2,42.3],[80.4,44.6],
+      [83.1,46.9],[86.0,48.8],[87.8,49.1],[90.8,47.4],[94.8,44.8],[98.6,42.8],[103.5,42.0],[108.2,42.6],[111.8,43.8],[115.6,45.2],
+      [117.6,47.0],[115.6,47.9],[118.4,49.5],[119.8,51.4],
+    ];
+    const TAIWAN_ISLAND = [[121.5,25.2],[122.0,24.9],[121.7,23.8],[121.3,22.8],[120.8,21.9],[120.3,22.4],[120.1,23.5],[120.6,24.6],[121.1,25.1]];
+    const HAINAN_ISLAND = [[110.2,20.1],[110.9,19.8],[110.7,19.0],[109.7,18.2],[108.8,18.6],[108.7,19.4],[109.3,19.9]];
+    const MAP_RIVERS = [
+      { color: '#b08949', glow: 'rgba(196,162,96,0.34)', width: 2.3, pts: [[95.8,35.1],[99.4,34.4],[101.6,35.6],[103.8,36.0],[106.2,38.4],[107.6,40.4],[109.8,40.6],[111.3,39.8],[110.7,37.2],[110.3,34.6],[112.4,34.8],[114.3,34.9],[116.4,36.2],[118.1,37.2],[119.1,37.8]] },
+      { color: '#46746b', glow: 'rgba(84,134,122,0.32)', width: 2.8, pts: [[91.4,33.4],[95.0,32.0],[98.2,29.8],[100.1,27.1],[101.8,26.5],[104.2,28.6],[106.6,29.5],[108.9,30.8],[111.3,30.7],[112.8,29.6],[114.3,30.6],[116.0,29.8],[117.3,30.7],[118.8,32.1],[120.5,31.9],[121.8,31.3]] },
+      { color: '#528078', glow: 'rgba(84,134,122,0.24)', width: 1.7, pts: [[104.5,24.8],[106.8,23.8],[109.1,23.4],[111.3,23.4],[113.0,22.8],[113.7,22.3]] },
+      { color: '#587d76', glow: 'rgba(92,132,124,0.22)', width: 1.5, pts: [[124.5,45.2],[126.7,45.8],[129.6,46.3],[132.4,47.4],[134.5,48.2]] },
+    ];
+    const GREAT_WALL = [[98.3,39.8],[101.2,38.6],[104.1,38.1],[106.9,37.9],[109.8,38.3],[112.3,39.8],[114.6,40.4],[116.2,40.4],[118.0,40.3],[119.8,40.0]];
+    const MAP_MOUNTAINS = [
+      [81.5,35.8,1.0,'west'],[85.0,35.6,1.1,'west'],[89.2,36.0,1.0,'west'],[94.0,35.8,0.9,'west'],
+      [84.2,30.8,1.2,'snow'],[87.6,29.2,1.35,'snow'],[91.2,29.7,1.15,'snow'],
+      [81.8,42.6,0.95,'ochre'],[86.0,43.4,1.05,'ochre'],[97.0,38.8,0.9,'ochre'],
+      [107.2,33.8,0.85,'jade'],[109.6,33.9,0.92,'jade'],[113.6,36.6,0.85,'ochre'],
+      [121.4,48.2,0.9,'pine'],[127.8,42.6,0.95,'pine'],[116.8,27.6,0.7,'jade'],[114.4,25.4,0.7,'jade'],
+    ];
+    const MAP_EDGES = [['huzhou','xuancheng'],['xuancheng','huizhou'],['huizhou','zhaoqing'],['huzhou','liulichang']];
+
+    function projectLonLat(lon, lat, W, H) {
+      const minLon = 72.5, maxLon = 136.0, minLat = 17.4, maxLat = 54.2, cosLat = 0.82;
+      const spanX = (maxLon - minLon) * cosLat, spanY = maxLat - minLat;
+      const s = Math.min((W * 0.86) / spanX, (H * 0.82) / spanY);
+      const midX = (minLon + maxLon) * 0.5 * cosLat, midY = (minLat + maxLat) * 0.5;
+      return { x: W * 0.50 + (lon * cosLat - midX) * s, y: H * 0.52 - (lat - midY) * s };
+    }
+    function tracePoly(ctx, pts, W, H) {
+      pts.forEach(([lo, la], i) => { const p = projectLonLat(lo, la, W, H); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.closePath();
+    }
+    function traceSmooth(ctx, pts, W, H) {
+      const sp = pts.map(([lo, la]) => projectLonLat(lo, la, W, H));
+      ctx.moveTo(sp[0].x, sp[0].y);
+      for (let i = 1; i < sp.length - 1; i++) {
+        ctx.quadraticCurveTo(sp[i].x, sp[i].y, (sp[i].x + sp[i + 1].x) * 0.5, (sp[i].y + sp[i + 1].y) * 0.5);
+      }
+      ctx.lineTo(sp[sp.length - 1].x, sp[sp.length - 1].y);
+    }
+    function drawMtPeak(ctx, x, y, sc, tint) {
+      const w = 22 * sc, h = 15 * sc;
+      const c = tint === 'snow' ? { l: '#7f9996', r: '#b5c2be', cap: 'rgba(250,247,238,0.82)' }
+        : tint === 'ochre' ? { l: '#9d8258', r: '#c9b086', cap: null }
+        : tint === 'west' ? { l: '#6e8c88', r: '#a9b6a4', cap: 'rgba(246,241,229,0.5)' }
+        : tint === 'pine' ? { l: '#5d7c6d', r: '#8ea692', cap: null }
+        : { l: '#4e796d', r: '#88a895', cap: null };
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = c.l; ctx.beginPath(); ctx.moveTo(-w * 0.62, h * 0.34); ctx.quadraticCurveTo(-w * 0.16, -h * 0.25, 0, -h * 0.72); ctx.lineTo(-w * 0.08, h * 0.36); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c.r; ctx.beginPath(); ctx.moveTo(0, -h * 0.72); ctx.quadraticCurveTo(w * 0.22, -h * 0.24, w * 0.62, h * 0.34); ctx.lineTo(-w * 0.08, h * 0.36); ctx.closePath(); ctx.fill();
+      if (c.cap) { ctx.fillStyle = c.cap; ctx.beginPath(); ctx.moveTo(-w * 0.18, -h * 0.32); ctx.lineTo(0, -h * 0.72); ctx.lineTo(w * 0.18, -h * 0.30); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(56,44,32,0.55)'; ctx.lineWidth = Math.max(0.75, 0.9 * sc);
+      ctx.beginPath(); ctx.moveTo(-w * 0.62, h * 0.34); ctx.quadraticCurveTo(-w * 0.16, -h * 0.25, 0, -h * 0.72); ctx.quadraticCurveTo(w * 0.22, -h * 0.24, w * 0.62, h * 0.34); ctx.stroke();
+      ctx.restore();
+    }
+
+    function syncMapSize() {
+      const w = Math.round(mapCanvas.clientWidth) || 900;
+      const h = Math.round(mapCanvas.clientHeight) || 700;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (mapCanvas.width !== pw || mapCanvas.height !== ph || mapLogicalW !== w || mapLogicalH !== h || mapDpr !== dpr) {
+        mapCanvas.width = pw; mapCanvas.height = ph; mapLogicalW = w; mapLogicalH = h; mapDpr = dpr; mapBaseKey = '';
+      }
+      const key = `${w}x${h}@${dpr}`;
+      if (mapBaseKey !== key) { bakeMapBase(w, h, dpr); mapBaseKey = key; }
+    }
+
+    function bakeMapBase(W, H, dpr) {
+      mapBaseCanvas.width = Math.round(W * dpr); mapBaseCanvas.height = Math.round(H * dpr);
+      const ctx = mapBaseCtx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = ctx.createRadialGradient(W * 0.44, H * 0.42, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      bg.addColorStop(0, '#f4ebd7'); bg.addColorStop(0.62, '#e8dcc3'); bg.addColorStop(1, '#d8c9aa');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const sea = ctx.createRadialGradient(W * 0.78, H * 0.66, 20, W * 0.78, H * 0.66, Math.max(W, H) * 0.56);
+      sea.addColorStop(0, 'rgba(164,190,184,0.46)'); sea.addColorStop(1, 'rgba(182,202,196,0)');
+      ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+      // Fish-scale waves
+      ctx.strokeStyle = 'rgba(72,108,104,0.16)'; ctx.lineWidth = 0.85;
+      for (let wy = Math.round(H * 0.30); wy < H - 18; wy += 16) {
+        const off = ((wy / 16) % 2) * 14;
+        for (let wx = Math.round(W * 0.52) + off; wx < W - 16; wx += 28) {
+          ctx.beginPath(); ctx.arc(wx, wy, 10, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        }
+      }
+      const landPath = () => { ctx.beginPath(); tracePoly(ctx, CHINA_MAINLAND, W, H); tracePoly(ctx, TAIWAN_ISLAND, W, H); tracePoly(ctx, HAINAN_ISLAND, W, H); };
+      [16, 9, 4].forEach((lw, i) => { ctx.strokeStyle = `rgba(74,114,108,${0.06 + i * 0.04})`; ctx.lineWidth = lw; ctx.lineJoin = 'round'; landPath(); ctx.stroke(); });
+      ctx.save(); ctx.shadowColor = 'rgba(42,30,18,0.22)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.fillStyle = '#e7d9bc'; landPath(); ctx.fill(); ctx.restore();
+      ctx.save(); landPath(); ctx.clip();
+      ctx.fillStyle = '#e6d8ba'; ctx.fillRect(0, 0, W, H);
+      [[89,33,0.22,'rgba(116,152,146,0.24)'],[86,41,0.16,'rgba(196,156,98,0.22)'],[125,46,0.16,'rgba(104,142,122,0.22)'],[115,28,0.2,'rgba(88,138,122,0.20)']].forEach(([lo, la, r, col]) => {
+        const p = projectLonLat(lo, la, W, H), g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, Math.max(W, H) * r);
+        g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      });
+      ctx.strokeStyle = 'rgba(110,86,58,0.08)'; ctx.lineWidth = 0.7;
+      for (let gx = 40; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 40; gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      [...MAP_MOUNTAINS].sort((a, b) => b[1] - a[1]).forEach(([lo, la, sc, tint]) => {
+        const p = projectLonLat(lo, la, W, H); drawMtPeak(ctx, p.x, p.y, sc * Math.max(0.72, Math.min(1.12, W / 860)), tint);
+      });
+      ctx.strokeStyle = 'rgba(84,62,42,0.58)'; ctx.lineWidth = 1.5; ctx.beginPath(); traceSmooth(ctx, GREAT_WALL, W, H); ctx.stroke();
+      ctx.lineWidth = 3; ctx.setLineDash([2, 6]); ctx.beginPath(); traceSmooth(ctx, GREAT_WALL, W, H); ctx.stroke(); ctx.setLineDash([]);
+      MAP_RIVERS.forEach(rv => {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = rv.glow; ctx.lineWidth = rv.width * 2.6; ctx.beginPath(); traceSmooth(ctx, rv.pts, W, H); ctx.stroke();
+        ctx.strokeStyle = rv.color; ctx.lineWidth = rv.width; ctx.beginPath(); traceSmooth(ctx, rv.pts, W, H); ctx.stroke();
+      });
+      ctx.restore();
+      ctx.strokeStyle = '#5a422b'; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; landPath(); ctx.stroke();
+      // Sea labels
+      ctx.fillStyle = 'rgba(56,88,84,0.46)'; ctx.font = '600 12px "STKaiti", "STSong", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      [{t:'渤海',lo:119.6,la:38.8},{t:'黄海',lo:123.6,la:34.4},{t:'东海',lo:125.0,la:28.4},{t:'南海',lo:115.6,la:19.6}].forEach(s => {
+        const p = projectLonLat(s.lo, s.la, W, H); Array.from(s.t).forEach((ch, i) => ctx.fillText(ch, p.x, p.y + i * 14));
+      });
+      // Scroll border
+      ctx.strokeStyle = 'rgba(92,68,44,0.52)'; ctx.lineWidth = 1.5; ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.strokeStyle = 'rgba(138,108,72,0.38)'; ctx.lineWidth = 0.9; ctx.strokeRect(13, 13, W - 26, H - 26);
+      // Title cartouche (responsive)
+      ctx.save();
+      if (W < 540) {
+        const cx0 = 20, cy0 = 20, cw = Math.min(196, W - 40), ch = 36;
+        ctx.fillStyle = 'rgba(250,243,228,0.9)'; ctx.strokeStyle = '#7c5e3e'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2b2119'; ctx.font = '400 17px "峄山碑篆体", "STKaiti", serif'; ctx.textAlign = 'left';
+        ctx.fillText('九州访宝图', cx0 + 12, cy0 + ch / 2 + 1);
+        ctx.fillStyle = '#b92e20'; ctx.beginPath(); ctx.roundRect(cx0 + cw - 30, cy0 + 8, 20, 20, 2); ctx.fill();
+        ctx.fillStyle = '#fbf3e4'; ctx.font = '700 8px "STSong", serif'; ctx.textAlign = 'center'; ctx.fillText('文房', cx0 + cw - 20, cy0 + 18.5);
+      } else {
+        const cx0 = 28, cy0 = 26, cw = 54, ch = Math.min(204, H * 0.42);
+        ctx.fillStyle = 'rgba(250,243,228,0.88)'; ctx.strokeStyle = '#7c5e3e'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(154,122,82,0.45)'; ctx.lineWidth = 0.8; ctx.strokeRect(cx0 + 4, cy0 + 4, cw - 8, ch - 8);
+        ctx.fillStyle = '#2b2119'; ctx.font = '400 22px "峄山碑篆体", "STKaiti", serif'; ctx.textAlign = 'center';
+        const stepY = Math.min(28, (ch - 56) / 5);
+        ['九','州','访','宝','图'].forEach((tCh, i) => ctx.fillText(tCh, cx0 + cw / 2, cy0 + 24 + i * stepY));
+        const sy = cy0 + ch - 30;
+        ctx.fillStyle = '#b92e20'; ctx.beginPath(); ctx.roundRect(cx0 + cw / 2 - 10, sy, 20, 20, 2); ctx.fill();
+        ctx.fillStyle = '#fbf3e4'; ctx.font = '700 8px "STSong", serif'; ctx.fillText('文房', cx0 + cw / 2, sy + 10.5);
+        ctx.fillStyle = '#6b533b'; ctx.font = '600 12px "STSong", serif'; ctx.textAlign = 'left';
+        ctx.fillText('湖笔 · 宣纸 · 徽墨 · 端砚', cx0 + cw + 14, cy0 + 18);
+        ctx.fillStyle = 'rgba(107,83,59,0.68)'; ctx.font = '500 11px "STSong", serif';
+        ctx.fillText('点按地标启程采风购宝', cx0 + cw + 14, cy0 + 36);
+      }
+      ctx.restore();
+      // Compass rose
+      const compX = 56, compY = H - 56, compR = 24;
+      ctx.save(); ctx.translate(compX, compY);
+      ctx.fillStyle = 'rgba(250,243,228,0.82)'; ctx.strokeStyle = 'rgba(116,86,52,0.58)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, compR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        ctx.save(); ctx.rotate((i * Math.PI) / 4);
+        const len = i % 2 === 0 ? compR - 7 : compR - 12;
+        ctx.fillStyle = i === 0 ? '#c43224' : i % 2 === 0 ? '#4d3a28' : '#9c8260';
+        ctx.beginPath(); ctx.moveTo(0, -len); ctx.lineTo(3, 0); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#5a422b'; ctx.font = '700 9.5px "STSong", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('北', 0, -compR - 7); ctx.fillText('南', 0, compR + 8); ctx.fillText('东', compR + 8, 1); ctx.fillText('西', -compR - 8, 1);
+      ctx.restore();
+    }
+
+    function getRegionLayout(r, W, H) {
+      const p = projectLonLat(r.lon, r.lat, W, H);
+      const compact = W < 540;
+      const bw = compact ? 74 : 114;
+      const bh = compact ? 22 : 36;
+      const offX = compact ? (r.labelOffset[0] < 0 ? -bw - 18 : 18) : r.labelOffset[0];
+      const offY = compact ? (r.id === 'xuancheng' ? -30 : r.id === 'huizhou' ? 16 : r.id === 'huzhou' ? -10 : r.id === 'zhaoqing' ? 14 : -14) : r.labelOffset[1];
+      return { px: p.x, py: p.y, bx: clamp(p.x + offX, 18, W - bw - 18), by: clamp(p.y + offY, 18, H - bh - 18), bw, bh, compact };
+    }
+
+    function drawChinaMap(tSec = performance.now() * 0.001) {
+      syncMapSize();
+      const W = mapLogicalW, H = mapLogicalH, ctx = mapCtx;
+      ctx.setTransform(mapDpr, 0, 0, mapDpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(mapBaseCanvas, 0, 0, W, H);
+
+      // Travel edges
+      MAP_EDGES.forEach(([idA, idB], idx) => {
+        const a = REGIONS.find(r => r.id === idA), b = REGIONS.find(r => r.id === idB);
+        if (!a || !b) return;
+        const pa = projectLonLat(a.lon, a.lat, W, H), pb = projectLonLat(b.lon, b.lat, W, H);
+        const mx = (pa.x + pb.x) * 0.5 + (idx % 2 === 0 ? -16 : 16);
+        const my = (pa.y + pb.y) * 0.5 + (idx % 2 === 0 ? 10 : -12);
+        const open = save.unlockedRegions.includes(idA) && save.unlockedRegions.includes(idB);
+        ctx.save(); ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
+        if (open) {
+          ctx.strokeStyle = 'rgba(196,50,36,0.72)'; ctx.lineWidth = 1.8; ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(116,86,56,0.45)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.restore();
+      });
+
+      const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.1);
+      REGIONS.forEach(r => {
+        const lay = getRegionLayout(r, W, H);
+        const unlocked = save.unlockedRegions.includes(r.id);
+        const active = r.id === game.activeRegionId;
+        const hovered = r.id === game.hoverRegionId;
+        const ph = active || hovered ? 13 : 11.5;
+
+        ctx.save();
+        const ax = lay.px < lay.bx ? lay.bx : lay.px > lay.bx + lay.bw ? lay.bx + lay.bw : lay.bx + lay.bw * 0.5;
+        const ay = clamp(lay.py, lay.by + 6, lay.by + lay.bh - 6);
+        ctx.strokeStyle = active ? 'rgba(196,50,36,0.65)' : hovered ? 'rgba(176,126,42,0.72)' : 'rgba(98,76,52,0.42)';
+        ctx.lineWidth = active || hovered ? 1.4 : 1;
+        ctx.beginPath(); ctx.moveTo(lay.px, lay.py); ctx.lineTo(ax, ay); ctx.stroke();
+
+        if (active) {
+          ctx.strokeStyle = `rgba(196,50,36,${0.28 + pulse * 0.34})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(lay.px, lay.py, 17 + pulse * 6, 0, Math.PI * 2); ctx.stroke();
+        } else if (hovered) {
+          ctx.strokeStyle = 'rgba(210,156,54,0.68)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(lay.px, lay.py, 19, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        ctx.fillStyle = unlocked ? '#c43224' : '#7b6c5a';
+        ctx.strokeStyle = active ? '#580e08' : hovered ? '#d9a441' : unlocked ? '#7a1910' : '#4a3f34';
+        ctx.lineWidth = active || hovered ? 2.2 : 1.6;
+        ctx.beginPath(); ctx.roundRect(lay.px - ph, lay.py - ph, ph * 2, ph * 2, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fbf3e4'; ctx.font = `400 ${active || hovered ? 14 : 12}px "峄山碑篆体", "STSong", serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(r.tag, lay.px, lay.py + 0.5);
+
+        ctx.fillStyle = active ? 'rgba(255,249,236,0.96)' : 'rgba(250,243,228,0.92)';
+        ctx.strokeStyle = active ? '#b92e20' : hovered ? '#c79538' : '#9b7f5d';
+        ctx.lineWidth = active || hovered ? 1.5 : 1;
+        ctx.beginPath(); ctx.roundRect(lay.bx, lay.by, lay.bw, lay.bh, 4); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#2b2119'; ctx.textBaseline = 'middle';
+        if (lay.compact) {
+          ctx.textAlign = 'center'; ctx.font = '700 11px "STSong", serif';
+          ctx.fillText(unlocked ? r.name : `${r.name}🔒`, lay.bx + lay.bw / 2, lay.by + lay.bh / 2 + 0.5);
+        } else {
+          ctx.textAlign = 'left'; ctx.font = '700 11.5px "STSong", serif';
+          ctx.fillText(unlocked ? r.name : `${r.name} 🔒`, lay.bx + 7, lay.by + 12);
+          ctx.font = '500 9.5px "STSong", serif'; ctx.fillStyle = unlocked ? '#6b533b' : '#8f2e22';
+          ctx.fillText(unlocked ? `${r.treasure}之乡` : `盘缠 ${r.unlockCost} 两`, lay.bx + 7, lay.by + 26);
+        }
+        ctx.restore();
+      });
+    }
+
+    // Mini craft interaction on map side panel
+    const craftCanvas = document.getElementById('craft-canvas');
+    const craftCtx = craftCanvas.getContext('2d');
+    let crafting = false;
+    function drawCraftCanvas() {
+      const W = craftCanvas.width, H = craftCanvas.height;
+      const reg = REGIONS.find(r => r.id === game.activeRegionId) || REGIONS[0];
+      craftCtx.fillStyle = '#e7d9bc'; craftCtx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 160; i++) {
+        craftCtx.fillStyle = i % 2 === 0 ? 'rgba(110,84,50,0.08)' : 'rgba(255,255,244,0.16)';
+        craftCtx.fillRect(hash2(i, 3, 7) * W, hash2(i, 9, 13) * H, 12, 1.5);
+      }
+      const p = clamp(game.craftProgress / 100, 0, 1);
+      craftCtx.fillStyle = '#496f66';
+      craftCtx.fillRect(24, H - 22, (W - 48) * p, 8);
+      craftCtx.strokeStyle = '#6f563a'; craftCtx.strokeRect(24, H - 22, W - 48, 8);
+      const cx = lerp(64, W - 64, p);
+      craftCtx.fillStyle = reg.treasure === '徽墨' ? '#241f1c' : reg.treasure === '端砚' ? '#3d3440' : reg.treasure === '宣纸' ? '#fbf6eb' : '#7b5838';
+      craftCtx.strokeStyle = '#2b2016'; craftCtx.lineWidth = 2;
+      craftCtx.beginPath(); craftCtx.roundRect(cx - 32, 22, 64, 48, 6); craftCtx.fill(); craftCtx.stroke();
+      craftCtx.fillStyle = reg.treasure === '宣纸' ? '#2b2119' : '#faf2e2';
+      craftCtx.font = '700 14px "STSong", serif'; craftCtx.textAlign = 'center'; craftCtx.textBaseline = 'middle';
+      craftCtx.fillText(reg.treasure, cx, 46);
+    }
+    function advanceCraft(delta) {
+      const reg = REGIONS.find(r => r.id === game.activeRegionId) || REGIONS[0];
+      if (!save.unlockedRegions.includes(reg.id) || game.craftProgress >= 100) return;
+      game.craftProgress = clamp(game.craftProgress + delta, 0, 100);
+      document.getElementById('craftPct').textContent = `${Math.round(game.craftProgress)}%`;
+      drawCraftCanvas(); audio.grind();
+      if (game.craftProgress >= 100) {
+        save.silver += 25; persist(); syncTopBar(); audio.guqin();
+        toast(`「${reg.craftName}」毕，获赏 25 两！`);
+      }
+    }
+    craftCanvas.addEventListener('pointerdown', () => { audio.init(); crafting = true; advanceCraft(18); });
+    window.addEventListener('pointermove', () => { if (crafting) advanceCraft(7); });
+    window.addEventListener('pointerup', () => { crafting = false; });
+
+    function renderRegionPanel() {
+      const reg = REGIONS.find(r => r.id === game.activeRegionId) || REGIONS[0];
+      const unlocked = save.unlockedRegions.includes(reg.id);
+      document.getElementById('regTitle').textContent = reg.name;
+      document.getElementById('regProv').textContent = `${reg.province} · ${reg.treasure}`;
+      document.getElementById('regDesc').textContent = reg.desc;
+      document.getElementById('regLockBox').style.display = unlocked ? 'none' : 'block';
+      document.getElementById('regUnlockLabel').textContent = `需盘缠 ${reg.unlockCost} 两前往${reg.name}`;
+      document.getElementById('craftBox').style.display = unlocked ? 'block' : 'none';
+      document.getElementById('craftTitle').textContent = `采风制宝：${reg.craftName}`;
+      document.getElementById('craftHint').textContent = reg.craftHint;
+      document.getElementById('craftPct').textContent = `${Math.round(game.craftProgress)}%`;
+      if (unlocked) drawCraftCanvas();
+    }
+
+    // =========================================================================
+    // 6. UI RENDERERS (SHOP, LESSONS/STELES/COMMISSIONS, ALBUM)
+    // =========================================================================
+    function syncTopBar() {
+      document.getElementById('silverText').textContent = String(save.silver);
+    }
+
+    function syncSelectors() {
+      const fill = (id, list, map, eq) => {
+        const el = document.getElementById(id);
+        el.innerHTML = list.map(k => `<option value="${k}">${map[k].name}</option>`).join('');
+        el.value = eq;
+      };
+      fill('brushSelect', save.ownedBrushes, BRUSHES, save.equippedBrush);
+      fill('paperSelect', save.ownedPapers, PAPERS, save.equippedPaper);
+      fill('inkSelect', save.ownedInks, INKS, save.equippedInk);
+      fill('inkstoneSelect', save.ownedInkstones, INKSTONES, save.equippedInkstone);
+
+      const sSel = document.getElementById('scriptSelect');
+      sSel.innerHTML = Object.values(SCRIPTS).map(s => `<option value="${s.id}">${s.short}${save.unlockedScripts.includes(s.id) ? '' : ' (待习)'}</option>`).join('');
+      sSel.value = game.activeDraft.script;
+      document.getElementById('formatSelect').value = game.activeDraft.format;
+      document.getElementById('curPaperTag').textContent = (PAPERS[save.equippedPaper] || PAPERS.paper_bamboo).name.slice(0, 4);
+      document.getElementById('curScriptTag').textContent = (SCRIPTS[game.activeDraft.script] || SCRIPTS.kaishu).short;
+      document.getElementById('formatTag').textContent = (FORMATS[game.activeDraft.format] || FORMATS.doufang).name;
+      document.getElementById('activeTitle').textContent = `${game.activeDraft.title} · ${game.activeDraft.text}`;
+      document.getElementById('rewardTag').textContent = `${game.activeDraft.reward}两`;
+      document.getElementById('lessonDesc').textContent = game.activeDraft.tip || '';
+      drawInkstone();
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+      ALL_ITEMS.forEach(item => {
+        const ownedArr = item.kind === 'brush' ? save.ownedBrushes : item.kind === 'paper' ? save.ownedPapers : item.kind === 'ink' ? save.ownedInks : save.ownedInkstones;
+        const eq = item.kind === 'brush' ? save.equippedBrush : item.kind === 'paper' ? save.equippedPaper : item.kind === 'ink' ? save.equippedInk : save.equippedInkstone;
+        const owned = ownedArr.includes(item.id);
+        const equipped = eq === item.id;
+        const reg = REGIONS.find(r => r.id === item.region);
+        const kindLabel = item.kind === 'brush' ? '毛笔' : item.kind === 'paper' ? '宣纸' : item.kind === 'ink' ? '徽墨' : '端砚';
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <div>
+            <div class="item-head"><strong style="font-size:15px;">${item.name}</strong><span class="tag">${kindLabel}</span></div>
+            <div style="font-size:11px;color:#7a6045;margin-top:2px;">产地：${reg ? reg.name : '江南'}</div>
+            <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${item.desc}</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+            <strong style="color:var(--cinnabar-dk);">${owned ? (equipped ? '使用中' : '已收藏') : `${item.price} 两`}</strong>
+            <button class="${equipped ? 'ghost-btn active' : 'ghost-btn'}">${owned ? (equipped ? '当前' : '换用') : '购置'}</button>
+          </div>`;
+        card.querySelector('button').addEventListener('click', () => { audio.init(); buyItem(item.id); });
+        grid.appendChild(card);
+      });
+    }
+
+    function buyItem(id) {
+      const item = ALL_ITEMS.find(i => i.id === id);
+      if (!item) return false;
+      const ownedArr = item.kind === 'brush' ? save.ownedBrushes : item.kind === 'paper' ? save.ownedPapers : item.kind === 'ink' ? save.ownedInks : save.ownedInkstones;
+      if (!ownedArr.includes(id)) {
+        if (save.silver < item.price) { toast(`文银不足（需 ${item.price} 两）`); return false; }
+        save.silver -= item.price;
+        ownedArr.push(id);
+        toast(`已购置「${item.name}」`);
+      }
+      if (item.kind === 'brush') save.equippedBrush = id;
+      else if (item.kind === 'paper') save.equippedPaper = id;
+      else if (item.kind === 'ink') save.equippedInk = id;
+      else save.equippedInkstone = id;
+      persist(); syncTopBar(); syncSelectors(); renderShop(); renderPaperLayer(); audio.click();
+      return true;
+    }
+
+    function renderLessons() {
+      const grid = document.getElementById('lessonsGrid');
+      const titleEl = document.getElementById('lessonSectionTitle');
+      ['subYufa','subSteles','subComm'].forEach(id => document.getElementById(id).classList.remove('active'));
+      grid.innerHTML = '';
+
+      if (game.lessonSubTab === 'yufa') {
+        document.getElementById('subYufa').classList.add('active');
+        titleEl.textContent = '永字八法（楷书筑基）';
+        YUFA_LESSONS.forEach((y, i) => {
+          const done = save.completedYufa.includes(y.id);
+          const card = document.createElement('div');
+          card.className = 'item-card paper-panel';
+          card.innerHTML = `
+            <div>
+              <div class="item-head"><strong style="font-size:15.5px;">${y.name} · 「${y.char}」</strong><span class="tag ${done ? 'gold' : 'red'}">${done ? '已研习' : `${y.reward}两`}</span></div>
+              <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${y.mantra}</p>
+            </div>
+            <button class="ghost-btn" style="align-self:flex-end;">入案研习</button>`;
+          card.querySelector('button').addEventListener('click', () => { audio.init(); startLesson(i); openTab('bench'); });
+          grid.appendChild(card);
+        });
+      } else if (game.lessonSubTab === 'steles') {
+        document.getElementById('subSteles').classList.add('active');
+        titleEl.textContent = '历代名家碑帖（12）';
+        STELES.forEach((st, i) => {
+          const sc = SCRIPTS[st.script];
+          const unlocked = save.unlockedScripts.includes(st.script);
+          const card = document.createElement('div');
+          card.className = 'item-card paper-panel';
+          card.innerHTML = `
+            <div>
+              <div style="display:flex;gap:10px;align-items:flex-start;">
+                <div style="width:46px;height:46px;flex-shrink:0;border-radius:4px;background:#1f1a16;color:#f5edd9;border:1.5px solid var(--gold);display:grid;place-items:center;font-family:${sc.family.replace(/"/g, "'")};font-size:22px;">${st.text[0]}</div>
+                <div style="flex:1;min-width:0;">
+                  <div class="item-head"><strong style="font-size:14.5px;">${st.title}</strong><span class="tag gold">${sc.short}</span></div>
+                  <div style="font-size:11px;color:#7a6045;">${st.dynasty}·${st.author} · ${FORMATS[st.format].name}</div>
+                </div>
+              </div>
+              <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${st.note}</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="tag">${st.text}</span>
+              <button class="ghost-btn">${unlocked ? '临摹此帖' : `解锁 (${sc.unlockCost}两)`}</button>
+            </div>`;
+          card.querySelector('button').addEventListener('click', () => {
+            audio.init();
+            if (!unlocked) {
+              if (save.silver < sc.unlockCost) { toast(`文银不足（需 ${sc.unlockCost} 两，或先完成 ${sc.lessonsNeeded} 课永字八法）`); return; }
+              save.silver -= sc.unlockCost; save.unlockedScripts.push(st.script); persist(); syncTopBar();
+              toast(`已解锁「${sc.name}」！`);
+            }
+            startStele(i); openTab('bench');
+          });
+          grid.appendChild(card);
+        });
+      } else {
+        document.getElementById('subComm').classList.add('active');
+        titleEl.textContent = '文人雅集委托（10）';
+        COMMISSIONS.forEach((cm, i) => {
+          const done = save.completedComm.includes(cm.id);
+          const sc = SCRIPTS[cm.script];
+          const card = document.createElement('div');
+          card.className = 'item-card paper-panel';
+          card.innerHTML = `
+            <div>
+              <div class="item-head"><strong style="font-size:15px;">${cm.title}「${cm.text}」</strong><span class="tag ${done ? 'gold' : 'red'}">${done ? '已交付' : FORMATS[cm.format].name}</span></div>
+              <div style="font-size:11px;color:#7a6045;margin-top:2px;">委托人：${cm.patron} · ${sc.short}</div>
+              <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${cm.desc}</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="color:var(--cinnabar-dk);">润格 ${cm.reward} 两</strong>
+              <button class="ghost-btn">接单挥毫</button>
+            </div>`;
+          card.querySelector('button').addEventListener('click', () => { audio.init(); startCommission(i); openTab('bench'); });
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    function renderAlbum() {
+      const grid = document.getElementById('albumGrid');
+      document.getElementById('albumCount').textContent = `共藏 ${save.album.length} 幅`;
+      grid.innerHTML = '';
+      if (!save.album.length) {
+        grid.innerHTML = '<div class="paper-panel" style="padding:28px;border-radius:10px;text-align:center;color:var(--ink-soft);grid-column:1/-1;">尚未装裱作品。请至「挥毫书案」落笔并点击「落款装裱」。</div>';
+        return;
+      }
+      save.album.forEach(a => {
+        const card = document.createElement('div');
+        card.className = 'item-card paper-panel';
+        card.innerHTML = `
+          <img class="album-img" src="${a.dataUrl}" alt="${a.text}" />
+          <div class="item-head"><strong style="font-size:14px;">${a.text}</strong><span class="tag gold">${a.grade}</span></div>
+          <div style="font-size:11px;color:var(--ink-soft);">${a.script} · ${a.format} · +${a.reward}两</div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & ACTIONS
+    // =========================================================================
+    function openTab(tabName) {
+      game.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tabName}`));
+      if (tabName === 'map') {
+        syncMapSize(); renderRegionPanel(); drawChinaMap(performance.now() * 0.001);
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load('400 22px "峄山碑篆体"', '九州访宝图湖宣徽肇京').then(() => { mapBaseKey = ''; if (game.activeTab === 'map') drawChinaMap(performance.now() * 0.001); }).catch(() => {});
+        }
+      }
+      if (tabName === 'shop') renderShop();
+      if (tabName === 'lessons') renderLessons();
+      if (tabName === 'album') renderAlbum();
+    }
+
+    function startLesson(idx) {
+      const y = YUFA_LESSONS[clamp(idx, 0, YUFA_LESSONS.length - 1)];
+      game.activeDraft = { kind: 'yufa', id: y.id, title: `永字八法 · ${y.name}`, text: y.char, script: 'kaishu', format: 'doufang', tip: y.mantra, reward: y.reward, yufaIdx: idx };
+      resetSheet(); syncSelectors(); playDemo();
+    }
+    function startStele(idx) {
+      const s = STELES[clamp(idx, 0, STELES.length - 1)];
+      game.activeDraft = { kind: 'stele', id: s.id, title: `${s.author}·${s.title}`, text: s.text, script: s.script, format: s.format, tip: s.note, reward: s.reward };
+      resetSheet(); syncSelectors();
+    }
+    function startCommission(idx) {
+      const c = COMMISSIONS[clamp(idx, 0, COMMISSIONS.length - 1)];
+      game.activeDraft = { kind: 'comm', id: c.id, title: c.title, text: c.text, script: c.script, format: c.format, tip: c.desc, reward: c.reward };
+      resetSheet(); syncSelectors();
+    }
+    function startCustom(text, scriptId, format) {
+      const clean = (text || '').replace(/\s+/g, '').slice(0, 8) || '静观';
+      const sc = SCRIPTS[scriptId] ? scriptId : 'kaishu';
+      const fmt = FORMATS[format] ? format : 'doufang';
+      game.activeDraft = { kind: 'custom', id: 'custom', title: '自由挥毫', text: clean, script: sc, format: fmt, tip: '随心运笔，可切换幅式与墨分五色。', reward: 45 };
+      document.getElementById('customText').value = clean;
+      resetSheet(); syncSelectors();
+      toast(`已铺好「${clean}」（${SCRIPTS[sc].short} · ${FORMATS[fmt].name}）`);
+    }
+    function playDemo() {
+      const d = game.activeDraft;
+      const yIdx = d.kind === 'yufa' && typeof d.yufaIdx === 'number' ? d.yufaIdx : 0;
+      game.demoAnim = { path: YUFA_LESSONS[yIdx].path, start: performance.now() * 0.001 };
+      audio.click();
+    }
+
+    // Event bindings
+    document.getElementById('btnEnter').addEventListener('click', () => {
+      audio.init(); audio.guqin();
+      document.getElementById('titleScreen').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+      syncSelectors(); resetSheet();
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { audio.init(); audio.click(); openTab(b.dataset.tab); }));
+    document.getElementById('btnToMap').addEventListener('click', () => openTab('map'));
+    document.getElementById('btnToLessons').addEventListener('click', () => openTab('lessons'));
+    document.getElementById('btnGoShop').addEventListener('click', () => openTab('shop'));
+    document.getElementById('btnResetCraft').addEventListener('click', () => { game.craftProgress = 0; renderRegionPanel(); });
+    document.getElementById('btnUnlockReg').addEventListener('click', () => {
+      const reg = REGIONS.find(r => r.id === game.activeRegionId);
+      if (!reg) return;
+      if (save.silver < reg.unlockCost) { toast(`文银不足（需 ${reg.unlockCost} 两）`); return; }
+      save.silver -= reg.unlockCost; save.unlockedRegions.push(reg.id); game.craftProgress = 0;
+      persist(); syncTopBar(); renderRegionPanel(); audio.guqin();
+      toast(`已启程抵达「${reg.name}」！`);
+    });
+
+    document.getElementById('subYufa').addEventListener('click', () => { game.lessonSubTab = 'yufa'; renderLessons(); });
+    document.getElementById('subSteles').addEventListener('click', () => { game.lessonSubTab = 'steles'; renderLessons(); });
+    document.getElementById('subComm').addEventListener('click', () => { game.lessonSubTab = 'comm'; renderLessons(); });
+
+    document.getElementById('brushSelect').addEventListener('change', e => { save.equippedBrush = e.target.value; persist(); syncSelectors(); });
+    document.getElementById('paperSelect').addEventListener('change', e => { save.equippedPaper = e.target.value; persist(); renderPaperLayer(); syncSelectors(); previewDirty = true; });
+    document.getElementById('inkSelect').addEventListener('change', e => { save.equippedInk = e.target.value; persist(); syncSelectors(); });
+    document.getElementById('inkstoneSelect').addEventListener('change', e => { save.equippedInkstone = e.target.value; persist(); syncSelectors(); });
+
+    document.getElementById('angleSlider').addEventListener('input', e => { audio.init(); setBrushAngle(Number(e.target.value), true); });
+    document.getElementById('pressSlider').addEventListener('input', e => { audio.init(); setPressure(Number(e.target.value) / 100, true); });
+    document.querySelectorAll('.press-preset').forEach(b => b.addEventListener('click', () => { audio.init(); setPressure(Number(b.dataset.press)); }));
+    document.querySelectorAll('.tone-btn').forEach(b => b.addEventListener('click', () => {
+      audio.init(); game.inkTone = b.dataset.tone;
+      document.querySelectorAll('.tone-btn').forEach(x => x.classList.toggle('active', x === b));
+      document.getElementById('inkToneLabel').textContent = INK_TONES[game.inkTone].name;
+      audio.click();
+    }));
+    document.querySelectorAll('.guide-btn').forEach(b => b.addEventListener('click', () => {
+      audio.init(); game.guideMode = b.dataset.guide;
+      document.querySelectorAll('.guide-btn').forEach(x => x.classList.toggle('active', x === b));
+      renderGuideLayer(true); audio.click();
+    }));
+    document.getElementById('btnDemo').addEventListener('click', () => { audio.init(); playDemo(); });
+    document.getElementById('btnDip').addEventListener('click', () => { audio.init(); dipInk(); });
+    document.getElementById('btnUndo').addEventListener('click', () => { audio.init(); undoStroke(); });
+    document.getElementById('btnClear').addEventListener('click', () => { audio.init(); resetSheet(); toast('已换新纸'); });
+    document.getElementById('btnFinish').addEventListener('click', () => { audio.init(); finishArtwork(); });
+    document.getElementById('btnApplyCustom').addEventListener('click', () => {
+      audio.init();
+      startCustom(document.getElementById('customText').value, document.getElementById('scriptSelect').value, document.getElementById('formatSelect').value);
+    });
+    document.getElementById('scriptSelect').addEventListener('change', e => {
+      audio.init(); game.activeDraft.script = e.target.value; renderGuideLayer(); syncSelectors(); audio.click();
+    });
+    document.getElementById('formatSelect').addEventListener('change', e => {
+      audio.init(); game.activeDraft.format = e.target.value; renderPaperLayer(); renderGuideLayer(true); syncSelectors(); previewDirty = true; audio.click();
+    });
+    document.getElementById('btnMute').addEventListener('click', () => {
+      audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪';
+    });
+    document.getElementById('btnResClose').addEventListener('click', () => { document.getElementById('resultModal').classList.add('hidden'); resetSheet(); });
+    document.getElementById('btnResAlbum').addEventListener('click', () => { document.getElementById('resultModal').classList.add('hidden'); openTab('album'); });
+    document.getElementById('btnExportPng').addEventListener('click', () => {
+      if (!game.lastDataUrl) return;
+      const a = document.createElement('a'); a.download = `翰墨游九州-${game.activeDraft.text}.png`; a.href = game.lastDataUrl; a.click();
+    });
+
+    // Map hit-testing
+    function hitTestMap(cx, cy) {
+      syncMapSize();
+      const rect = mapCanvas.getBoundingClientRect();
+      const mx = cx - rect.left, my = cy - rect.top;
+      for (let i = REGIONS.length - 1; i >= 0; i--) {
+        const r = REGIONS[i], lay = getRegionLayout(r, mapLogicalW, mapLogicalH);
+        if (Math.hypot(mx - lay.px, my - lay.py) <= 18 || (mx >= lay.bx && mx <= lay.bx + lay.bw && my >= lay.by && my <= lay.by + lay.bh)) return r;
+      }
+      return null;
+    }
+    mapCanvas.addEventListener('pointermove', e => {
+      const hit = hitTestMap(e.clientX, e.clientY);
+      game.hoverRegionId = hit ? hit.id : null;
+      mapCanvas.style.cursor = hit ? 'pointer' : 'default';
+    });
+    mapCanvas.addEventListener('pointerleave', () => { game.hoverRegionId = null; mapCanvas.style.cursor = 'default'; });
+    mapCanvas.addEventListener('click', e => {
+      const hit = hitTestMap(e.clientX, e.clientY);
+      if (hit) { audio.init(); audio.click(); game.activeRegionId = hit.id; game.craftProgress = 0; renderRegionPanel(); }
+    });
+    window.addEventListener('resize', () => { if (game.activeTab === 'map') { syncMapSize(); drawChinaMap(performance.now() * 0.001); } });
+
+    // Writing canvas pointer events
+    function clientToWrite(cx, cy) {
+      const r = writeCanvas.getBoundingClientRect();
+      return { x: ((cx - r.left) / r.width) * WSIZE, y: ((cy - r.top) / r.height) * WSIZE };
+    }
+    writeCanvas.addEventListener('pointerdown', e => {
+      audio.init();
+      if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      writeCanvas.setPointerCapture(e.pointerId);
+      pushUndoSnapshot();
+      const pt = clientToWrite(e.clientX, e.clientY);
+      game.pointerDown = true;
+      game.penPressure = e.pointerType === 'pen' && e.pressure > 0 ? clamp(e.pressure * 1.15, 0.25, 1.0) : 1.0;
+      game.handX = game.tipX = game.lastTipX = pt.x;
+      game.handY = game.tipY = game.lastTipY = pt.y;
+      game.holdTime = 0;
+      stampBrushDab(pt.x, pt.y, getEffectivePressure(), 0);
+      game.strokeCount++;
+      previewDirty = true;
+      updateBenchHUD();
+    });
+    writeCanvas.addEventListener('pointermove', e => {
+      const pt = clientToWrite(e.clientX, e.clientY);
+      game.hoverX = pt.x; game.hoverY = pt.y;
+      if (!game.pointerDown) return;
+      if (e.pointerType === 'pen' && e.pressure > 0) game.penPressure = clamp(e.pressure * 1.15, 0.25, 1.0);
+      stepBrushTo(pt.x, pt.y, 1 / 60);
+      updateBenchHUD();
+    });
+    const endWrite = () => {
+      game.pointerDown = false; game.penPressure = 1.0; game.holdTime = 0; updateBenchHUD();
+    };
+    writeCanvas.addEventListener('pointerup', endWrite);
+    writeCanvas.addEventListener('pointercancel', endWrite);
+    writeCanvas.addEventListener('wheel', e => {
+      e.preventDefault(); audio.init(); setBrushAngle(game.brushAngleDeg + (e.deltaY > 0 ? 8 : -8));
+    }, { passive: false });
+
+    // Live keyboard controls (arrows adjust pressure & angle even while holding mouse down!)
+    function isBenchActive() {
+      return game.activeTab === 'bench'
+        && !document.getElementById('workspace').classList.contains('hidden')
+        && document.getElementById('resultModal').classList.contains('hidden');
+    }
+    function clearArrows() {
+      game.arrowKeys.up = game.arrowKeys.down = game.arrowKeys.left = game.arrowKeys.right = false;
+      game.arrowHoldTime = 0; game.arrowPressAcc = 0; game.arrowAngleAcc = 0;
+    }
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Shift' && !game.shiftLight) { game.shiftLight = true; game.hudFade = 1.0; setPressure(game.pressure, true); }
+      const isForm = e.target && ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName);
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && isBenchActive() && (game.pointerDown || !isForm)) {
+        e.preventDefault();
+        if (!e.repeat) {
+          const hadAny = game.arrowKeys.up || game.arrowKeys.down || game.arrowKeys.left || game.arrowKeys.right;
+          if (!hadAny) { game.arrowHoldTime = 0; game.arrowPressAcc = 0; game.arrowAngleAcc = 0; }
+          audio.init();
+          if (e.key === 'ArrowUp') { game.arrowKeys.up = true; setPressure(game.pressure + 0.05); }
+          else if (e.key === 'ArrowDown') { game.arrowKeys.down = true; setPressure(game.pressure - 0.05); }
+          else if (e.key === 'ArrowLeft') { game.arrowKeys.left = true; setBrushAngle(game.brushAngleDeg - 5); }
+          else { game.arrowKeys.right = true; setBrushAngle(game.brushAngleDeg + 5); }
+        }
+        return;
+      }
+      if (isForm && !game.pointerDown) return;
+      if (e.code === 'Space' && isBenchActive()) { e.preventDefault(); audio.init(); dipInk(); }
+      if (e.key === 'q' || e.key === 'Q') { audio.init(); setBrushAngle(game.brushAngleDeg - 12); }
+      if (e.key === 'e' || e.key === 'E') { audio.init(); setBrushAngle(game.brushAngleDeg + 12); }
+      if (e.key === 'w' || e.key === 'W') { audio.init(); setPressure(game.pressure + 0.08); }
+      if (e.key === 's' || e.key === 'S') { audio.init(); setPressure(game.pressure - 0.08); }
+      if (e.key === 'z' || e.key === 'Z') { audio.init(); undoStroke(); }
+      if (e.key === 'c' || e.key === 'C') { audio.init(); resetSheet(); }
+      if (e.key === 'p' || e.key === 'P') { audio.init(); playDemo(); }
+      if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowUp') game.arrowKeys.up = false;
+      else if (e.key === 'ArrowDown') game.arrowKeys.down = false;
+      else if (e.key === 'ArrowLeft') game.arrowKeys.left = false;
+      else if (e.key === 'ArrowRight') game.arrowKeys.right = false;
+      if (!game.arrowKeys.up && !game.arrowKeys.down && !game.arrowKeys.left && !game.arrowKeys.right) clearArrows();
+      if (e.key === 'Shift' && game.shiftLight) { game.shiftLight = false; setPressure(game.pressure, true); }
+    });
+    window.addEventListener('blur', () => { clearArrows(); if (game.shiftLight) { game.shiftLight = false; setPressure(game.pressure, true); } });
+
+    // =========================================================================
+    // 8. MAIN LOOP & VERIFICATION HOOK
+    // =========================================================================
+    let lastTs = performance.now();
+    function tick(ts) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+      if (game.hudFade > 0) game.hudFade = Math.max(0, game.hudFade - dt);
+
+      const hasArrow = game.arrowKeys.up || game.arrowKeys.down || game.arrowKeys.left || game.arrowKeys.right;
+      if (hasArrow) {
+        if (isBenchActive()) {
+          game.arrowHoldTime += dt;
+          if (game.arrowHoldTime >= 0.16) {
+            const pDir = (game.arrowKeys.up ? 1 : 0) - (game.arrowKeys.down ? 1 : 0);
+            if (pDir !== 0) {
+              game.arrowPressAcc += pDir * 0.65 * dt;
+              if (Math.abs(game.arrowPressAcc) >= 0.01) {
+                const s = Math.trunc(game.arrowPressAcc * 100) / 100;
+                game.arrowPressAcc -= s; setPressure(game.pressure + s, true);
+              }
+            }
+            const aDir = (game.arrowKeys.right ? 1 : 0) - (game.arrowKeys.left ? 1 : 0);
+            if (aDir !== 0) {
+              game.arrowAngleAcc += aDir * 95 * dt;
+              if (Math.abs(game.arrowAngleAcc) >= 1) {
+                const s = Math.trunc(game.arrowAngleAcc);
+                game.arrowAngleAcc -= s; setBrushAngle(game.brushAngleDeg + s, true);
+              }
+            }
+          }
+        } else clearArrows();
+      }
+
+      // Capillary wet-ink bleed diffusion on absorbent Xuan paper
+      if (game.bleedDrops.length) {
+        inkCtx.save();
+        traceFormatClip(inkCtx, game.activeDraft.format);
+        inkCtx.clip();
+        for (let i = game.bleedDrops.length - 1; i >= 0; i--) {
+          const b = game.bleedDrops[i];
+          b.life--; b.r = lerp(b.r, b.maxR, 0.16);
+          const g = inkCtx.createRadialGradient(b.x, b.y, b.r * 0.25, b.x, b.y, b.r);
+          g.addColorStop(0, `rgba(${b.rgb[0]},${b.rgb[1]},${b.rgb[2]},${b.alpha.toFixed(4)})`);
+          g.addColorStop(1, `rgba(${b.rgb[0]},${b.rgb[1]},${b.rgb[2]},0)`);
+          inkCtx.fillStyle = g;
+          inkCtx.beginPath(); inkCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2); inkCtx.fill();
+          if (b.life <= 0) game.bleedDrops.splice(i, 1);
+        }
+        inkCtx.restore();
+      }
+
+      if (game.activeTab === 'bench') {
+        renderWritingFrame(ts * 0.001);
+        if (previewDirty) { previewDirty = false; renderMountedPreview(previewCanvas, true); }
+      } else if (game.activeTab === 'map') {
+        drawChinaMap(ts * 0.001);
+      }
+    }
+
+    syncTopBar(); syncSelectors(); resetSheet();
+    requestAnimationFrame(tick);
+
+    // Deterministic verification hook
+    window.__game = {
+      enterGame: () => document.getElementById('btnEnter').click(),
+      openTab: (t) => openTab(t),
+      startLesson: (i) => startLesson(i),
+      startStele: (i) => startStele(i),
+      startCommission: (i) => startCommission(i),
+      startCustom: (txt, sc, fmt) => startCustom(txt, sc, fmt),
+      setScript: (id) => { game.activeDraft.script = id; renderGuideLayer(); syncSelectors(); },
+      setFormat: (f) => { game.activeDraft.format = f; renderPaperLayer(); renderGuideLayer(true); syncSelectors(); previewDirty = true; },
+      setGuideMode: (m) => { game.guideMode = m; renderGuideLayer(true); },
+      setInkTone: (t) => { if (INK_TONES[t]) game.inkTone = t; },
+      setPressure: (p) => setPressure(p, true),
+      setBrushAngle: (d) => setBrushAngle(d, true),
+      dipInk: () => dipInk(true),
+      playDemo: () => playDemo(),
+      paintStroke: (x0, y0, x1, y1, steps = 22, p0 = 0.72, p1 = null) => {
+        pushUndoSnapshot();
+        game.handX = game.tipX = game.lastTipX = x0;
+        game.handY = game.tipY = game.lastTipY = y0;
+        stampBrushDab(x0, y0, p0, 0);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          stepBrushTo(lerp(x0, x1, t), lerp(y0, y1, t), 1 / 60, p1 !== null ? lerp(p0, p1, t) : p0);
+        }
+        game.strokeCount++; previewDirty = true; updateBenchHUD();
+      },
+      finishArtwork: () => finishArtwork(),
+      buyItem: (id) => buyItem(id),
+      waitForGuideFont: () => lastGuideFontPromise,
+      sampleMaskCount: () => { let c = 0; for (let i = 0; i < inkMask.length; i++) if (inkMask[i]) c++; return c; },
+      getState: () => {
+        const m = computeAccuracy();
+        let guideHash = 2166136261 >>> 0;
+        for (let i = 0; i < guideMask.length; i += 3) guideHash = Math.imul(guideHash ^ guideMask[i], 16777619) >>> 0;
+        return {
+          tab: game.activeTab, silver: save.silver,
+          brush: save.equippedBrush, paper: save.equippedPaper, ink: save.equippedInk, stone: save.equippedInkstone,
+          script: game.activeDraft.script, format: game.activeDraft.format, text: game.activeDraft.text,
+          pressure: game.pressure, brushAngleDeg: game.brushAngleDeg, inkLoad: game.inkLoad, inkPool: game.inkPool,
+          strokes: game.strokeCount, acc: m.acc, guideHash, albumCount: save.album.length,
+          activeRegion: game.activeRegionId,
+        };
+      },
+    };
+  })();
+  </script>
+</body>
+</html>
