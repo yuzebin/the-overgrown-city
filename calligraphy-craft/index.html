@@ -162,18 +162,114 @@
     .tag.gold { background: rgba(212, 162, 70, 0.16); color: #7a5410; border-color: rgba(181, 141, 66, 0.4); }
     .tag.red { background: rgba(196, 50, 36, 0.12); color: var(--cinnabar-dk); border-color: rgba(196, 50, 36, 0.3); }
 
-    /* View 1: Writing Bench */
+    /* View 1: Writing Bench (聚焦书案 + 左侧 3 签抽屉 + 右侧单卡) */
     #view-bench {
-      padding: 12px 16px; gap: 14px; align-items: center; justify-content: center;
+      position: relative;
+      padding: 12px 16px; gap: 14px; align-items: stretch; justify-content: center;
       background:
         repeating-linear-gradient(90deg, rgba(255, 224, 180, 0.02) 0 2px, transparent 2px 14px),
         radial-gradient(ellipse at 50% 35%, #5b412e 0%, #332317 72%, #1d130c 100%);
     }
+    .tool-rail {
+      width: 58px; flex-shrink: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; z-index: 32;
+    }
+    .rail-btn {
+      width: 56px; padding: 10px 4px 8px; border-radius: 10px;
+      border: 1.5px solid rgba(182, 150, 108, 0.55);
+      background: rgba(248, 240, 222, 0.9); color: var(--ink); font-family: var(--serif);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      box-shadow: 0 4px 12px rgba(18, 10, 4, 0.28);
+      transition: transform 0.08s ease;
+    }
+    .rail-btn:hover { background: #fff9eb; transform: translateY(-1px); }
+    .rail-btn.active {
+      background: var(--cinnabar); color: #fdf6e8; border-color: var(--cinnabar-dk);
+      box-shadow: 0 4px 14px rgba(143, 29, 20, 0.42);
+    }
+    .rail-label { font-size: 13px; font-weight: 800; letter-spacing: 0.06em; }
+    .rail-sub {
+      font-size: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+      max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .rail-btn.active .rail-sub { color: rgba(253, 246, 232, 0.88); }
+
+    .drawer-panel {
+      position: absolute; left: 82px; top: 50%; transform: translateY(-50%);
+      max-height: calc(100% - 28px); width: 256px; z-index: 30;
+      padding: 14px; border-radius: 11px; overflow-y: auto;
+      display: none; flex-direction: column; gap: 11px;
+      box-shadow: 0 18px 42px rgba(14, 8, 2, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    }
+    .drawer-panel.open { display: flex; }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 6px; border-bottom: 1px dashed #bfa686;
+      font-size: 13px; font-weight: 800; color: var(--cinnabar-dk); letter-spacing: 0.08em;
+    }
+    .drawer-close {
+      width: 24px; height: 24px; border-radius: 5px;
+      border: 1px solid #b59978; background: #fbf5e8;
+      color: var(--ink-soft); font-size: 15px; line-height: 1;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .drawer-close:hover { background: #efe2c8; color: var(--ink); }
+
+    .task-strip {
+      max-width: 590px; width: 100%; padding: 6px 12px; border-radius: 999px;
+      background: rgba(28, 19, 12, 0.78); border: 1px solid rgba(206, 174, 122, 0.45);
+      color: #f6eedc; display: flex; align-items: center; gap: 10px; font-size: 12px;
+      box-shadow: 0 4px 14px rgba(10, 6, 2, 0.3);
+    }
+    .task-title { font-weight: 800; white-space: nowrap; }
+    .task-desc {
+      flex: 1; min-width: 0; color: rgba(246, 238, 220, 0.74);
+      font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .task-acc { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .task-mini-bar { width: 42px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; }
+    .task-mini-fill { height: 100%; background: linear-gradient(90deg, #86b8a2, #dfaa3f); transition: width 0.15s ease; }
+    .task-btn {
+      padding: 2px 9px; border-radius: 999px;
+      border: 1px solid rgba(223, 170, 63, 0.65); background: rgba(223, 170, 63, 0.16);
+      color: #fde8b4; font-family: var(--serif); font-size: 11px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .task-btn:hover { background: rgba(223, 170, 63, 0.3); }
+
+    .bench-right {
+      width: 206px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center;
+    }
+    .equip-chip {
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      border: 1px dashed #a88d6a; background: rgba(255, 250, 238, 0.8);
+      color: var(--ink); font-family: var(--serif); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .equip-chip:hover { border-color: var(--cinnabar); background: #fff9eb; }
+    .dock-sep { width: 1px; height: 20px; background: rgba(246, 238, 220, 0.24); margin: 0 2px; }
+
+    .help-popover {
+      position: fixed; top: 60px; right: 16px; width: 268px; padding: 12px 14px;
+      border-radius: 10px; z-index: 95; font-size: 12px;
+      box-shadow: 0 16px 36px rgba(18, 10, 4, 0.38);
+    }
+    .help-popover.hidden { display: none; }
+    .help-grid {
+      display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin-top: 6px;
+      color: var(--ink-soft); align-items: center;
+    }
+    .help-grid kbd {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      border: 1px solid #b59a78; background: #fffaf0; color: var(--ink);
+      font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; text-align: center;
+    }
+
     .bench-side {
       width: 242px; flex-shrink: 0; max-height: 100%; overflow-y: auto;
       display: flex; flex-direction: column; gap: 9px;
     }
-    .side-card { padding: 10px 11px; border-radius: 10px; }
+    .side-card { padding: 11px 12px; border-radius: 10px; }
     .side-title {
       display: flex; align-items: center; justify-content: space-between;
       font-size: 12.5px; font-weight: 800; color: var(--ink);
@@ -192,11 +288,11 @@
     .meter-fill.ink { background: linear-gradient(90deg, #2b231d, #56473b); }
 
     .inkstone-wrap {
-      display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 6px;
-      border-top: 1px dashed #bfa686;
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      margin-top: 2px; padding-top: 6px; border-top: 1px dashed #bfa686;
     }
     #inkstone-canvas {
-      width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px;
+      width: 54px; height: 54px; flex-shrink: 0; border-radius: 9px;
       border: 1.5px solid #3c342e; cursor: pointer; background: #262321;
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
     }
@@ -206,7 +302,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
     }
     #write-canvas {
-      width: min(590px, calc(100dvh - 122px), 100%);
+      width: min(560px, calc(100dvh - 170px), 100%);
       aspect-ratio: 1 / 1;
       display: block; border-radius: 8px; cursor: crosshair; touch-action: none;
       box-shadow: 0 18px 46px rgba(10, 6, 2, 0.55), 0 0 0 2px rgba(196, 160, 102, 0.32);
@@ -229,8 +325,11 @@
       box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.12);
     }
 
-    .tone-btn, .guide-btn, .press-preset {
+    .tone-btn, .press-preset {
       flex: 1; height: 24px; padding: 0; font-size: 11px;
+    }
+    .guide-btn {
+      flex: 0 0 auto; padding: 5px 11px; height: auto; font-size: 12px;
     }
 
     /* View 2: China Scroll Map */
@@ -301,8 +400,14 @@
     }
 
     @media (max-width: 980px) {
-      #view-bench { flex-direction: column; overflow-y: auto; justify-content: flex-start; padding: 10px; }
+      #view-bench { flex-direction: column; overflow-y: auto; justify-content: flex-start; padding: 10px; gap: 10px; }
       .bench-center { order: -1; height: auto; width: 100%; }
+      .task-strip { border-radius: 10px; flex-wrap: wrap; gap: 6px; padding: 6px 10px; }
+      .task-desc { display: none; }
+      .tool-rail { width: 100%; flex-direction: row; justify-content: stretch; gap: 6px; }
+      .rail-btn { flex: 1; padding: 7px 6px; flex-direction: row; justify-content: center; gap: 5px; }
+      .drawer-panel { position: static; transform: none; width: 100%; max-height: none; box-shadow: 0 6px 18px rgba(14, 8, 2, 0.28); }
+      .bench-right { width: 100%; }
       .bench-side { width: 100%; max-height: none; overflow: visible; flex-direction: row; flex-wrap: wrap; }
       .bench-side > .side-card { flex: 1; min-width: 230px; }
       #write-canvas { width: min(94vw, 480px); }
@@ -360,112 +465,165 @@
     </nav>
     <div class="top-right">
       <div class="silver-pill">● <span id="silverText">80</span> 两</div>
+      <button class="icon-btn" id="btnHelp" title="快捷键说明">?</button>
       <button class="icon-btn" id="btnMute" title="音效开关 (M)">♪</button>
     </div>
   </header>
 
-  <main class="workspace hidden" id="workspace">
-    <!-- 1. WRITING BENCH -->
-    <section class="view active" id="view-bench">
-      <aside class="bench-side">
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>文房四宝</span><span class="tag" id="curPaperTag">竹纸</span></div>
-          <div class="custom-row"><select class="custom-input" id="brushSelect" title="选择毛笔"></select></div>
-          <div class="custom-row"><select class="custom-input" id="paperSelect" title="选择宣纸"></select></div>
-          <div class="custom-row"><select class="custom-input" id="inkSelect" title="选择墨锭"></select></div>
-          <div class="custom-row"><select class="custom-input" id="inkstoneSelect" title="选择砚台"></select></div>
-          <div class="inkstone-wrap">
-            <canvas id="inkstone-canvas" width="128" height="128" title="划动研墨 · 点按蘸墨 (Space)"></canvas>
-            <div style="flex:1;min-width:0;">
-              <div class="meter-row" style="margin-top:0;"><span>笔毫蓄墨</span><span id="inkLoadText">100%</span></div>
-              <div class="meter-bar"><div class="meter-fill ink" id="inkLoadFill" style="width:100%"></div></div>
-              <div class="meter-row"><span>砚池墨量</span><span id="inkPoolText">100%</span></div>
-              <div class="meter-bar"><div class="meter-fill" id="inkPoolFill" style="width:100%"></div></div>
-              <div style="font-size:10px;color:var(--ink-soft);margin-top:3px;">划圈研墨 · 点按蘸墨</div>
-            </div>
-          </div>
-        </div>
+  <div class="help-popover paper-panel hidden" id="helpPopover">
+    <div class="drawer-head"><span>书案快捷键</span><button class="drawer-close" id="btnCloseHelp" aria-label="关闭">×</button></div>
+    <div class="help-grid">
+      <kbd>↑ / ↓</kbd><span>行笔或空悬调节提按笔压</span>
+      <kbd>← / →</kbd><span>行笔或空悬调节笔锋偏角</span>
+      <kbd>Shift</kbd><span>按住即刻提锋收尖</span>
+      <kbd>Q / E</kbd><span>快转 ±12°（滚轮 ±8°）</span>
+      <kbd>Space</kbd><span>蘸墨（或点按右侧砚台）</span>
+      <kbd>P</kbd><span>播放永字八法示范虚笔</span>
+      <kbd>Z / C</kbd><span>撤销上一笔 / 换纸重写</span>
+      <kbd>M / Esc</kbd><span>静音 / 收起侧边抽屉</span>
+    </div>
+  </div>
 
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>运笔与墨韵</span><span id="curScriptTag" class="tag gold">楷书</span></div>
-          <div class="meter-row" style="margin-top:2px;">
-            <span>笔锋偏转（←/→ · Q/E）</span>
+  <main class="workspace hidden" id="workspace">
+    <!-- 1. WRITING BENCH (聚焦书案 + 左侧 3 签抽屉 + 右侧单卡) -->
+    <section class="view active" id="view-bench">
+      <!-- Left compact 3-tab rail -->
+      <nav class="tool-rail" aria-label="工具抽屉">
+        <button class="rail-btn" data-drawer="brush" id="railBrush">
+          <span class="rail-label">运笔</span>
+          <span class="rail-sub" id="railBrushBadge">72%</span>
+        </button>
+        <button class="rail-btn" data-drawer="tools" id="railTools">
+          <span class="rail-label">四宝</span>
+          <span class="rail-sub" id="railToolsBadge">竹纸</span>
+        </button>
+        <button class="rail-btn" data-drawer="sheet" id="railSheet">
+          <span class="rail-label">字稿</span>
+          <span class="rail-sub" id="railSheetBadge">楷书</span>
+        </button>
+      </nav>
+
+      <!-- Drawer 1: Brush angle, pressure & 5 ink tones -->
+      <div class="drawer-panel paper-panel" id="drawer-brush">
+        <div class="drawer-head"><span>运笔与墨韵</span><span id="curScriptTag" class="tag gold">楷书</span><button class="drawer-close" data-close-drawer>×</button></div>
+        <div>
+          <div class="meter-row" style="margin-top:0;">
+            <span>笔锋偏转角</span>
             <strong id="angleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">30°</strong>
           </div>
-          <input type="range" id="angleSlider" min="0" max="179" step="1" value="30" style="width:100%;margin-top:2px;" />
-          <div class="meter-row">
-            <span>提按笔压（↑/↓ · Shift提锋）</span>
+          <input type="range" id="angleSlider" min="0" max="179" step="1" value="30" style="width:100%;margin-top:4px;" />
+        </div>
+        <div style="padding-top:8px;border-top:1px dashed #bfa686;">
+          <div class="meter-row" style="margin-top:0;">
+            <span>提按笔压</span>
             <strong id="pressVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">72%</strong>
           </div>
-          <input type="range" id="pressSlider" min="25" max="100" step="1" value="72" style="width:100%;margin-top:2px;" />
-          <div style="display:flex;gap:3px;margin-top:5px;">
+          <input type="range" id="pressSlider" min="25" max="100" step="1" value="72" style="width:100%;margin-top:4px;" />
+          <div style="display:flex;gap:4px;margin-top:6px;">
             <button class="ghost-btn press-preset" data-press="0.32">提</button>
             <button class="ghost-btn press-preset" data-press="0.68">行</button>
             <button class="ghost-btn press-preset" data-press="0.96">按</button>
           </div>
-          <div class="meter-row" style="margin-top:6px;"><span>墨分五色</span><span id="inkToneLabel">浓墨</span></div>
-          <div style="display:flex;gap:3px;margin-top:3px;">
+        </div>
+        <div style="padding-top:8px;border-top:1px dashed #bfa686;">
+          <div class="meter-row" style="margin-top:0;"><span>墨分五色</span><span id="inkToneLabel">浓墨</span></div>
+          <div style="display:flex;gap:4px;margin-top:5px;">
             <button class="ghost-btn tone-btn" data-tone="jiao">焦</button>
             <button class="ghost-btn tone-btn active" data-tone="nong">浓</button>
             <button class="ghost-btn tone-btn" data-tone="zhong">重</button>
             <button class="ghost-btn tone-btn" data-tone="dan">淡</button>
             <button class="ghost-btn tone-btn" data-tone="qing">清</button>
           </div>
-          <div class="meter-row" style="margin-top:6px;"><span>字帖底稿</span></div>
-          <div style="display:flex;gap:3px;margin-top:3px;">
-            <button class="ghost-btn guide-btn active" data-guide="red">描红</button>
-            <button class="ghost-btn guide-btn" data-guide="ghost">淡影</button>
-            <button class="ghost-btn guide-btn" data-guide="blank">临写</button>
-          </div>
         </div>
-      </aside>
-
-      <div class="bench-center">
-        <canvas id="write-canvas" width="600" height="600"></canvas>
-        <div class="bench-hud-row">
-          <button class="mode-btn" id="btnDemo">示范 (P)</button>
-          <button class="mode-btn" id="btnDip">蘸墨 (Space)</button>
-          <button class="mode-btn" id="btnUndo">撤销 (Z)</button>
-          <button class="mode-btn" id="btnClear">换纸重写 (C)</button>
-        </div>
+        <div style="font-size:11px;color:var(--ink-soft);line-height:1.45;margin-top:2px;">行笔时按住鼠标，用 <strong>↑/↓</strong> 调提按、<strong>←/→</strong> 转笔锋；右上 <strong>?</strong> 查看全部快捷键。</div>
       </div>
 
-      <aside class="bench-side">
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>落款装裱</span><span id="formatTag">斗方</span></div>
-          <div class="mini-wrap">
-            <canvas id="preview-canvas" width="200" height="200"></canvas>
-            <div style="font-size:11.5px;color:var(--ink-soft);" id="activeTitle">永字八法 · 侧（点）</div>
-            <button class="primary-btn" id="btnFinish" style="width:100%;height:38px;font-size:14px;">落款装裱</button>
-          </div>
+      <!-- Drawer 2: Four Treasures -->
+      <div class="drawer-panel paper-panel" id="drawer-tools">
+        <div class="drawer-head"><span>文房四宝</span><span class="tag" id="curPaperTag">竹纸</span><button class="drawer-close" data-close-drawer>×</button></div>
+        <div>
+          <div class="meter-row" style="margin-top:0;"><span>毛笔</span></div>
+          <div class="custom-row"><select class="custom-input" id="brushSelect" title="选择毛笔"></select></div>
+          <div class="meter-row" style="margin-top:7px;"><span>宣纸</span></div>
+          <div class="custom-row"><select class="custom-input" id="paperSelect" title="选择宣纸"></select></div>
+          <div class="meter-row" style="margin-top:7px;"><span>墨锭</span></div>
+          <div class="custom-row"><select class="custom-input" id="inkSelect" title="选择墨锭"></select></div>
+          <div class="meter-row" style="margin-top:7px;"><span>砚台</span></div>
+          <div class="custom-row"><select class="custom-input" id="inkstoneSelect" title="选择砚台"></select></div>
         </div>
+        <button class="ghost-btn" id="btnToMap" style="width:100%;height:32px;margin-top:auto;">九州访宝（购置四宝）</button>
+      </div>
 
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>当前课业</span><span id="rewardTag">40两</span></div>
-          <div id="lessonDesc" style="font-size:11.5px;color:var(--ink-soft);line-height:1.45;">如高峰坠石，藏锋重按即收。</div>
-          <div class="meter-row" style="margin-top:6px;"><span>形神契合</span><span id="accText">0%</span></div>
-          <div class="meter-bar"><div class="meter-fill" id="accFill" style="width:0%"></div></div>
-          <div style="display:flex;gap:5px;margin-top:7px;">
-            <button class="ghost-btn" id="btnToMap" style="flex:1;">九州访宝</button>
-            <button class="ghost-btn" id="btnToLessons" style="flex:1;">换碑帖</button>
-          </div>
-        </div>
-
-        <div class="side-card paper-panel">
-          <div class="side-title"><span>自由挥毫</span><span style="font-size:10.5px;color:var(--ink-soft);">1–8 字</span></div>
+      <!-- Drawer 3: Custom sheet & format -->
+      <div class="drawer-panel paper-panel" id="drawer-sheet">
+        <div class="drawer-head"><span>自由挥毫与幅式</span><button class="drawer-close" data-close-drawer>×</button></div>
+        <div>
+          <div class="meter-row" style="margin-top:0;"><span>题写内容（1–8 字）</span></div>
           <div class="custom-row">
             <input class="custom-input" id="customText" maxlength="8" value="宁静致远" placeholder="输入1-8汉字" />
           </div>
+          <div class="meter-row" style="margin-top:7px;"><span>书体与装裱幅式</span></div>
           <div class="custom-row">
             <select class="custom-input" id="scriptSelect" title="选择书体"></select>
-            <select class="custom-input" id="formatSelect" style="flex:0 0 74px;" title="选择幅式">
+            <select class="custom-input" id="formatSelect" style="flex:0 0 76px;" title="选择幅式">
               <option value="doufang">斗方</option>
               <option value="tiaoping">条屏</option>
               <option value="fan">扇面</option>
               <option value="plaque">牌匾</option>
             </select>
           </div>
-          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;margin-top:5px;">铺纸入稿</button>
+          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;height:32px;margin-top:8px;">铺纸入稿</button>
+        </div>
+        <button class="ghost-btn" id="btnToLessons" style="width:100%;height:32px;margin-top:auto;">切换八法 / 碑帖 / 委托</button>
+      </div>
+
+      <!-- Center Stage: Compact task strip + writing canvas + crisp dock -->
+      <div class="bench-center">
+        <div class="task-strip">
+          <span class="task-title" id="activeTitle">永字八法 · 侧（点）</span>
+          <span class="task-desc" id="lessonDesc">如高峰坠石，藏锋重按即收。</span>
+          <span style="color:#fde6a6;font-weight:700;white-space:nowrap;" id="rewardTag">40两</span>
+          <div class="task-acc">
+            <span>契合 <strong id="accText">0%</strong></span>
+            <div class="task-mini-bar"><div class="task-mini-fill" id="accFill" style="width:0%"></div></div>
+          </div>
+          <button class="task-btn" id="btnQuickSheet">换字帖</button>
+        </div>
+        <canvas id="write-canvas" width="600" height="600"></canvas>
+        <div class="bench-hud-row">
+          <button class="mode-btn" id="btnDemo">示范</button>
+          <button class="mode-btn" id="btnDip">蘸墨</button>
+          <button class="mode-btn" id="btnUndo">撤销</button>
+          <button class="mode-btn" id="btnClear">换纸</button>
+          <span class="dock-sep"></span>
+          <button class="mode-btn guide-btn active" data-guide="red">描红</button>
+          <button class="mode-btn guide-btn" data-guide="ghost">淡影</button>
+          <button class="mode-btn guide-btn" data-guide="blank">临写</button>
+        </div>
+      </div>
+
+      <!-- Right single refined action card -->
+      <aside class="bench-right">
+        <div class="side-card paper-panel">
+          <div class="side-title"><span>落款装裱</span><span id="formatTag">斗方</span></div>
+          <div class="mini-wrap">
+            <canvas id="preview-canvas" width="200" height="200"></canvas>
+            <button class="equip-chip" id="toolsSummaryBtn" title="点击切换毛笔/宣纸/墨/砚">
+              <span id="toolsSummaryText">善琏兼毫 · 竹纸</span>
+              <span style="color:var(--ink-soft);">›</span>
+            </button>
+            <div class="inkstone-wrap">
+              <canvas id="inkstone-canvas" width="128" height="128" title="划圈研墨 · 点按蘸墨 (Space)"></canvas>
+              <div style="flex:1;min-width:0;">
+                <div class="meter-row" style="margin-top:0;"><span>蓄墨</span><span id="inkLoadText">100%</span></div>
+                <div class="meter-bar"><div class="meter-fill ink" id="inkLoadFill" style="width:100%"></div></div>
+                <div class="meter-row"><span>砚池</span><span id="inkPoolText">100%</span></div>
+                <div class="meter-bar"><div class="meter-fill" id="inkPoolFill" style="width:100%"></div></div>
+                <div style="font-size:9.5px;color:var(--ink-soft);margin-top:2px;">划研 · 点蘸</div>
+              </div>
+            </div>
+            <button class="primary-btn" id="btnFinish" style="width:100%;height:39px;font-size:14.5px;margin-top:3px;">落款装裱</button>
+          </div>
         </div>
       </aside>
     </section>
@@ -1233,8 +1391,10 @@
       const pct = Math.round(p * 100);
       const el = document.getElementById('pressVal');
       const sl = document.getElementById('pressSlider');
+      const railBadge = document.getElementById('railBrushBadge');
       if (el) el.textContent = game.shiftLight ? `${pct}%·提` : `${pct}%`;
       if (sl) sl.value = String(pct);
+      if (railBadge) railBadge.textContent = `${pct}%`;
       if (!silent) audio.click();
     }
 
@@ -1937,7 +2097,31 @@
       document.getElementById('activeTitle').textContent = `${game.activeDraft.title} · ${game.activeDraft.text}`;
       document.getElementById('rewardTag').textContent = `${game.activeDraft.reward}两`;
       document.getElementById('lessonDesc').textContent = game.activeDraft.tip || '';
+      const pName = (PAPERS[save.equippedPaper] || PAPERS.paper_bamboo).name.slice(0, 4);
+      const bName = (BRUSHES[save.equippedBrush] || BRUSHES.brush_jian).name;
+      const tb = document.getElementById('railToolsBadge');
+      const sb = document.getElementById('railSheetBadge');
+      const tt = document.getElementById('toolsSummaryText');
+      if (tb) tb.textContent = pName;
+      if (sb) sb.textContent = (SCRIPTS[game.activeDraft.script] || SCRIPTS.kaishu).short;
+      if (tt) tt.textContent = `${bName} · ${pName}`;
       drawInkstone();
+    }
+
+    function openDrawer(name) {
+      const targetEl = name ? document.getElementById(`drawer-${name}`) : null;
+      const alreadyOpen = targetEl && targetEl.classList.contains('open');
+      document.querySelectorAll('#view-bench .drawer-panel').forEach(p => p.classList.remove('open'));
+      document.querySelectorAll('#view-bench .rail-btn').forEach(b => b.classList.remove('active'));
+      if (targetEl && !alreadyOpen) {
+        targetEl.classList.add('open');
+        const btn = document.querySelector(`#view-bench .rail-btn[data-drawer="${name}"]`);
+        if (btn) btn.classList.add('active');
+      }
+    }
+    function closeDrawer() {
+      document.querySelectorAll('#view-bench .drawer-panel').forEach(p => p.classList.remove('open'));
+      document.querySelectorAll('#view-bench .rail-btn').forEach(b => b.classList.remove('active'));
     }
 
     function renderShop() {
@@ -2141,8 +2325,20 @@
       syncSelectors(); resetSheet();
     });
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { audio.init(); audio.click(); openTab(b.dataset.tab); }));
-    document.getElementById('btnToMap').addEventListener('click', () => openTab('map'));
-    document.getElementById('btnToLessons').addEventListener('click', () => openTab('lessons'));
+    document.getElementById('btnToMap').addEventListener('click', () => { closeDrawer(); openTab('map'); });
+    document.getElementById('btnToLessons').addEventListener('click', () => { closeDrawer(); openTab('lessons'); });
+    document.querySelectorAll('#view-bench .rail-btn').forEach(btn => {
+      btn.addEventListener('click', () => { audio.init(); openDrawer(btn.dataset.drawer); });
+    });
+    document.querySelectorAll('#view-bench [data-close-drawer]').forEach(btn => btn.addEventListener('click', closeDrawer));
+    document.getElementById('toolsSummaryBtn').addEventListener('click', () => { audio.init(); openDrawer('tools'); });
+    document.getElementById('btnQuickSheet').addEventListener('click', () => { audio.init(); openDrawer('sheet'); });
+    const helpPop = document.getElementById('helpPopover');
+    document.getElementById('btnHelp').addEventListener('click', (e) => { e.stopPropagation(); helpPop.classList.toggle('hidden'); });
+    document.getElementById('btnCloseHelp').addEventListener('click', () => helpPop.classList.add('hidden'));
+    document.addEventListener('click', (e) => {
+      if (!helpPop.classList.contains('hidden') && !helpPop.contains(e.target) && e.target.id !== 'btnHelp') helpPop.classList.add('hidden');
+    });
     document.getElementById('btnGoShop').addEventListener('click', () => openTab('shop'));
     document.getElementById('btnResetCraft').addEventListener('click', () => { game.craftProgress = 0; renderRegionPanel(); });
     document.getElementById('btnUnlockReg').addEventListener('click', () => {
@@ -2232,6 +2428,8 @@
     }
     writeCanvas.addEventListener('pointerdown', e => {
       audio.init();
+      closeDrawer();
+      helpPop.classList.add('hidden');
       if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
       }
@@ -2291,6 +2489,7 @@
         }
         return;
       }
+      if (e.key === 'Escape') { closeDrawer(); helpPop.classList.add('hidden'); return; }
       if (isForm && !game.pointerDown) return;
       if (e.code === 'Space' && isBenchActive()) { e.preventDefault(); audio.init(); dipInk(); }
       if (e.key === 'q' || e.key === 'Q') { audio.init(); setBrushAngle(game.brushAngleDeg - 12); }
@@ -2380,6 +2579,8 @@
     window.__game = {
       enterGame: () => document.getElementById('btnEnter').click(),
       openTab: (t) => openTab(t),
+      openDrawer: (name) => openDrawer(name),
+      closeDrawer: () => closeDrawer(),
       startLesson: (i) => startLesson(i),
       startStele: (i) => startStele(i),
       startCommission: (i) => startCommission(i),
