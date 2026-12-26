@@ -1,4 +1,4 @@
-# ARCADE ARCHIVE — 独立游戏藏馆（36 款全收录）
+# ARCADE ARCHIVE — 独立游戏藏馆（28 款全收录）
 
 零构建步骤、开箱即玩的 HTML5 / Canvas 2D / WebGL2 / Three.js 独立游戏合集仓库。所有作品均可在现代浏览器中直接运行（纯代码程序化美术与 Web Audio 合成音效为主）。
 
@@ -15,9 +15,9 @@
 
 ---
 
-## 全部 36 款作品目录（与 `index.html` 编号同步）
+## 全部 28 款作品目录（与 `index.html` 编号同步）
 
-按分类统计：**3D 与着色器 10 款** · **动作射击 10 款** · **叙事策略 8 款** · **竖屏休闲 8 款**（共 36 款）。
+按分类统计：**3D 与着色器 8 款** · **动作射击 8 款** · **叙事策略 6 款** · **竖屏休闲 6 款**（共 28 款）。
 
 | # | 作品 | 分类 | 平台 | 说明 / 附件 |
 |---:|---|---|---|---|
@@ -34,37 +34,29 @@
 | 11 | [唐诗宇宙 RPG · 浔阳狱](./tang-poem-universe/index.html) | 叙事策略 | DESKTOP | [README](./tang-poem-universe/README.md) · [视觉小样](./tang-poem-universe/prototype/浔阳狱_风格小样.html) |
 | 12 | [THE OVERGROWN CITY](./overgrown-city/index.html) | 动作射击 | DESKTOP | [开发教程](./TUTORIAL.md) · [原始提示词](./PROMPT.md) |
 | 13 | [纪念碑谷 · 错觉圣殿](./monument-valley/index.html) | 叙事策略 | MOBILE 9:16 | [TUTORIAL](./monument-valley/TUTORIAL.md) |
-| 14 | [海路 · 东海航簿](./hai-route/index.html) | 叙事策略 | ALL | [TUTORIAL](./hai-route/TUTORIAL.md) |
-| 15 | [UNDERRUN](./underrun/index.html) | 动作射击 | ALL | [TUTORIAL](./underrun/TUTORIAL.md) |
-| 16 | [OFF THE LINE](./off-the-line/index.html) | 动作射击 | ALL | [TUTORIAL](./off-the-line/TUTORIAL.md) |
-| 17 | [SWIPE CRYPT](./swipe-crypt/index.html) | 竖屏休闲 | MOBILE 9:16 | [TUTORIAL](./swipe-crypt/TUTORIAL.md) |
-| 18 | [SLING BOUNCE](./sling-bounce/index.html) | 竖屏休闲 | MOBILE 9:16 | [TUTORIAL](./sling-bounce/TUTORIAL.md) |
-| 19 | [Fjord Flight](./fjord-flight/index.html) | 3D 与着色器 | DESKTOP | [TUTORIAL](./fjord-flight/TUTORIAL.md) |
-| 20 | [ELEVATED](./elevated/index.html) | 3D 与着色器 | DESKTOP | [TUTORIAL](./elevated/TUTORIAL.md) |
-| 21 | [三分天命 · 雁门守备图](./ai-game-gallery/slot-td.html) | 叙事策略 | ALL | 收录于 `ai-game-gallery/` |
-| 22 | [农场故事 3D](./ai-game-gallery/农场故事3D.html) | 3D 与着色器 | DESKTOP | [小镇教程](./ai-game-gallery/农场故事3D-小镇教程.md) |
-| 23 | [QQ 飞车 3D](./ai-game-gallery/QQ飞车3D.html) | 3D 与着色器 | ALL | 收录于 `ai-game-gallery/` |
-| 24 | [海岸骑行](./ai-game-gallery/海岸骑行.html) | 3D 与着色器 | DESKTOP | 收录于 `ai-game-gallery/` |
-| 25 | [星园（复刻版）](./ai-game-gallery/星园-复刻.html) | 叙事策略 | ALL | [教程](./ai-game-gallery/星园-教程.md) |
-| 26 | [我是搬砖王](./ai-game-gallery/我是搬砖王-复刻.html) | 竖屏休闲 | ALL | [教程](./ai-game-gallery/我是搬砖王-教程.md) |
-| 27 | [Pelican Bicycle](./ai-game-gallery/pelican-bicycle.html) | 竖屏休闲 | ALL | 纯 SVG 海岸骑行绘本 |
-| 28 | [新宿决战 · Shinjuku Showdown](./shinjuku-showdown/index.html) | 动作射击 | ALL | [README](./shinjuku-showdown/README.md) |
-| 29 | [喵喵泡泡湾 · Cat Bubble Rescue](./cat-bubble/index.html) | 竖屏休闲 | ALL | [README](./cat-bubble/README.md) · [APK](./apk/cat-bubble.apk) |
-| 30 | [喵喵坦克湾 · Cat Tank Battle](./cat-tank/index.html) | 动作射击 | ALL | [README](./cat-tank/README.md) · [APK](./apk/cat-tank.apk) |
-| 31 | [云岫牧场 · Cloudcrest Ranch](./cloudcrest-ranch/index.html) | 3D 与着色器 | ALL | [README](./cloudcrest-ranch/README.md) |
-| 32 | [喵喵防线湾 · Cat Pier Defense](./cat-defense/index.html) | 竖屏休闲 | ALL | [README](./cat-defense/README.md) · [APK](./apk/cat-defense.apk) |
-| 33 | [喵喵冲锋湾 · Cat Crowd Rush](./cat-rush/index.html) | 竖屏休闲 | ALL | [README](./cat-rush/README.md) · [APK](./apk/cat-rush.apk) |
-| 34 | [悬崖要塞 · Crimson Cliff Siege](./fortress-siege/index.html) | 竖屏休闲 | ALL | [README](./fortress-siege/README.md) |
-| 35 | [山河印记 · 铁笔游山河](./seal-carving/index.html) | 叙事策略 | ALL | [README](./seal-carving/README.md) |
-| 36 | [翰墨游九州 · 文房书艺](./calligraphy-craft/index.html) | 叙事策略 | ALL | [README](./calligraphy-craft/README.md) |
+| 14 | [SLING BOUNCE](./sling-bounce/index.html) | 竖屏休闲 | MOBILE 9:16 | [TUTORIAL](./sling-bounce/TUTORIAL.md) |
+| 15 | [ELEVATED](./elevated/index.html) | 3D 与着色器 | DESKTOP | [TUTORIAL](./elevated/TUTORIAL.md) |
+| 16 | [三分天命 · 雁门守备图](./ai-game-gallery/slot-td.html) | 叙事策略 | ALL | 收录于 `ai-game-gallery/` |
+| 17 | [农场故事 3D](./ai-game-gallery/农场故事3D.html) | 3D 与着色器 | DESKTOP | [小镇教程](./ai-game-gallery/农场故事3D-小镇教程.md) |
+| 18 | [QQ 飞车 3D](./ai-game-gallery/QQ飞车3D.html) | 3D 与着色器 | ALL | 收录于 `ai-game-gallery/` |
+| 19 | [我是搬砖王](./ai-game-gallery/我是搬砖王-复刻.html) | 竖屏休闲 | ALL | [教程](./ai-game-gallery/我是搬砖王-教程.md) |
+| 20 | [新宿决战 · Shinjuku Showdown](./shinjuku-showdown/index.html) | 动作射击 | ALL | [README](./shinjuku-showdown/README.md) |
+| 21 | [喵喵泡泡湾 · Cat Bubble Rescue](./cat-bubble/index.html) | 竖屏休闲 | ALL | [README](./cat-bubble/README.md) · [APK](./apk/cat-bubble.apk) |
+| 22 | [喵喵坦克湾 · Cat Tank Battle](./cat-tank/index.html) | 动作射击 | ALL | [README](./cat-tank/README.md) · [APK](./apk/cat-tank.apk) |
+| 23 | [云岫牧场 · Cloudcrest Ranch](./cloudcrest-ranch/index.html) | 3D 与着色器 | ALL | [README](./cloudcrest-ranch/README.md) |
+| 24 | [喵喵防线湾 · Cat Pier Defense](./cat-defense/index.html) | 竖屏休闲 | ALL | [README](./cat-defense/README.md) · [APK](./apk/cat-defense.apk) |
+| 25 | [喵喵冲锋湾 · Cat Crowd Rush](./cat-rush/index.html) | 竖屏休闲 | ALL | [README](./cat-rush/README.md) · [APK](./apk/cat-rush.apk) |
+| 26 | [悬崖要塞 · Crimson Cliff Siege](./fortress-siege/index.html) | 竖屏休闲 | ALL | [README](./fortress-siege/README.md) |
+| 27 | [山河印记 · 铁笔游山河](./seal-carving/index.html) | 叙事策略 | ALL | [README](./seal-carving/README.md) |
+| 28 | [翰墨游九州 · 文房书艺](./calligraphy-craft/index.html) | 叙事策略 | ALL | [README](./calligraphy-craft/README.md) |
 
 ---
 
 ## 目录结构与专题模块
 
-- **`index.html`**：ARCADE ARCHIVE 统一游戏展厅（36 款全索引）。
-- **`cat-bay-suite/`**：[喵喵湾典藏合集大厅](./cat-bay-suite/index.html) 与共享套件（`cat-bay-kit.js` / `cat-bay-kit.css`），串联 `#29` 喵喵泡泡湾、`#30` 喵喵坦克湾、`#31` 云岫牧场、`#32` 喵喵防线湾、`#33` 喵喵冲锋湾，提供 25 枚跨作勋章通行证、动态 Web Audio 配乐、手柄支持与桌面宽屏侧栏。
-- **`ai-game-gallery/`**：AI 游戏创作课旧版作品库与教学资料（入口：[作品库.html](./ai-game-gallery/作品库.html) · [说明](./ai-game-gallery/README.md)），同时托管 `#21`–`#27` 七款单文件网页游戏及历史归档 `archived/`。
+- **`index.html`**：ARCADE ARCHIVE 统一游戏展厅（28 款全索引）。
+- **`cat-bay-suite/`**：[喵喵湾典藏合集大厅](./cat-bay-suite/index.html) 与共享套件（`cat-bay-kit.js` / `cat-bay-kit.css`），串联 `#21` 喵喵泡泡湾、`#22` 喵喵坦克湾、`#23` 云岫牧场、`#24` 喵喵防线湾、`#25` 喵喵冲锋湾，提供 25 枚跨作勋章通行证、动态 Web Audio 配乐、手柄支持与桌面宽屏侧栏。
+- **`ai-game-gallery/`**：AI 游戏创作课旧版作品库与教学资料（入口：[作品库.html](./ai-game-gallery/作品库.html) · [说明](./ai-game-gallery/README.md)），同时托管 `#16`–`#19` 四款单文件网页游戏及历史归档 `archived/`。
 - **`apk/`**：四款猫咪系列安卓离线单机 APK（`cat-bubble.apk`、`cat-tank.apk`、`cat-defense.apk`、`cat-rush.apk`）。
 - **`android-cat-builder/`**：零 Gradle 安卓 APK 打包脚本（`build_apks.py` · [构建说明](./android-cat-builder/README.md)），自动将游戏及引用的 `cat-bay-suite/` 共享套件离线打包至 `file:///android_asset/`。
 - **根目录方法论文档**：

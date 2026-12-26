@@ -5,10 +5,10 @@
 ## 包含游戏
 | 游戏 | 包名 | 输出 APK |
 | --- | --- | --- |
-| `#29` 喵喵泡泡湾 | `com.yuzebin.catbubble` | `apk/cat-bubble.apk` |
-| `#30` 喵喵坦克湾 | `com.yuzebin.cattank` | `apk/cat-tank.apk` |
-| `#32` 喵喵防线湾 | `com.yuzebin.catdefense` | `apk/cat-defense.apk` |
-| `#33` 喵喵冲锋湾 | `com.yuzebin.catrush` | `apk/cat-rush.apk` |
+| `#21` 喵喵泡泡湾 | `com.yuzebin.catbubble` | `apk/cat-bubble.apk` |
+| `#22` 喵喵坦克湾 | `com.yuzebin.cattank` | `apk/cat-tank.apk` |
+| `#24` 喵喵防线湾 | `com.yuzebin.catdefense` | `apk/cat-defense.apk` |
+| `#25` 喵喵冲锋湾 | `com.yuzebin.catrush` | `apk/cat-rush.apk` |
 
 ## 一键构建
 ```bash
