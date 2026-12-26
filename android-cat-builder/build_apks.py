@@ -442,7 +442,7 @@ public class MainActivity extends Activity {{
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
         applyImmersiveMode();
-        webView.loadUrl("file:///android_asset/index.html");
+        webView.loadUrl("file:///android_asset/{game['slug']}/index.html");
     }}
 
     private void applyImmersiveMode() {{
@@ -570,8 +570,25 @@ def build_one(game: dict, build_tools: Path, android_jar: Path, ks_info: tuple[P
     for d in (res_dir, assets_dir, gen_dir, src_dir, classes_dir, dex_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    # Copy single-file game HTML unchanged
-    shutil.copy2(src_html, assets_dir / "index.html")
+    # Copy single-file game HTML unchanged under assets/<slug>/index.html
+    # so relative refs like ../cat-bay-suite/cat-bay-kit.{css,js} resolve inside file:///android_asset/
+    game_assets_dir = assets_dir / slug
+    game_assets_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src_html, game_assets_dir / "index.html")
+
+    # Bundle shared cat-bay-suite kit files whenever referenced by the game HTML
+    html_text = src_html.read_text(encoding="utf-8")
+    suite_dir = ROOT / "cat-bay-suite"
+    bundled_suite_files: list[str] = []
+    for rel_name in ("cat-bay-kit.css", "cat-bay-kit.js"):
+        if f"../cat-bay-suite/{rel_name}" in html_text:
+            src_asset = suite_dir / rel_name
+            if not src_asset.is_file():
+                raise FileNotFoundError(f"Missing referenced suite asset: {src_asset}")
+            dst_suite_dir = assets_dir / "cat-bay-suite"
+            dst_suite_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_asset, dst_suite_dir / rel_name)
+            bundled_suite_files.append(rel_name)
     write_resources(game, res_dir)
     manifest_path = work / "AndroidManifest.xml"
     write_manifest(game, manifest_path)
@@ -648,10 +665,15 @@ def build_one(game: dict, build_tools: Path, android_jar: Path, ks_info: tuple[P
     if idsig.exists():
         idsig.unlink()
 
-    # Quick byte-for-byte HTML integrity check inside packaged APK
+    # Quick byte-for-byte HTML & suite asset integrity check inside packaged APK
     src_sha = hashlib.sha256(src_html.read_bytes()).hexdigest()
+    apk_entry = f"assets/{slug}/index.html"
     with zipfile.ZipFile(out_apk, "r") as zf:
-        apk_sha = hashlib.sha256(zf.read("assets/index.html")).hexdigest()
+        apk_sha = hashlib.sha256(zf.read(apk_entry)).hexdigest()
+        for rel_name in bundled_suite_files:
+            suite_entry = f"assets/cat-bay-suite/{rel_name}"
+            if hashlib.sha256(zf.read(suite_entry)).hexdigest() != hashlib.sha256((suite_dir / rel_name).read_bytes()).hexdigest():
+                raise RuntimeError(f"Suite asset SHA mismatch for {slug}: {suite_entry}")
     if src_sha != apk_sha:
         raise RuntimeError(f"Asset SHA mismatch for {slug}")
 

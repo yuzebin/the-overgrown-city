@@ -119,7 +119,7 @@
         <span class="w-slot on" id="w-0">1 PULSE ∞</span>
         <span class="w-slot" id="w-1">2 SHOT</span>
         <span class="w-slot" id="w-2">3 RAIL</span>
-        <span class="w-slot" id="ammo-slot" style="color:#ffd166;border-color:rgba(255,209,102,0.45)">CELL 12</span>
+        <span class="w-slot" id="ammo-slot" style="color:#ffd166;border-color:rgba(255,209,102,0.45)">CELL 14</span>
       </div>
     </div>
     <canvas id="minimap" width="28" height="28"></canvas>
@@ -689,7 +689,20 @@
   // =========================================================================
   const SAVE_KEY = 'underrun_v1';
   let saveData = { bestScore: 0, bestKills: 0, bestCombo: 0, bestTimeSec: 0, muted: false };
-  try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+  try {
+    const r = localStorage.getItem(SAVE_KEY);
+    if (r) {
+      const parsed = JSON.parse(r);
+      if (parsed && typeof parsed === 'object') {
+        const fin = (v, def = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : def);
+        saveData.bestScore = Math.floor(fin(parsed.bestScore, 0));
+        saveData.bestKills = Math.floor(fin(parsed.bestKills, 0));
+        saveData.bestCombo = Math.floor(fin(parsed.bestCombo, 0));
+        saveData.bestTimeSec = fin(parsed.bestTimeSec, 0);
+        saveData.muted = Boolean(parsed.muted);
+      }
+    }
+  } catch (_) {}
   const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
 
   const game = {
@@ -703,7 +716,7 @@
     maxCombo: 0,
     comboTimer: 0,
     weapon: 0, // 0=Pulse, 1=Shotgun, 2=Rail
-    ammo: 12,
+    ammo: 14,
     hitstop: 0,
     shake: 0,
     muzzleFlash: 0,
@@ -712,7 +725,7 @@
     camKickX: 0, camKickZ: 0,
     map: new Uint8Array(MAP_SIZE * MAP_SIZE), // 1 = wall, 0 = floor
     player: {
-      x: 14, z: 14, vx: 0, vz: 0, aimX: 1, aimZ: 0, aimWorldX: 16, aimWorldZ: 14,
+      x: 14, z: 14, vx: 0, vz: 0, aimX: 0, aimZ: -1, aimWorldX: 14, aimWorldZ: 12,
       hp: 100, maxHp: 100, fireCD: 0, dashT: 0, dashCD: 0, dashBuf: 0, invuln: 0, flash: 0, walkPhase: 0
     },
     terminals: [],
@@ -856,7 +869,7 @@
 
   // Input state
   const keys = Object.create(null);
-  let mouseNdcX = 0, mouseNdcY = 0, mouseDown = false;
+  let mouseNdcX = 0, mouseNdcY = 0, mouseDown = false, hasPointerAim = false;
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyM' && !e.repeat) { AudioSys.toggleMute(); saveData.muted = AudioSys.muted; persistSave(); }
@@ -874,9 +887,14 @@
     if (game.mode === 'play') setWeapon(game.weapon + (e.deltaY > 0 ? 1 : -1));
   }, { passive: true });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => {
+    for (const k of Object.keys(keys)) keys[k] = false;
+    mouseDown = false;
+  });
   canvas.addEventListener('pointermove', (e) => {
     mouseNdcX = (e.clientX / window.innerWidth) * 2 - 1;
     mouseNdcY = -(e.clientY / window.innerHeight) * 2 + 1;
+    if (Math.hypot(mouseNdcX, mouseNdcY) > 0.01) hasPointerAim = true;
   });
   canvas.addEventListener('pointerdown', () => { AudioSys.init(); mouseDown = true; });
   window.addEventListener('pointerup', () => { mouseDown = false; });
@@ -888,7 +906,11 @@
     btn.addEventListener('pointercancel', () => { keys[k] = false; });
   });
   document.getElementById('t-weap').addEventListener('pointerdown', e => { e.preventDefault(); setWeapon(game.weapon + 1); });
-  document.getElementById('t-dash').addEventListener('pointerdown', e => { e.preventDefault(); keys['Space'] = true; });
+  document.getElementById('t-dash').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    keys['Space'] = true;
+    if (game.mode === 'play') game.player.dashBuf = 6;
+  });
   document.getElementById('t-dash').addEventListener('pointerup', () => { keys['Space'] = false; });
   document.getElementById('t-fire').addEventListener('pointerdown', e => { e.preventDefault(); AudioSys.init(); mouseDown = true; });
   document.getElementById('t-fire').addEventListener('pointerup', () => { mouseDown = false; });
@@ -905,7 +927,23 @@
     game.runTicks = 0;
     game.ammo = 14;
     game.weapon = 0;
-    game.player.hp = game.player.maxHp;
+    game.hitstop = 0;
+    game.shake = 0;
+    game.muzzleFlash = 0;
+    game.dmgFlash = 0;
+    mouseDown = false;
+    document.getElementById('dmg-vignette').style.opacity = '0';
+    const bb = document.getElementById('boss-bar');
+    if (bb) bb.classList.remove('show');
+    const p = game.player;
+    p.hp = p.maxHp;
+    p.dashCD = 0;
+    p.dashT = 0;
+    p.dashBuf = 0;
+    p.invuln = 0;
+    p.fireCD = 0;
+    p.flash = 0;
+    if (!hasPointerAim) { p.aimX = 0; p.aimZ = -1; }
     syncWeaponsUI();
     document.getElementById('center-msg').classList.add('hidden');
     buildSector(1);
@@ -961,6 +999,7 @@
     const p = game.player;
     if (p.fireCD > 0) p.fireCD--;
     if (p.dashCD > 0) p.dashCD--;
+    if (p.dashBuf > 0) p.dashBuf--;
     if (p.invuln > 0) p.invuln--;
     if (p.flash > 0) p.flash--;
 
@@ -970,7 +1009,8 @@
     const ml = Math.hypot(mx, mz);
     if (ml > 0) { mx /= ml; mz /= ml; }
 
-    if (keys['Space'] && p.dashCD === 0 && ml > 0) {
+    if ((keys['Space'] || p.dashBuf > 0) && p.dashCD === 0 && ml > 0) {
+      p.dashBuf = 0;
       p.dashT = DASH_FRAMES; p.dashCD = DASH_COOLDOWN; p.invuln = Math.max(p.invuln, DASH_FRAMES + 4);
       p.vx = mx * DASH_SPEED; p.vz = mz * DASH_SPEED;
       AudioSys.dash();
@@ -989,10 +1029,60 @@
       if (--game.afterimages[i].life <= 0) game.afterimages.splice(i, 1);
     }
 
-    // Aim direction from mouse offset relative to screen center (smooth 2.5D projection)
-    const ax = mouseNdcX, az = -mouseNdcY * 1.25;
-    const al = Math.hypot(ax, az) || 1;
-    p.aimX = ax / al; p.aimZ = az / al;
+    // Aim direction from mouse offset relative to screen center (fallback to facing/north if zero)
+    if (hasPointerAim) {
+      const ax = mouseNdcX, az = -mouseNdcY * 1.25;
+      const al = Math.hypot(ax, az);
+      if (al > 1e-4) {
+        p.aimX = ax / al;
+        p.aimZ = az / al;
+      }
+    } else if (ml > 0) {
+      p.aimX = mx;
+      p.aimZ = mz;
+    }
+    if (Math.hypot(p.aimX, p.aimZ) < 1e-4) {
+      p.aimX = 0;
+      p.aimZ = -1;
+    }
+
+    function pruneDeadEnemies() {
+      for (let i = game.enemies.length - 1; i >= 0; i--) {
+        if (!game.enemies[i] || game.enemies[i].dead) game.enemies.splice(i, 1);
+      }
+    }
+
+    function handleEnemyKill(e) {
+      if (!e || e.dead) return;
+      e.dead = true;
+      game.kills++;
+      game.combo++;
+      game.comboTimer = 210;
+      if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+      const basePts = e.type === 'boss' ? 1500 : (e.type === 'stalker' ? 200 : (e.type === 'breacher' ? 150 : 100));
+      game.score += basePts * Math.min(5, game.combo);
+      game.hitstop = e.type === 'boss' ? 7 : HITSTOP_KILL;
+      game.shake = e.type === 'boss' ? 0.52 : 0.28;
+      AudioSys.boom(e.type === 'stalker' || e.type === 'boss' || e.type === 'breacher');
+      spawnExplosion(e.x, e.z, e.type === 'boss' ? 32 : 14, 1.0, e.type === 'breacher' ? 0.25 : 0.52, 0.18);
+      game.decals.push({ x: e.x, z: e.z });
+      if (game.decals.length > 48) game.decals.shift();
+      // Breacher chain splash damages nearby enemies without mutating array mid-iteration
+      if (e.type === 'breacher') {
+        for (let k = 0; k < game.enemies.length; k++) {
+          const o = game.enemies[k];
+          if (!o || o.dead || o === e) continue;
+          if (Math.hypot(o.x - e.x, o.z - e.z) < 2.3) {
+            o.hp -= 3; o.flash = 3;
+            if (o.hp <= 0) handleEnemyKill(o);
+          }
+        }
+      }
+      if (e.type === 'boss') showToast('CORE OVERSEER DESTROYED!');
+      const r = rand();
+      if (r < 0.22) game.pickups.push({ x: e.x, z: e.z, kind: 'hp' });
+      else if (r < 0.56) game.pickups.push({ x: e.x, z: e.z, kind: 'ammo' });
+    }
 
     // Multi-weapon fire: 0=Pulse Rifle, 1=Arc Shotgun, 2=Piercing Rail Beam
     if (mouseDown && p.fireCD === 0) {
@@ -1023,19 +1113,21 @@
         }
         game.beams.push({ x0: p.x + p.aimX * 0.4, z0: p.z + p.aimZ * 0.4, x1: ex, z1: ez, life: 9 });
         spawnExplosion(ex, ez, 10, 0.3, 0.95, 1.0);
-        // Pierce every enemy along beam segment
+        // Pierce every enemy along beam segment safely without mid-loop splice
         const bx = ex - p.x, bz = ez - p.z;
         const bl2 = bx * bx + bz * bz || 1;
-        for (let j = game.enemies.length - 1; j >= 0; j--) {
+        for (let j = 0; j < game.enemies.length; j++) {
           const e = game.enemies[j];
+          if (!e || e.dead) continue;
           const t = Math.max(0, Math.min(1, ((e.x - p.x) * bx + (e.z - p.z) * bz) / bl2));
           const px2 = p.x + bx * t, pz2 = p.z + bz * t;
           if (Math.hypot(e.x - px2, e.z - pz2) < (e.type === 'boss' ? 0.85 : 0.58)) {
             e.hp -= 5; e.flash = 4;
             spawnExplosion(e.x, e.z, 8, 0.3, 0.95, 1.0);
-            if (e.hp <= 0) handleEnemyKill(j);
+            if (e.hp <= 0) handleEnemyKill(e);
           }
         }
+        pruneDeadEnemies();
         syncWeaponsUI();
       } else {
         if (game.weapon > 0) { game.weapon = 0; syncWeaponsUI(); }
@@ -1068,7 +1160,7 @@
         }
       }
     }
-    const bossAlive = game.enemies.some(e => e.type === 'boss');
+    const bossAlive = game.enemies.some(e => e && !e.dead && e.type === 'boss');
     if (onlineCount === game.terminals.length && game.terminals.length > 0 && !bossAlive) {
       if (game.sector < 3) {
         buildSector(game.sector + 1);
@@ -1089,38 +1181,6 @@
       return;
     }
 
-    function handleEnemyKill(j) {
-      const e = game.enemies[j];
-      if (!e) return;
-      game.enemies.splice(j, 1);
-      game.kills++;
-      game.combo++;
-      game.comboTimer = 210;
-      if (game.combo > game.maxCombo) game.maxCombo = game.combo;
-      const basePts = e.type === 'boss' ? 1500 : (e.type === 'stalker' ? 200 : (e.type === 'breacher' ? 150 : 100));
-      game.score += basePts * Math.min(5, game.combo);
-      game.hitstop = e.type === 'boss' ? 7 : HITSTOP_KILL;
-      game.shake = e.type === 'boss' ? 0.52 : 0.28;
-      AudioSys.boom(e.type === 'stalker' || e.type === 'boss' || e.type === 'breacher');
-      spawnExplosion(e.x, e.z, e.type === 'boss' ? 32 : 14, 1.0, e.type === 'breacher' ? 0.25 : 0.52, 0.18);
-      game.decals.push({ x: e.x, z: e.z });
-      if (game.decals.length > 48) game.decals.shift();
-      // Breacher chain splash damages nearby enemies!
-      if (e.type === 'breacher') {
-        for (let k = game.enemies.length - 1; k >= 0; k--) {
-          const o = game.enemies[k];
-          if (Math.hypot(o.x - e.x, o.z - e.z) < 2.3) {
-            o.hp -= 3; o.flash = 3;
-            if (o.hp <= 0) handleEnemyKill(k);
-          }
-        }
-      }
-      if (e.type === 'boss') showToast('CORE OVERSEER DESTROYED!');
-      const r = rand();
-      if (r < 0.22) game.pickups.push({ x: e.x, z: e.z, kind: 'hp' });
-      else if (r < 0.56) game.pickups.push({ x: e.x, z: e.z, kind: 'ammo' });
-    }
-
     // Update bullets
     for (let i = game.bullets.length - 1; i >= 0; i--) {
       const b = game.bullets[i];
@@ -1130,14 +1190,15 @@
         game.bullets.splice(i, 1); continue;
       }
       if (!b.enemy) {
-        for (let j = game.enemies.length - 1; j >= 0; j--) {
+        for (let j = 0; j < game.enemies.length; j++) {
           const e = game.enemies[j];
+          if (!e || e.dead) continue;
           if (Math.hypot(b.x - e.x, b.z - e.z) < (e.type === 'boss' ? 0.78 : 0.45)) {
             e.hp -= (b.dmg || 1); e.flash = 2;
             moveWithCollide(e, b.vx * 0.45, b.vz * 0.45, 0.26);
             game.bullets.splice(i, 1);
             if (e.hp <= 0) {
-              handleEnemyKill(j);
+              handleEnemyKill(e);
             } else {
               AudioSys.hit();
               spawnExplosion(b.x, b.z, 4, 1.0, 0.85, 0.4);
@@ -1151,12 +1212,13 @@
         game.bullets.splice(i, 1);
       }
     }
+    pruneDeadEnemies();
 
     // Update Enemies (spider, stalker, breacher, boss)
     let bossRef = null;
-    for (let ei = game.enemies.length - 1; ei >= 0; ei--) {
+    for (let ei = 0; ei < game.enemies.length; ei++) {
       const e = game.enemies[ei];
-      if (!e) continue;
+      if (!e || e.dead) continue;
       if (e.type === 'boss') bossRef = e;
       if (e.flash > 0) e.flash--;
       const dx = p.x - e.x, dz = p.z - e.z;
@@ -1179,9 +1241,11 @@
         p.invuln = 32; p.flash = 3; game.shake = 0.34; game.dmgFlash = 0.88;
         AudioSys.boom(true);
         spawnExplosion(p.x, p.z, 10, 1.0, 0.25, 0.25);
-        if (e.type === 'breacher') handleEnemyKill(ei);
+        if (e.type === 'breacher') handleEnemyKill(e);
       }
     }
+    pruneDeadEnemies();
+    if (bossRef && bossRef.dead) bossRef = null;
 
     const bb = document.getElementById('boss-bar');
     if (bb) {
@@ -1215,8 +1279,12 @@
 
     if (p.hp <= 0) {
       game.mode = 'gameover';
+      saveData.bestScore = Math.max(saveData.bestScore, game.score);
+      saveData.bestKills = Math.max(saveData.bestKills, game.kills);
+      saveData.bestCombo = Math.max(saveData.bestCombo, game.maxCombo);
+      persistSave();
       document.getElementById('card-title').textContent = 'SIGNAL LOST';
-      document.getElementById('card-desc').innerHTML = `Unit offline in Sector 0${game.sector}.<br>Hostiles purged: <strong>${game.kills}</strong>.`;
+      document.getElementById('card-desc').innerHTML = `Unit offline in Sector 0${game.sector}.<br>Score <strong>${game.score}</strong> (Best ${saveData.bestScore}) · Kills <strong>${game.kills}</strong> (Best ${saveData.bestKills}) · Max Combo <strong>×${game.maxCombo}</strong> (Best ×${saveData.bestCombo})`;
       document.getElementById('btn-start').textContent = 'REDEPLOY';
       document.getElementById('center-msg').classList.remove('hidden');
     }
@@ -1245,6 +1313,8 @@
     if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
     gl.viewport(0, 0, rw, rh);
     gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0.02, 0.03, 0.05, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 

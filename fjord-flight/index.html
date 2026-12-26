@@ -13,8 +13,10 @@
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       user-select: none;
     }
-    body.director, body.director canvas { cursor: none; }
+    body.director:not(.modal-open), body.director:not(.modal-open) canvas { cursor: none; }
     body.director #hud, body.director #status { opacity: 0 !important; pointer-events: none; }
+    #modal, #modal * { cursor: auto; }
+    #modal .m-btn { cursor: pointer; }
 
     canvas {
       display: block; width: 100vw; height: 100vh;
@@ -945,7 +947,18 @@
     // =========================================================================
     const SAVE_KEY = 'fjord_flight_v1';
     let saveData = { bestScore: 0, bestCombo: 0, bestDistKm: 0, muted: false };
-    try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+    try {
+      const r = localStorage.getItem(SAVE_KEY);
+      if (r) {
+        const p = JSON.parse(r);
+        if (p && typeof p === 'object') {
+          if (typeof p.bestScore === 'number' && Number.isFinite(p.bestScore) && p.bestScore >= 0) saveData.bestScore = p.bestScore;
+          if (typeof p.bestCombo === 'number' && Number.isFinite(p.bestCombo) && p.bestCombo >= 0) saveData.bestCombo = Math.floor(p.bestCombo);
+          if (typeof p.bestDistKm === 'number' && Number.isFinite(p.bestDistKm) && p.bestDistKm >= 0) saveData.bestDistKm = p.bestDistKm;
+          if (typeof p.muted === 'boolean') saveData.muted = p.muted;
+        }
+      }
+    } catch (_) {}
     const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
     if (saveData.muted) AudioSys.muted = true;
 
@@ -963,7 +976,7 @@
       rollCd: 0,
       camShake: 0,
       worldZ: 0, originZ: 0, speed: 52, boostTimer: 0,
-      lateralOff: 0, cruiseAlt: 44, bank: 0, pitch: 0, yaw: 0,
+      lateralOff: 0, cruiseAlt: 44, lowAltOff: 0, bank: 0, pitch: 0, yaw: 0,
       timeOfDay: 0.06, daySpeed: 0.008,
       viewIdx: 0, director: false, directorTimer: 7.5,
       lookYaw: 0, lookPitch: 0, ringsCleared: 0, distanceKm: 0
@@ -972,6 +985,15 @@
     const rallyPill = document.getElementById('rally-pill');
     const compassEl = document.getElementById('compass');
     const modalEl = document.getElementById('modal');
+
+    function syncViewLabel() {
+      document.getElementById('b-view').textContent = `1–5 ${VIEWS[state.viewIdx].toUpperCase()}`;
+    }
+
+    function setModalVisible(visible) {
+      modalEl.classList.toggle('show', visible);
+      document.body.classList.toggle('modal-open', visible);
+    }
 
     function startRally() {
       state.mode = 'rally';
@@ -984,8 +1006,11 @@
       state.comboTimer = 0;
       state.ringsCleared = 0;
       state.boostTimer = 0;
+      state.rollTimer = 0;
       state.rollCd = 0;
-      modalEl.classList.remove('show');
+      state.camShake = 0;
+      state.lowAltOff = 0;
+      setModalVisible(false);
       rallyPill.classList.add('show');
       document.getElementById('b-rally').classList.add('active');
       for (const ch of chunks) ch.ringCleared = false;
@@ -1006,14 +1031,14 @@
       document.getElementById('ms-score').textContent = String(Math.floor(state.score));
       document.getElementById('ms-rings').textContent = String(state.ringsCleared);
       document.getElementById('ms-best').textContent = String(Math.floor(saveData.bestScore));
-      modalEl.classList.add('show');
+      setModalVisible(true);
     }
 
     function togglePause() {
       if (state.rallyOver) return;
       state.paused = !state.paused;
       if (state.paused) openModal('pause');
-      else modalEl.classList.remove('show');
+      else setModalVisible(false);
     }
 
     function triggerBarrelRoll() {
@@ -1037,7 +1062,8 @@
       state.director = false;
       document.body.classList.remove('director');
       state.viewIdx = ((idx % VIEWS.length) + VIEWS.length) % VIEWS.length;
-      document.getElementById('b-view').textContent = `1–5 ${VIEWS[state.viewIdx].toUpperCase()}`;
+      state.lowAltOff = 0;
+      syncViewLabel();
       document.getElementById('b-dir').classList.remove('active');
     }
     function setTimeOfDay(v) { state.timeOfDay = ((v % 1) + 1) % 1; }
@@ -1056,7 +1082,7 @@
     document.getElementById('b-pause').onclick = () => togglePause();
     document.getElementById('m-resume').onclick = () => togglePause();
     document.getElementById('m-rally').onclick = () => { AudioSys.start(); startRally(); };
-    document.getElementById('m-scenic').onclick = () => { state.mode = 'scenic'; state.paused = false; state.rallyOver = false; rallyPill.classList.remove('show'); document.getElementById('b-rally').classList.remove('active'); modalEl.classList.remove('show'); };
+    document.getElementById('m-scenic').onclick = () => { state.mode = 'scenic'; state.paused = false; state.rallyOver = false; rallyPill.classList.remove('show'); document.getElementById('b-rally').classList.remove('active'); setModalVisible(false); };
     if (AudioSys.muted) document.getElementById('b-mute').textContent = 'M MUTED';
 
     window.addEventListener('keydown', (e) => {
@@ -1070,6 +1096,7 @@
       if (e.code >= 'Digit1' && e.code <= 'Digit5') setView(parseInt(e.code.slice(5), 10) - 1);
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     window.addEventListener('pointermove', (e) => {
       pingHud();
       state.lookYaw = -((e.clientX / window.innerWidth) * 2 - 1) * 0.55;
@@ -1180,10 +1207,15 @@
         }
       }
 
+      const view = VIEWS[state.viewIdx];
       if (keys['KeyW'] || keys['ArrowUp'])   state.speed = Math.min(96, state.speed + 26 * dt);
       if (keys['KeyS'] || keys['ArrowDown']) state.speed = Math.max(26, state.speed - 26 * dt);
-      if (keys['KeyQ'] || keys['KeyR'])      state.cruiseAlt = Math.min(130, state.cruiseAlt + 28 * dt);
-      if (keys['KeyE'] || keys['KeyF'])      state.cruiseAlt = Math.max(8, state.cruiseAlt - 28 * dt);
+      const altDir = ((keys['KeyQ'] || keys['KeyR']) ? 1 : 0) - ((keys['KeyE'] || keys['KeyF']) ? 1 : 0);
+      if (altDir !== 0) {
+        if (view === 'spray') state.lowAltOff = Math.max(-2.0, Math.min(16.0, state.lowAltOff + altDir * 22 * dt));
+        else if (view === 'skim') state.lowAltOff = Math.max(-5.5, Math.min(25.0, state.lowAltOff + altDir * 24 * dt));
+        else state.cruiseAlt = Math.max(8, Math.min(130, state.cruiseAlt + altDir * 28 * dt));
+      }
 
       const steer = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       state.lateralOff = Math.max(-55, Math.min(55, state.lateralOff + steer * 38 * dt));
@@ -1199,8 +1231,9 @@
       const cx = fjordCenterX(state.worldZ);
       const slope = fjordCenterSlope(state.worldZ);
       const px = cx + state.lateralOff;
-      const view = VIEWS[state.viewIdx];
-      const desiredAlt = view === 'spray' ? 10.5 : (view === 'skim' ? 15.0 : state.cruiseAlt);
+      const desiredAlt = view === 'spray'
+        ? Math.max(8.5, Math.min(26.5, 10.5 + state.lowAltOff))
+        : (view === 'skim' ? Math.max(9.5, Math.min(40.0, 15.0 + state.lowAltOff)) : state.cruiseAlt);
       const safeGround = Math.max(8.5, terrainHeight(px, state.worldZ) + 8.0);
       const targetY = Math.max(safeGround, desiredAlt + Math.sin(elapsed * 0.55) * 2.8);
       const py = THREE.MathUtils.lerp(plane.root.position.y || 44, targetY, 1 - Math.exp(-2.4 * dt));
@@ -1312,6 +1345,8 @@
         state.directorTimer -= dt;
         if (state.directorTimer <= 0) {
           state.viewIdx = (state.viewIdx + 1) % VIEWS.length;
+          state.lowAltOff = 0;
+          syncViewLabel();
           state.directorTimer = 6.5 + Math.random() * 3.5;
         }
       }

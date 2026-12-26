@@ -77,6 +77,8 @@
       <span><b>A / D</b> 奔跑</span>
       <span><b>SPACE / W</b> 跳跃</span>
       <span><b>J / Z / 左键</b> 余烬挥砍 · 点亮路灯</span>
+      <span><b>空中 S / ↓ + 攻击</b> 下劈弹跳</span>
+      <span><b>E / U</b> 余烬剑气</span>
       <span><b>K / X / 右键</b> 钩爪摆荡</span>
       <span><b>SHIFT / L</b> 暗影冲刺</span>
       <span><b>M</b> 静音</span>
@@ -202,14 +204,14 @@
       id: 4, name: 'V · 沉没地窖', exits: { up: 3, left: 5 }, spawn: [18, 2],
       ascii: [
         '#################...####',
-        '#.................#....#',
-        '#.................#....#',
+        '#......................#',
+        '#......................#',
         '#..............####....#',
         '#......................#',
-        '#.......G..............#',
+        '#.......G..........#####',
         '#..............L.......#',
         '#............#####.....#',
-        '#....F.................#',
+        '#....F..............G..#',
         '#......................#',
         '<......................#',
         '<....L.......E.........#',
@@ -581,6 +583,8 @@
     pl.atkBuf = 0; pl.dashBuf = 0;
     pl.squashX = 1; pl.squashY = 1;
     game.eProjectiles = [];
+    game.emberWaves = [];
+    game.particles = [];
     game.slashArcs = [];
     game.afterimages = [];
     game.lanternSparks = [];
@@ -634,7 +638,9 @@
       pl.hp = pl.maxHp;
       pl.vx = 0; pl.vy = 0;
       enterRoom(game.saveRoomId, game.saveX, game.saveY);
+      return 'respawn';
     }
+    return 'hurt';
   }
 
   function lightLantern(l, roomId) {
@@ -946,7 +952,7 @@
     // Thorn Hazard
     for (const th of room.thorns) {
       if (pl.x + 6 > th.x && pl.x - 6 < th.x + th.w && pl.y > th.y + 4 && pl.y - pl.h < th.y + th.h) {
-        hurtPlayer(1, th.x + th.w * 0.5);
+        if (hurtPlayer(1, th.x + th.w * 0.5) === 'respawn') return;
         pl.vy = -380;
         break;
       }
@@ -2247,14 +2253,15 @@
       const ratio = clamp(s.life / maxL, 0, 1);
       const prog = 1 - ratio;
       const ease = 1 - Math.pow(1 - prog, 3);
-      const cx = s.x - s.facing * 12;
-      const cy = s.y;
-      const rad = s.combo === 2 ? 44 : (s.combo === 1 ? 38 : 35);
-      const span = s.combo === 2 ? 1.32 : 1.02;
-      const rev = (s.combo === 1);
-      const tilt = s.combo === 1 ? -0.15 : (s.combo === 2 ? 0.10 : 0);
-      const baseA0 = (s.facing > 0 ? -span : Math.PI - span) + tilt;
-      const baseA1 = (s.facing > 0 ? span : Math.PI + span) + tilt;
+      const cx = s.pogo ? s.x : (s.x - s.facing * 12);
+      const cy = s.pogo ? (s.y - 14) : s.y;
+      const rad = s.pogo ? 36 : (s.combo === 2 ? 44 : (s.combo === 1 ? 38 : 35));
+      const span = s.pogo ? 1.15 : (s.combo === 2 ? 1.32 : 1.02);
+      const rev = (!s.pogo && s.combo === 1);
+      const tilt = s.pogo ? 0 : (s.combo === 1 ? -0.15 : (s.combo === 2 ? 0.10 : 0));
+      const centerA = s.pogo ? (Math.PI * 0.5) : (s.facing > 0 ? 0 : Math.PI);
+      const baseA0 = centerA - span + tilt;
+      const baseA1 = centerA + span + tilt;
       const startA = (rev !== (s.facing < 0)) ? baseA1 : baseA0;
       const endA = (rev !== (s.facing < 0)) ? baseA0 : baseA1;
       const headA = startA + (endA - startA) * clamp(ease * 1.15, 0.1, 1);
@@ -2657,11 +2664,29 @@
   // =========================================================================
   // 7. INPUT, LIFECYCLE & ROOMCHECK HOOKS
   // =========================================================================
+  function clearHeldKeys() {
+    for (const k of Object.keys(keys)) keys[k] = false;
+    prevJump = prevAtk = prevGrap = prevDash = prevWave = false;
+  }
+
   function startGame() {
     sound.init(); sound.resume();
     game.started = true; game.victory = false; game.runTime = 0; game.kills = 0;
+    game.hitCombo = 0; game.hitComboT = 0;
+    game.hitstop = 0; game.shake = 0; game.hurtFlash = 0;
+    game.emberWaves = []; game.particles = [];
+    clearHeldKeys();
     parseRooms();
-    game.player.hp = game.player.maxHp;
+    const pl = game.player;
+    pl.hp = pl.maxHp;
+    pl.vx = 0; pl.vy = 0; pl.facing = 1;
+    pl.emberGauge = 0;
+    pl.atkCd = 0; pl.atkCombo = 0; pl.atkSwingIdx = 0; pl.atkComboT = 0; pl.atkAnim = 0;
+    pl.atkBuf = 0; pl.dashBuf = 0;
+    pl.dashT = 0; pl.dashCd = 0; pl.iframes = 0;
+    pl.coyote = 0; pl.jumpBuf = 0; pl.lean = 0;
+    pl.squashX = 1; pl.squashY = 1; pl.stepTimer = 0; pl.lanternSwing = 0;
+    pl.grapple = null;
     game.saveRoomId = 0; game.saveX = 140; game.saveY = 440;
     enterRoom(0, 140, 440);
     document.getElementById('titleOverlay').classList.add('hidden');
@@ -2670,7 +2695,13 @@
 
   const EW_BEST_KEY = 'emberwick_best_v1';
   let ewBestTime = null;
-  try { const raw = localStorage.getItem(EW_BEST_KEY); if (raw) ewBestTime = Number(JSON.parse(raw).bestTime) || null; } catch (_) {}
+  try {
+    const raw = localStorage.getItem(EW_BEST_KEY);
+    if (raw) {
+      const t = Number(JSON.parse(raw).bestTime);
+      if (Number.isFinite(t) && t > 0) ewBestTime = t;
+    }
+  } catch (_) {}
 
   function showEnding() {
     if (!ewBestTime || game.runTime < ewBestTime) {
@@ -2702,6 +2733,7 @@
     sound.resume(); mapKey(e.code, true);
   });
   window.addEventListener('keyup', e => mapKey(e.code, false));
+  window.addEventListener('blur', clearHeldKeys);
   canvas.addEventListener('mousedown', e => { if (e.button === 0) keys.attack = true; if (e.button === 2) keys.grapple = true; });
   window.addEventListener('mouseup', e => { if (e.button === 0) keys.attack = false; if (e.button === 2) keys.grapple = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());

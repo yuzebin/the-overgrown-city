@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>喵喵湾典藏合集 · Cat Bay Collection</title>
+<link rel="stylesheet" href="./cat-bay-kit.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #071e36;
+    color: #fff5df;
+    font-family: "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none;
+  }
+
+  #skyCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
+  }
+
+  .launcher {
+    position: relative;
+    z-index: 2;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px clamp(20px, 4vw, 48px) 26px;
+    background: linear-gradient(180deg, rgba(6, 22, 42, 0.36) 0%, rgba(6, 22, 42, 0.14) 45%, rgba(6, 22, 42, 0.56) 100%);
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .emblem {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .emblem-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #ffe9a8, #d79c3f 62%, #8e5614);
+    border: 2px solid #fff5cf;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .emblem-title {
+    font-size: clamp(20px, 2.3vw, 27px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #fff6dc;
+    text-shadow: 0 2px 12px rgba(4, 18, 34, 0.65);
+    line-height: 1.1;
+  }
+
+  .emblem-sub {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: rgba(255, 228, 158, 0.85);
+    margin-top: 3px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bar-btn {
+    appearance: none;
+    border: 1.5px solid rgba(215, 156, 63, 0.78);
+    background: linear-gradient(180deg, rgba(16, 48, 82, 0.88), rgba(8, 28, 50, 0.92));
+    color: #fff5df;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+    backdrop-filter: blur(8px);
+    transition: transform 90ms ease, background 140ms ease, border-color 140ms ease;
+  }
+
+  .bar-btn:hover {
+    border-color: #ffe49e;
+    background: linear-gradient(180deg, rgba(24, 66, 110, 0.94), rgba(12, 38, 66, 0.96));
+  }
+
+  .bar-btn:active { transform: scale(0.96); }
+
+  .passport-pill {
+    border-color: #ffcf4a;
+    color: #ffe9a8;
+  }
+
+  /* Center Showcase Cards */
+  .shelf-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(10px, 1.5vw, 18px);
+    align-items: stretch;
+  }
+
+  @media (max-width: 1020px) {
+    html, body { overflow-y: auto; }
+    .launcher { height: auto; min-height: 100vh; }
+    .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 580px) {
+    .shelf { grid-template-columns: 1fr; }
+  }
+
+  .game-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(16, 46, 78, 0.9), rgba(8, 26, 46, 0.95));
+    border: 2px solid rgba(215, 156, 63, 0.45);
+    box-shadow: 0 12px 30px rgba(3, 14, 28, 0.5);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 200ms ease;
+    outline: none;
+  }
+
+  .game-card:hover,
+  .game-card.is-selected {
+    transform: translateY(-7px);
+    border-color: #ffe49e;
+    box-shadow: 0 20px 42px rgba(2, 10, 22, 0.65), 0 0 0 2px rgba(255, 207, 74, 0.35);
+  }
+
+  .card-art {
+    position: relative;
+    aspect-ratio: 4 / 3.1;
+    width: 100%;
+    overflow: hidden;
+    border-bottom: 1.5px solid rgba(255, 228, 158, 0.25);
+  }
+
+  .card-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .card-num {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    background: rgba(7, 25, 45, 0.72);
+    border: 1px solid rgba(255, 228, 158, 0.45);
+    color: #ffe49e;
+  }
+
+  .card-ach {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: rgba(7, 25, 45, 0.72);
+    border: 1px solid rgba(255, 207, 74, 0.5);
+    color: #ffdf7a;
+  }
+
+  .card-body {
+    padding: 14px 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .card-genre {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #ffcf4a;
+  }
+
+  .card-title {
+    font-size: 16.5px;
+    font-weight: 900;
+    color: #fffaf0;
+    line-height: 1.2;
+  }
+
+  .card-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .stat-chip {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: rgba(255, 245, 223, 0.1);
+    color: rgba(255, 245, 223, 0.88);
+    border: 1px solid rgba(255, 228, 158, 0.18);
+  }
+
+  .card-cta {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  .play-btn {
+    width: 100%;
+    appearance: none;
+    border: 1.5px solid #9d3018;
+    background: linear-gradient(180deg, #ff8561, #e24f2d);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 9px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #8a230e;
+    transition: transform 90ms ease, filter 140ms ease;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+  }
+
+  .play-btn:hover { filter: brightness(1.06); }
+  .play-btn:active { transform: scale(0.97) translateY(1px); }
+
+  .game-card:not(.is-selected) .play-btn {
+    background: linear-gradient(180deg, rgba(255, 245, 223, 0.16), rgba(215, 156, 63, 0.14));
+    border-color: rgba(215, 156, 63, 0.65);
+    box-shadow: none;
+    color: #ffe8aa;
+  }
+
+  .focus-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: rgba(8, 28, 50, 0.72);
+    border: 1px solid rgba(215, 156, 63, 0.42);
+    backdrop-filter: blur(8px);
+    font-size: 12.5px;
+    color: rgba(255, 245, 223, 0.88);
+  }
+
+  .focus-banner strong { color: #ffe49e; }
+
+  .bottom-hints {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: rgba(255, 245, 223, 0.72);
+    padding-top: 6px;
+  }
+
+  .hint-chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 245, 223, 0.12);
+    border: 1px solid rgba(255, 228, 158, 0.35);
+    color: #ffe49e;
+    font-weight: 800;
+    font-size: 11px;
+    margin: 0 3px;
+  }
+</style>
+</head>
+<body>
+<canvas id="skyCanvas"></canvas>
+
+<div class="launcher">
+  <header class="top-bar">
+    <div class="emblem">
+      <div class="emblem-badge">🐾</div>
+      <div>
+        <div class="emblem-title">喵喵湾典藏合集</div>
+        <div class="emblem-sub">CAT BAY COLLECTION · 5 TITLES · 25 ACHIEVEMENTS</div>
+      </div>
+    </div>
+    <nav class="top-actions">
+      <button type="button" class="bar-btn passport-pill" id="btnPassport">🏆 通行证 <span id="passportText">0/25</span></button>
+      <button type="button" class="bar-btn" id="btnSettings">⚙️ 设置 / 手柄</button>
+      <button type="button" class="bar-btn" id="btnFullscreen">⛶ 全屏</button>
+      <a class="bar-btn" href="../index.html">← 全部 36 款大厅</a>
+    </nav>
+  </header>
+
+  <main class="shelf-wrap">
+    <div class="shelf" id="gameShelf"></div>
+    <div class="focus-banner">
+      <div><strong id="focusName">喵喵泡泡湾</strong> · <span id="focusDesc"></span></div>
+      <div id="gpPill">🎮 手柄即插即用</div>
+    </div>
+  </main>
+
+  <footer class="bottom-hints">
+    <div><span class="hint-chip">←</span><span class="hint-chip">→</span> 选择游戏 · <span class="hint-chip">Enter</span> / <span class="hint-chip">手柄 A</span> 立即游玩 · <span class="hint-chip">F1</span> / <span class="hint-chip">Select</span> 设置与勋章</div>
+    <div>零外部依赖 · 动态 Web Audio 配乐 · 跨游戏存档互通</div>
+  </footer>
+</div>
+
+<script src="./cat-bay-kit.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const GAMES = [
+    {
+      id: 'cat-bubble',
+      num: '01',
+      title: '喵喵泡泡湾',
+      genre: '气泡救援 · 8 关 + 无尽',
+      desc: '海岸灯塔泡泡龙升级版：冰晶护盾皇冠猫、侧壁反弹救猫 +50%、彩虹星光弹与无尽海湾模式。',
+      url: '../cat-bubble/index.html',
+      saveKey: 'cat_bubble_rescue_v1',
+      readStats(s) {
+        if (!s) return ['8 关战役', '无尽海湾', '反弹 +50%'];
+        const stars = Object.values(s.stars || {}).reduce((a, b) => a + b, 0);
+        return [`★ ${stars}/24`, `解救 ${s.totalRescued || 0}`, s.endlessBest ? `无尽 ${s.endlessBest}` : '待战无尽'];
+      },
+      art: `<svg viewBox="0 0 280 218" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="cbBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2da6ec"/><stop offset="55%" stop-color="#17619a"/><stop offset="100%" stop-color="#0b2d52"/></linearGradient></defs>
+        <rect width="280" height="218" fill="url(#cbBg)"/>
+        <circle cx="222" cy="48" r="26" fill="#fff2b8" opacity="0.9"/>
+        <circle cx="80" cy="86" r="28" fill="#ff6b8f" stroke="#ffd8e4" stroke-width="3"/>
+        <circle cx="136" cy="74" r="30" fill="#ffcf4a" stroke="#fff4b8" stroke-width="3"/>
+        <circle cx="192" cy="96" r="26" fill="#46cf76" stroke="#c8ffda" stroke-width="3"/>
+        <circle cx="108" cy="126" r="28" fill="#46b6ff" stroke="#d4f0ff" stroke-width="3"/>
+        <circle cx="164" cy="134" r="24" fill="#a270ff" stroke="#e4d4ff" stroke-width="3"/>
+        <g fill="#fff8ec"><circle cx="136" cy="74" r="14"/><polygon points="124,66 127,53 135,62"/><polygon points="148,66 145,53 137,62"/></g>
+        <circle cx="131" cy="73" r="2.2" fill="#283548"/><circle cx="141" cy="73" r="2.2" fill="#283548"/>
+        <rect x="64" y="182" width="152" height="12" rx="6" fill="#d79c3f" stroke="#fff0b8" stroke-width="1.5"/>
+        <circle cx="140" cy="184" r="15" fill="#ff815e" stroke="#fff0c9" stroke-width="2.5"/>
+      </svg>`,
+    },
+    {
+      id: 'cat-tank',
+      num: '02',
+      title: '喵喵坦克湾',
+      genre: '策略射击 · 8 关 + Boss',
+      desc: '阳光海岸卡通坦克大战：新增铁甲章鱼王 Boss、老兵模式 1.5×、黄铜弹壳抛射与彩虹狂热齐射。',
+      url: '../cat-tank/index.html',
+      saveKey: 'cat_tank_cove_v1',
+      readStats(s) {
+        if (!s) return ['8 关堡垒', '章鱼王 Boss', '老兵 1.5×'];
+        const stars = Object.values(s.stars || {}).reduce((a, b) => a + b, 0);
+        return [`第 ${s.unlocked || 1} 关`, `★ ${stars}`, `最高 ${s.bestScore || 0}`];
+      },
+      art: `<svg viewBox="0 0 280 218" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="ctBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#35a9e2"/><stop offset="60%" stop-color="#ecc98a"/><stop offset="100%" stop-color="#c99352"/></linearGradient></defs>
+        <rect width="280" height="218" fill="url(#ctBg)"/>
+        <g fill="#d75a40" stroke="#7c2818" stroke-width="2">
+          <rect x="28" y="34" width="38" height="22" rx="3"/><rect x="70" y="34" width="38" height="22" rx="3"/>
+          <rect x="174" y="34" width="38" height="22" rx="3"/><rect x="216" y="34" width="38" height="22" rx="3"/>
+        </g>
+        <rect x="96" y="96" width="88" height="62" rx="18" fill="#f5b01e" stroke="#6c3906" stroke-width="3.5"/>
+        <rect x="86" y="104" width="16" height="48" rx="6" fill="#5c3c16"/>
+        <rect x="178" y="104" width="16" height="48" rx="6" fill="#5c3c16"/>
+        <rect x="132" y="54" width="16" height="46" rx="5" fill="#d88212" stroke="#6c3906" stroke-width="3"/>
+        <circle cx="140" cy="126" r="22" fill="#ffeec2" stroke="#a85a06" stroke-width="2.5"/>
+        <polygon points="122,113 126,95 137,108" fill="#f2b858"/><polygon points="158,113 154,95 143,108" fill="#f2b858"/>
+        <circle cx="132" cy="125" r="3" fill="#2d2010"/><circle cx="148" cy="125" r="3" fill="#2d2010"/>
+        <circle cx="140" cy="40" r="10" fill="#ffcf4a" stroke="#fff9d6" stroke-width="2"/>
+      </svg>`,
+    },
+    {
+      id: 'cat-defense',
+      num: '03',
+      title: '喵喵防线湾',
+      genre: '栈桥塔防 · 射击分裂',
+      desc: '海岸栈桥分路防线：倍率门分裂弹雨、黄铜补给桶、猫猫小队协同火力与潮汐清场车大招。',
+      url: '../cat-defense/index.html',
+      saveKey: 'cat_pier_defense_v1',
+      readStats(s) {
+        if (!s) return ['6 关防线', '倍率弹雨', '过载技能'];
+        const stars = Object.values(s.stars || {}).reduce((a, b) => a + b, 0);
+        return [`第 ${s.unlocked || 1} 关`, `★ ${stars}`, `最高 ${s.bestScore || 0}`];
+      },
+      art: `<svg viewBox="0 0 280 218" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="cdBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#37b9dc"/><stop offset="52%" stop-color="#22866b"/><stop offset="100%" stop-color="#194f3a"/></linearGradient></defs>
+        <rect width="280" height="218" fill="url(#cdBg)"/>
+        <polygon points="86,0 194,0 248,218 32,218" fill="#77bd62" stroke="#eef8d6" stroke-width="4"/>
+        <rect x="64" y="68" width="66" height="28" rx="8" fill="#2b9ef0" stroke="#e4f6ff" stroke-width="2.5"/>
+        <text x="97" y="88" font-size="16" font-weight="900" fill="#fff" text-anchor="middle">×3</text>
+        <rect x="150" y="68" width="66" height="28" rx="8" fill="#ff734a" stroke="#ffe7dd" stroke-width="2.5"/>
+        <text x="183" y="88" font-size="16" font-weight="900" fill="#fff" text-anchor="middle">+4</text>
+        <g fill="#ffdf6b"><circle cx="122" cy="120" r="5"/><circle cx="140" cy="112" r="5"/><circle cx="158" cy="120" r="5"/><circle cx="131" cy="140" r="5"/><circle cx="149" cy="140" r="5"/></g>
+        <circle cx="140" cy="176" r="21" fill="#fff2ce" stroke="#9b5f19" stroke-width="3"/>
+        <polygon points="124,164 127,148 137,158" fill="#f5b01e"/><polygon points="156,164 153,148 143,158" fill="#f5b01e"/>
+        <circle cx="133" cy="176" r="2.6" fill="#263442"/><circle cx="147" cy="176" r="2.6" fill="#263442"/>
+      </svg>`,
+    },
+    {
+      id: 'cat-rush',
+      num: '04',
+      title: '喵喵冲锋湾',
+      genre: '无尽冲锋 · 巨型 Boss',
+      desc: '伪 3D 无尽海岸奔袭：4 大轮转海湾生态、5 阶武器、神秘惊喜箱与 4 位巨型 Boss 轮番登场。',
+      url: '../cat-rush/index.html',
+      saveKey: 'cat_crowd_rush_v1',
+      readStats(s) {
+        if (!s) return ['无尽奔袭', '4 巨型 Boss', '5 阶武器'];
+        return [`最远 ${s.bestDist || 0}m`, `斩 Boss ${s.bestBosses || 0}`, `最高 ${s.bestScore || 0}`];
+      },
+      art: `<svg viewBox="0 0 280 218" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="crBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f28c5c"/><stop offset="45%" stop-color="#2c84c8"/><stop offset="100%" stop-color="#102c4c"/></linearGradient></defs>
+        <rect width="280" height="218" fill="url(#crBg)"/>
+        <circle cx="140" cy="60" r="32" fill="#ffe694" opacity="0.88"/>
+        <polygon points="104,88 176,88 260,218 20,218" fill="#d9c6a3" stroke="#fff2cf" stroke-width="3"/>
+        <rect x="114" y="96" width="52" height="44" rx="10" fill="#ffcf4a" stroke="#7d4a08" stroke-width="3"/>
+        <text x="140" y="124" font-size="14" font-weight="900" fill="#6b3400" text-anchor="middle">BOSS</text>
+        <g fill="#2e95ff" stroke="#e4f4ff" stroke-width="2">
+          <circle cx="106" cy="176" r="14"/><circle cx="140" cy="172" r="16"/><circle cx="174" cy="176" r="14"/>
+          <circle cx="122" cy="194" r="12"/><circle cx="158" cy="194" r="12"/>
+        </g>
+      </svg>`,
+    },
+    {
+      id: 'cloudcrest-ranch',
+      num: '05',
+      title: '云岫牧场',
+      genre: '3D 青绿牧场 · 慢活',
+      desc: 'Three.js 矿物青绿绘本风浮岛牧场：6 块互动麦田、牛羊鸡漫游、工坊手作贸易与 4 级云端庄园扩建。',
+      url: '../cloudcrest-ranch/index.html',
+      saveKey: 'cloudcrest_ranch_v1',
+      readStats(s) {
+        if (!s) return ['3D 浮岛', '4 级扩建', '工坊贸易'];
+        return [`Lv.${s.level || 1}`, `铜钱 ${s.coins || 0}`, `动物 ${(s.animals || []).length}`];
+      },
+      art: `<svg viewBox="0 0 280 218" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="ccBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#98c9d4"/><stop offset="55%" stop-color="#d7eadf"/><stop offset="100%" stop-color="#477a6c"/></linearGradient></defs>
+        <rect width="280" height="218" fill="url(#ccBg)"/>
+        <polygon points="34,132 140,86 246,132 140,178" fill="#5da66b" stroke="#2c593b" stroke-width="3"/>
+        <polygon points="34,132 140,178 140,206 58,166" fill="#6f624f"/>
+        <polygon points="246,132 140,178 140,206 222,166" fill="#504436"/>
+        <rect x="114" y="64" width="52" height="40" rx="4" fill="#f3e6cb" stroke="#5c4732" stroke-width="2.5"/>
+        <polygon points="104,68 140,36 176,68" fill="#a84934" stroke="#5c2418" stroke-width="2.5"/>
+        <circle cx="80" cy="118" r="18" fill="#3a8a63" stroke="#214d38" stroke-width="2"/>
+        <circle cx="200" cy="114" r="20" fill="#469971" stroke="#214d38" stroke-width="2"/>
+        <ellipse cx="146" cy="138" rx="14" ry="9" fill="#fffaf0" stroke="#5c5246" stroke-width="1.8"/>
+      </svg>`,
+    },
+  ];
+
+  let selectedIdx = 0;
+
+  function safeLoad(key) {
+    try {
+      const r = localStorage.getItem(key);
+      return r ? JSON.parse(r) : null;
+    } catch (_) { return null; }
+  }
+
+  function renderShelf() {
+    const shelf = document.getElementById('gameShelf');
+    const pass = CatBayKit.getPassport();
+    document.getElementById('passportText').textContent = `${pass.count}/${pass.total}`;
+
+    shelf.innerHTML = GAMES.map((g, idx) => {
+      const saved = safeLoad(g.saveKey);
+      const chips = g.readStats(saved);
+      const gameAch = CatBayKit.ACHIEVEMENTS.filter(a => a.game === g.id);
+      const done = gameAch.filter(a => pass.unlocked[a.id]).length;
+      return `
+        <article class="game-card ${idx === selectedIdx ? 'is-selected' : ''}" data-idx="${idx}" tabindex="0">
+          <div class="card-art">
+            ${g.art}
+            <span class="card-num">${g.num}</span>
+            <span class="card-ach">🏆 ${done}/${gameAch.length}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-genre">${g.genre}</div>
+            <div class="card-title">${g.title}</div>
+            <div class="card-stats">${chips.map(c => `<span class="stat-chip">${c}</span>`).join('')}</div>
+            <div class="card-cta"><a class="play-btn" href="${g.url}">立即游玩</a></div>
+          </div>
+        </article>`;
+    }).join('');
+
+    shelf.querySelectorAll('.game-card').forEach(card => {
+      const idx = Number(card.dataset.idx);
+      card.addEventListener('mouseenter', () => selectCard(idx));
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a.play-btn')) return;
+        window.location.href = GAMES[idx].url;
+      });
+    });
+
+    updateFocusBanner();
+  }
+
+  function selectCard(idx) {
+    selectedIdx = (idx + GAMES.length) % GAMES.length;
+    document.querySelectorAll('.game-card').forEach((c, i) => c.classList.toggle('is-selected', i === selectedIdx));
+    updateFocusBanner();
+  }
+
+  function updateFocusBanner() {
+    const g = GAMES[selectedIdx];
+    document.getElementById('focusName').textContent = g.title;
+    document.getElementById('focusDesc').textContent = g.desc;
+    const gp = document.getElementById('gpPill');
+    gp.textContent = CatBayKit.gamepad.isConnected() ? `🎮 手柄已连接 · ${CatBayKit.gamepad.getName()}` : '🎮 手柄即插即用';
+  }
+
+  // Animated Coastal Lighthouse Backdrop (restrained & smooth)
+  const cv = document.getElementById('skyCanvas');
+  const cx = cv.getContext('2d');
+  let W = 1280, H = 800, t0 = performance.now();
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const clouds = Array.from({ length: 6 }, (_, i) => ({
+    x: i * 260, y: 70 + (i % 3) * 58, s: 0.75 + (i % 3) * 0.25, v: 9 + (i % 4) * 3,
+  }));
+  function drawSky(now) {
+    const t = (now - t0) / 1000;
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0f3f72');
+    g.addColorStop(0.52, '#1f74ad');
+    g.addColorStop(0.72, '#4ba5c9');
+    g.addColorStop(0.73, '#114d7c');
+    g.addColorStop(1, '#07223e');
+    cx.fillStyle = g;
+    cx.fillRect(0, 0, W, H);
+
+    // Warm sun / horizon glow
+    const sunX = W * 0.78, sunY = H * 0.44;
+    const sg = cx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 220);
+    sg.addColorStop(0, 'rgba(255, 240, 180, 0.75)');
+    sg.addColorStop(0.35, 'rgba(255, 210, 125, 0.22)');
+    sg.addColorStop(1, 'rgba(255, 210, 125, 0)');
+    cx.fillStyle = sg;
+    cx.beginPath(); cx.arc(sunX, sunY, 220, 0, Math.PI * 2); cx.fill();
+
+    // Soft fluffy clouds (separate paths to prevent even-odd overlap notches)
+    cx.fillStyle = 'rgba(255, 248, 232, 0.16)';
+    for (const c of clouds) {
+      const px = ((c.x + t * c.v) % (W + 320)) - 160;
+      cx.beginPath(); cx.ellipse(px, c.y, 74 * c.s, 22 * c.s, 0, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.ellipse(px - 36 * c.s, c.y + 8 * c.s, 46 * c.s, 16 * c.s, 0, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.ellipse(px + 38 * c.s, c.y + 7 * c.s, 52 * c.s, 17 * c.s, 0, 0, Math.PI * 2); cx.fill();
+    }
+
+    // Distant lighthouse silhouette + rotating warm beam
+    const lx = W * 0.14, ly = H * 0.73;
+    const beamAngle = Math.sin(t * 0.55) * 0.18 - 0.08;
+    cx.save();
+    cx.translate(lx, ly - 98);
+    cx.rotate(beamAngle);
+    const bg = cx.createLinearGradient(0, 0, W * 0.55, 0);
+    bg.addColorStop(0, 'rgba(255, 236, 166, 0.26)');
+    bg.addColorStop(1, 'rgba(255, 236, 166, 0)');
+    cx.fillStyle = bg;
+    cx.beginPath(); cx.moveTo(0, -6); cx.lineTo(W * 0.55, -80); cx.lineTo(W * 0.55, 80); cx.lineTo(0, 6); cx.closePath(); cx.fill();
+    cx.restore();
+
+    cx.fillStyle = 'rgba(10, 32, 56, 0.65)';
+    cx.beginPath();
+    cx.ellipse(lx, ly + 4, 86, 18, 0, Math.PI, Math.PI * 2);
+    cx.fill();
+    cx.fillStyle = '#e8dfd0';
+    cx.beginPath(); cx.moveTo(lx - 15, ly); cx.lineTo(lx - 10, ly - 92); cx.lineTo(lx + 10, ly - 92); cx.lineTo(lx + 15, ly); cx.closePath(); cx.fill();
+    cx.fillStyle = '#cc4c36';
+    cx.fillRect(lx - 12, ly - 64, 24, 16);
+    cx.fillRect(lx - 14, ly - 32, 28, 16);
+    cx.fillStyle = '#fff0a8';
+    cx.beginPath(); cx.arc(lx, ly - 98, 7, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#8e2d1e';
+    cx.beginPath(); cx.moveTo(lx - 12, ly - 104); cx.lineTo(lx, ly - 122); cx.lineTo(lx + 12, ly - 104); cx.closePath(); cx.fill();
+
+    // Sea shimmering lines
+    cx.strokeStyle = 'rgba(255, 240, 190, 0.16)';
+    cx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const y = H * 0.76 + i * 26;
+      const sx = Math.sin(t * 0.9 + i * 1.4) * 32;
+      cx.beginPath();
+      cx.moveTo(W * 0.12 + sx, y);
+      cx.lineTo(W * 0.36 + sx, y);
+      cx.moveTo(W * 0.62 - sx, y + 6);
+      cx.lineTo(W * 0.88 - sx, y + 6);
+      cx.stroke();
+    }
+
+    requestAnimationFrame(drawSky);
+  }
+  requestAnimationFrame(drawSky);
+
+  // Wire controls + CatBayKit
+  CatBayKit.init({
+    gameId: 'cat-bay-lobby',
+    theme: 'bubble',
+    lobbyUrl: './index.html',
+    hideUtilPill: true,
+    controls: [
+      { action: '切换游戏卡片', kb: '← / →', gp: '左摇杆 / 十字键' },
+      { action: '启动当前游戏', kb: 'Enter', gp: 'A / RT' },
+      { action: '打开设置 / 勋章', kb: 'F1', gp: 'Select' },
+      { action: '切换全屏', kb: '右上角按钮', gp: '—' },
+    ],
+    gamepad(gp) {
+      if (gp.justLeft) selectCard(selectedIdx - 1);
+      if (gp.justRight) selectCard(selectedIdx + 1);
+      if (gp.justA) window.location.href = GAMES[selectedIdx].url;
+    },
+    onSettingsChange() {
+      renderShelf();
+    },
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (CatBayKit.isModalOpen()) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { selectCard(selectedIdx - 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { selectCard(selectedIdx + 1); }
+    else if (e.key === 'Enter') { window.location.href = GAMES[selectedIdx].url; }
+  });
+
+  document.getElementById('btnPassport').addEventListener('click', () => CatBayKit.openTrophies());
+  document.getElementById('btnSettings').addEventListener('click', () => CatBayKit.openSettings());
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
+
+  renderShelf();
+  setInterval(updateFocusBanner, 1000);
+})();
+</script>
+</body>
+</html>

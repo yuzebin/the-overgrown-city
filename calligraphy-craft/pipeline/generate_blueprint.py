@@ -9,8 +9,8 @@ os.makedirs(OUT_DIR, exist_ok=True)
 REGIONS = [
     {"id": "huzhou",   "name": "湖州善琏", "province": "浙江", "treasure": "湖笔", "lon": 120.1, "lat": 30.8, "unlockCost": 0,   "items": ["brush_wolf", "brush_sheep"]},
     {"id": "xuancheng","name": "宣城泾县", "province": "安徽", "treasure": "宣纸", "lon": 118.4, "lat": 30.7, "unlockCost": 70,  "items": ["paper_shu", "paper_sheng"]},
-    {"id": "huizhou",  "name": "徽州屯溪", "province": "安徽", "treasure": "徽墨", "lon": 118.3, "lat": 29.7, "unlockCost": 120, "items": ["ink_oil", "ink_pine"]},
-    {"id": "zhaoqing", "name": "肇庆端溪", "province": "广东", "treasure": "端砚", "lon": 112.5, "lat": 23.1, "unlockCost": 190, "items": ["stone_she", "stone_duan", "brush_rabbit"]},
+    {"id": "huizhou",  "name": "徽州屯溪", "province": "安徽", "treasure": "徽墨", "lon": 118.3, "lat": 29.7, "unlockCost": 120, "items": ["ink_oil", "ink_pine", "stone_she"]},
+    {"id": "zhaoqing", "name": "肇庆端溪", "province": "广东", "treasure": "端砚", "lon": 112.5, "lat": 23.1, "unlockCost": 190, "items": ["stone_duan", "brush_rabbit"]},
     {"id": "liulichang","name": "京都琉璃厂","province": "京师", "treasure": "碑帖", "lon": 116.4, "lat": 39.9, "unlockCost": 280, "items": ["brush_shuxu", "paper_gold", "ink_cinnabar"]},
 ]
 
@@ -93,10 +93,11 @@ COMMISSIONS = [
 def validate():
     for r in REGIONS:
         assert 72.5 <= r["lon"] <= 136.0 and 17.4 <= r["lat"] <= 54.2, f"Region out of China bounds: {r['id']}"
-    all_item_ids = {x["id"] for x in (BRUSHES + PAPERS + INKS + INKSTONES)}
+    all_items_by_id = {x["id"]: x for x in (BRUSHES + PAPERS + INKS + INKSTONES)}
     for r in REGIONS:
         for iid in r["items"]:
-            assert iid in all_item_ids, f"Missing shop item {iid} in {r['id']}"
+            assert iid in all_items_by_id, f"Missing shop item {iid} in {r['id']}"
+            assert all_items_by_id[iid]["region"] == r["id"], f"Region mismatch for {iid}: item={all_items_by_id[iid]['region']} vs region={r['id']}"
     for y in YUFA_LESSONS:
         assert len(y["path"]) >= 3, f"Short yufa path: {y['id']}"
         for px, py, pr in y["path"]:

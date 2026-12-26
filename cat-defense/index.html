@@ -206,6 +206,7 @@
     }
     .end-stats b { display: block; font-size: 15px; color: #ffe99c; }
   </style>
+  <link rel="stylesheet" href="../cat-bay-suite/cat-bay-kit.css">
 </head>
 <body>
   <div class="app-shell">
@@ -308,6 +309,7 @@
     </div>
   </div>
 
+<script src="../cat-bay-suite/cat-bay-kit.js"></script>
 <script>
 (() => {
   'use strict';
@@ -368,16 +370,18 @@
   // =========================================================================
   let audioCtx = null, masterGain = null, lastShotSfx = 0, lastHitSfx = 0;
   function ensureAudio() {
-    if (saveData.muted) return null;
+    const kitMuted = window.CatBayKit && CatBayKit.isMuted();
+    if (saveData.muted || kitMuted) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -16; comp.ratio.value = 6;
-      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.52;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.52 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
       masterGain.connect(comp); comp.connect(audioCtx.destination);
     }
+    if (masterGain) masterGain.gain.value = 0.52 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
@@ -497,14 +501,14 @@
   let mode = 'title'; // 'title' | 'playing' | 'paused' | 'victory' | 'gameover'
   let stageIdx = 2; // Default select Stage 3 feel? Start Stage 1 with 1..3 unlocked!
   let timeSec = 0, shakeT = 0, toastT = 0;
-  let score = 0, kills = 0, spawned = 0, totalEnemies = 48;
+  let score = 0, kills = 0, resolved = 0, spawned = 0, totalEnemies = 48;
   let hp = 100, maxHp = 100;
   let atk = 18, fireRate = 4.6, spdMult = 1.0, squad = 1, multiShot = 1;
   let playerX = 210, targetX = 210, playerRecoil = 0, fireAcc = 0;
   let skillCharge = 0, overdriveT = 0;
   let sweeperReady = true, sweeperActive = false, sweeperY = 590;
   let hasMoved = false;
-  let boss1Done = false, boss2Done = false;
+  let bossesSpawned = 0;
   let barrelAcc = 0, hordeAcc = 0;
 
   let barrels = [];
@@ -574,20 +578,29 @@
       type: 'boss', x: W / 2, laneFrac: 0.5, y: Y_TOP - 10,
       hp: ehp, maxHp: ehp, speed: 24, slowT: 0, hitT: 0, phase: 0,
     });
+    bossesSpawned++;
     showToast('⚠ 海盗猫王现身！集火击破！', 2.2);
+  }
+
+  function checkStageClear() {
+    if (mode !== 'playing' || hp <= 0) return;
+    const st = STAGES[stageIdx];
+    if (spawned >= totalEnemies && bossesSpawned >= st.bossCount && enemies.length === 0) {
+      openEnd(true);
+    }
   }
 
   function loadStage(idx, startPlaying = true) {
     stageIdx = Math.max(0, Math.min(STAGES.length - 1, idx));
     const st = STAGES[stageIdx];
     totalEnemies = st.total;
-    kills = 0; spawned = 0; score = 0;
+    kills = 0; resolved = 0; spawned = 0; score = 0;
     hp = 100; maxHp = 100;
     atk = 18; fireRate = 4.6; spdMult = 1.0; squad = 1; multiShot = 1;
     playerX = 210; targetX = 210; playerRecoil = 0; fireAcc = 0;
     skillCharge = 0; overdriveT = 0;
     sweeperReady = true; sweeperActive = false; sweeperY = 590;
-    boss1Done = false; boss2Done = false;
+    bossesSpawned = 0;
     barrelAcc = 0; hordeAcc = 0;
     barrels = []; enemies = []; bullets = []; turrets = [];
     particles = []; popups = []; parachutes = []; flyRewards = [];
@@ -620,7 +633,8 @@
   // =========================================================================
   function syncHUD() {
     document.getElementById('hudStage').textContent = `第 ${stageIdx + 1} 关`;
-    const pct = Math.min(100, Math.round((kills / Math.max(1, totalEnemies)) * 100));
+    const totalWave = Math.max(1, totalEnemies + STAGES[stageIdx].bossCount);
+    const pct = Math.min(100, Math.round((resolved / totalWave) * 100));
     document.getElementById('progFill').style.width = `${pct}%`;
     document.getElementById('progText').textContent = `${pct}%`;
     document.getElementById('hudAtk').textContent = atk;
@@ -631,6 +645,10 @@
     const on = !saveData.muted;
     document.getElementById('muteOn').style.display = on ? 'block' : 'none';
     document.getElementById('muteOff').style.display = on ? 'none' : 'block';
+    if (window.CatBayKit && CatBayKit.bgm) {
+      const hasBoss = enemies.some(e => e.type === 'boss');
+      CatBayKit.bgm.setIntensity(hasBoss ? 'boss' : (overdriveT > 0 ? 'fever' : 'normal'));
+    }
   }
 
   function renderLevelGrid() {
@@ -669,6 +687,10 @@
     if (won) {
       saveData.stars[stageIdx] = Math.max(saveData.stars[stageIdx] || 0, stars);
       if (stageIdx + 2 > saveData.unlocked && stageIdx + 1 < STAGES.length) saveData.unlocked = stageIdx + 2;
+      if (window.CatBayKit) {
+        CatBayKit.unlock('cd_first_clear');
+        if (score >= 10000 || (stageIdx >= 2 && stars >= 3)) CatBayKit.unlock('cd_master');
+      }
       sfxVictory();
     } else sfxLose();
     persist();
@@ -762,7 +784,10 @@
       spdMult = Math.min(3.5, +(spdMult * r.val).toFixed(2));
       popup(bx, b.y - 10, r.label, '#b8f0ff', 14); showToast(r.label);
     } else if (r.kind === 'unit') {
-      if (squad < 6) { squad++; popup(bx, b.y - 10, '角色 +1!', '#fff5b0', 14); showToast(`猫队扩编至 ${squad} 只！`); }
+      if (squad < 6) {
+        squad++; popup(bx, b.y - 10, '角色 +1!', '#fff5b0', 14); showToast(`猫队扩编至 ${squad} 只！`);
+        if (window.CatBayKit && squad >= 6) CatBayKit.unlock('cd_squad12');
+      }
       else { atk += 30; popup(bx, b.y - 10, '攻击力 +30', '#ffe99c', 14); }
     } else if (r.kind === 'multi') {
       if (multiShot < 5) { multiShot++; popup(bx, b.y - 10, '弹道 +1!', '#e4ccff', 14); showToast(`齐射弹道增至 ${multiShot} 条！`); }
@@ -770,6 +795,7 @@
     } else if (r.kind === 'heal') {
       hp = Math.min(maxHp, hp + 35); popup(bx, b.y - 10, '护栏 +35%', '#b8ffb8', 14);
     }
+    if (window.CatBayKit && score >= 10000) CatBayKit.unlock('cd_master');
     syncHUD();
   }
 
@@ -777,6 +803,7 @@
     if (mode !== 'playing' || skillCharge < 100 || overdriveT > 0) return;
     skillCharge = 0; overdriveT = 6.0;
     sfxOverdrive(); shakeT = 0.25;
+    if (window.CatBayKit) CatBayKit.unlock('cd_overdrive');
     showToast('★ 彩虹星潮爆发！6秒穿透连射！', 2.2);
   }
 
@@ -784,19 +811,21 @@
     if (mode !== 'playing' || !sweeperReady || sweeperActive) return;
     sweeperReady = false; sweeperActive = true; sweeperY = 590;
     sfxSweep(); shakeT = 0.35;
+    if (window.CatBayKit) CatBayKit.unlock('cd_sweeper');
     showToast('喵喵冲浪车出击！清扫全桥！', 2.0);
   }
 
   function killEnemy(e) {
     const idx = enemies.indexOf(e); if (idx < 0) return;
     enemies.splice(idx, 1);
-    kills++; score += e.type === 'boss' ? 800 : 40;
+    kills++; resolved++; score += e.type === 'boss' ? 800 : 40;
     skillCharge = Math.min(100, skillCharge + (e.type === 'boss' ? 25 : 4.5));
     spawnBurst(e.x, e.y, e.type === 'boss' ? '#ffe66d' : '#ffae52', e.type === 'boss' ? 22 : 7, e.type === 'boss' ? 190 : 110);
     parachutes.push({ x: e.x, y: e.y, type: e.type, vy: -80, age: 0, ph: Math.random() * 6 });
     sfxKO();
-    if (kills >= totalEnemies && enemies.length === 0) openEnd(true);
+    if (window.CatBayKit && score >= 10000) CatBayKit.unlock('cd_master');
     syncHUD();
+    checkStageClear();
   }
 
   // =========================================================================
@@ -850,11 +879,13 @@
       }
     }
 
-    // Spawn horde & barrels
+    // Spawn horde & bosses (supports 1, 2, or 3 bosses accurately!)
     const st = STAGES[stageIdx];
     const pct = spawned / Math.max(1, st.total);
-    if (pct >= 0.5 && !boss1Done) { boss1Done = true; spawnBoss(); }
-    if (pct >= 0.92 && st.bossCount >= 2 && !boss2Done) { boss2Done = true; spawnBoss(); }
+    const bossThresholds = st.bossCount === 1 ? [0.5] : (st.bossCount === 2 ? [0.5, 0.92] : [0.35, 0.68, 0.95]);
+    while (bossesSpawned < st.bossCount && pct >= bossThresholds[bossesSpawned]) {
+      spawnBoss();
+    }
     hordeAcc += dt * st.spawnRate;
     if (hordeAcc >= 1 && spawned < st.total) { hordeAcc -= 1; spawnEnemyRow(Y_TOP - 8, true); }
 
@@ -967,8 +998,11 @@
         const dmg = e.type === 'boss' ? 24 : 5;
         hp = Math.max(0, hp - dmg); shakeT = 0.18; damageFlashT = 1.0;
         enemies.splice(i, 1);
+        resolved++;
         if (hp <= 25 && sweeperReady && !sweeperActive) triggerSweeper();
         if (hp <= 0) { openEnd(false); return; }
+        syncHUD();
+        checkStageClear();
       }
     }
 
@@ -1369,8 +1403,9 @@
     ctx.fillStyle = '#2a8fe0'; ctx.fillRect(0, 0, viewRect.w, viewRect.h * 0.5);
     ctx.fillStyle = '#4f9734'; ctx.fillRect(0, viewRect.h * 0.5, viewRect.w, viewRect.h * 0.5);
 
-    const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
-    const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const shakeK = window.CatBayKit ? CatBayKit.getShakeScale() : 1;
+    const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 * shakeK : 0;
+    const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 * shakeK : 0;
     ctx.translate(viewRect.x + sx, viewRect.y + sy);
     ctx.scale(viewRect.s, viewRect.s);
 
@@ -1455,7 +1490,14 @@
   canvas.addEventListener('pointermove', e => { if (dragging) targetX = pointerToLogicalX(e); });
   ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => { dragging = false; }));
 
+  function toggleMute() {
+    saveData.muted = !saveData.muted;
+    if (window.CatBayKit) CatBayKit.setSettings({ muted: saveData.muted });
+    persist(); syncHUD();
+  }
+
   window.addEventListener('keydown', e => {
+    if (window.CatBayKit && CatBayKit.isModalOpen()) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveDir = -1;
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveDir = 1;
     else if (e.code === 'KeyQ') triggerSweeper();
@@ -1463,7 +1505,7 @@
     else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (mode === 'playing') openPause();
       else if (mode === 'paused') { mode = 'playing'; hideAllModals(); }
-    } else if (e.code === 'KeyM') { saveData.muted = !saveData.muted; persist(); syncHUD(); }
+    } else if (e.code === 'KeyM') toggleMute();
   });
   window.addEventListener('keyup', e => {
     if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && moveDir === -1) moveDir = 0;
@@ -1473,7 +1515,7 @@
   document.getElementById('btnSweeper').onclick = triggerSweeper;
   document.getElementById('btnSkill').onclick = triggerSkill;
   document.getElementById('btnPause').onclick = openPause;
-  document.getElementById('btnMute').onclick = () => { saveData.muted = !saveData.muted; persist(); syncHUD(); };
+  document.getElementById('btnMute').onclick = toggleMute;
   document.getElementById('btnStart').onclick = () => loadStage(stageIdx, true);
   document.getElementById('btnResume').onclick = () => { mode = 'playing'; hideAllModals(); };
   document.getElementById('btnRestart').onclick = () => loadStage(stageIdx, true);
@@ -1506,6 +1548,52 @@
     stepSim(dt); render();
     requestAnimationFrame(loop);
   }
+  if (window.CatBayKit) {
+    CatBayKit.init({
+      gameId: 'cat-defense',
+      theme: 'defense',
+      controls: [
+        { action: '左右移动', kb: 'A / D / ← →', gp: '左摇杆 / 十字键' },
+        { action: '喵喵冲浪车', kb: 'Q', gp: 'X / LB' },
+        { action: '彩虹星潮大招', kb: 'E', gp: 'Y / RB' },
+        { action: '暂停防线', kb: 'P / Esc', gp: 'Start' },
+      ],
+      gamepad(gp) {
+        if (mode !== 'playing') {
+          if (gp.justA && mode === 'title') loadStage(stageIdx, true);
+          else if (gp.justStart && mode === 'paused') { mode = 'playing'; hideAllModals(); }
+          return;
+        }
+        const ax = Math.abs(gp.lx) > 0.08 ? gp.lx : (gp.left ? -1 : (gp.right ? 1 : 0));
+        if (ax !== 0) {
+          targetX = Math.max(38, Math.min(W - 38, targetX + ax * 6.5));
+          hasMoved = true;
+        }
+        if (gp.justX || gp.justLB) triggerSweeper();
+        if (gp.justY || gp.justRB) triggerSkill();
+        if (gp.justStart) openPause();
+      },
+      onSettingsChange(s) {
+        saveData.muted = s.muted;
+        persist();
+        syncHUD();
+      },
+    });
+    CatBayKit.mountSidePanels({
+      leftTitle: '防线遥测',
+      rightTitle: '操作速查',
+      badge: '6 关防线',
+      getStats: () => [
+        { k: '当前关卡', v: `第 ${stageIdx + 1} 关` },
+        { k: '猫猫小队', v: `${squad}/6 只` },
+        { k: '齐射弹道', v: `${multiShot} 条` },
+        { k: '当前攻击', v: `${atk}` },
+        { k: '护栏耐久', v: `${hp}%` },
+        { k: '本次得分', v: score.toLocaleString() },
+      ],
+    });
+  }
+
   window.addEventListener('resize', resize);
   resize();
   loadStage(2, false); // Default preview Stage 3 (matching reference!)

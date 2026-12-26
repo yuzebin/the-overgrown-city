@@ -38,7 +38,8 @@
       "unlockCost": 120,
       "items": [
         "ink_oil",
-        "ink_pine"
+        "ink_pine",
+        "stone_she"
       ]
     },
     {
@@ -50,7 +51,6 @@
       "lat": 23.1,
       "unlockCost": 190,
       "items": [
-        "stone_she",
         "stone_duan",
         "brush_rabbit"
       ]

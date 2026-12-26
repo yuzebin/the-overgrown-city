@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>云岫牧场 · Cloudcrest Ranch</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='10' fill='%23ba4732'/%3E%3Cpath d='M16 32L32 16L48 32V48H16Z' fill='none' stroke='%23fff0c8' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../cat-bay-suite/cat-bay-kit.css" />
   <style>
     :root {
       --paper: #fff2d4ef;
@@ -471,6 +472,7 @@
     <small>正在研墨调彩 · 铺展山间画卷</small>
   </div>
 
+  <script src="../cat-bay-suite/cat-bay-kit.js"></script>
   <script type="importmap">
   {
     "imports": {
@@ -1426,23 +1428,42 @@
       { kind: 'hen', x: 6.0, z: 3.0 },
     ],
     totalEarned: 0,
+    harvestCount: 0,
   };
+
+  const VALID_ANIMALS = new Set(['cow', 'sheep', 'hen']);
+  const safeInt = (v, def, minV = 0, maxV = 1e7) => (typeof v === 'number' && Number.isFinite(v) ? clamp(floor(v), minV, maxV) : def);
+  const safeNum = (v, def, minV = -1e4, maxV = 1e4) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, minV, maxV) : def);
 
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      if (p && typeof p.coins === 'number') {
+      if (p && typeof p === 'object') {
+        const cleanPlots = Array.isArray(p.plots) && p.plots.length === 6
+          ? p.plots.map((pl, idx) => (pl && typeof pl === 'object' ? {
+              id: idx,
+              stage: safeInt(pl.stage, state.plots[idx].stage, 0, 3),
+              progress: safeNum(pl.progress, state.plots[idx].progress, 0, 1),
+            } : state.plots[idx]))
+          : state.plots;
+        const cleanAnimals = Array.isArray(p.animals)
+          ? p.animals
+              .filter(a => a && typeof a === 'object' && VALID_ANIMALS.has(a.kind))
+              .slice(0, 14)
+              .map(a => ({ kind: a.kind, x: safeNum(a.x, 3.2, 1.0, 6.8), z: safeNum(a.z, 3.2, 1.4, 5.4) }))
+          : [];
         Object.assign(state, {
-          level: p.level || 1,
-          coins: p.coins,
-          wheat: p.wheat ?? 4,
-          milk: p.milk ?? 2,
-          egg: p.egg ?? 2,
-          wool: p.wool ?? 1,
-          totalEarned: p.totalEarned ?? 0,
-          plots: Array.isArray(p.plots) && p.plots.length === 6 ? p.plots : state.plots,
-          animals: Array.isArray(p.animals) && p.animals.length ? p.animals : state.animals,
+          level: safeInt(p.level, 1, 1, 4),
+          coins: safeInt(p.coins, 60, 0, 999999),
+          wheat: safeInt(p.wheat, 4, 0, 9999),
+          milk: safeInt(p.milk, 2, 0, 9999),
+          egg: safeInt(p.egg, 2, 0, 9999),
+          wool: safeInt(p.wool, 1, 0, 9999),
+          totalEarned: safeInt(p.totalEarned, 0, 0, 9999999),
+          harvestCount: safeInt(p.harvestCount, 0, 0, 999999),
+          plots: cleanPlots,
+          animals: cleanAnimals.length ? cleanAnimals : state.animals,
         });
       }
     }
@@ -1453,7 +1474,7 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         level: state.level, coins: state.coins, wheat: state.wheat,
         milk: state.milk, egg: state.egg, wool: state.wool,
-        totalEarned: state.totalEarned, plots: state.plots,
+        totalEarned: state.totalEarned, harvestCount: state.harvestCount, plots: state.plots,
         animals: liveAnimals.filter(a => a.kind !== 'dog').map(a => ({ kind: a.kind, x: +a.x.toFixed(2), z: +a.z.toFixed(2) })),
       }));
     } catch (_) {}
@@ -1790,15 +1811,17 @@
   let audioCtx = null, masterGain = null, musicTimer = null, musicOn = false;
   const PENT = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
   function ensureAudio() {
+    if (window.CatBayKit && CatBayKit.isMuted()) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -16; comp.ratio.value = 5;
-      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.55;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.55 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
       masterGain.connect(comp); comp.connect(audioCtx.destination);
     }
+    if (masterGain) masterGain.gain.value = 0.55 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
@@ -1848,10 +1871,17 @@
     { kind: 'hen', name: '土褐母鸡', desc: '产出鸡蛋 · 最多 6 只', cost: 28, max: 6 },
   ];
   const UPGRADES = [
-    { level: 2, name: '风车粮仓', cost: 120, desc: '牧场西北落成 3D 旋转风车，作物与畜产速度永久 +35%' },
+    { level: 2, name: '风车粮仓', cost: 120, desc: '牧场北畔落成 3D 旋转风车，作物与畜产速度永久 +35%' },
     { level: 3, name: '观溪茶亭', cost: 260, desc: '溪畔落成飞檐茶亭与红灯笼，工坊售价永久 +40%' },
     { level: 4, name: '桃源天灯节庆', cost: 480, desc: '放飞漫谷孔明灯，授「大牧主」金印！' },
   ];
+
+  function checkRanchAchievements() {
+    if (!window.CatBayKit) return;
+    if (state.harvestCount >= 5) CatBayKit.unlock('cc_harvest5');
+    if (state.level >= 3) CatBayKit.unlock('cc_lv3');
+    if (state.totalEarned >= 500 || state.level >= 4) CatBayKit.unlock('cc_rich');
+  }
 
   let toastTimer = null;
   function toast(msg) {
@@ -1880,11 +1910,12 @@
     $('#resWool').textContent = state.wool;
     if (hayMoundMesh) {
       const sc = clamp(0.35 + state.wheat * 0.12, 0.35, 1.35);
-      hayMoundMesh.scale.set(1.2 * sc, 0.62 * sc, 0.72 * sc);
+      hayMoundMesh.scale.setScalar(sc);
     }
     const nextUp = UPGRADES.find(u => u.level === state.level + 1);
     const canUp = nextUp && state.coins >= nextUp.cost;
     $('#ledgerBtn').classList.toggle('badge-dot', !!canUp);
+    if ($('#drawer').classList.contains('open')) renderDrawer();
   }
 
   function harvestOrTendPlot(idx) {
@@ -1892,8 +1923,9 @@
     if (!p) return;
     if (p.stage === 3) {
       p.stage = 0; p.progress = 0;
-      state.wheat += 2; state.coins += 10; state.totalEarned += 10;
+      state.wheat += 2; state.coins += 10; state.totalEarned += 10; state.harvestCount++;
       sfxHarvest(); toast('收割金麦 +2，铜钱 +10');
+      checkRanchAchievements();
     } else if (p.stage === 0) {
       p.stage = 1; p.progress = 0.08;
       sfxWater(); toast('已播种金麦，点击或点溪水浇灌！');
@@ -1922,7 +1954,7 @@
       state.wheat -= 1;
       a.prod = min(1, a.prod + 0.4);
       if (a.prod >= 1) a.ready = true;
-      sfxWater(); toast('喂食金麦 +1，加速产出！');
+      sfxWater(); toast('喂食金麦 +1，加速产出 +40%！');
     } else {
       sfxWater(); toast('轻抚动物，快要产出啦');
     }
@@ -1932,7 +1964,7 @@
   function careAll() {
     let wheatGot = 0, milkGot = 0, eggGot = 0, woolGot = 0, watered = 0;
     for (const p of state.plots) {
-      if (p.stage === 3) { p.stage = 0; p.progress = 0; wheatGot += 2; state.coins += 10; state.totalEarned += 10; }
+      if (p.stage === 3) { p.stage = 0; p.progress = 0; wheatGot += 2; state.coins += 10; state.totalEarned += 10; state.harvestCount++; }
       else if (p.stage === 0) { p.stage = 1; p.progress = 0.08; watered++; }
       else { p.progress = min(1, p.progress + 0.25); if (p.progress >= 1) p.stage = 3; else if (p.progress >= 0.55) p.stage = 2; watered++; }
     }
@@ -1946,6 +1978,7 @@
         if (a.kind === 'hen') { state.egg++; eggGot++; }
       }
     }
+    checkRanchAchievements();
     syncPlotVisuals(); syncHUD(); saveGame();
     if (wheatGot || milkGot || eggGot || woolGot) {
       sfxHarvest();
@@ -1965,6 +1998,8 @@
     const price = Math.round(r.coins * (state.level >= 3 ? 1.4 : 1.0));
     state.coins += price; state.totalEarned += price;
     sfxCoin(); toast(`售出【${r.name}】+${price} 铜钱`);
+    if (window.CatBayKit) CatBayKit.unlock('cc_craft');
+    checkRanchAchievements();
     syncHUD(); saveGame(); renderDrawer();
     return true;
   }
@@ -1978,6 +2013,7 @@
     const nx = rnd(1.5, 6.2), nz = rnd(1.9, 5.0);
     spawnAnimal(kind, nx, nz, false).hopT = 1.0;
     sfxHarvest(); toast(`新伙伴【${meta.name}】入驻牧栏！`);
+    if (window.CatBayKit) CatBayKit.unlock('cc_adopt');
     syncHUD(); saveGame(); renderDrawer();
     return true;
   }
@@ -1987,6 +2023,7 @@
     if (!up || state.coins < up.cost) return false;
     state.coins -= up.cost;
     state.level = up.level;
+    checkRanchAchievements();
     syncLevelVisuals(); syncHUD(); saveGame(); renderDrawer();
     sfxUpgrade();
     toast(`扩建完成！Lv.${up.level}【${up.name}】`);
@@ -2146,9 +2183,13 @@
     else if (data.kind === 'river') {
       let w = 0;
       for (const p of state.plots) {
-        if (p.stage > 0 && p.stage < 3) { p.progress = min(1, p.progress + 0.36); p.stage = p.progress >= 1 ? 3 : 2; w++; }
+        if (p.stage > 0 && p.stage < 3) {
+          p.progress = min(1, p.progress + 0.36);
+          p.stage = p.progress >= 1 ? 3 : (p.progress >= 0.55 ? 2 : 1);
+          w++;
+        }
       }
-      syncPlotVisuals(); saveGame(); sfxWater();
+      syncPlotVisuals(); syncHUD(); saveGame(); sfxWater();
       toast(w ? `引溪水灌溉了 ${w} 块麦田！` : '清澈溪水潺潺流过');
     }
   });
@@ -2173,6 +2214,8 @@
   document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => openDrawer(b.dataset.tab));
 
   addEventListener('keydown', (e) => {
+    if (window.CatBayKit && CatBayKit.isModalOpen()) return;
+    if (e.repeat) return;
     if (e.key === 'm' || e.key === 'M') toggleMusic();
     else if (e.key === 't' || e.key === 'T') setDusk(!state.dusk);
     else if (e.key === 'b' || e.key === 'B') $('#drawer').classList.contains('open') ? closeDrawer() : openDrawer();
@@ -2205,8 +2248,8 @@
     for (const fn of animated) fn(state.time, uniforms.dusk.value);
   }
 
-  function renderFrame() {
-    if (flight) flight(0.016);
+  function renderFrame(dt = 0.016) {
+    if (flight) flight(dt);
     controls.update();
     const off = beforeClamp.copy(controls.target);
     controls.target.clamp(minTarget, maxTarget);
@@ -2222,7 +2265,7 @@
   function loop() {
     const dt = min(0.075, clock.getDelta());
     stepSim(dt);
-    renderFrame();
+    renderFrame(dt);
     requestAnimationFrame(loop);
   }
 
@@ -2251,6 +2294,29 @@
     openDrawer: (tab = 'craft') => openDrawer(tab),
     closeDrawer,
   };
+
+  if (window.CatBayKit) {
+    CatBayKit.init({
+      gameId: 'cloudcrest-ranch',
+      theme: 'ranch',
+      controls: [
+        { action: '切换观景位', kb: '← / →', gp: 'LB / RB / 十字键' },
+        { action: '一键照料', kb: '空格', gp: 'A' },
+        { action: '工坊手账', kb: 'B', gp: 'X' },
+        { action: '晨昏切换', kb: 'T', gp: 'Y' },
+        { action: '回到全景', kb: 'Home / Esc', gp: 'B' },
+      ],
+      gamepad(gp) {
+        if (gp.justLeft || gp.justLB) fly(viewIdx - 1);
+        if (gp.justRight || gp.justRB) fly(viewIdx + 1);
+        if (gp.justA) careAll();
+        if (gp.justX) $('#drawer').classList.contains('open') ? closeDrawer() : openDrawer();
+        if (gp.justY) setDusk(!state.dusk);
+        if (gp.justB) { closeDrawer(); document.body.classList.remove('clean'); fly(0); }
+      },
+    });
+    checkRanchAchievements();
+  }
 
   renderFrame();
   $('#loading').classList.add('done');

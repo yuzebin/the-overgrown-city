@@ -267,6 +267,7 @@
 <div id="touch-ui">
   <div class="touch-btn" id="t-left" style="left:16px">左</div>
   <div class="touch-btn" id="t-right" style="left:94px">右</div>
+  <div class="touch-btn" id="t-gas" style="right:174px;border-color:#38e296">油门</div>
   <div class="touch-btn" id="t-drift" style="right:96px;border-color:#ffbe3b">漂移</div>
   <div class="touch-btn" id="t-nitro" style="right:18px;border-color:#42b8ff">氮气</div>
 </div>
@@ -1105,7 +1106,7 @@
   }
 
   const keys = Object.create(null);
-  const touch = { left: false, right: false, drift: false, nitro: false };
+  const touch = { left: false, right: false, gas: false, drift: false, nitro: false };
   window.addEventListener('keydown', (e) => {
     audio.init();
     keys[e.code] = true;
@@ -1125,6 +1126,7 @@
   }
   bindTouch('t-left', 'left');
   bindTouch('t-right', 'right');
+  bindTouch('t-gas', 'gas');
   bindTouch('t-drift', 'drift');
   bindTouch('t-nitro', 'nitro');
 
@@ -1247,8 +1249,8 @@
     rivals.forEach((rv, i) => {
       rv.t = (0.988 - i * 0.008) % 1;
       rv.prevT = rv.t;
-      rv.lap = 1;
-      rv.progress = rv.t - 1;
+      rv.lap = 0;
+      rv.progress = (rv.lap - 1) + rv.t;
       const rp = curve.getPointAt(rv.t);
       const rtan = curve.getTangentAt(rv.t);
       const rn = new THREE.Vector3(-rtan.z, 0, rtan.x).normalize();
@@ -1267,6 +1269,9 @@
     G.trackT = 0; G.prevT = 0; G.progress = 0; G.rank = 1; G.prevRank = 1;
     G.isDrifting = false; G.driftTime = 0; G.miniTurboTimer = 0; G.isBoosting = false;
     G.visualSlip = 0; G.rollAngle = 0; G.padCooldown = 0; G.slipTimer = 0;
+    skidPool.forEach((sk) => { sk.visible = false; });
+    sparks.forEach((sp) => { sp.life = 0; sp.mesh.material.opacity = 0; });
+    skidCursor = 0; skidTimer = 0; camShake = 0;
     rebuildCrystals();
     positionAllStart();
     overlay.classList.add('hidden');
@@ -1346,7 +1351,7 @@
     const nitroHeld = keys['ControlLeft'] || keys['ControlRight'] || keys['Space'] || touch.nitro;
 
     // Acceleration & braking
-    if (accelIn || touch.drift || touch.nitro) G.speed += G.accel * dt;
+    if (accelIn || touch.gas || touch.drift || touch.nitro) G.speed += G.accel * dt;
     else if (brakeIn) G.speed -= G.brake * dt;
     else G.speed *= 1 - Math.min(1, dt * G.friction);
     playerKart.tailMat.color.setHex(brakeIn ? 0xff6b6b : 0xcc1818);

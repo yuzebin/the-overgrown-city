@@ -1483,13 +1483,63 @@
     });
 
     function loadSave() {
+      const base = defaultSave();
       try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return defaultSave();
+        if (!raw) return base;
         const parsed = JSON.parse(raw);
-        return { ...defaultSave(), ...parsed };
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+
+        const validRegionIds = new Set(REGIONS.map(r => r.id));
+        const validCommIds = new Set(COMMISSIONS.map(c => c.id));
+        const uniqValid = (arr, check, fallback, required) => {
+          const filtered = Array.isArray(arr) ? arr.filter(id => typeof id === 'string' && check(id)) : [];
+          const out = [...new Set(filtered)];
+          if (required && !out.includes(required)) out.unshift(required);
+          return out.length ? out : fallback;
+        };
+
+        const silver = (typeof parsed.silver === 'number' && Number.isFinite(parsed.silver) && parsed.silver >= 0)
+          ? Math.floor(parsed.silver) : base.silver;
+        const unlockedRegions = uniqValid(parsed.unlockedRegions, id => validRegionIds.has(id), base.unlockedRegions, 'qingtian');
+        const ownedKnives = uniqValid(parsed.ownedKnives, id => Boolean(KNIVES[id]), base.ownedKnives, 'knife_iron');
+        const ownedClamps = uniqValid(parsed.ownedClamps, id => Boolean(CLAMPS[id]), base.ownedClamps, 'clamp_hand');
+        const ownedInks = uniqValid(parsed.ownedInks, id => Boolean(INKS[id]), base.ownedInks, 'ink_basic');
+        const rawVault = Array.isArray(parsed.stoneVault) ? parsed.stoneVault.filter(id => typeof id === 'string' && Boolean(STONES[id])) : [];
+        const stoneVault = rawVault.length ? rawVault : base.stoneVault;
+
+        const equippedKnife = (typeof parsed.equippedKnife === 'string' && ownedKnives.includes(parsed.equippedKnife))
+          ? parsed.equippedKnife : ownedKnives[0];
+        const equippedClamp = (typeof parsed.equippedClamp === 'string' && ownedClamps.includes(parsed.equippedClamp))
+          ? parsed.equippedClamp : ownedClamps[0];
+        const equippedInk = (typeof parsed.equippedInk === 'string' && ownedInks.includes(parsed.equippedInk))
+          ? parsed.equippedInk : ownedInks[0];
+        const selectedStone = (typeof parsed.selectedStone === 'string' && stoneVault.includes(parsed.selectedStone))
+          ? parsed.selectedStone : stoneVault[0];
+
+        const completedCommissions = Array.isArray(parsed.completedCommissions)
+          ? [...new Set(parsed.completedCommissions.filter(id => typeof id === 'string' && validCommIds.has(id)))]
+          : [];
+        const album = Array.isArray(parsed.album)
+          ? parsed.album.filter(a => a && typeof a === 'object' && typeof a.title === 'string' && typeof a.text === 'string' && typeof a.dataUrl === 'string').slice(0, 24)
+          : [];
+
+        return {
+          silver,
+          unlockedRegions,
+          ownedKnives,
+          ownedClamps,
+          ownedInks,
+          stoneVault,
+          equippedKnife,
+          equippedClamp,
+          equippedInk,
+          selectedStone,
+          completedCommissions,
+          album,
+        };
       } catch {
-        return defaultSave();
+        return base;
       }
     }
 
@@ -1503,7 +1553,7 @@
       activeRegionId: 'qingtian',
       hoverRegionId: null,
       activeCommissionIdx: 0,
-      activeDraft: { title: '清风斋印', text: '清风', style: 'baiwen', font: 'miaozhuan', grid: false, masterNote: '', reward: 68, isCustom: false },
+      activeDraft: { id: 'c1', title: '清风斋印', text: '清风', style: 'baiwen', font: 'miaozhuan', grid: false, masterNote: '', reward: 68, isCustom: false },
       activeMasterIdx: 0,
       commSubTab: 'comm',
       mode: 'step', // step | thrust | chip
@@ -1872,10 +1922,8 @@
       game.hudFade = 1.0;
       const valEl = document.getElementById('knifeAngleVal');
       const sliderEl = document.getElementById('knifeAngleSlider');
-      const railBadge = document.getElementById('railBladeBadge');
       if (valEl) valEl.textContent = `${norm}°`;
       if (sliderEl) sliderEl.value = String(norm);
-      if (railBadge) railBadge.textContent = `${norm}°`;
       drawAngleDial();
       if (!silent) audio.turnKnife();
     }
@@ -2291,7 +2339,7 @@
       const overall = clamp(m.acc * 0.56 + styleScore * 0.36 + (st.rarity - 1) * 0.04, 0.2, 1);
       const grade = overall >= 0.8 ? '甲上' : overall >= 0.64 ? '甲' : overall >= 0.48 ? '乙' : '丙';
       const mult = grade === '甲上' ? 1.35 : grade === '甲' ? 1.12 : grade === '乙' ? 0.92 : 0.7;
-      const reward = Math.round((game.activeDraft.isCustom ? 40 : game.activeDraft.reward) * mult + st.value * 0.22);
+      const reward = Math.round((game.activeDraft.reward || 40) * mult + st.value * 0.22);
 
       const poems = {
         '甲上': '金石铿锵，章法严整，颇得秦汉遗韵。',
@@ -3459,6 +3507,11 @@
       const item = ALL_SHOP_ITEMS.find(x => x.id === itemId);
       if (!item) return false;
       if (ownedItem(item)) return true;
+      if (!save.unlockedRegions.includes(item.region)) {
+        const reg = REGIONS.find(r => r.id === item.region);
+        toast(`需先解锁「${reg ? reg.name : item.region}」产区方可购入`);
+        return false;
+      }
       if (save.silver < item.price) { toast(`银两不足，还差 ${item.price - save.silver} 两`); return false; }
       save.silver -= item.price;
       if (item.kind === 'knife') { save.ownedKnives.push(item.id); save.equippedKnife = item.id; }
@@ -3480,23 +3533,26 @@
       ALL_SHOP_ITEMS.forEach((item) => {
         const reg = REGIONS.find(r => r.id === item.region);
         const owned = ownedItem(item);
+        const regionUnlocked = save.unlockedRegions.includes(item.region);
+        const locked = !owned && !regionUnlocked;
         const card = document.createElement('div');
         card.className = 'item-card paper-panel';
+        if (locked) card.style.opacity = '0.72';
         card.innerHTML = `
           <div>
             <div class="item-head">
               <strong style="font-size:15px;">${item.name}</strong>
               <span class="tag ${item.kind === 'clamp' ? 'gold' : item.kind === 'ink' ? 'red' : ''}">${item.kind === 'knife' ? '刻刀' : item.kind === 'clamp' ? '印床' : '印泥'}</span>
             </div>
-            <div style="font-size:11.5px;color:#7a6045;margin-top:3px;">产地：${reg ? reg.name : ''}</div>
+            <div style="font-size:11.5px;color:${locked ? '#a34832' : '#7a6045'};margin-top:3px;">产地：${reg ? reg.name : ''}${locked ? '（未解锁产区）' : ''}</div>
             <p style="font-size:12.5px;color:var(--ink-soft);margin-top:6px;">${item.desc}</p>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
             <span style="font-weight:800;color:#6b4708;">${item.price} 两</span>
-            <button class="${owned ? 'ghost-btn' : 'primary-btn'}" style="height:32px;font-size:12.5px;padding:0 14px;" ${owned ? 'disabled' : ''}>${owned ? '已拥有' : '购入'}</button>
+            <button class="${owned || locked ? 'ghost-btn' : 'primary-btn'}" style="height:32px;font-size:12.5px;padding:0 14px;" ${owned || locked ? 'disabled' : ''}>${owned ? '已拥有' : locked ? '待解锁产区' : '购入'}</button>
           </div>
         `;
-        if (!owned) card.querySelector('button').addEventListener('click', () => { audio.init(); buyItem(item.id); });
+        if (!owned && !locked) card.querySelector('button').addEventListener('click', () => { audio.init(); buyItem(item.id); });
         grid.appendChild(card);
       });
     }
@@ -3648,11 +3704,7 @@
       document.getElementById('commissionRewardTag').textContent = game.activeDraft.isCustom ? '私印 / 临摹' : `${game.activeDraft.reward}两`;
       document.getElementById('commissionDesc').textContent = game.activeDraft.masterNote || (game.activeDraft.isCustom ? '自定私印，可导出高清宣纸 PNG 收藏。' : (COMMISSIONS[game.activeCommissionIdx]?.desc || ''));
       document.getElementById('lampRow').style.display = CLAMPS[save.equippedClamp].lampControl ? 'block' : 'none';
-      const gearBadge = document.getElementById('railGearBadge');
-      const draftBadge = document.getElementById('railDraftBadge');
       const gearTxt = document.getElementById('gearSummaryText');
-      if (gearBadge) gearBadge.textContent = st.name.slice(0, 3);
-      if (draftBadge) draftBadge.textContent = fontProf.short;
       if (gearTxt) gearTxt.textContent = `${st.name} · ${KNIVES[save.equippedKnife].name}`;
     }
 
@@ -4054,6 +4106,8 @@
       }
       if (e.key === 'Escape') { closeDrawer(); helpPop.classList.add('hidden'); return; }
       if (isFormEl && !game.pointerDown) return;
+      if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; return; }
+      if (!isBenchInteractive()) return;
       if (e.key === '1') setMode('step');
       if (e.key === '2') setMode('thrust');
       if (e.key === '3') setMode('chip');
@@ -4068,7 +4122,6 @@
       if (e.key === 'r' || e.key === 'R') rotateSeal();
       if (e.key === 'b' || e.key === 'B') brushDust();
       if (e.key === 'h' || e.key === 'H') honeKnife();
-      if (e.key === 'm' || e.key === 'M') { audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪'; }
     });
     window.addEventListener('keyup', (e) => {
       if (e.key === 'ArrowUp') game.arrowKeys.up = false;

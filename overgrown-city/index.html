@@ -481,6 +481,7 @@ const FONT_GLYPHS = {
   '(': ['01','10','10','10','01'],
   ')': ['10','01','01','01','10'],
   '|': ['1','1','1','1','1'],
+  '&': ['0110','1001','0110','1010','0101'],
   ' ': ['00','00','00','00','00']
 };
 
@@ -1183,10 +1184,11 @@ function buildWorld() {
     r.floor(12, 10, 11, 6, 3, 2); // Carved relief terrace
     r.floor(22, 6, 13, 4);
     r.floor(32, 8, 13, 4);
-    // Secret breakable wall under terrace holding Relic Shard #1
-    r.rect(12, 13, 1, 3, 7); // Breakable!
-    r.rect(13, 13, 6, 3, 0); // Hidden alcove
-    r.rect(13, 16, 6, 1, 2);
+    // Secret breakable wall on exposed terrace face leading into hidden alcove holding Relic Shard #1
+    r.rect(12, 11, 1, 3, 7); // Breakable exposed wall face (y=11..12 visible, y=13 opens drop-in)
+    r.rect(12, 14, 1, 1, 0); // Drop-in shaft into alcove
+    r.rect(13, 13, 6, 2, 0); // Hidden alcove (32px tall > PLAYER_H)
+    r.rect(12, 15, 7, 2, 2); // Solid alcove floor (2-tile jump back up to x=11, y=13)
     r.items.push({ id: 'shard_1', kind: 'shard', tx: 16, ty: 14, label: 'RELIC SHARD' });
     // Carved bas-relief background & waterfall
     r.bgRect(13, 7, 8, 4, 10);
@@ -1586,7 +1588,7 @@ function buildWorld() {
     r.torches.push({ tx: 5, ty: 12, color: 'cyan' });
     r.torches.push({ tx: 18, ty: 12, color: 'cyan' });
     r.torches.push({ tx: 30, ty: 12, color: 'cyan' });
-    r.spawns.push({ type: 'boss', tx: 14, ty: 11, patrolW: 16 });
+    r.spawns.push({ type: 'boss', tx: 14, ty: 12, patrolW: 16 });
     r.items.push({ id: 'shard_5', kind: 'shard', tx: 8, ty: 12, label: 'RELIC SHARD', bossLocked: true });
     r.items.push({ id: 'treasure_crystal', kind: 'treasure', tx: 11, ty: 12, label: 'PRISM HEART', bossLocked: true });
     r.carveDoor('R', 9, 4);
@@ -2645,6 +2647,18 @@ function resetGameToStart() {
   game.collectedItems = new Set();
   game.bossDefeated = false;
   game.showMap = false;
+  game.gameOver = false;
+  game.runFrames = 0;
+  game.hitCombo = 0;
+  game.hitComboTimer = 0;
+  game.maxCombo = 0;
+  game.hitstop = 0;
+  game.shakeFrames = 0;
+  game.shakeMag = 0;
+  game.hurtFlash = 0;
+  game.toastTimer = 0;
+  game.toastText = '';
+  game.bayerTrans = 0;
   buildWorld();
   const p = game.p;
   p.hp = 5; p.maxHp = 5;
@@ -2653,6 +2667,9 @@ function resetGameToStart() {
   p.shards = 0; p.treasures = 0;
   p.vx = 0; p.vy = 0; p.facing = 1;
   p.invuln = 0; p.flash = 0; p.kbTimer = 0;
+  p.attackTimer = 0; p.attackCD = 0; p.atkBuf = 0;
+  p.doubleJumpLeft = 0; p.coyote = 0; p.jumpBuf = 0;
+  p.grappleState = 0;
   game.checkpoint = { room: 0, x: 6 * TILE, y: 12 * TILE - PLAYER_H };
   loadRoom(0, 4 * TILE, 12 * TILE - PLAYER_H);
 }
@@ -2765,7 +2782,7 @@ function hitEnemy(e, dmg, fromX, heavy = false) {
   game.hitComboTimer = 165;
   if (game.hitCombo > game.maxCombo) game.maxCombo = game.hitCombo;
   saveOcBest();
-  const comboDmg = Math.round(dmg * (1 + Math.min(game.hitCombo - 1, 8) * 0.06));
+  const comboDmg = Math.floor(dmg * (1 + Math.min(game.hitCombo, 8) * 0.25));
   e.hp -= comboDmg;
   e.flash = FLASH_FRAMES;
   const dir = (e.x + e.w * 0.5 >= fromX) ? 1 : -1;
@@ -2801,11 +2818,11 @@ function hitEnemy(e, dmg, fromX, heavy = false) {
   }
 }
 
-function hurtPlayer(dmg, fromX) {
+function hurtPlayer(dmg, fromX, unparryable = false) {
   const p = game.p;
   if (p.invuln > 0 || game.mode === 'attract' || game.gameOver) return;
   // Active Staff Parry! Swinging at impact deflects strike with spark & hitstop
-  if (p.attackTimer > 0) {
+  if (!unparryable && p.attackTimer > 0) {
     p.invuln = 18;
     game.hitstop = HITSTOP_NORMAL + 1;
     game.hitCombo += 2;
@@ -3302,7 +3319,7 @@ function updatePlayer(r, ctrl) {
 
   // Bottomless pit safety (if fallen below room without an exit)
   if (p.y > r.h * TILE + 24) {
-    hurtPlayer(1, p.x);
+    hurtPlayer(1, p.x, true);
     if (!game.gameOver) {
       p.x = r.safeSpawn.tx * TILE;
       p.y = r.safeSpawn.ty * TILE - PLAYER_H;
@@ -3890,7 +3907,7 @@ function renderWorld() {
     if (c.state === 2) continue;
     const jx = (c.state === 1) ? (((game.tick & 2) ? 1 : -1)) : 0;
     const dx = c.tx * TILE - cx + jx, dy = c.ty * TILE - cy;
-    blitTile(7, dx, dy, palMain);
+    blitTile(15, dx, dy, palMain);
   }
 
   // Gates & Levers
@@ -4019,7 +4036,7 @@ function renderWorld() {
     drawLightPool(lf.x - cx, lf.y - cy, rad, lf.mode, 31);
   }
 
-  // 7. Particles strictly snapped to integer pixel grid
+  // 7. Particles, Slash Sparks, Shockwaves & Floating Combat Numbers (integer-snapped)
   for (const pt of game.particles) {
     const px = Math.round(pt.x - cx), py = Math.round(pt.y - cy);
     if (px < -4 || px >= INTERNAL_W + 4 || py < -4 || py >= VIEW_H + 4) continue;
@@ -4035,11 +4052,41 @@ function renderWorld() {
       setPxClipped(px, py, pt.col);
     }
   }
+  for (const sp of game.slashSparks) {
+    const sx = Math.round(sp.x - cx), sy = Math.round(sp.y - cy);
+    const len = Math.max(2, Math.round(sp.size * (sp.ttl / sp.maxTtl)));
+    drawLinePx(sx - sp.dir * len, sy - len, sx + sp.dir * len, sy + len, sp.col);
+    drawLinePx(sx - sp.dir * (len >> 1), sy + (len >> 1), sx + sp.dir * (len >> 1), sy - (len >> 1), 31);
+  }
+  for (const sw of game.shockwaves) {
+    const sx = Math.round(sw.x - cx), sy = Math.round(sw.y - cy);
+    const rad = Math.max(2, Math.round(sw.r));
+    const steps = Math.max(12, rad * 2);
+    for (let k = 0; k < steps; k++) {
+      const ang = (k / steps) * Math.PI * 2;
+      const rx = sx + Math.round(Math.cos(ang) * rad);
+      const ry = sy + Math.round(Math.sin(ang) * rad);
+      setPxClipped(rx, ry, (sw.ttl > sw.maxTtl * 0.5 && (k & 1)) ? 31 : sw.col);
+    }
+  }
+  for (const fn of game.floatNums) {
+    const fx = Math.round(fn.x - cx), fy = Math.round(fn.y - cy);
+    if (fy >= 0 && fy + 6 < VIEW_H) {
+      drawTextPx(fn.text, fx, fy, fn.col, 4);
+    }
+  }
 
   // 8. Parallax Layer 5: Foreground Silhouettes passing IN FRONT of action layer
   renderParallaxForeground(cx, r.biome);
 
-  // 9. Bayer Dither Screen Transition (Save Shrine / Respawn)
+  // 9. Hurt Flash Vignette & Bayer Dither Screen Transition (Save Shrine / Respawn)
+  if (game.hurtFlash > 0) {
+    const hAmt = (game.hurtFlash / 10) * 0.65;
+    fillRectDither(0, 0, INTERNAL_W, 7, 30, hAmt, palMain, VIEW_H);
+    fillRectDither(0, VIEW_H - 7, INTERNAL_W, 7, 30, hAmt, palMain, VIEW_H);
+    fillRectDither(0, 7, 7, VIEW_H - 14, 30, hAmt, palMain, VIEW_H);
+    fillRectDither(INTERNAL_W - 7, 7, 7, VIEW_H - 14, 30, hAmt, palMain, VIEW_H);
+  }
   if (game.bayerTrans > 0) {
     const amt = Math.sin((game.bayerTrans / 22) * Math.PI) * 0.85;
     fillRectDither(0, 0, INTERNAL_W, VIEW_H, 4, amt, palMain, VIEW_H);

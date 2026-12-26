@@ -624,7 +624,7 @@
 
     .breakdown {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
       margin: 12px 0 14px;
       padding: 10px 8px;
@@ -637,6 +637,7 @@
     .bd-val { font-weight: 900; font-size: 14px; color: #ffe99c; }
     .stars-big { font-size: 28px; color: #ffcf40; letter-spacing: 6px; margin: 4px 0 8px; text-shadow: 0 2px 8px rgba(255, 190, 40, 0.6); }
   </style>
+<link rel="stylesheet" href="../cat-bay-suite/cat-bay-kit.css">
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -761,7 +762,11 @@
         <div class="best-bar">
           <span>最高分 <strong id="titleBest">0</strong></span>
           <span>·</span>
-          <span>已获星数 <strong id="titleStars">0/18</strong></span>
+          <span>已获星数 <strong id="titleStars">0/24</strong></span>
+        </div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;">
+          <button type="button" class="lvl-chip selected" id="btnModeNormal" style="padding:6px 14px;font-size:12px;">标准模式</button>
+          <button type="button" class="lvl-chip" id="btnModeVeteran" style="padding:6px 14px;font-size:12px;">老兵模式 1.5×</button>
         </div>
         <div class="level-grid" id="levelGrid"></div>
         <button type="button" class="btn-primary" id="btnStart">开始出击 →</button>
@@ -802,6 +807,7 @@
     </div>
   </div>
 
+<script src="../cat-bay-suite/cat-bay-kit.js"></script>
 <script>
 (() => {
   'use strict';
@@ -871,6 +877,13 @@
       fur: '#efe3ff', furShade: '#c4a4f5', earInner: '#ffc2d4', cheek: '#ff9ec2',
       tread: '#381661', barrelLen: 18,
     },
+    boss: {
+      name: '铁甲章鱼王',
+      hp: 12, speed: 44, bulletSpd: 310, fireCD: 1.05, score: 2000,
+      hull: '#c8233c', hullHi: '#ff8070', hullDk: '#5e0a18',
+      fur: '#ffefc2', furShade: '#f5b864', earInner: '#ff98b0', cheek: '#ff6f8c',
+      tread: '#3d0c16', barrelLen: 21,
+    },
   };
 
   // 6 Hand-crafted Levels (synced verbatim with pipeline/blueprint/verify_maps.mjs)
@@ -915,7 +928,7 @@
     },
     {
       name: '黄铜要塞', sub: '钢盾林立 · 升星破甲攻坚',
-      enemies: ['scout','sniper','striker','scout','sniper','heavy','scout','striker','sniper','scout','striker','sniper','heavy','striker'],
+      enemies: ['scout','sniper','striker','scout','sniper','heavy','scout','striker','sniper','scout','striker','sniper','heavy','boss'],
       grid: [
         [0,0,0,0,0,0,0,0,0,0,0,0,0],
         [0,2,0,1,0,1,0,1,0,1,0,2,0],
@@ -972,7 +985,7 @@
     },
     {
       name: '喵王海湾', sub: '终极决战 · 粉碎海盗猫舰队',
-      enemies: ['striker','sniper','heavy','scout','striker','sniper','heavy','striker','sniper','scout','heavy','striker','sniper','heavy','striker','sniper','heavy','striker','sniper','heavy'],
+      enemies: ['striker','sniper','heavy','scout','striker','sniper','heavy','striker','sniper','scout','heavy','striker','sniper','heavy','striker','sniper','heavy','striker','sniper','boss'],
       grid: [
         [0,0,0,0,0,0,0,0,0,0,0,0,0],
         [0,2,1,0,4,1,0,1,4,0,1,2,0],
@@ -985,6 +998,44 @@
         [3,0,0,0,1,1,4,1,1,0,0,0,3],
         [1,1,0,2,0,0,4,0,0,2,0,1,1],
         [0,0,0,0,0,1,0,1,0,0,0,0,0],
+        [0,1,0,1,0,1,1,1,0,1,0,1,0],
+        [0,0,0,0,0,1,6,1,0,0,0,0,0],
+      ],
+    },
+    {
+      name: '潮汐堡垒', sub: '双钢走廊 · 章鱼王 Boss 压阵',
+      enemies: ['striker','sniper','heavy','striker','scout','sniper','heavy','striker','sniper','heavy','striker','boss'],
+      grid: [
+        [0,0,0,0,0,0,0,0,0,0,0,0,0],
+        [0,1,2,0,1,0,0,0,1,0,2,1,0],
+        [0,1,0,0,4,1,0,1,4,0,0,1,0],
+        [0,0,0,1,0,0,2,0,0,1,0,0,0],
+        [2,0,3,3,0,1,0,1,0,3,3,0,2],
+        [0,0,4,0,0,2,0,2,0,0,4,0,0],
+        [1,0,4,0,1,1,0,1,1,0,4,0,1],
+        [0,0,0,0,0,5,5,5,0,0,0,0,0],
+        [1,2,0,1,0,0,1,0,0,1,0,2,1],
+        [0,1,0,2,0,1,0,1,0,2,0,1,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0],
+        [0,1,0,1,0,1,1,1,0,1,0,1,0],
+        [0,0,0,0,0,1,6,1,0,0,0,0,0],
+      ],
+    },
+    {
+      name: '海神旗舰', sub: '终极决战 · 双 Boss 荣耀破浪',
+      enemies: ['striker','heavy','sniper','striker','heavy','sniper','boss','striker','heavy','sniper','boss'],
+      grid: [
+        [0,0,0,0,0,0,0,0,0,0,0,0,0],
+        [0,2,5,0,1,0,0,0,1,0,5,2,0],
+        [0,1,5,0,4,2,0,2,4,0,5,1,0],
+        [0,0,0,0,0,1,0,1,0,0,0,0,0],
+        [1,4,0,2,0,0,3,0,0,2,0,4,1],
+        [0,4,0,1,0,5,3,5,0,1,0,4,0],
+        [0,0,0,0,0,1,0,1,0,0,0,0,0],
+        [2,0,3,3,0,2,0,2,0,3,3,0,2],
+        [1,0,0,1,0,0,4,0,0,1,0,0,1],
+        [0,1,0,2,0,1,4,1,0,2,0,1,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0],
         [0,1,0,1,0,1,1,1,0,1,0,1,0],
         [0,0,0,0,0,1,6,1,0,0,0,0,0],
       ],
@@ -1037,7 +1088,8 @@
   let audioCtx = null;
   let masterGain = null;
   function ensureAudio() {
-    if (saveData.muted) return null;
+    const kitMuted = window.CatBayKit && CatBayKit.isMuted();
+    if (saveData.muted || kitMuted) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -1046,9 +1098,12 @@
       comp.threshold.value = -16;
       comp.ratio.value = 5;
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.62;
+      masterGain.gain.value = 0.62 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
       masterGain.connect(comp);
       comp.connect(audioCtx.destination);
+    }
+    if (masterGain) {
+      masterGain.gain.value = 0.62 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
     }
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
@@ -1413,7 +1468,10 @@
   let muzzleFlashes = [];
   let casings = [];
   let scorchMarks = [];
-  let kills = { scout: 0, sniper: 0, striker: 0, heavy: 0 };
+  let kills = { scout: 0, sniper: 0, striker: 0, heavy: 0, boss: 0 };
+  let hardMode = false;
+  let bossBannerT = 0;
+  let damageVignetteT = 0;
   let streak = 0;
   let streakTimer = 0;
   let hasActed = false;
@@ -1503,7 +1561,9 @@
     muzzleFlashes = [];
     casings = [];
     scorchMarks = [];
-    kills = { scout: 0, sniper: 0, striker: 0, heavy: 0 };
+    kills = { scout: 0, sniper: 0, striker: 0, heavy: 0, boss: 0 };
+    bossBannerT = 0;
+    damageVignetteT = 0;
     freezeTimer = 0;
     shovelTimer = 0;
     shovelSavedMasks = null;
@@ -1565,6 +1625,11 @@
     const on = !saveData.muted;
     document.getElementById('muteIconOn').style.display = on ? 'block' : 'none';
     document.getElementById('muteIconOff').style.display = on ? 'none' : 'block';
+
+    if (window.CatBayKit && CatBayKit.bgm) {
+      const hasBoss = enemies.some(e => e.type === 'boss');
+      CatBayKit.bgm.setIntensity(hasBoss ? 'boss' : (pct >= 100 ? 'fever' : 'normal'));
+    }
   }
 
   function renderLevelGrid() {
@@ -1615,6 +1680,10 @@
       if (levelIdx + 2 > saveData.unlocked && levelIdx + 1 < LEVELS.length) {
         saveData.unlocked = levelIdx + 2;
       }
+      if (window.CatBayKit) {
+        CatBayKit.unlock('ct_first_clear');
+        if (hardMode || score >= 6000) CatBayKit.unlock('ct_veteran');
+      }
       sfxVictory();
     } else {
       sfxLose();
@@ -1626,11 +1695,11 @@
     document.getElementById('endStars').textContent = won ? ('★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars)) : '☆☆☆';
     document.getElementById('endScore').textContent = score.toLocaleString();
     document.getElementById('endBest').textContent = saveData.bestScore.toLocaleString();
-    document.getElementById('endBreakdown').innerHTML = ['scout', 'sniper', 'striker', 'heavy'].map(k => `
+    document.getElementById('endBreakdown').innerHTML = ['scout', 'sniper', 'striker', 'heavy', 'boss'].map(k => `
       <div class="bd-item">
         <span class="bd-dot" style="background:${CAT_TYPES[k].hull}"></span>
-        <span class="bd-val">${kills[k]}</span>
-        <span>${CAT_TYPES[k].name.slice(0, 2)}</span>
+        <span class="bd-val">${kills[k] || 0}</span>
+        <span>${k === 'boss' ? '章鱼王' : CAT_TYPES[k].name.slice(0, 2)}</span>
       </div>
     `).join('');
     const prim = document.getElementById('btnEndPrimary');
@@ -1771,7 +1840,9 @@
   // 9. VFX HELPERS
   // =========================================================================
   function addShake(amp, dur) {
-    shakeAmp = Math.max(shakeAmp, amp);
+    const k = window.CatBayKit ? CatBayKit.getShakeScale() : 1;
+    if (k <= 0.01) return;
+    shakeAmp = Math.max(shakeAmp, amp * k);
     shakeTimer = Math.max(shakeTimer, dur);
   }
 
@@ -1885,6 +1956,7 @@
     addShake(4.5, 0.22);
     spawnBoomRing(player.x, player.y, '#ffe66d', 44);
     spawnPopup(player.x, player.y - 20, '★ 彩虹鱼雷发射！', '#fff5b0', 14);
+    if (window.CatBayKit) CatBayKit.unlock('ct_fever_king');
     sfxRainbow();
     syncHUD();
   }
@@ -1918,7 +1990,10 @@
 
     if (pu.type === 'star') {
       player.tier = Math.min(3, player.tier + 1);
-      if (player.tier === 3) showToast('★ 满级黄铜破甲炮！可轰碎钢墙');
+      if (player.tier === 3) {
+        showToast('★ 满级黄铜破甲炮！可轰碎钢墙');
+        if (window.CatBayKit) CatBayKit.unlock('ct_tier3');
+      }
     } else if (pu.type === 'shield') {
       player.shield = 10;
     } else if (pu.type === 'life') {
@@ -1946,28 +2021,37 @@
     enemies.splice(idx, 1);
     const meta = CAT_TYPES[e.type];
     kills[e.type] = (kills[e.type] || 0) + 1;
-    score += meta.score;
+    const mult = hardMode ? 1.5 : 1;
+    score += Math.round(meta.score * mult);
     streak = streakTimer > 0 ? streak + 1 : 1;
     streakTimer = 4.0;
     player.happyT = 0.85;
-    fever = Math.min(100, fever + (e.type === 'heavy' ? 35 : 22));
-    if (!fromBomb) {
+    fever = Math.min(100, fever + (e.type === 'boss' ? 100 : (e.type === 'heavy' ? 35 : 22)));
+    if (e.type === 'boss') {
+      hitstop = 0.085;
+      addShake(9, 0.45);
+      showToast('🎉 击败「铁甲章鱼王」！掉落双补给！', 2.4);
+      spawnPowerup('star');
+      spawnPowerup('life');
+      if (window.CatBayKit) CatBayKit.unlock('ct_boss_slayer');
+    } else if (!fromBomb) {
       hitstop = 0.036;
       addShake(e.type === 'heavy' ? 5.2 : 3.0, 0.16);
     }
-    spawnBoomRing(e.x, e.y, meta.hullHi, e.type === 'heavy' ? 42 : 32);
-    spawnBoomRing(e.x, e.y, '#ffffff', e.type === 'heavy' ? 22 : 16);
-    scorchMarks.push({ x: e.x, y: e.y, r: e.type === 'heavy' ? 18 : 13, life: 6.0, maxLife: 6.0 });
-    spawnSparks(e.x, e.y, meta.hullHi, e.type === 'heavy' ? 16 : 11, 155);
+    if (window.CatBayKit && score >= 6000) CatBayKit.unlock('ct_veteran');
+    spawnBoomRing(e.x, e.y, meta.hullHi, e.type === 'boss' ? 68 : (e.type === 'heavy' ? 42 : 32));
+    spawnBoomRing(e.x, e.y, '#ffffff', e.type === 'heavy' || e.type === 'boss' ? 28 : 16);
+    scorchMarks.push({ x: e.x, y: e.y, r: e.type === 'boss' ? 26 : (e.type === 'heavy' ? 18 : 13), life: 6.0, maxLife: 6.0 });
+    spawnSparks(e.x, e.y, meta.hullHi, e.type === 'boss' ? 28 : (e.type === 'heavy' ? 16 : 11), 165);
     spawnSparks(e.x, e.y, '#fff6cc', 7, 110);
     spawnParachuteCat(e.x, e.y, e.type);
     if (streak >= 2) {
-      const bonus = streak * 50;
+      const bonus = Math.round(streak * 50 * mult);
       score += bonus;
       spawnPopup(e.x, e.y - 26, `连破 ×${streak} +${bonus}`, '#ffd24d', 13);
     }
-    spawnPopup(e.x, e.y - 12, `+${meta.score}`, '#ffe99c', 14);
-    sfxMeowPop(e.type === 'heavy' ? 0.78 : (e.type === 'scout' ? 1.15 : 1.0));
+    spawnPopup(e.x, e.y - 12, `+${Math.round(meta.score * mult)}`, '#ffe99c', e.type === 'boss' ? 18 : 14);
+    sfxMeowPop(e.type === 'boss' ? 0.62 : (e.type === 'heavy' ? 0.78 : (e.type === 'scout' ? 1.15 : 1.0)));
     if (e.hasCrate) spawnPowerup();
     syncHUD();
   }
@@ -1976,6 +2060,7 @@
     if (!player.alive || player.shield > 0) return;
     sfxPlayerHurt();
     addShake(6.5, 0.3);
+    damageVignetteT = 0.55;
     spawnBoomRing(player.x, player.y, '#ff9980', 42);
     spawnSparks(player.x, player.y, '#ffe66d', 16, 175);
     player.alive = false;
@@ -2015,15 +2100,22 @@
       sp.timer -= dt;
       if (sp.timer <= 0) {
         const meta = CAT_TYPES[sp.type];
+        const hpBonus = hardMode && (sp.type === 'striker' || sp.type === 'heavy' || sp.type === 'boss') ? (sp.type === 'boss' ? 3 : 1) : 0;
+        const maxHp = meta.hp + hpBonus;
         enemies.push({
           type: sp.type,
           x: sp.x, y: sp.y, dir: 2,
-          hp: meta.hp, maxHp: meta.hp,
+          hp: maxHp, maxHp,
           hasCrate: sp.hasCrate,
           recoil: 0, fireCD: 0.6 + Math.random() * 0.8,
           turnTimer: 1.0 + Math.random() * 1.4,
           treadOff: 0, flashT: 0, blinkT: 1.5 + Math.random() * 2.5,
         });
+        if (sp.type === 'boss') {
+          bossBannerT = 2.6;
+          playTone(130, 68, 0.55, 'sawtooth', 0.22);
+          addShake(5.5, 0.28);
+        }
         spawnTelegraphs.splice(i, 1);
         syncHUD();
       }
@@ -2172,21 +2264,29 @@
       e.fireCD -= dt;
       if (e.fireCD <= 0) {
         const fd = DIRS[e.dir];
-        bullets.push({
-          owner: 'enemy',
-          x: e.x + fd.x * 16,
-          y: e.y + fd.y * 16,
-          vx: fd.x * meta.bulletSpd,
-          vy: fd.y * meta.bulletSpd,
-          dir: e.dir,
-          dmg: 1,
-          steelBreak: false,
-          rainbow: false,
-          life: 2.8,
-          trail: [],
-        });
+        const baseA = Math.atan2(fd.y, fd.x);
+        const spreads = e.type === 'boss' ? [-0.26, 0, 0.26] : [0];
+        for (const off of spreads) {
+          const ang = baseA + off;
+          bullets.push({
+            owner: 'enemy',
+            x: e.x + Math.cos(ang) * 16,
+            y: e.y + Math.sin(ang) * 16,
+            vx: Math.cos(ang) * meta.bulletSpd,
+            vy: Math.sin(ang) * meta.bulletSpd,
+            dir: e.dir,
+            dmg: 1,
+            steelBreak: e.type === 'boss',
+            rainbow: false,
+            life: 2.8,
+            trail: [],
+          });
+        }
+        if (e.type === 'boss') {
+          casings.push({ x: e.x - fd.y * 10, y: e.y + fd.x * 10, vx: -fd.y * 46, vy: fd.x * 46 - 20, rot: Math.random() * Math.PI, life: 0.9, maxLife: 0.9 });
+        }
         e.recoil = 1;
-        e.fireCD = meta.fireCD * (0.75 + Math.random() * 0.55);
+        e.fireCD = meta.fireCD * (hardMode ? 0.75 : 1) * (0.75 + Math.random() * 0.55);
       }
     }
   }
@@ -2218,8 +2318,8 @@
         if (Math.hypot(b.x - o.x, b.y - o.y) < (b.rainbow || o.rainbow ? 12 : 8)) {
           spawnSparks((b.x + o.x) / 2, (b.y + o.y) / 2, '#fff5b0', 7, 110);
           sfxClash();
-          if (!o.rainbow) bullets.splice(j, 1);
-          if (!b.rainbow) { bullets.splice(i - (j < i ? 1 : 0), 1); clashed = true; }
+          if (!o.rainbow) { bullets.splice(j, 1); i--; }
+          if (!b.rainbow) { bullets.splice(i, 1); clashed = true; }
           break;
         }
       }
@@ -2288,6 +2388,8 @@
       toastTimer -= dt;
       if (toastTimer <= 0) document.getElementById('toast').classList.remove('show');
     }
+    if (bossBannerT > 0) bossBannerT = Math.max(0, bossBannerT - dt);
+    if (damageVignetteT > 0) damageVignetteT = Math.max(0, damageVignetteT - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
 
     // Ambient water ripples
@@ -2724,8 +2826,24 @@
     g.fillStyle = '#e86a8d';
     g.beginPath(); g.arc(0, ky + 1.4, 1.0, 0, Math.PI * 2); g.fill();
 
-    // Heavy tank HP pips
-    if (typeKey === 'heavy' && maxHp > 1) {
+    // Heavy / Boss tank HP bar & golden crown
+    if (typeKey === 'boss') {
+      // Golden royal crown
+      g.fillStyle = '#ffd54f';
+      g.strokeStyle = '#6e3b04';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(-7, ky - 7); g.lineTo(-8, ky - 14); g.lineTo(-3, ky - 10);
+      g.lineTo(0, ky - 16); g.lineTo(3, ky - 10); g.lineTo(8, ky - 14); g.lineTo(7, ky - 7);
+      g.closePath(); g.fill(); g.stroke();
+      // Segmented Boss HP bar
+      const bw = 34, bh = 5;
+      g.fillStyle = 'rgba(20, 8, 12, 0.78)';
+      g.fillRect(-bw / 2 - 1, -24, bw + 2, bh + 2);
+      const frac = Math.max(0, hp / Math.max(1, maxHp));
+      g.fillStyle = frac > 0.45 ? '#ffcf4a' : '#ff4d6d';
+      g.fillRect(-bw / 2, -23, bw * frac, bh);
+    } else if (typeKey === 'heavy' && maxHp > 1) {
       for (let i = 0; i < maxHp; i++) {
         g.fillStyle = i < hp ? '#ffe966' : 'rgba(20,10,40,0.45)';
         g.beginPath(); g.arc(-6 + i * 4, -13.5, 1.5, 0, Math.PI * 2); g.fill();
@@ -3008,6 +3126,31 @@
       ctx.restore();
     }
 
+    // Boss warning banner + damage vignette
+    if (damageVignetteT > 0) {
+      const va = Math.min(0.42, damageVignetteT * 0.78);
+      const vg = ctx.createRadialGradient(ARENA_SIZE / 2, ARENA_SIZE / 2, ARENA_SIZE * 0.25, ARENA_SIZE / 2, ARENA_SIZE / 2, ARENA_SIZE * 0.72);
+      vg.addColorStop(0, 'rgba(255, 45, 65, 0)');
+      vg.addColorStop(1, `rgba(255, 45, 65, ${va})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+    }
+    if (bossBannerT > 0) {
+      const ba = Math.min(1, bossBannerT * 1.4);
+      const by = ARENA_SIZE * 0.44;
+      ctx.save();
+      ctx.globalAlpha = ba * 0.94;
+      ctx.fillStyle = 'rgba(130, 18, 32, 0.88)';
+      ctx.fillRect(0, by, ARENA_SIZE, 36);
+      ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 2;
+      ctx.strokeRect(0, by, ARENA_SIZE, 36);
+      ctx.font = '900 17px "PingFang SC", system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff2be';
+      ctx.fillText('⚠ 铁甲章鱼王 Boss 登场！', ARENA_SIZE / 2, by + 18);
+      ctx.restore();
+    }
+
     ctx.restore(); // arena clip
     ctx.restore(); // dpr
   }
@@ -3021,7 +3164,15 @@
     ArrowDown: 2, KeyS: 2,
     ArrowLeft: 3, KeyA: 3,
   };
+  function toggleMute() {
+    saveData.muted = !saveData.muted;
+    if (window.CatBayKit) CatBayKit.setSettings({ muted: saveData.muted });
+    persistSave(); syncHUD();
+    if (!saveData.muted) sfxClick();
+  }
+
   window.addEventListener('keydown', e => {
+    if (window.CatBayKit && CatBayKit.isModalOpen()) return;
     if (e.code in keyMap) {
       e.preventDefault();
       const d = keyMap[e.code];
@@ -3043,8 +3194,7 @@
       if (mode === 'playing') openPause();
       else if (mode === 'paused') { mode = 'playing'; hideAllModals(); sfxClick(); }
     } else if (e.code === 'KeyM') {
-      saveData.muted = !saveData.muted;
-      persistSave(); syncHUD();
+      toggleMute();
     }
   });
   window.addEventListener('keyup', e => {
@@ -3111,9 +3261,7 @@
 
   // Buttons & Modals
   document.getElementById('btnPause').addEventListener('click', openPause);
-  document.getElementById('btnMute').addEventListener('click', () => {
-    saveData.muted = !saveData.muted; persistSave(); syncHUD(); if (!saveData.muted) sfxClick();
-  });
+  document.getElementById('btnMute').addEventListener('click', toggleMute);
   document.getElementById('btnStart').addEventListener('click', () => { ensureAudio(); mode = 'title'; loadLevel(levelIdx, true); });
   document.getElementById('btnResume').addEventListener('click', () => { sfxClick(); mode = 'playing'; hideAllModals(); });
   document.getElementById('btnRestart').addEventListener('click', () => { sfxClick(); mode = 'title'; loadLevel(levelIdx, true); });
@@ -3139,17 +3287,52 @@
     requestAnimationFrame(loop);
   }
 
+  function spawnBossNow() {
+    const c = tileCenter(6, 0);
+    const meta = CAT_TYPES.boss;
+    const maxHp = meta.hp + (hardMode ? 3 : 0);
+    enemies.push({
+      type: 'boss',
+      x: c.x, y: c.y + 40, dir: 2,
+      hp: maxHp, maxHp,
+      hasCrate: true,
+      recoil: 0, fireCD: 1.0,
+      turnTimer: 1.2,
+      treadOff: 0, flashT: 0, blinkT: 2.0,
+    });
+    bossBannerT = 2.6;
+    playTone(130, 68, 0.55, 'sawtooth', 0.22);
+    addShake(5.5, 0.28);
+    syncHUD();
+  }
+
+  function updateHardToggleUI() {
+    const bn = document.getElementById('btnModeNormal');
+    const bv = document.getElementById('btnModeVeteran');
+    if (bn && bv) {
+      bn.classList.toggle('selected', !hardMode);
+      bv.classList.toggle('selected', hardMode);
+    }
+  }
+  const btnMN = document.getElementById('btnModeNormal');
+  const btnMV = document.getElementById('btnModeVeteran');
+  if (btnMN) btnMN.addEventListener('click', () => { hardMode = false; sfxClick(); updateHardToggleUI(); });
+  if (btnMV) btnMV.addEventListener('click', () => { hardMode = true; sfxClick(); updateHardToggleUI(); });
+
   window.__game = {
     getState: () => ({
-      mode, levelIdx, score, lives, fever, baseAlive,
+      mode, levelIdx, score, lives, fever, baseAlive, hardMode,
       player: { x: Math.round(player.x), y: Math.round(player.y), dir: player.dir, tier: player.tier, shield: +player.shield.toFixed(2) },
       enemies: enemies.length,
       enemyQueue: enemyQueue.length,
+      bossAlive: enemies.some(e => e.type === 'boss'),
       bullets: bullets.length,
       powerups: powerups.length,
       brickBits: countBrickBits(),
     }),
     startLevel: (idx) => { mode = 'title'; loadLevel(idx, true); render(); },
+    spawnBoss: () => { spawnBossNow(); render(); },
+    setHardMode: (flag) => { hardMode = !!flag; updateHardToggleUI(); },
     step: (frames = 1) => { for (let i = 0; i < frames; i++) stepSimulation(1 / 60); render(); },
     setInput: (obj) => {
       dirStack.length = 0;
@@ -3169,6 +3352,66 @@
     openPause: () => { openPause(); render(); },
     getLevelsCount: () => LEVELS.length,
   };
+
+  if (window.CatBayKit) {
+    let gpWasMoving = false;
+    let gpWasFiring = false;
+    CatBayKit.init({
+      gameId: 'cat-tank',
+      theme: 'tank',
+      controls: [
+        { action: '坦克移动', kb: 'WASD / 方向键', gp: '左摇杆 / 十字键' },
+        { action: '开火射击', kb: '空格 / J', gp: 'A / RT' },
+        { action: '彩虹齐射', kb: 'E / K', gp: 'B / LB' },
+        { action: '暂停游戏', kb: 'P / Esc', gp: 'Start' },
+      ],
+      gamepad(gp) {
+        if (mode !== 'playing') {
+          if (gp.justA && mode === 'title') { mode = 'title'; loadLevel(levelIdx, true); }
+          else if (gp.justStart && mode === 'paused') { mode = 'playing'; hideAllModals(); }
+          return;
+        }
+        const gpMove = gp.up || gp.right || gp.down || gp.left;
+        if (gpMove || gpWasMoving) {
+          dirStack.length = 0;
+          input.up = gp.up; input.right = gp.right; input.down = gp.down; input.left = gp.left;
+          if (gp.up) dirStack.push(0);
+          if (gp.right) dirStack.push(1);
+          if (gp.down) dirStack.push(2);
+          if (gp.left) dirStack.push(3);
+          gpWasMoving = gpMove;
+        }
+        if (gp.a || gpWasFiring) {
+          input.fire = gp.a;
+          gpWasFiring = gp.a;
+        }
+        if (gp.justA) firePlayerShot();
+        if (gp.justB || gp.justLB) triggerFever();
+        if (gp.justStart) openPause();
+      },
+      onSettingsChange(s) {
+        saveData.muted = s.muted;
+        persistSave();
+        syncHUD();
+      },
+    });
+    CatBayKit.mountSidePanels({
+      leftTitle: '战况遥测',
+      rightTitle: '操作速查',
+      badge: '8 关 + Boss',
+      getStats: () => {
+        const boss = enemies.find(e => e.type === 'boss');
+        return [
+          { k: '当前关卡', v: `第 ${levelIdx + 1} 关` },
+          { k: '模式难度', v: hardMode ? '老兵 1.5×' : '标准' },
+          { k: '剩余敌猫', v: `${enemyQueue.length + spawnTelegraphs.length + enemies.length}` },
+          { k: '装甲等级', v: player.tier === 0 ? '☆ 基础' : '★'.repeat(player.tier) },
+          { k: '本次得分', v: score.toLocaleString() },
+          { k: 'Boss 状态', v: boss ? `${boss.hp}/${boss.maxHp}` : '待登场' },
+        ];
+      },
+    });
+  }
 
   window.addEventListener('resize', resize);
   resize();

@@ -102,7 +102,7 @@
   <canvas id="c"></canvas>
   <div id="hud">
     <div class="left-grp">
-      <span class="lvl" id="lvl-text">01 / 10 — FIRST LEAP</span>
+      <span class="lvl" id="lvl-text">01 / 12 — FIRST LEAP</span>
       <div id="stage-dots"></div>
     </div>
     <div class="right-grp">
@@ -150,7 +150,22 @@
   // =========================================================================
   const SAVE_KEY = 'offtheline_v1';
   let saveData = { bestScore: 0, bestStageDeaths: {}, bestStageTime: {}, muted: false };
-  try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+  try {
+    const r = localStorage.getItem(SAVE_KEY);
+    if (r) {
+      const parsed = JSON.parse(r);
+      if (parsed && typeof parsed === 'object') {
+        if (Number.isFinite(parsed.bestScore) && parsed.bestScore >= 0) saveData.bestScore = parsed.bestScore;
+        if (parsed.bestStageDeaths && typeof parsed.bestStageDeaths === 'object' && !Array.isArray(parsed.bestStageDeaths)) {
+          saveData.bestStageDeaths = parsed.bestStageDeaths;
+        }
+        if (parsed.bestStageTime && typeof parsed.bestStageTime === 'object' && !Array.isArray(parsed.bestStageTime)) {
+          saveData.bestStageTime = parsed.bestStageTime;
+        }
+        saveData.muted = !!parsed.muted;
+      }
+    }
+  } catch (_) {}
   const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
 
   const Sfx = {
@@ -244,7 +259,7 @@
   };
 
   // =========================================================================
-  // 3. GEOMETRY HELPERS & 10 HAND-CRAFTED LEVELS
+  // 3. GEOMETRY HELPERS & 12 HAND-CRAFTED LEVELS
   // =========================================================================
   function rectSegs(cx, cy, w, h, spikeSides = []) {
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
@@ -393,6 +408,7 @@
     levelIdx: 0,
     deaths: 0,
     stageDeaths: 0,
+    stageStartScore: 0,
     stageTicks: 0,
     score: 0,
     grazeCharge: 0,
@@ -436,11 +452,16 @@
     });
   }
 
-  function loadLevel(idx) {
+  function loadLevel(idx, isRetry = false) {
     game.levelIdx = idx;
     const lv = LEVELS[idx];
     game.rot = 0;
-    game.stageDeaths = 0;
+    if (isRetry) {
+      game.score = game.stageStartScore;
+    } else {
+      game.stageDeaths = 0;
+      game.stageStartScore = game.score;
+    }
     game.stageTicks = 0;
     game.transition = null;
     game.wipe = 18;
@@ -521,14 +542,16 @@
   }
 
   function rewardGraze(x, y) {
-    game.grazeCharge++;
+    if (game.shield < 1) {
+      game.grazeCharge++;
+    }
     game.score += 150;
     if (game.score > saveData.bestScore) { saveData.bestScore = game.score; persistSave(); }
     Sfx.graze();
     game.hitstop = 2;
     game.camZoom = 1.022;
     burst(x, y, '#ffd166', 8, 2.9, true);
-    if (game.grazeCharge >= 3 && game.shield < 1) {
+    if (game.shield < 1 && game.grazeCharge >= 3) {
       game.grazeCharge = 0;
       game.shield = 1;
       addRing(x, y, '#5ce1e6', 54, 2.6);
@@ -602,9 +625,16 @@
       game.p.state = 'glide';
       game.p.segIdx = lv.startSeg;
       game.p.t = lv.startT;
+      game.p.dir = 1;
+      game.p.vx = 0;
+      game.p.vy = 0;
+      game.p.jumpBuf = 0;
+      game.p.lastSegIdx = lv.startSeg;
       game.p.x = s.ax + s.dx * s.len * lv.startT;
       game.p.y = s.ay + s.dy * s.len * lv.startT;
       game.p.normalSide = lv.normalSide;
+      game.p.angle = Math.atan2(s.dy, s.dx);
+      game.trail.length = 0;
       updateHud();
       return;
     }
@@ -686,7 +716,7 @@
         const type = game.transition.type;
         game.transition = null;
         if (type === 'dying') {
-          loadLevel(game.levelIdx);
+          loadLevel(game.levelIdx, true);
         } else if (type === 'clearing') {
           const sec = game.stageTicks / 60;
           if (!saveData.bestStageTime[game.levelIdx] || sec < saveData.bestStageTime[game.levelIdx]) saveData.bestStageTime[game.levelIdx] = sec;
@@ -695,10 +725,10 @@
           persistSave();
 
           if (game.levelIdx + 1 < LEVELS.length) {
-            loadLevel(game.levelIdx + 1);
+            loadLevel(game.levelIdx + 1, false);
           } else if (game.overdrive) {
             game.score += 1000;
-            loadLevel(0);
+            loadLevel(0, false);
           } else {
             game.mode = 'win';
             const rank = game.deaths <= 3 ? 'S' : (game.deaths <= 10 ? 'A' : 'B');
@@ -850,7 +880,7 @@
         Sfx.coin();
         const mult = Math.max(1, Sfx.combo);
         game.score += 100 * mult;
-        if (game.score > saveData.bestScore) saveData.bestScore = game.score;
+        if (game.score > saveData.bestScore) { saveData.bestScore = game.score; persistSave(); }
         game.hitstop = 2;
         game.camZoom = 1.035;
         burst(c.x, c.y, '#ffd166', 14, 3.6, true);
@@ -1206,11 +1236,17 @@
     game.mode = 'play';
     game.overdrive = overdrive;
     game.deaths = 0;
+    game.stageDeaths = 0;
     game.score = 0;
+    game.stageStartScore = 0;
     game.grazeCharge = 0;
     game.shield = overdrive ? 1 : 0;
+    game.particles.length = 0;
+    game.hitstop = 0;
+    game.shake = 0;
+    game.camZoom = 1;
     document.getElementById('overlay').classList.add('hidden');
-    loadLevel(startIdx);
+    loadLevel(startIdx, false);
   }
 
   function togglePause() {
@@ -1244,7 +1280,7 @@
       }
     }
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) triggerJump(); }
-    if (e.code === 'KeyR' && game.mode === 'play') loadLevel(game.levelIdx);
+    if (e.code === 'KeyR' && game.mode === 'play') loadLevel(game.levelIdx, true);
     if (e.code === 'KeyM' && !e.repeat) { Sfx.muted = !Sfx.muted; saveData.muted = Sfx.muted; persistSave(); updateBar(); }
   });
   canvas.addEventListener('pointerdown', () => { Sfx.ensure(); triggerJump(); });

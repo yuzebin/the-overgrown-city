@@ -377,6 +377,28 @@
 
   /* Clean Photo Mode */
   body.clean #hud { opacity: 0 !important; pointer-events: none; }
+  #clean-exit-btn {
+    position: fixed;
+    top: 22px;
+    right: 26px;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(230, 190, 120, 0.38);
+    background: rgba(9, 15, 21, 0.56);
+    color: rgba(242, 232, 208, 0.88);
+    font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    opacity: 0.52;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+    backdrop-filter: blur(6px);
+  }
+  #clean-exit-btn:hover { opacity: 1; border-color: var(--gold); }
+  body.clean #clean-exit-btn { display: inline-flex; }
 
   /* Horizon Compass Bar */
   #compass-bar {
@@ -523,6 +545,8 @@
       <button class="touch-action" id="touch-ignite" type="button">点燃烽火</button>
     </div>
   </div>
+
+  <button id="clean-exit-btn" type="button" title="退出纯净视角 (H)">退出纯净 (H)</button>
 
   <!-- Victory Overlay -->
   <div id="victory-overlay">
@@ -3063,7 +3087,13 @@ const TITLE_CAM_LOOK = new THREE.Vector3(0.0, 7.6, -14.0);
 
 const COM_BEST_KEY = 'citadel_mists_best_v1';
 let comBestTime = null;
-try { const raw = localStorage.getItem(COM_BEST_KEY); if (raw) comBestTime = Number(JSON.parse(raw).bestTime) || null; } catch (_) {}
+try {
+  const raw = localStorage.getItem(COM_BEST_KEY);
+  if (raw) {
+    const v = Number(JSON.parse(raw).bestTime);
+    if (Number.isFinite(v) && v > 0) comBestTime = v;
+  }
+} catch (_) {}
 
 // 6 Hidden Ancient Runestones scattered around scenic landmarks
 const RUNESTONE_DEFS = [
@@ -3345,6 +3375,15 @@ function resetGame() {
   pulseMat.opacity = 0;
   state.gateOpen = false;
   state.gateProgress = 0;
+  if (mainGateParts) {
+    mainGateParts.portcullis.position.y = 0;
+    mainGateParts.leftDoorPivot.rotation.y = 0;
+    mainGateParts.rightDoorPivot.rotation.y = 0;
+    mainGateParts.portalMat.opacity = 0;
+    mainGateParts.portalLight.intensity = 0;
+  }
+  forcedSprint = false;
+  state.sprinting = false;
   state.victory = false;
   state.victoryDismissed = false;
   state.mode = 'playing';
@@ -3362,12 +3401,14 @@ function resetGame() {
  * 15. INPUT HANDLING
  * ========================================================================== */
 const keys = new Set();
+let forcedSprint = false;
 let isDragging = false;
 let lastPointerX = 0;
 let lastPointerY = 0;
 
 window.addEventListener('keydown', (e) => {
   const code = e.code;
+  if (code === 'Space') e.preventDefault();
   if (state.mode === 'title') {
     startExploration();
     return;
@@ -3444,6 +3485,14 @@ if (btnClean) {
   });
 }
 
+const btnCleanExit = document.getElementById('clean-exit-btn');
+if (btnCleanExit) {
+  btnCleanExit.addEventListener('click', () => {
+    state.cleanMode = false;
+    document.body.classList.remove('clean');
+  });
+}
+
 window.addEventListener('wheel', (e) => {
   if (state.mode === 'playing' || state.mode === 'victory') {
     state.camera.distance = Math.max(6.2, Math.min(14.5, state.camera.distance + e.deltaY * 0.005));
@@ -3465,12 +3514,18 @@ if (touchPad && touchKnob) {
     touchMoveX = dx / 36;
     touchMoveY = -dy / 36;
   };
-  touchPad.addEventListener('pointerdown', (e) => { padActive = true; updateKnob(e.clientX, e.clientY); });
-  window.addEventListener('pointermove', (e) => { if (padActive) updateKnob(e.clientX, e.clientY); });
-  window.addEventListener('pointerup', () => {
+  const resetTouchPad = () => {
     padActive = false; touchMoveX = 0; touchMoveY = 0;
     touchKnob.style.transform = 'translate(0px, 0px)';
-  });
+  };
+  touchPad.addEventListener('pointerdown', (e) => { padActive = true; updateKnob(e.clientX, e.clientY); });
+  window.addEventListener('pointermove', (e) => { if (padActive) updateKnob(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', resetTouchPad);
+  window.addEventListener('pointercancel', resetTouchPad);
+  touchPad.addEventListener('pointercancel', resetTouchPad);
+  window.addEventListener('blur', () => { keys.clear(); isDragging = false; resetTouchPad(); });
+} else {
+  window.addEventListener('blur', () => { keys.clear(); isDragging = false; });
 }
 if (touchIgnite) {
   touchIgnite.addEventListener('click', () => {
@@ -3684,7 +3739,7 @@ function stepSimulation(rawDt) {
     if (keys.has('KeyD') || keys.has('ArrowRight')) moveRight += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) moveRight -= 1;
 
-    state.sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    state.sprinting = forcedSprint || keys.has('ShiftLeft') || keys.has('ShiftRight');
 
     if (Math.abs(moveForward) > 0.05 || Math.abs(moveRight) > 0.05) {
       moving = true;
@@ -3828,6 +3883,7 @@ function stepSimulation(rawDt) {
   const litRatio = state.litCount / Math.max(1, state.totalBeacons);
   if (scene.fog && scene.fog.isFogExp2) {
     scene.fog.density = 0.0155 - litRatio * 0.0052;
+    waterUniforms.uFogDensity.value = scene.fog.density;
   }
   sunLight.intensity = 2.55 + litRatio * 0.85;
   const targetFov = (state.sprinting && moving) ? 53 : 48;
@@ -3882,7 +3938,7 @@ function stepSimulation(rawDt) {
     }
     cPos.needsUpdate = true;
   }
-  if (knight.swordGlowMat) {
+  if (knight.swordGlowMat && state.swingTimer <= 0) {
     knight.swordGlowMat.emissiveIntensity = 1.45 + Math.sin(state.time * 2.8) * 0.35;
   }
 
@@ -3946,7 +4002,7 @@ window.__game = {
   triggerAetherPulse,
   resetGame,
   getGroundHeight,
-  setSprint: (v) => { state.sprinting = !!v; }
+  setSprint: (v) => { forcedSprint = !!v; state.sprinting = forcedSprint; }
 };
 
 let lastTs = performance.now();

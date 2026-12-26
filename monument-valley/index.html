@@ -190,15 +190,17 @@
 
   const Storage = {
     loadProgress() {
+      const maxCh = Math.max(0, CHAPTERS.length - 1);
+      const clampCh = (v) => Math.max(0, Math.min(maxCh, v));
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { unlocked: 0, cleared: [], lastChapter: 0 };
+        if (!raw) return { unlocked: 0, cleared: [], stars: {}, lastChapter: 0 };
         const parsed = JSON.parse(raw);
         return {
-          unlocked: Number.isInteger(parsed.unlocked) ? parsed.unlocked : 0,
-          cleared: Array.isArray(parsed.cleared) ? parsed.cleared.filter(Number.isInteger) : [],
-          stars: (parsed.stars && typeof parsed.stars === 'object') ? parsed.stars : {},
-          lastChapter: Number.isInteger(parsed.lastChapter) ? parsed.lastChapter : 0
+          unlocked: Number.isInteger(parsed.unlocked) ? clampCh(parsed.unlocked) : 0,
+          cleared: Array.isArray(parsed.cleared) ? parsed.cleared.filter(n => Number.isInteger(n) && n >= 0 && n <= maxCh) : [],
+          stars: (parsed.stars && typeof parsed.stars === 'object' && !Array.isArray(parsed.stars)) ? parsed.stars : {},
+          lastChapter: Number.isInteger(parsed.lastChapter) ? clampCh(parsed.lastChapter) : 0
         };
       } catch {
         return { unlocked: 0, cleared: [], stars: {}, lastChapter: 0 };
@@ -214,8 +216,6 @@
       try { localStorage.setItem(MUTE_KEY, v ? '1' : '0'); } catch {}
     }
   };
-
-  const progress = Storage.loadProgress();
 
   // =========================================================================
   // 1. ETHEREAL PENTATONIC HARP / WIND-CHIME & STONE GEAR WEB AUDIO
@@ -633,6 +633,7 @@
   // =========================================================================
   // 4. GAME STATE, AMBIENT CLOUDS/DUST, DYNAMIC ILLUSION GRAPH & BFS PATHING
   // =========================================================================
+  const progress = Storage.loadProgress();
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
 
@@ -749,10 +750,12 @@
     renderChapterDots();
   }
 
-  function updateBlockPositions(lerpRate = 0.16) {
-    game.switchAnim += ((game.switchOn ? 1 : 0) - game.switchAnim) * lerpRate;
+  function updateBlockPositions(lerpRate = 0.16, scale = 1) {
+    const effRate = lerpRate >= 1 ? 1 : (1 - Math.pow(1 - lerpRate, scale));
+    const effDragRate = lerpRate >= 1 ? 1 : (1 - Math.pow(1 - 0.36, scale));
+    game.switchAnim += ((game.switchOn ? 1 : 0) - game.switchAnim) * effRate;
     for (const m of game.mechs) {
-      const rate = (game.drag && game.drag.mech === m) ? 0.36 : lerpRate;
+      const rate = (game.drag && game.drag.mech === m) ? effDragRate : effRate;
       if (m.kind === 'rotate') m.curAngle += (m.targetAngle - m.curAngle) * rate;
       if (m.kind === 'slide')  m.curVal += (m.targetVal - m.curVal) * rate;
     }
@@ -1356,13 +1359,19 @@
   // =========================================================================
   // 6. MAIN LOOP & RENDER
   // =========================================================================
-  function step() {
-    if (game.hintTimer > 0) game.hintTimer = Math.max(0, game.hintTimer - 1 / 60);
-    updateBlockPositions(0.16);
+  let lastStepTs = null;
+  function step(now) {
+    if (typeof now !== 'number') now = performance.now();
+    const dt = lastStepTs === null ? (1 / 60) : Math.min(0.05, Math.max(0, (now - lastStepTs) / 1000));
+    lastStepTs = now;
+    const scale = dt * 60;
+
+    if (game.hintTimer > 0) game.hintTimer = Math.max(0, game.hintTimer - dt);
+    updateBlockPositions(0.16, scale);
 
     const ida = game.ida;
     if (ida.walking) {
-      ida.t += 0.072;
+      ida.t += 0.072 * scale;
       const a = game.blocks.find(b => b.id === ida.fromId);
       const b = game.blocks.find(b => b.id === ida.toId);
       if (a && b) {
@@ -1420,7 +1429,15 @@
           }
         }
         if (ida.path.length > 0) {
-          ida.fromId = b.id; ida.toId = ida.path.shift(); ida.t = 0;
+          const nextId = ida.path[0];
+          const nextBlk = game.blocks.find(k => k.id === nextId);
+          if (nextBlk && !isCrowBlocking(nextId) && areConnected(b, nextBlk)) {
+            ida.fromId = b.id; ida.toId = ida.path.shift(); ida.t = 0;
+          } else {
+            ida.path = [];
+            ida.walking = false;
+            ida.targetId = '';
+          }
         } else {
           ida.walking = false;
           ida.targetId = '';
@@ -1439,7 +1456,7 @@
 
     // Animate patrolling Crow People (乌鸦人)
     for (const c of game.crows) {
-      c.t += 0.025 * c.dir;
+      c.t += 0.025 * c.dir * scale;
       if (c.t >= 1) { c.t = 1; c.dir = -1; }
       if (c.t <= 0) { c.t = 0; c.dir = 1; }
       const b0 = game.blocks.find(b => b.id === c.blocks[0]);
@@ -1451,15 +1468,18 @@
       }
     }
 
-    if (game.winTimer > 0 && --game.winTimer === 0) {
-      loadChapter(game.chapIdx + 1);
+    if (game.winTimer > 0) {
+      game.winTimer = Math.max(0, game.winTimer - scale);
+      if (game.winTimer === 0) {
+        loadChapter(game.chapIdx + 1);
+      }
     }
 
-    render();
+    render(scale);
     requestAnimationFrame(step);
   }
 
-  function render() {
+  function render(scale = 1) {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(100, Math.floor(rect.width * dpr));
@@ -1554,8 +1574,8 @@
     // Concentric white water-ripple tap feedback
     for (let i = game.ripples.length - 1; i >= 0; i--) {
       const rp = game.ripples[i];
-      rp.r += 1.55;
-      rp.a -= 0.032;
+      rp.r += 1.55 * scale;
+      rp.a -= 0.032 * scale;
       const col = rp.color || '255, 250, 240';
       const alpha = Math.max(0, rp.a);
       ctx.save();
@@ -1588,7 +1608,7 @@
     // 3D Sparkles (portal / goal)
     for (let i = game.particles.length - 1; i >= 0; i--) {
       const pt = game.particles[i];
-      pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz; pt.life--;
+      pt.x += pt.vx * scale; pt.y += pt.vy * scale; pt.z += pt.vz * scale; pt.life -= scale;
       const pp = isoProject(pt.x, pt.y, pt.z, game.scale, game.cx, game.cy);
       ctx.fillStyle = pal.accent;
       ctx.globalAlpha = Math.max(0, pt.life / 60);
@@ -1601,10 +1621,10 @@
     // Celebration floating luminous petals
     for (let i = game.petals.length - 1; i >= 0; i--) {
       const pe = game.petals[i];
-      pe.x += pe.vx + Math.sin(now * 0.004 + pe.phase) * 0.45;
-      pe.y += pe.vy;
-      pe.rot += pe.vrot;
-      pe.life--;
+      pe.x += (pe.vx + Math.sin(now * 0.004 + pe.phase) * 0.45) * scale;
+      pe.y += pe.vy * scale;
+      pe.rot += pe.vrot * scale;
+      pe.life -= scale;
       ctx.save();
       ctx.translate(pe.x, pe.y);
       ctx.rotate(pe.rot);
@@ -1628,10 +1648,22 @@
     return false;
   }
 
+  function isMechBlockedByIda(m) {
+    const curB = game.blocks.find(b => b.id === game.ida.blockId);
+    if (m.kind === 'rotate' && curB && curB.group === m.id) return true;
+    if (game.ida.walking) {
+      const activeIds = [game.ida.fromId, game.ida.toId, ...game.ida.path];
+      for (const bid of activeIds) {
+        const blk = game.blocks.find(b => b.id === bid);
+        if (blk && blk.group === m.id) return true;
+      }
+    }
+    return false;
+  }
+
   function triggerMech(m) {
     if (!m) return;
-    const curB = game.blocks.find(b => b.id === game.ida.blockId);
-    if (m.kind === 'rotate' && curB && curB.group === m.id) return;
+    if (isMechBlockedByIda(m)) return;
     if (m.kind === 'rotate') {
       m.step = (m.step + 1) % 4;
       // Keep shortest forward rotation angle smooth
@@ -1683,8 +1715,7 @@
     // 1. Check brass wheels & coral slider handles first (supports both drag & tap!)
     const hitM = hitTestMech(px, py);
     if (hitM) {
-      const curB = game.blocks.find(b => b.id === game.ida.blockId);
-      if (hitM.kind === 'rotate' && curB && curB.group === hitM.id) {
+      if (isMechBlockedByIda(hitM)) {
         game.ripples.push({ x: px, y: py, r: 4, a: 0.65, iso: false });
         return;
       }
@@ -1699,6 +1730,7 @@
         startPointerAngle: Math.atan2(py - hitM._sy, px - hitM._sx),
         startAngle: hitM.curAngle,
         startVal: hitM.curVal,
+        startStep: hitM.kind === 'rotate' ? hitM.step : hitM.val,
         moved: false,
         lastNotch: hitM.kind === 'rotate'
           ? Math.round(hitM.curAngle / (Math.PI / 2))
@@ -1810,13 +1842,21 @@
       while (diff > Math.PI) diff -= Math.PI * 2;
       m.curAngle = canonical - diff;
       m.targetAngle = canonical;
+      if (m.step !== d.startStep) game.mechMoves = (game.mechMoves || 0) + 1;
       AudioSys.snapClick();
-      if (isMechAligned(m)) AudioSys.illusion();
+      if (isMechAligned(m)) {
+        AudioSys.illusion();
+        game.ripples.push({ x: m._sx, y: m._sy, r: 8, a: 0.95, iso: false, color: '255, 224, 130' });
+      }
     } else if (m.kind === 'slide') {
       m.val = Math.max(m.min, Math.min(m.max, Math.round(m.targetVal)));
       m.targetVal = m.val;
+      if (m.val !== d.startStep) game.mechMoves = (game.mechMoves || 0) + 1;
       AudioSys.snapClick();
-      if (isMechAligned(m)) AudioSys.illusion();
+      if (isMechAligned(m)) {
+        AudioSys.illusion();
+        game.ripples.push({ x: m._sx, y: m._sy, r: 8, a: 0.95, iso: false, color: '255, 224, 130' });
+      }
     }
   }
 
@@ -1875,6 +1915,7 @@
     document.getElementById('ov').classList.toggle('hidden');
   };
   window.addEventListener('keydown', (e) => {
+    if (!game.started) return;
     if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) document.getElementById('btn-menu').click();
     if (e.code === 'KeyH' && !e.repeat) document.getElementById('btn-hint').click();
     if (e.code === 'KeyR' && !e.repeat) document.getElementById('btn-reset-ch').click();
@@ -1915,7 +1956,7 @@
   updateOverlayProgress();
   loadChapter(progress.lastChapter || 0);
   renderChapterGrid();
-  step();
+  requestAnimationFrame(step);
   </script>
 </body>
 </html>

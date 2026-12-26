@@ -592,7 +592,7 @@
   <h1>星园</h1>
   <p class="title-sub">在静谧星轨间播撒星种，以指尖连缀漫天星座<br>聆听五声风铃，收集属于你的微光夜空</p>
   <button class="start-btn" id="startBtn">步入星园</button>
-  <div class="title-tips">点击播种 / 充能 · 按住滑动连线收获 · 自动云端本地存档</div>
+  <div class="title-tips">点击播种 / 充能 · 按住滑动连线收获 · 本地自动存档</div>
 </div>
 
 <!-- 星图图鉴弹窗 -->
@@ -625,7 +625,7 @@
     { id: 'sakura', name: '绯樱星蕊', color: '#ff94c2', core: '#fff0f7', petals: 5, yield: 22, growSec: 12, unlockAt: 2 },
     { id: 'violet', name: '紫晶星铃', color: '#c49bff', core: '#f3ebff', petals: 7, yield: 30, growSec: 14, unlockAt: 3 },
     { id: 'aurora', name: '极光星羽', color: '#72f5d4', core: '#e8fff9', petals: 8, yield: 42, growSec: 16, unlockAt: 4 },
-    { id: 'lunar',  name: '月华星冕', color: '#fff0b8', core: '#ffffff', petals: 8, yield: 58, growSec: 18, unlockAt: 5 }
+    { id: 'lunar',  name: '月华星冕', color: '#fff0b8', core: '#ffffff', petals: 8, yield: 58, growSec: 18, unlockAt: 6 }
   ];
 
   const CONSTELLATIONS = [
@@ -935,6 +935,8 @@
         unlockedRings: Math.min(RING_DEFS.length, Math.max(1, Number(data.unlockedRings) || 1)),
         affinityLv: Math.max(1, Number(data.affinityLv) || 1),
         unlockedConstellations: Array.isArray(data.unlockedConstellations) ? data.unlockedConstellations : [],
+        wishIdx: Number.isFinite(Number(data.wishIdx)) ? Math.max(0, Math.floor(Number(data.wishIdx))) : 0,
+        wishProg: Number.isFinite(Number(data.wishProg)) ? Math.max(0, Math.floor(Number(data.wishProg))) : 0,
         muted: !!data.muted,
         lastSavedAt: Number(data.lastSavedAt) || Date.now()
       });
@@ -974,6 +976,8 @@
         unlockedRings: state.unlockedRings,
         affinityLv: state.affinityLv,
         unlockedConstellations: state.unlockedConstellations,
+        wishIdx: state.wishIdx || 0,
+        wishProg: state.wishProg || 0,
         muted: state.muted,
         lastSavedAt: state.lastSavedAt,
         slots: state.slots.map(s => ({
@@ -1081,7 +1085,7 @@
   }
 
   function getChainBonusPerStep() {
-    return hasConstellation('loom') ? 0.35 : 0.2;
+    return hasConstellation('loom') ? 0.4 : 0.2;
   }
 
   function getDewCost() {

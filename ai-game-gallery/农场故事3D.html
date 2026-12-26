@@ -3642,6 +3642,7 @@ window.GK3 = (function () {
   S.up = Object.assign({ seedbed: 0, sprinkler: 0, scarecrow: 0, market: 0 }, S.up || {});
   S.tot = Object.assign({ merge: 0, bug: 0, water: 0, deliver: 0, fish: 0, feed: 0 }, S.tot || {});
   S.gal = S.gal || {}; S.ach = S.ach || {};
+  S.tools = Object.assign({ hoe: 0, sickle: 0, shoe: 0, lamp: 0 }, S.tools || {});
   if (!Array.isArray(S.best) || S.best.length !== CH.length) S.best = CH.map((c, i) => (S.best || [])[i] || "");
   for (let i = 0; i < S.best.length; i++) if (S.best[i]) S.unlocked = Math.max(S.unlocked | 0, i + 2);   // 存档是在章节更少的版本里留下的（“已解锁”当时被上限卡住）：通关到哪一章，后面一章就解锁
   S.unlocked = GK.clamp(S.unlocked | 0 || 1, 1, CH.length);
@@ -3796,7 +3797,7 @@ window.GK3 = (function () {
   }
   function plantTick(dt) {
     if (CH[R.ch].fish) return;                                   // 钓鱼那一章的鱼要自己钓（见 fishTick）
-    R.plantT -= dt * (S.tools && S.tools.hoe ? CFG.toolHoe : 1); if (R.plantT > 0) return;   // 锄头：种植来得更快
+    R.plantT -= dt / (S.tools && S.tools.hoe ? CFG.toolHoe : 1); if (R.plantT > 0) return;   // 锄头：种植来得更快
     const free = G.plots.filter((p) => !p.item && !p.busy), used = G.plots.length - free.length;
     if (!free.length || used >= CFG.plantCap) { R.plantT = .35; return; }
     const n = used < 5 ? 2 : 1;
@@ -3943,9 +3944,10 @@ window.GK3 = (function () {
     DBG.deliver++;
     const tier = it.userData.tier, gi = CH[R.ch].goals.findIndex((g) => g.tier === tier), b = G.basket.position, a = it.position.clone();
     anim(it, GK.tween({ dur: .45, ease: "linear", update: (v) => { it.position.lerpVectors(a, b, v); it.position.y = GK.lerp(a.y, b.y + .3, v) + Math.sin(v * Math.PI) * 1.7; it.scale.setScalar(1 - v * .9); it.rotation.x = v * 4; }, done: () => { DBG.deliverDone++; kill(it); } }));
-    R.got[gi] = Math.min(R.got[gi] + 1, CH[R.ch].goals[gi].need); R.delivered++; S.tot.deliver++;
+    if (!it.userData.counted && gi >= 0) R.got[gi] = Math.min(R.got[gi] + 1, CH[R.ch].goals[gi].need);
+    R.delivered++; S.tot.deliver++;
     const bw = G.basket.getWorldPosition(V(0, 0, 0)).setY(1);
-    addCoins(Math.round((12 + tier * 10) * (1 + UPV.market[S.up.market])), bw);
+    addCoins(Math.round((12 + tier * 10) * (1 + UPV.market[S.up.market]) * (S.tools && S.tools.sickle ? CFG.toolCoins : 1)), bw);
     C.pop(G.basket, { amount: .22, dur: .3 }); GK.sfx("coin"); GK.sfx("place", { pitch: 1.4 });
     C.fx.burst(bw, { count: 12, colors: [0xffd34d, 0xfff0b0], speed: 3, up: 5, life: .6, size: .8 });
     refreshHUD();
@@ -3964,7 +3966,7 @@ window.GK3 = (function () {
     if (ch.build) buildAnim(ch.build);
     cartGo(CH[R.ch].loc, R.ch);                     // 货交齐了：马车把这一章的货送往镇上的集市
   }
-  const BUILD_NAME = { barn: "谷仓", mill: "磨坊", bakery: "面包房", pier: "钓鱼小屋", winery: "酒窖", dairy: "奶酪坊" };
+  const BUILD_NAME = { barn: "谷仓", mill: "磨坊", bakery: "面包房", pier: "钓鱼小屋", winery: "酒窖", dairy: "奶酪坊", mine: "铁矿", smithy: "铁匠铺", workshop: "冬具工坊" };
   function banner(text) { const b = H("div", { class: "fm-banner", html: GK.icon("star") + "<span>" + text + "</span>" }); UI.root().appendChild(b); setTimeout(() => b.remove(), 2300); }
   /** 一串金币从镜头前方飞向左上角的金币栏 */
   function coinFly(n) {
@@ -4053,7 +4055,7 @@ window.GK3 = (function () {
     else startDrag(hit.plot, e);
     return true;
   }
-  function onClickGround(e) { if (CH[R.ch].fish) return; const hit = hitTest(e); if (hit && hit.kind === "empty" && R.time - R.lastPlant > .3) { R.lastPlant = R.time; plant(hit.plot, spawnTier(), true); } }
+  function onClickGround(e) { if (CH[R.ch].fish) return; const hit = hitTest(e); if (hit && hit.kind === "empty" && R.time - R.lastPlant > .3) { R.lastPlant = R.time; plant(hit.plot, CH[R.ch].plantTiers ? spawnTierWorkshop() : spawnTier(), true); } }
   function setTarget(p) {
     if (drag && drag.target && drag.target !== p) drag.target.tile.material.emissive.setHex(0);
     if (drag) drag.target = p;
@@ -4106,7 +4108,7 @@ window.GK3 = (function () {
     setTarget(null); G.hoverLab.visible = false; G.basket.userData.glow.visible = false;
     if (force) { place(d.it, d.plot, true); return; }
     if (G.troughGlow) { G.troughGlow.visible = false; G.cowLab.visible = false; }
-    if (d.assembly) { tryAssemble({ tier: d.tier }); return; }   // 工坊：拖料上装配台优先于合成和交付
+    if (d.assembly) { if (tryAssemble(d)) { kill(d.it); return; } place(d.it, d.plot); return; }   // 工坊：拖料上装配台优先于合成和交付
     if (d.cow) {                                                 // 喂牛优先于合成和交付
       if (!G.cowFed && G.plots.some((q) => !q.item && !q.busy)) { feedCow(d.it); return; }
       UI.toast(G.cowFed ? "牛还在吃，等它吃完" : "台面满了，先交付一些", "bad");
@@ -4121,6 +4123,7 @@ window.GK3 = (function () {
   /** 进某一章时，把这一章专属的东西摆好或收起来 */
   function chapterProps(n) {
     G.cowFed = null; if (G.troughGlow) { G.troughGlow.visible = false; G.cowLab.visible = false; }
+    if (G.assembly && G.assembly.userData && G.assembly.userData.hold) { G.assembly.userData.hold.length = 0; G.assemblyHoldLab && C.setText(G.assemblyHoldLab, "装配台等料"); }
     const F = G.fish; if (!F) return;
     F.st = CH[n].fish ? "swim" : "off"; F.t = 1.3; F.k = GK.rand(0, 9); F.x = FX0[0]; F.z = FX0[1];
     F.g.visible = F.float.visible = !!CH[n].fish; F.ex.visible = F.rip.visible = false;
@@ -4176,7 +4179,7 @@ window.GK3 = (function () {
     if (G.bld.smithy && G.bld.smithy.visible) { const f = G.bld.smithy.userData.fire; f.face.material.emissiveIntensity = .8 + R.heat * 1.6; f.light.intensity = 16 + R.heat * 22; }
   }
   function pump() {                                      // 拉一下风箱：炉温回升，火星溅一下
-    R.heat = GK.clamp(R.heat + CFG.heatPump, 0, 1); GK.sfx("place", { pitch: .9 }); DBG.pump = (DBG.pump || 0) + 1;
+    R.heat = GK.clamp((R.heat == null ? .5 : R.heat) + CFG.heatPump, 0, 1); GK.sfx("place", { pitch: .9 }); DBG.pump = (DBG.pump || 0) + 1;
     const p = G.bellows.position; C.fx.burst(V(p.x + 1.9, groundY(p.x, p.z) + 1.2, p.z + .8), { count: 8, colors: [0xffa050, 0xffd090], speed: 1.6, up: 2.2, life: .6, size: .8 });
   }
   function tryAssemble(d) {                              // 工坊：把料拖到装配台上（照喂牛的判定写）
@@ -4188,22 +4191,23 @@ window.GK3 = (function () {
       if (!hold.length && recs.some((r2) => r2.a === d.tier || r2.b === d.tier)) { hold.push(d.tier); label(); GK.sfx("place", { pitch: 1.2 }); return true; }
       UI.toast(hold.length ? "这两样凑不成配方，看看配方牌" : "照配方牌拖料上来", "bad"); return false;
     }
-    const out = rec.out, nm = CH[R.ch].items[out].nm; hold.length = 0;
+    const free = G.plots.find((q) => !q.item && !q.busy && !q.rock);
+    if (!free) { UI.toast("台面满了，先腾一格", "bad"); return false; }
+    const out = rec.out, nm = CH[R.ch].items[out].nm; hold.length = 0; label();
     C.fx.burst(V(G.assemblyHit.position.x, 1.4, G.assemblyHit.position.z), { count: 60, colors: [0xffd34d, 0xffa050, 0xffffff, 0xb8bcc4], speed: 6, up: 7, life: 1.1, size: 1.4 });
     GK.sfx("levelup"); C.shake.add(.2);
-    const free = G.plots.find((q) => !q.item && !q.busy && !q.rock);
-    if (free) { const it = makeItem(out); discover(out); place(it, free, true); popAt(worldOf(free), "「" + nm + "」打好了！", "#ffe9a8");
-      const tk = CH[R.ch].items[out].tool; if (tk && S.tools) S.tools[tk]++;
-      const gi = CH[R.ch].goals.findIndex((g2, i) => g2.tier === out && R.got[i] < g2.need);
-      if (gi >= 0) { R.got[gi]++; refreshHUD(); }
-      UI.toast("「" + nm + "」打好了" + (tk === "hoe" ? "——明年种地来得快" : tk === "sickle" ? "——交付更值钱" : tk === "shoe" ? "——马车跑得更快" : tk === "lamp" ? "——夜市多一排灯" : "") + "！", "ok");
-      if (tk === "lamp" && S.tools.lamp === 1 && !G.toolLanterns) {  // 第一盏灯笼架打好：夜市沿河多一排灯
-        const posts = [[3.5, -52.5], [1.2, -40.5], [-1, -35.5], [-17, -33], [-30, -26]].map(([x, z]) => [x, groundY(x, z) + 1.7, z]);
-        const lm2 = new THREE.MeshBasicMaterial({ color: 0xffd48a, toneMapped: false }); G.wins.push(lm2);
-        G.toolLanterns = C.inst(new THREE.SphereGeometry(.13, 8, 6), lm2, posts.map((p) => ({ p, s: 1 })), { cast: false, recv: false, name: "tool-lanterns" });
-        G.toolLanterns.visible = false; G.nightObjs.push(G.toolLanterns); }
-      return true; }
-    UI.toast("台面满了，先腾一格", "bad"); return false;
+    const it = makeItem(out); it.userData.counted = true; discover(out); place(it, free, true); popAt(worldOf(free), "「" + nm + "」打好了！", "#ffe9a8");
+    const tk = CH[R.ch].items[out].tool; if (tk && S.tools) S.tools[tk]++;
+    const gi = CH[R.ch].goals.findIndex((g2, i) => g2.tier === out && R.got[i] < g2.need);
+    if (gi >= 0) { R.got[gi]++; refreshHUD(); }
+    UI.toast("「" + nm + "」打好了" + (tk === "hoe" ? "——明年种地来得快" : tk === "sickle" ? "——交付更值钱" : tk === "shoe" ? "——马车跑得更快" : tk === "lamp" ? "——夜市多一排灯" : "") + "！", "ok");
+    if (tk === "lamp" && S.tools && S.tools.lamp === 1 && !G.toolLanterns) {  // 第一盏灯笼架打好：夜市沿河多一排灯
+      const posts = [[3.5, -52.5], [1.2, -40.5], [-1, -35.5], [-17, -33], [-30, -26]].map(([x, z]) => [x, groundY(x, z) + 1.7, z]);
+      const lm2 = new THREE.MeshBasicMaterial({ color: 0xffd48a, toneMapped: false }); G.wins.push(lm2);
+      G.toolLanterns = C.inst(new THREE.SphereGeometry(.13, 8, 6), lm2, posts.map((p) => ({ p, s: 1 })), { cast: false, recv: false, name: "tool-lanterns" });
+      G.toolLanterns.visible = false; G.nightObjs.push(G.toolLanterns); }
+    if (CH[R.ch].goals.every((g, i) => R.got[i] >= g.need)) finishChapter();
+    return true;
   }
   function fermentTick(dt) {
     if (!CH[R.ch].ferment) return;
@@ -4216,8 +4220,10 @@ window.GK3 = (function () {
       if (f.fx <= 0) { f.fx = .32; C.fx.burst(onBoard(p, it.userData.h * .9), { count: 3, colors: CH[R.ch].ferFx || [0xc88ad8, 0xe8b8c8, 0x7a3a8a], speed: .5, up: 1.6, gravity: -1.2, life: .9, size: .5 }); }
       if (f.left > 0) continue;
       it.userData.fer = null; kill(it.userData.ferLab); it.userData.ferLab = null; p.busy = false; it.rotation.z = 0; C.setBase(it);
-      R.top = Math.max(R.top, it.userData.tier); R.wine = (R.wine || 0) + 1; ach("wine", true);
-      boardRing(p, .26, { color: 0xd88ae8, r1: 2.4, life: .6 }); C.pop(it, { amount: .3, dur: .4 }); GK.sfx("chime"); popAt(worldOf(p), "发酵好了！", "#f0b8f8");
+      R.top = Math.max(R.top, it.userData.tier);
+      const isSmithy = !!CH[R.ch].heat;
+      if (!isSmithy) { R.wine = (R.wine || 0) + 1; ach("wine", true); }
+      boardRing(p, .26, { color: isSmithy ? 0xffa050 : 0xd88ae8, r1: 2.4, life: .6 }); C.pop(it, { amount: .3, dur: .4 }); GK.sfx("chime"); popAt(worldOf(p), isSmithy ? "出炉了！" : "发酵好了！", isSmithy ? "#ffd090" : "#f0b8f8");
     }
   }
   /** 把一件饲料拖到食槽：牛吃 2.4 秒，产出的奶制品飞进一个空格 */
@@ -4490,9 +4496,9 @@ window.GK3 = (function () {
     closeMenu(); if (paused) { paused = false; GK.pause(false); }
     G.clockPick = null; G.tour = 0; sandboxClose(); fwStop();   // 标题页沙盘里拨的时钟、巡游，都不带进游戏；花火还在放就收起
     G.clockAuto = G.worldAuto ? (G.clockAuto || 10) : 0; G.seasonAutoT = GK.time + 30; G.fwAutoT = GK.time + GK.rand(50, 110);   // 游玩中世界也是活的；季节从这一章自己的季节继续轮转
-    R.heat = .5; DBG.pump = 0;   // 铁匠铺的炉温从半满开始
     if (titleEl) UI.hide(titleEl); if (resultEl) UI.hide(resultEl); if (pauseEl) UI.hide(pauseEl);
-    clearField(); R = newRun(n); chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); goClock(CH[n].clock, false); goSeason(CH[n].season, false); G.seasonPick = null; setPuddles(n === 2);
+    clearField(); R = newRun(n); R.heat = .5; DBG.pump = 0;   // 铁匠铺的炉温从半满开始
+    chapterProps(n); syncBuildings(); syncUpgrades(); buildQuest(); goClock(CH[n].clock, false); goSeason(CH[n].season, false); G.seasonPick = null; setPuddles(n === 2);
     for (const p of G.plots) paintTile(p, CH[n]);
     moveMat(CH[n].loc, false); heroSpot(CH[n].loc); HR.mode = "idle"; HR.strollFrom = null; HR.strollT = null;
     if (Math.hypot(HR.tgt.x - G.hero.position.x, HR.tgt.z - G.hero.position.z) > 11) G.hero.position.set(HR.tgt.x + 2.2, 0, HR.tgt.z + 1.4);   // 从很远的地方换章：直接站到新位置旁边

@@ -464,8 +464,10 @@
     record: loadRecord(),
     tokens: { crossbow: 1, oil: 0, drum: 0, guanyu: 0 },
     reels: Array(9).fill(null).map((_, i) => SYMBOLS[i % SYMBOLS.length]),
-    winLines: [],
+    winLines: [], paidLines: new Set(),
     tweaks: 2, tweakMode: false, streak: 0,
+    spdMul: 1, oilMul: 1, drumMul: 1, dmgMul: 1,
+    paused: false, choosingStrat: false, shake: 0, floatTexts: [],
     selectedBuild: 'crossbow',
     selectedTower: null,
     towers: [], enemies: [], projectiles: [], firePools: [], shockwaves: [], slashFx: [], particles: [],
@@ -558,9 +560,18 @@
     state.tokens = { crossbow: 1, oil: 0, drum: 0, guanyu: 0 };
     state.reels = Array(9).fill(null).map((_, i) => SYMBOLS[i % SYMBOLS.length]);
     state.winLines = [];
+    state.paidLines = new Set();
     state.tweaks = 2;
     state.tweakMode = false;
     state.streak = 0;
+    state.spdMul = 1;
+    state.oilMul = 1;
+    state.drumMul = 1;
+    state.dmgMul = 1;
+    state.paused = false;
+    state.choosingStrat = false;
+    state.shake = 0;
+    state.floatTexts = [];
     state.selectedBuild = 'crossbow';
     state.selectedTower = null;
     state.towers = [];
@@ -573,6 +584,10 @@
     if (typeof document !== 'undefined') {
       const box = document.getElementById('slotLog');
       if (box) box.innerHTML = '<div><b>军令</b>：摇转天命获取免费工事令牌与粮饷，点击画卷砖台布阵守御雁门关！</div>';
+      const ov = document.getElementById('stratOverlay');
+      if (ov) ov.style.display = 'none';
+      const pb = document.getElementById('pauseBtn');
+      if (pb) pb.textContent = '暂停 (P)';
     }
     renderSlotUI();
     renderBuildUI();
@@ -611,12 +626,16 @@
     const winSet = new Set();
     let tripleHits = 0;
 
-    for (const ln of lines) {
+    for (let li = 0; li < lines.length; li++) {
+      const ln = lines[li];
       const a = state.reels[ln[0]].id;
       if (a === state.reels[ln[1]].id && a === state.reels[ln[2]].id) {
-        tripleHits++;
         ln.forEach(i => winSet.add(i));
-        applyReward(a, true);
+        if (!state.paidLines.has(li)) {
+          state.paidLines.add(li);
+          tripleHits++;
+          applyReward(a, true);
+        }
       }
     }
     state.winLines = [...winSet];
@@ -655,9 +674,10 @@
 
   function spinSlot() {
     audio.init();
-    if (state.grain < 80 || state.over) return false;
+    if (state.grain < 80 || state.over || state.victory) return false;
     state.grain -= 80;
     state.tweakMode = false;
+    state.paidLines = new Set();
     for (let i = 0; i < 9; i++) state.reels[i] = rollSymbol();
     audio.drum();
     evaluateReels(true);
@@ -665,7 +685,7 @@
   }
 
   function tweakCell(idx) {
-    if (!state.tweakMode || state.tweaks <= 0) return false;
+    if (!state.tweakMode || state.tweaks <= 0 || state.over || state.victory) return false;
     state.tweaks--;
     state.tweakMode = false;
     state.reels[idx] = rollSymbol();
@@ -2033,7 +2053,9 @@
     // Selected tower range preview
     if (state.selectedTower) {
       const t = state.selectedTower;
-      const r = TOWERS[t.type].range + (t.level - 1) * 18;
+      const r = t.type === 'drum'
+        ? (TOWERS.drum.range + (t.level - 1) * 20) * (state.drumMul || 1.0)
+        : TOWERS[t.type].range + (t.level - 1) * 18;
       ctx.strokeStyle = 'rgba(182, 52, 40, 0.52)'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 6]);
       ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -2230,9 +2252,9 @@
   document.getElementById('upgradeBtn').addEventListener('click', upgradeSelectedTower);
   document.getElementById('sellBtn').addEventListener('click', sellSelectedTower);
   window.addEventListener('keydown', e => {
-    if (e.code === 'KeyP' || e.code === 'Escape') document.getElementById('pauseBtn').click();
-    else if (e.code === 'Space' && !state.choosingStrat && !state.over && !state.victory) { e.preventDefault(); spinSlot(); }
-    else if (e.code === 'KeyN' && !state.waveActive && !state.choosingStrat) startNextWave();
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !state.over && !state.victory && !state.choosingStrat) document.getElementById('pauseBtn').click();
+    else if (e.code === 'Space' && !state.paused && !state.choosingStrat && !state.over && !state.victory) { e.preventDefault(); spinSlot(); }
+    else if (e.code === 'KeyN' && !state.paused && !state.waveActive && !state.choosingStrat && !state.over && !state.victory) startNextWave();
   });
 
   renderSlotUI(); renderBuildUI(); renderSelectedUI(); renderReportOverlay(); syncHUD();

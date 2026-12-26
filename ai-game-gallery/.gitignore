@@ -5,8 +5,6 @@
 external/
 # 别人做的小游戏
 archived/几猫国产3A大作_V1.html
-# 来源不明的参考文件，确认版权后再决定
-pelican-bicycle.html
 
 .DS_Store
 node_modules/

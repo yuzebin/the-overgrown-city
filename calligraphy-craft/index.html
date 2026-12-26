@@ -708,8 +708,8 @@
     const REGIONS = [
       { id: 'huzhou',     name: '湖州善琏', province: '浙江', treasure: '湖笔', tag: '湖', lon: 120.1, lat: 30.8, labelOffset: [44, -22],   unlockCost: 0,   craftName: '择毫齐锋', craftHint: '在竹席上左右理顺笔毫，齐锋后可得文银', desc: '江南笔乡，择毫齐锋，湖笔锋颖锐利、蓄墨浑厚。', items: ['brush_wolf', 'brush_sheep'] },
       { id: 'xuancheng',  name: '宣城泾县', province: '安徽', treasure: '宣纸', tag: '宣', lon: 118.4, lat: 30.7, labelOffset: [-128, -32], unlockCost: 70,  craftName: '捞纸晒帘', craftHint: '左右摇匀青檀纸浆，抄成一张净皮宣纸', desc: '青檀皮与沙田稻草浸炼，生宣润墨、熟宣利锋。', items: ['paper_shu', 'paper_sheng'] },
-      { id: 'huizhou',    name: '徽州屯溪', province: '安徽', treasure: '徽墨', tag: '徽', lon: 118.3, lat: 29.7, labelOffset: [-128, 22],  unlockCost: 120, craftName: '杵烟成墨', craftHint: '反复杵捣松烟胶泥，凝炼顶烟油墨锭', desc: '松烟油烟入胶千杵，墨色紫玉光泽、入纸不褪。', items: ['ink_oil', 'ink_pine'] },
-      { id: 'zhaoqing',   name: '肇庆端溪', province: '广东', treasure: '端砚', tag: '肇', lon: 112.5, lat: 23.1, labelOffset: [36, 12],    unlockCost: 190, craftName: '采坑磨砚', craftHint: '划磨老坑水岩砚面，发墨如油久不干涸', desc: '端溪老坑水岩细腻温润，发墨快而呵气成露。', items: ['stone_she', 'stone_duan', 'brush_rabbit'] },
+      { id: 'huizhou',    name: '徽州屯溪', province: '安徽', treasure: '徽墨', tag: '徽', lon: 118.3, lat: 29.7, labelOffset: [-128, 22],  unlockCost: 120, craftName: '杵烟成墨', craftHint: '反复杵捣松烟胶泥，凝炼顶烟油墨锭', desc: '松烟油烟入胶千杵，墨色紫玉光泽、入纸不褪。', items: ['ink_oil', 'ink_pine', 'stone_she'] },
+      { id: 'zhaoqing',   name: '肇庆端溪', province: '广东', treasure: '端砚', tag: '肇', lon: 112.5, lat: 23.1, labelOffset: [36, 12],    unlockCost: 190, craftName: '采坑磨砚', craftHint: '划磨老坑水岩砚面，发墨如油久不干涸', desc: '端溪老坑水岩细腻温润，发墨快而呵气成露。', items: ['stone_duan', 'brush_rabbit'] },
       { id: 'liulichang', name: '京都琉璃厂', province: '京师', treasure: '碑帖', tag: '京', lon: 116.4, lat: 39.9, labelOffset: [38, -14], unlockCost: 280, craftName: '访碑拓帖', craftHint: '轻拭朱拓碑面，揭取名家孤本拓片', desc: '百代法帖与御制珍宝聚散地，神品名笔藏于深肆。', items: ['brush_shuxu', 'paper_gold', 'ink_cinnabar'] },
     ];
 
@@ -943,11 +943,48 @@
       };
     }
     function loadSave() {
+      const def = defaultSave();
       try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return defaultSave();
-        return Object.assign(defaultSave(), JSON.parse(raw));
-      } catch { return defaultSave(); }
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return def;
+        const filterMapKeys = (arr, validMap, fallback) => {
+          const list = Array.isArray(arr) ? arr.filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(validMap, k)) : [];
+          const uniq = [...new Set(list)];
+          return uniq.length ? uniq : [...fallback];
+        };
+        const regionIds = new Set(REGIONS.map(r => r.id));
+        const yufaIds = new Set(YUFA_LESSONS.map(y => y.id));
+        const commIds = new Set(COMMISSIONS.map(c => c.id));
+        const ownedBrushes = filterMapKeys(parsed.ownedBrushes, BRUSHES, def.ownedBrushes);
+        const ownedPapers = filterMapKeys(parsed.ownedPapers, PAPERS, def.ownedPapers);
+        const ownedInks = filterMapKeys(parsed.ownedInks, INKS, def.ownedInks);
+        const ownedInkstones = filterMapKeys(parsed.ownedInkstones, INKSTONES, def.ownedInkstones);
+        const unlockedRegionsRaw = Array.isArray(parsed.unlockedRegions)
+          ? [...new Set(parsed.unlockedRegions.filter(id => typeof id === 'string' && regionIds.has(id)))]
+          : [];
+        const unlockedRegions = unlockedRegionsRaw.length ? unlockedRegionsRaw : [...def.unlockedRegions];
+        if (!unlockedRegions.includes('huzhou')) unlockedRegions.unshift('huzhou');
+        const unlockedScripts = filterMapKeys(parsed.unlockedScripts, SCRIPTS, def.unlockedScripts);
+        if (!unlockedScripts.includes('kaishu')) unlockedScripts.unshift('kaishu');
+        return {
+          silver: (typeof parsed.silver === 'number' && Number.isFinite(parsed.silver) && parsed.silver >= 0) ? Math.floor(parsed.silver) : def.silver,
+          unlockedRegions,
+          unlockedScripts,
+          ownedBrushes,
+          ownedPapers,
+          ownedInks,
+          ownedInkstones,
+          equippedBrush: ownedBrushes.includes(parsed.equippedBrush) ? parsed.equippedBrush : ownedBrushes[0],
+          equippedPaper: ownedPapers.includes(parsed.equippedPaper) ? parsed.equippedPaper : ownedPapers[0],
+          equippedInk: ownedInks.includes(parsed.equippedInk) ? parsed.equippedInk : ownedInks[0],
+          equippedInkstone: ownedInkstones.includes(parsed.equippedInkstone) ? parsed.equippedInkstone : ownedInkstones[0],
+          completedYufa: Array.isArray(parsed.completedYufa) ? [...new Set(parsed.completedYufa.filter(id => yufaIds.has(id)))] : [],
+          completedComm: Array.isArray(parsed.completedComm) ? [...new Set(parsed.completedComm.filter(id => commIds.has(id)))] : [],
+          album: Array.isArray(parsed.album) ? parsed.album.filter(a => a && typeof a === 'object' && typeof a.dataUrl === 'string').slice(0, 24) : [],
+        };
+      } catch { return def; }
     }
     const save = loadSave();
     function persist() {
@@ -1381,10 +1418,8 @@
       const pct = Math.round(p * 100);
       const el = document.getElementById('pressVal');
       const sl = document.getElementById('pressSlider');
-      const railBadge = document.getElementById('railBrushBadge');
       if (el) el.textContent = game.shiftLight ? `${pct}%·提` : `${pct}%`;
       if (sl) sl.value = String(pct);
-      if (railBadge) railBadge.textContent = `${pct}%`;
       if (!silent) audio.click();
     }
 
@@ -1691,6 +1726,10 @@
 
     function finishArtwork() {
       const m = computeAccuracy();
+      if (game.strokeCount <= 0 || m.painted <= 0) {
+        toast('请先落笔书写后再装裱');
+        return null;
+      }
       const variance = clamp(game.pressMax - game.pressMin, 0, 1);
       const paper = PAPERS[save.equippedPaper] || PAPERS.paper_bamboo;
       const bonus = (game.guideMode === 'blank' ? 0.12 : 0) + (variance > 0.28 ? 0.08 : 0) + (game.dryMarks > 4 ? 0.05 : 0);
@@ -2069,8 +2108,9 @@
     function syncSelectors() {
       const fill = (id, list, map, eq) => {
         const el = document.getElementById(id);
-        el.innerHTML = list.map(k => `<option value="${k}">${map[k].name}</option>`).join('');
-        el.value = eq;
+        const valid = list.filter(k => Object.prototype.hasOwnProperty.call(map, k));
+        el.innerHTML = valid.map(k => `<option value="${k}">${map[k].name}</option>`).join('');
+        el.value = valid.includes(eq) ? eq : (valid[0] || '');
       };
       fill('brushSelect', save.ownedBrushes, BRUSHES, save.equippedBrush);
       fill('paperSelect', save.ownedPapers, PAPERS, save.equippedPaper);
@@ -2078,7 +2118,10 @@
       fill('inkstoneSelect', save.ownedInkstones, INKSTONES, save.equippedInkstone);
 
       const sSel = document.getElementById('scriptSelect');
-      sSel.innerHTML = Object.values(SCRIPTS).map(s => `<option value="${s.id}">${s.short}${save.unlockedScripts.includes(s.id) ? '' : ' (待习)'}</option>`).join('');
+      sSel.innerHTML = Object.values(SCRIPTS).map(s => {
+        const unlocked = save.unlockedScripts.includes(s.id);
+        return `<option value="${s.id}"${unlocked ? '' : ' disabled'}>${s.short}${unlocked ? '' : ' (待习)'}</option>`;
+      }).join('');
       sSel.value = game.activeDraft.script;
       document.getElementById('formatSelect').value = game.activeDraft.format;
       document.getElementById('curPaperTag').textContent = (PAPERS[save.equippedPaper] || PAPERS.paper_bamboo).name.slice(0, 4);
@@ -2089,20 +2132,12 @@
       document.getElementById('lessonDesc').textContent = game.activeDraft.tip || '';
       const pName = (PAPERS[save.equippedPaper] || PAPERS.paper_bamboo).name.slice(0, 4);
       const bName = (BRUSHES[save.equippedBrush] || BRUSHES.brush_jian).name;
-      const tb = document.getElementById('railToolsBadge');
-      const sb = document.getElementById('railSheetBadge');
       const tt = document.getElementById('toolsSummaryText');
-      if (tb) tb.textContent = pName;
-      if (sb) sb.textContent = (SCRIPTS[game.activeDraft.script] || SCRIPTS.kaishu).short;
       if (tt) tt.textContent = `${bName} · ${pName}`;
       drawInkstone();
     }
 
     function openDrawer(name) {
-      if (name === 'brush') {
-        closeDrawer();
-        return;
-      }
       const targetEl = name ? document.getElementById(`drawer-${name}`) : null;
       const alreadyOpen = targetEl && targetEl.classList.contains('open');
       closeDrawer();
@@ -2134,9 +2169,15 @@
         const nextPos = ((curPos + delta) % unlocked.length + unlocked.length) % unlocked.length;
         startStele(unlocked[nextPos]);
       } else if (game.activeDraft.kind === 'comm') {
-        const curIdx = Math.max(0, COMMISSIONS.findIndex(c => c.id === game.activeDraft.id));
-        const nextIdx = ((curIdx + delta) % COMMISSIONS.length + COMMISSIONS.length) % COMMISSIONS.length;
-        startCommission(nextIdx);
+        const unlocked = COMMISSIONS.map((c, i) => i).filter(i => save.unlockedScripts.includes(COMMISSIONS[i].script));
+        if (unlocked.length <= 1) {
+          toast('更多委托待解锁对应书体（完成永字八法或在碑帖库解锁）');
+          return;
+        }
+        const curIdx = COMMISSIONS.findIndex(c => c.id === game.activeDraft.id);
+        const curPos = Math.max(0, unlocked.indexOf(curIdx));
+        const nextPos = ((curPos + delta) % unlocked.length + unlocked.length) % unlocked.length;
+        startCommission(unlocked[nextPos]);
       } else {
         startLesson(delta >= 0 ? 0 : YUFA_LESSONS.length - 1);
       }
@@ -2151,18 +2192,21 @@
         const owned = ownedArr.includes(item.id);
         const equipped = eq === item.id;
         const reg = REGIONS.find(r => r.id === item.region);
-        const kindLabel = item.kind === 'brush' ? '毛笔' : item.kind === 'paper' ? '宣纸' : item.kind === 'ink' ? '徽墨' : '端砚';
+        const regionUnlocked = save.unlockedRegions.includes(item.region);
+        const locked = !owned && !regionUnlocked;
+        const kindLabel = item.kind === 'brush' ? '毛笔' : item.kind === 'paper' ? '宣纸' : item.kind === 'ink' ? '墨锭' : '砚台';
         const card = document.createElement('div');
         card.className = 'item-card paper-panel';
+        if (locked) card.style.opacity = '0.72';
         card.innerHTML = `
           <div>
             <div class="item-head"><strong style="font-size:15px;">${item.name}</strong><span class="tag">${kindLabel}</span></div>
-            <div style="font-size:11px;color:#7a6045;margin-top:2px;">产地：${reg ? reg.name : '江南'}</div>
+            <div style="font-size:11px;color:#7a6045;margin-top:2px;">产地：${reg ? reg.name : '江南'}${locked ? ' · 需先访此地' : ''}</div>
             <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${item.desc}</p>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
-            <strong style="color:var(--cinnabar-dk);">${owned ? (equipped ? '使用中' : '已收藏') : `${item.price} 两`}</strong>
-            <button class="${equipped ? 'ghost-btn active' : 'ghost-btn'}">${owned ? (equipped ? '当前' : '换用') : '购置'}</button>
+            <strong style="color:${locked ? '#8a7965' : 'var(--cinnabar-dk)'};">${owned ? (equipped ? '使用中' : '已收藏') : `${item.price} 两`}</strong>
+            <button class="${equipped ? 'ghost-btn active' : 'ghost-btn'}"${locked ? ' disabled style="opacity:0.55;cursor:not-allowed;"' : ''}>${owned ? (equipped ? '当前' : '换用') : (locked ? '未解锁' : '购置')}</button>
           </div>`;
         card.querySelector('button').addEventListener('click', () => { audio.init(); buyItem(item.id); });
         grid.appendChild(card);
@@ -2174,6 +2218,11 @@
       if (!item) return false;
       const ownedArr = item.kind === 'brush' ? save.ownedBrushes : item.kind === 'paper' ? save.ownedPapers : item.kind === 'ink' ? save.ownedInks : save.ownedInkstones;
       if (!ownedArr.includes(id)) {
+        if (!save.unlockedRegions.includes(item.region)) {
+          const reg = REGIONS.find(r => r.id === item.region);
+          toast(`需先游历「${reg ? reg.name : item.region}」方可购置`);
+          return false;
+        }
         if (save.silver < item.price) { toast(`文银不足（需 ${item.price} 两）`); return false; }
         save.silver -= item.price;
         ownedArr.push(id);
@@ -2249,19 +2298,21 @@
         COMMISSIONS.forEach((cm, i) => {
           const done = save.completedComm.includes(cm.id);
           const sc = SCRIPTS[cm.script];
+          const unlocked = save.unlockedScripts.includes(cm.script);
           const card = document.createElement('div');
           card.className = 'item-card paper-panel';
+          if (!unlocked) card.style.opacity = '0.75';
           card.innerHTML = `
             <div>
               <div class="item-head"><strong style="font-size:15px;">${cm.title}「${cm.text}」</strong><span class="tag ${done ? 'gold' : 'red'}">${done ? '已交付' : FORMATS[cm.format].name}</span></div>
-              <div style="font-size:11px;color:#7a6045;margin-top:2px;">委托人：${cm.patron} · ${sc.short}</div>
+              <div style="font-size:11px;color:#7a6045;margin-top:2px;">委托人：${cm.patron} · ${sc.short}${unlocked ? '' : '（未解锁）'}</div>
               <p style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${cm.desc}</p>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <strong style="color:var(--cinnabar-dk);">润格 ${cm.reward} 两</strong>
-              <button class="ghost-btn">接单挥毫</button>
+              <button class="ghost-btn"${unlocked ? '' : ' style="opacity:0.6;"'}>${unlocked ? '接单挥毫' : `需先习${sc.short}`}</button>
             </div>`;
-          card.querySelector('button').addEventListener('click', () => { audio.init(); startCommission(i); openTab('bench'); });
+          card.querySelector('button').addEventListener('click', () => { audio.init(); if (startCommission(i)) openTab('bench'); });
           grid.appendChild(card);
         });
       }
@@ -2316,17 +2367,28 @@
     }
     function startCommission(idx) {
       const c = COMMISSIONS[clamp(idx, 0, COMMISSIONS.length - 1)];
+      if (!save.unlockedScripts.includes(c.script)) {
+        const sc = SCRIPTS[c.script];
+        toast(`「${c.title}」需先解锁${sc ? sc.short : c.script}（完成永字八法或在碑帖库解锁）`);
+        return false;
+      }
       game.activeDraft = { kind: 'comm', id: c.id, title: c.title, text: c.text, script: c.script, format: c.format, tip: c.desc, reward: c.reward };
       resetSheet(); syncSelectors();
+      return true;
     }
     function startCustom(text, scriptId, format) {
       const clean = (text || '').replace(/\s+/g, '').slice(0, 8) || '静观';
       const sc = SCRIPTS[scriptId] ? scriptId : 'kaishu';
+      if (!save.unlockedScripts.includes(sc)) {
+        toast(`「${SCRIPTS[sc].short}」尚未解锁，请先完成永字八法或在碑帖库解锁`);
+        return false;
+      }
       const fmt = FORMATS[format] ? format : 'doufang';
       game.activeDraft = { kind: 'custom', id: 'custom', title: '自由挥毫', text: clean, script: sc, format: fmt, tip: '随心运笔，可切换幅式与墨分五色。', reward: 45 };
       document.getElementById('customText').value = clean;
       resetSheet(); syncSelectors();
       toast(`已铺好「${clean}」（${SCRIPTS[sc].short} · ${FORMATS[fmt].name}）`);
+      return true;
     }
     function playDemo() {
       const d = game.activeDraft;
@@ -2404,10 +2466,18 @@
       closeDrawer();
     });
     document.getElementById('scriptSelect').addEventListener('change', e => {
-      audio.init(); game.activeDraft.script = e.target.value; renderGuideLayer(); syncSelectors(); audio.click();
+      audio.init();
+      const nextScript = e.target.value;
+      if (!save.unlockedScripts.includes(nextScript)) {
+        const sc = SCRIPTS[nextScript];
+        toast(`「${sc ? sc.short : nextScript}」尚未解锁，请先完成永字八法或在碑帖库解锁`);
+        e.target.value = game.activeDraft.script;
+        return;
+      }
+      game.activeDraft.script = nextScript; renderGuideLayer(); syncSelectors(); audio.click();
     });
     document.getElementById('formatSelect').addEventListener('change', e => {
-      audio.init(); game.activeDraft.format = e.target.value; renderPaperLayer(); renderGuideLayer(true); syncSelectors(); previewDirty = true; audio.click();
+      audio.init(); game.activeDraft.format = e.target.value; resetSheet(); syncSelectors(); audio.click();
     });
     document.getElementById('btnMute').addEventListener('click', () => {
       audio.init(); audio.setMuted(!audio.muted); document.getElementById('btnMute').textContent = audio.muted ? '✕' : '♪';

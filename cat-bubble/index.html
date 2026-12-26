@@ -580,6 +580,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
+<link rel="stylesheet" href="../cat-bay-suite/cat-bay-kit.css">
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -682,7 +683,11 @@
           </svg>
         </div>
         <h1 class="modal-title">喵喵泡泡湾</h1>
-        <p class="modal-sub">发射救援泡泡解救被困猫猫！三只同色爆破，连锁坠落全数脱困</p>
+        <p class="modal-sub">发射救援泡泡解救被困猫猫！三只同色爆破，冰晶护盾需破冰解救</p>
+        <div class="cta-row" style="margin-bottom:10px;gap:8px;">
+          <button type="button" class="cta-btn secondary" id="btnModeCampaign" style="padding:7px 14px;font-size:12.5px;flex:1;border-color:#ffcf4a;color:#fff4be;">战役 · 8 关</button>
+          <button type="button" class="cta-btn secondary" id="btnModeEndless" style="padding:7px 14px;font-size:12.5px;flex:1;">无尽海湾</button>
+        </div>
         <div class="level-grid" id="levelGrid"></div>
         <div class="cta-row">
           <button type="button" class="cta-btn" id="btnStartGame">开始解救</button>
@@ -730,6 +735,7 @@
     </div>
   </div>
 
+<script src="../cat-bay-suite/cat-bay-kit.js"></script>
 <script>
 (() => {
   'use strict';
@@ -937,13 +943,48 @@
         '..4004..',
       ],
     },
+    {
+      name: '珊瑚旋涡',
+      sub: '冰盾皇冠猫 · 邻格爆破或撞击破冰',
+      feverGoal: 54,
+      pushEvery: 6,
+      colors: [0, 1, 2, 3, 4],
+      iceRows: ['0,2','0,6','1,3','1,4','2,4','3,2','3,5'],
+      grid: [
+        '001121100',
+        '03244230',
+        '332000233',
+        '31422413',
+        '.113311.',
+        '.224422.',
+        '..0330..',
+      ],
+    },
+    {
+      name: '海妖皇冠',
+      sub: '终极圣殿 · 破冰连击赢典藏勋章',
+      feverGoal: 62,
+      pushEvery: 5,
+      colors: [0, 1, 2, 3, 4],
+      iceRows: ['0,1','0,4','0,7','1,2','1,5','2,3','2,5','3,3','3,4'],
+      grid: [
+        '411202114',
+        '43244234',
+        '033101330',
+        '02233220',
+        '124030421',
+        '14.22.41',
+        '.003300.',
+        '..1441..',
+      ],
+    },
   ];
 
   // =========================================================================
   // 3. PERSISTENCE (localStorage)
   // =========================================================================
   function defaultSave() {
-    return { unlocked: 1, stars: {}, bestScores: {}, totalRescued: 0, muted: false };
+    return { unlocked: 1, stars: {}, bestScores: {}, totalRescued: 0, endlessBest: 0, muted: false };
   }
 
   let saveData = defaultSave();
@@ -968,7 +1009,8 @@
   let masterGain = null;
 
   function ensureAudio() {
-    if (saveData.muted) return null;
+    const kitMuted = window.CatBayKit && CatBayKit.isMuted();
+    if (saveData.muted || kitMuted) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -977,9 +1019,12 @@
       comp.threshold.value = -16;
       comp.ratio.value = 5;
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.65;
+      masterGain.gain.value = 0.65 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
       masterGain.connect(comp);
       comp.connect(audioCtx.destination);
+    }
+    if (masterGain) {
+      masterGain.gain.value = 0.65 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
@@ -1526,20 +1571,26 @@
   let pointerDown = false;
   let toastTimer = 0;
   let lastSnapCell = null;
+  let endlessMode = false;
+  let rowParityOffset = 0;
+  let bankShots = 0;
+  let iceBroken = 0;
+  let lastShotBounces = 0;
+  let nextEndlessMilestone = 20;
 
   // Helpers
-  function rowCols(r) { return r % 2 === 0 ? 9 : 8; }
+  function rowCols(r) { return (r + rowParityOffset) % 2 === 0 ? 9 : 8; }
   function boardTop() { return BASE_TOP + ceilingSteps * ROW_H; }
   function cellPos(r, c) {
     return {
-      x: BOARD_L + BUBBLE_R + c * (BUBBLE_R * 2) + (r % 2 === 1 ? BUBBLE_R : 0),
+      x: BOARD_L + BUBBLE_R + c * (BUBBLE_R * 2) + ((r + rowParityOffset) % 2 === 1 ? BUBBLE_R : 0),
       y: boardTop() + BUBBLE_R + r * ROW_H,
     };
   }
   function inBounds(r, c) { return r >= 0 && r < MAX_ROWS && c >= 0 && c < rowCols(r); }
 
   function neighbors(r, c) {
-    const even = r % 2 === 0;
+    const even = (r + rowParityOffset) % 2 === 0;
     const deltas = even
       ? [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]
       : [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]];
@@ -1598,7 +1649,9 @@
   // =========================================================================
   function loadLevel(idx, stayPlaying = false) {
     levelIdx = (idx + LEVELS.length) % LEVELS.length;
+    rowParityOffset = 0;
     const def = LEVELS[levelIdx];
+    const iceSet = new Set(def.iceRows || []);
     grid = Array.from({ length: MAX_ROWS }, (_, r) => Array(rowCols(r)).fill(null));
     def.grid.forEach((rowStr, r) => {
       if (r >= MAX_ROWS) return;
@@ -1607,6 +1660,7 @@
         if (ch >= '0' && ch <= '4') {
           grid[r][c] = {
             color: Number(ch),
+            ice: iceSet.has(`${r},${c}`) ? 1 : 0,
             blinkAt: 1.5 + Math.random() * 4.5,
             blinkDur: 0,
             phase: Math.random() * Math.PI * 2,
@@ -1634,6 +1688,10 @@
     missStreak = 0;
     ceilingSteps = 0;
     screenShake = 0;
+    bankShots = 0;
+    iceBroken = 0;
+    lastShotBounces = 0;
+    nextEndlessMilestone = 20;
     aimAngle = -Math.PI / 2;
     hasMovedOnce = false;
     activeColor = pickSmartColor();
@@ -1655,24 +1713,38 @@
 
   function syncHUD() {
     const def = LEVELS[levelIdx];
-    document.getElementById('hudLevelTitle').textContent = `第 ${levelIdx + 1} 关 · ${def.name}`;
-    document.getElementById('hudLevelSub').textContent = def.sub;
-    const pct = Math.min(100, Math.round((fever / feverGoal) * 100));
-    document.getElementById('feverFill').style.width = `${pct}%`;
-    document.getElementById('feverText').textContent = `救援目标 ${Math.min(fever, feverGoal)} / ${feverGoal}`;
+    if (endlessMode) {
+      document.getElementById('hudLevelTitle').textContent = '无尽海湾 · 潮汐挑战';
+      document.getElementById('hudLevelSub').textContent = `历史最高 ${saveData.endlessBest || 0} 只 · 每 5 发空弹涌来新排`;
+      const pct = Math.min(100, Math.round(((rescuedCount % 20) / 20) * 100));
+      document.getElementById('feverFill').style.width = `${pct}%`;
+      document.getElementById('feverText').textContent = `已救 ${rescuedCount} 只 · 下个里程碑 ${nextEndlessMilestone}`;
+    } else {
+      document.getElementById('hudLevelTitle').textContent = `第 ${levelIdx + 1} 关 · ${def.name}`;
+      document.getElementById('hudLevelSub').textContent = def.sub;
+      const pct = Math.min(100, Math.round((fever / feverGoal) * 100));
+      document.getElementById('feverFill').style.width = `${pct}%`;
+      document.getElementById('feverText').textContent = `救援目标 ${Math.min(fever, feverGoal)} / ${feverGoal}`;
+    }
     document.getElementById('hudScore').textContent = score.toLocaleString();
 
     const pill = document.getElementById('modePill');
+    const pushN = endlessMode ? 5 : def.pushEvery;
     if (activeColor === RAINBOW) {
       pill.textContent = '★ 彩虹星光弹就绪';
       pill.classList.remove('warn');
-    } else if (def.pushEvery > 0) {
-      const left = Math.max(0, def.pushEvery - missStreak);
+    } else if (pushN > 0) {
+      const left = Math.max(0, pushN - missStreak);
       pill.textContent = `潮汐倒计时 ${left} 发`;
       pill.classList.toggle('warn', left <= 2);
     } else {
       pill.textContent = '∞ 无限弹';
       pill.classList.remove('warn');
+    }
+
+    if (window.CatBayKit && CatBayKit.bgm) {
+      const isHot = activeColor === RAINBOW || (!endlessMode && fever / feverGoal >= 0.7) || combo >= 3;
+      CatBayKit.bgm.setIntensity(isHot ? 'fever' : 'normal');
     }
 
     const swapBtn = document.getElementById('btnSwap');
@@ -1961,8 +2033,10 @@
       vx: Math.cos(a) * SHOT_SPEED,
       vy: Math.sin(a) * SHOT_SPEED,
       color: activeColor,
+      bounces: 0,
       trail: [],
     };
+    lastShotBounces = 0;
     cannonRecoil = 1.0;
     shotsFired++;
     hasMovedOnce = true;
@@ -2049,9 +2123,43 @@
     popups.push({ x: cx, y: cy, vy: -44, text, color, size, life: 1.15, maxLife: 1.15 });
   }
 
+  function spawnIceCrackFX(x, y) {
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+      const spd = 70 + Math.random() * 110;
+      particles.push({
+        type: 'spark', x, y,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 20,
+        r: 3 + Math.random() * 3, color: i % 2 === 0 ? '#e3f9ff' : '#8ce4ff',
+        life: 0.44, maxLife: 0.44,
+      });
+    }
+    spawnPopup(x, y - 10, '破冰!', '#b8f2ff', 15);
+    playBounce();
+  }
+
+  function pushNewEndlessRow() {
+    rowParityOffset = (rowParityOffset + 1) % 2;
+    const cols0 = rowCols(0);
+    const newRow = Array.from({ length: cols0 }, () => ({
+      color: Math.floor(Math.random() * 5),
+      ice: Math.random() < 0.14 ? 1 : 0,
+      blinkAt: 2 + Math.random() * 3,
+      blinkDur: 0,
+      phase: Math.random() * Math.PI * 2,
+      scale: 1.12,
+      hitBump: 0.5,
+    }));
+    grid.pop();
+    grid.unshift(newRow);
+    screenShake = Math.max(screenShake, 4.5);
+    showToast('🌊 无尽潮汐涌来新的一排！', 1.7);
+  }
+
   function resolveSnap(r, c, color) {
     grid[r][c] = {
       color: color === RAINBOW ? 0 : color,
+      ice: 0,
       blinkAt: 2 + Math.random() * 3,
       blinkDur: 0,
       phase: Math.random() * Math.PI * 2,
@@ -2060,14 +2168,23 @@
     };
     lastSnapCell = [r, c];
 
-    // Gentle neighbor jiggle
+    // Gentle neighbor jiggle + crack adjacent ice shields on impact!
     for (const [nr, nc] of neighbors(r, c)) {
-      if (grid[nr][nc]) grid[nr][nc].hitBump = 0.75;
+      const nb = grid[nr][nc];
+      if (!nb) continue;
+      nb.hitBump = 0.75;
+      if (nb.ice > 0) {
+        nb.ice = 0;
+        iceBroken++;
+        const np = cellPos(nr, nc);
+        spawnIceCrackFX(np.x, np.y);
+        if (window.CatBayKit) CatBayKit.unlock('cb_ice_breaker');
+      }
     }
 
     if (color === RAINBOW) {
       const cells = getRainbowCluster(r, c);
-      pendingMatches = { cells, timer: 0.06, isRainbow: true, origin: cellPos(r, c) };
+      pendingMatches = { cells, timer: 0.06, isRainbow: true, origin: cellPos(r, c), bounces: lastShotBounces };
       screenShake = 7;
       playRainbowBurst();
       return;
@@ -2075,7 +2192,7 @@
 
     const cluster = getMatchCluster(r, c, color);
     if (cluster.length >= 3) {
-      pendingMatches = { cells: cluster, timer: 0.055, isRainbow: false, origin: cellPos(r, c) };
+      pendingMatches = { cells: cluster, timer: 0.055, isRainbow: false, origin: cellPos(r, c), bounces: lastShotBounces };
       screenShake = Math.min(7, 2.5 + cluster.length * 0.55);
       // Anticipation swell before pop
       for (const [mr, mc] of cluster) {
@@ -2084,14 +2201,18 @@
     } else {
       playSnap();
       combo = 0;
-      const def = LEVELS[levelIdx];
-      if (def.pushEvery > 0) {
+      const pushN = endlessMode ? 5 : LEVELS[levelIdx].pushEvery;
+      if (pushN > 0) {
         missStreak++;
-        if (missStreak >= def.pushEvery) {
+        if (missStreak >= pushN) {
           missStreak = 0;
-          ceilingSteps++;
-          screenShake = 4;
-          showToast('🌊 潮汐涌来，泡泡下降了一排！', 1.8);
+          if (endlessMode) {
+            pushNewEndlessRow();
+          } else {
+            ceilingSteps++;
+            screenShake = 4;
+            showToast('🌊 潮汐涌来，泡泡下降了一排！', 1.8);
+          }
         }
       }
       checkEndOrContinue();
@@ -2112,6 +2233,17 @@
       const cell = grid[r][c];
       if (!cell) return;
       const p = cellPos(r, c);
+      if (cell.ice > 0 && !pm.isRainbow) {
+        cell.ice = 0;
+        iceBroken++;
+        spawnIceCrackFX(p.x, p.y);
+        if (window.CatBayKit) CatBayKit.unlock('cb_ice_breaker');
+        return;
+      }
+      if (cell.ice > 0) {
+        iceBroken++;
+        if (window.CatBayKit) CatBayKit.unlock('cb_ice_breaker');
+      }
       grid[r][c] = null;
       poppedHere++;
       spawnBubblePopFX(p.x, p.y, cell.color, pm.isRainbow);
@@ -2149,8 +2281,25 @@
     }
 
     const mult = Math.min(5, combo);
-    const pts = (poppedHere * 100 + floats.length * 160) * mult;
+    const isBank = (pm.bounces || 0) >= 1 && poppedHere > 0;
+    let pts = (poppedHere * 100 + floats.length * 160) * mult;
+    if (isBank) {
+      pts = Math.round(pts * 1.5);
+      bankShots++;
+      spawnPopup(pm.origin.x, pm.origin.y - 34, '反弹救猫! +50%', '#ffe48f', 16);
+      if (window.CatBayKit) CatBayKit.unlock('cb_bankshot');
+    }
     score += pts;
+
+    if (window.CatBayKit) {
+      if (rescuedCount >= 10) CatBayKit.unlock('cb_first_rescue');
+      if (combo >= 5) CatBayKit.unlock('cb_combo5');
+      if ((saveData.totalRescued || 0) + rescuedCount >= 120) CatBayKit.unlock('cb_master');
+    }
+    if (endlessMode && rescuedCount >= nextEndlessMilestone) {
+      showToast(`🎉 无尽里程碑！已解救 ${nextEndlessMilestone} 只猫猫`, 2.2);
+      nextEndlessMilestone += 20;
+    }
 
     if (floats.length > 0) {
       spawnPopup(pm.origin.x, pm.origin.y - 18, `坠落救援 ×${floats.length}!`, '#76ffea', 17);
@@ -2190,6 +2339,16 @@
   function checkEndOrContinue() {
     syncHUD();
     const remain = countCats();
+    if (endlessMode) {
+      if (remain === 0) pushNewEndlessRow();
+      if (lowestBubbleY() + BUBBLE_R >= DANGER_Y) {
+        saveData.endlessBest = Math.max(saveData.endlessBest || 0, rescuedCount);
+        saveData.totalRescued = (saveData.totalRescued || 0) + rescuedCount;
+        persistSave();
+        triggerEnd(false);
+      }
+      return;
+    }
     if (remain === 0 || fever >= feverGoal) {
       // Celebratory rescue of any remaining cats!
       if (remain > 0) {
@@ -2230,6 +2389,9 @@
       saveData.bestScores[levelIdx] = Math.max(saveData.bestScores[levelIdx] || 0, score);
       if (levelIdx + 1 < LEVELS.length) {
         saveData.unlocked = Math.max(saveData.unlocked, levelIdx + 2);
+      }
+      if (window.CatBayKit && (levelIdx + 1 === LEVELS.length || saveData.totalRescued >= 120)) {
+        CatBayKit.unlock('cb_master');
       }
       persistSave();
     } else {
@@ -2339,6 +2501,7 @@
         if (shot.x < BOARD_L + BUBBLE_R) {
           shot.x = BOARD_L + BUBBLE_R;
           shot.vx = -shot.vx;
+          shot.bounces = (shot.bounces || 0) + 1;
           playBounce();
           particles.push({ type: 'ring', x: BOARD_L + 2, y: shot.y, r: 4, maxR: 26, color: '#fff0a8', life: 0.24, maxLife: 0.24 });
           for (let b = 0; b < 5; b++) {
@@ -2348,6 +2511,7 @@
         } else if (shot.x > BOARD_R - BUBBLE_R) {
           shot.x = BOARD_R - BUBBLE_R;
           shot.vx = -shot.vx;
+          shot.bounces = (shot.bounces || 0) + 1;
           playBounce();
           particles.push({ type: 'ring', x: BOARD_R - 2, y: shot.y, r: 4, maxR: 26, color: '#fff0a8', life: 0.24, maxLife: 0.24 });
           for (let b = 0; b < 5; b++) {
@@ -2379,6 +2543,7 @@
         if (snapped) {
           const cell = findSnapCell(shot.x, shot.y, hitCell);
           const col = shot.color;
+          lastShotBounces = shot.bounces || 0;
           shot = null;
           if (cell) resolveSnap(cell[0], cell[1], col);
           break;
@@ -3220,8 +3385,9 @@
     ctx.fillRect(0, 0, viewRect.w, viewRect.h);
 
     // Apply uniform viewport transform + micro screen shake
-    const sx = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
-    const sy = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
+    const shakeK = window.CatBayKit ? CatBayKit.getShakeScale() : 1;
+    const sx = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 * shakeK : 0;
+    const sy = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 * shakeK : 0;
     ctx.translate(viewRect.x + sx, viewRect.y + sy);
     ctx.scale(viewRect.s, viewRect.s);
 
@@ -3251,6 +3417,35 @@
           blinking: cell.blinkDur > 0,
           scale: cell.scale,
         });
+        if (cell.ice > 0) {
+          ctx.save();
+          ctx.translate(p.x, p.y + bobY);
+          ctx.strokeStyle = 'rgba(224, 249, 255, 0.92)';
+          ctx.fillStyle = 'rgba(170, 236, 255, 0.26)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const ang = (Math.PI / 3) * k - Math.PI / 6;
+            const rr = BUBBLE_R + 1;
+            const vx = Math.cos(ang) * rr, vy = Math.sin(ang) * rr;
+            if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Tiny golden crown emblem on frost-shielded royal cats
+          ctx.fillStyle = '#ffd54f';
+          ctx.strokeStyle = '#9e5d06';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-6, -BUBBLE_R + 6);
+          ctx.lineTo(-7, -BUBBLE_R - 1);
+          ctx.lineTo(-3, -BUBBLE_R + 3);
+          ctx.lineTo(0, -BUBBLE_R - 3);
+          ctx.lineTo(3, -BUBBLE_R + 3);
+          ctx.lineTo(7, -BUBBLE_R - 1);
+          ctx.lineTo(6, -BUBBLE_R + 6);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
@@ -3393,6 +3588,7 @@
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   window.addEventListener('keydown', e => {
+    if (window.CatBayKit && CatBayKit.isModalOpen()) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
       aimAngle = clampAimAngle(aimAngle - 0.055);
       hasMovedOnce = true;
@@ -3401,7 +3597,7 @@
       hasMovedOnce = true;
     } else if (e.code === 'Space' || e.code === 'Enter') {
       if (mode === 'playing') { e.preventDefault(); fireShot(); }
-    } else if (e.code === 'KeyS' || e.code === 'KeyC' || e.code === 'ShiftLeft') {
+    } else if (e.code === 'KeyS' || e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
       if (mode === 'playing') swapAmmo();
     } else if (e.code === 'KeyH') {
       if (mode === 'playing') computeHint();
@@ -3427,6 +3623,7 @@
 
   function toggleMute() {
     saveData.muted = !saveData.muted;
+    if (window.CatBayKit) CatBayKit.setSettings({ muted: saveData.muted });
     persistSave();
     syncHUD();
     if (!saveData.muted) playClick();
@@ -3438,20 +3635,60 @@
   document.getElementById('btnSwap').addEventListener('click', swapAmmo);
   document.getElementById('btnHint').addEventListener('click', computeHint);
 
+  function startEndless() {
+    endlessMode = true;
+    loadLevel(0, true);
+    // Populate 5 fresh cozy rows with a few frost-shielded crown cats
+    grid = Array.from({ length: MAX_ROWS }, (_, r) => Array(rowCols(r)).fill(null));
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < rowCols(r); c++) {
+        grid[r][c] = {
+          color: Math.floor(Math.random() * 5),
+          ice: (r === 1 && (c === 2 || c === 5)) ? 1 : 0,
+          blinkAt: 2 + Math.random() * 3,
+          blinkDur: 0,
+          phase: Math.random() * Math.PI * 2,
+          scale: 1,
+          hitBump: 0,
+        };
+      }
+    }
+    missStreak = 0;
+    ceilingSteps = 0;
+    syncHUD();
+    showToast('🌊 无尽海湾模式开始！挑战最高救援数', 2.0);
+  }
+
+  function updateModeToggleUI() {
+    const bc = document.getElementById('btnModeCampaign');
+    const be = document.getElementById('btnModeEndless');
+    if (bc && be) {
+      bc.style.borderColor = !endlessMode ? '#ffcf4a' : '';
+      bc.style.color = !endlessMode ? '#fff4be' : '';
+      be.style.borderColor = endlessMode ? '#ffcf4a' : '';
+      be.style.color = endlessMode ? '#fff4be' : '';
+    }
+  }
+  const btnMC = document.getElementById('btnModeCampaign');
+  const btnME = document.getElementById('btnModeEndless');
+  if (btnMC) btnMC.addEventListener('click', () => { endlessMode = false; playClick(); updateModeToggleUI(); document.getElementById('levelGrid').style.display = ''; });
+  if (btnME) btnME.addEventListener('click', () => { endlessMode = true; playClick(); updateModeToggleUI(); document.getElementById('levelGrid').style.display = 'none'; });
+
   document.getElementById('btnStartGame').addEventListener('click', () => {
     ensureAudio(); playClick();
-    loadLevel(levelIdx, true);
+    if (endlessMode) startEndless();
+    else loadLevel(levelIdx, true);
   });
   document.getElementById('btnResume').addEventListener('click', togglePause);
   document.getElementById('btnRestartLevel').addEventListener('click', () => {
-    playClick(); loadLevel(levelIdx, true);
+    playClick(); if (endlessMode) startEndless(); else loadLevel(levelIdx, true);
   });
   document.getElementById('btnBackMenu').addEventListener('click', () => {
     playClick(); mode = 'title'; hideAllModals(); renderLevelGrid();
     document.getElementById('titleModal').classList.remove('hidden');
   });
   document.getElementById('btnEndReplay').addEventListener('click', () => {
-    playClick(); loadLevel(levelIdx, true);
+    playClick(); if (endlessMode) startEndless(); else loadLevel(levelIdx, true);
   });
   document.getElementById('btnEndNext').addEventListener('click', () => {
     playClick(); loadLevel(levelIdx + 1 < LEVELS.length ? levelIdx + 1 : 0, true);
@@ -3482,6 +3719,7 @@
   window.__game = {
     state: () => ({
       mode,
+      endlessMode,
       level: levelIdx + 1,
       score,
       rescuedCount,
@@ -3490,13 +3728,19 @@
       feverGoal,
       combo,
       maxCombo,
+      bankShots,
+      iceBroken,
       activeColor,
       nextColor,
       aimAngle,
       hasShot: !!shot,
       fallingCats: fallingCats.length,
     }),
-    startLevel: (n = 1) => { loadLevel(Math.max(0, n - 1), true); return window.__game.state(); },
+    startLevel: (n = 1) => { endlessMode = false; loadLevel(Math.max(0, n - 1), true); return window.__game.state(); },
+    startEndless: () => { startEndless(); return window.__game.state(); },
+    getLevelsCount: () => LEVELS.length,
+    getBankShots: () => bankShots,
+    openSettings: () => window.CatBayKit && CatBayKit.openSettings(),
     aim: (ang) => { aimAngle = clampAimAngle(ang); hasMovedOnce = true; },
     shoot: () => fireShot(),
     swap: () => swapAmmo(),
@@ -3508,6 +3752,54 @@
       return window.__game.state();
     },
   };
+
+  if (window.CatBayKit) {
+    CatBayKit.init({
+      gameId: 'cat-bubble',
+      theme: 'bubble',
+      controls: [
+        { action: '瞄准方向', kb: '鼠标 / ←→', gp: '左摇杆' },
+        { action: '发射救援弹', kb: '左键 / 空格', gp: 'A / RT' },
+        { action: '交换泡泡', kb: '右键 / S', gp: 'X / LB' },
+        { action: '最佳提示', kb: 'H', gp: 'Y' },
+        { action: '暂停游戏', kb: 'P / Esc', gp: 'Start' },
+      ],
+      gamepad(gp) {
+        if (mode !== 'playing') {
+          if (gp.justA && mode === 'title') {
+            if (endlessMode) startEndless(); else loadLevel(levelIdx, true);
+          } else if (gp.justStart && mode === 'paused') togglePause();
+          return;
+        }
+        if (Math.abs(gp.lx) > 0.05) {
+          aimAngle = clampAimAngle(aimAngle + gp.lx * 0.045);
+          hasMovedOnce = true;
+        }
+        if (gp.justA) fireShot();
+        if (gp.justX || gp.justLB) swapAmmo();
+        if (gp.justY) computeHint();
+        if (gp.justStart) togglePause();
+      },
+      onSettingsChange(s) {
+        saveData.muted = s.muted;
+        persistSave();
+        syncHUD();
+      },
+    });
+    CatBayKit.mountSidePanels({
+      leftTitle: '救援遥测',
+      rightTitle: '操作速查',
+      badge: '8 关 + 无尽',
+      getStats: () => [
+        { k: '当前模式', v: endlessMode ? '无尽海湾' : `第 ${levelIdx + 1} 关` },
+        { k: '本次得分', v: score.toLocaleString() },
+        { k: '已救猫猫', v: `${rescuedCount} 只` },
+        { k: '最高连击', v: `${maxCombo}×` },
+        { k: '反弹救猫', v: `${bankShots} 次` },
+        { k: '破冰次数', v: `${iceBroken} 次` },
+      ],
+    });
+  }
 })();
 </script>
 </body>

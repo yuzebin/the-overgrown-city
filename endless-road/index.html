@@ -632,8 +632,8 @@
             name: '战地医疗包',
             cost: 25,
             levelLabel: '消耗品',
-            desc: '立即恢复主角 60 点生命，并为全体 AI 队友恢复 40 点生命。',
-            disabled: state.player.hp >= state.player.maxHp && state.allies.every(a => a.hp >= a.maxHp)
+            desc: '立即恢复主角 60 点生命，并修复武装吉普 60 点装甲（AI 队友为无敌火力护卫）。',
+            disabled: state.player.hp >= state.player.maxHp && state.vehicle.hp >= state.vehicle.maxHp
           },
           {
             id: 'weapon',
@@ -977,6 +977,7 @@
         state.scrap -= item.cost;
         if (itemId === 'medkit') {
           state.player.hp = Math.min(state.player.maxHp, state.player.hp + 60);
+          state.vehicle.hp = Math.min(state.vehicle.maxHp, state.vehicle.hp + 60);
           state.allies.forEach(a => { a.hp = Math.min(a.maxHp, a.hp + 40); });
         } else if (itemId === 'weapon') {
           state.weaponUpgradeLevel += 1;
@@ -1289,9 +1290,21 @@
             z.yaw = Math.atan2(dx, dz);
             z.walkPhase += dt * (stepSpeed * 2.1);
 
-            // Prevent zombies entering inner camp core
+            // Prevent zombies entering inner camp core (push smoothly along nearest boundary edge)
             if (isInsideCamp(z.x, z.z)) {
-              z.z = Math.min(z.z, CAMP_BOUNDS.minZ + 1.2);
+              const cMinX = CAMP_BOUNDS.minX + 1.5;
+              const cMaxX = CAMP_BOUNDS.maxX - 1.5;
+              const cMinZ = CAMP_BOUNDS.minZ + 1.5;
+              const cMaxZ = CAMP_BOUNDS.maxZ - 1.5;
+              const dN = z.z - cMinZ;
+              const dS = cMaxZ - z.z;
+              const dW = z.x - cMinX;
+              const dE = cMaxX - z.x;
+              const minD = Math.min(dN, dS, dW, dE);
+              if (minD === dN) z.z = cMinZ - 0.01;
+              else if (minD === dE) z.x = cMaxX + 0.01;
+              else if (minD === dW) z.x = cMinX - 0.01;
+              else z.z = cMaxZ + 0.01;
             }
 
             // Melee attack player
@@ -1467,6 +1480,11 @@
         state.projectiles.length = 0;
         state.laserBeams.length = 0;
         state.pickups.length = 0;
+        state.input.up = false;
+        state.input.down = false;
+        state.input.left = false;
+        state.input.right = false;
+        state.input.firing = false;
 
         // Spawn 1 default AI teammate + initial zombies across town/highway
         addAlly(-3.2, 2.2);
@@ -3460,10 +3478,25 @@
           playerRecoil = 0;
           damageVignetteAlpha = 0;
           damageVignetteEl.style.opacity = '0';
+          actionFlash.timer = 0;
+          actionFlash.intensity = 0;
+          actionLight.intensity = 0;
           for (const t of tireTracks) scene.remove(t);
           tireTracks.length = 0;
           for (const d of groundDecals) scene.remove(d);
           groundDecals.length = 0;
+          for (const pt of particles) scene.remove(pt.mesh);
+          particles.length = 0;
+          for (const dp of dustPuffs) { scene.remove(dp.mesh); dp.mesh.material.dispose(); }
+          dustPuffs.length = 0;
+          for (const sw of shockwaves) { scene.remove(sw.mesh); sw.mesh.material.dispose(); }
+          shockwaves.length = 0;
+          for (const mf of muzzleFlashes) { scene.remove(mf.mesh); mf.mesh.material.dispose(); }
+          muzzleFlashes.length = 0;
+          for (const sc of shellCasings) scene.remove(sc.mesh);
+          shellCasings.length = 0;
+          for (const ft of floatTexts) ft.el.remove();
+          floatTexts.length = 0;
         }
       }
     });
@@ -4113,7 +4146,20 @@
 
     const ER_BEST_KEY = 'endless_road_best_v1';
     let erBest = { kills: 0, wave: 1 };
-    try { const raw = localStorage.getItem(ER_BEST_KEY); if (raw) erBest = Object.assign(erBest, JSON.parse(raw)); } catch (_) {}
+    try {
+      const raw = localStorage.getItem(ER_BEST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.kills === 'number' && Number.isFinite(parsed.kills) && parsed.kills >= 0) {
+            erBest.kills = Math.floor(parsed.kills);
+          }
+          if (typeof parsed.wave === 'number' && Number.isFinite(parsed.wave) && parsed.wave >= 1) {
+            erBest.wave = Math.floor(parsed.wave);
+          }
+        }
+      }
+    } catch (_) {}
 
     function showGameOver() {
       setShopOpen(false);
@@ -4194,6 +4240,13 @@
       if (code === 'KeyS' || code === 'ArrowDown') sim.state.input.down = false;
       if (code === 'KeyA' || code === 'ArrowLeft') sim.state.input.left = false;
       if (code === 'KeyD' || code === 'ArrowRight') sim.state.input.right = false;
+    });
+    window.addEventListener('blur', () => {
+      sim.state.input.up = false;
+      sim.state.input.down = false;
+      sim.state.input.left = false;
+      sim.state.input.right = false;
+      sim.state.input.firing = false;
     });
 
     document.querySelectorAll('.weapon-slot').forEach(slot => {

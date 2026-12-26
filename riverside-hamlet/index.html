@@ -602,8 +602,8 @@ const RECIPES = [
 ];
 
 const UPGRADES = [
-  { level: 2, name: '扩建大粮仓 & 旋转风车', wood: 14, granary: 10, desc: '招募第 3 位村民自主伐木，3D 场景建造大型风车与双层粮仓。' },
-  { level: 3, name: '繁荣河畔灯火小镇', wood: 32, granary: 22, desc: '招募第 4 位村民，建造河畔木屋与暖灯拱桥，达成繁荣村落！' },
+  { level: 2, name: '扩建粮仓容量 & 旋转风车', wood: 14, granary: 10, desc: '招募第 3 位村民自主伐木，3D 场景建造大型旋转风车，粮仓容量升至 22。' },
+  { level: 3, name: '繁荣河畔灯火木屋', wood: 32, granary: 22, desc: '招募第 4 位村民，3D 场景建造河畔暖灯木屋，粮仓容量升至 36，达成繁荣村落！' },
 ];
 
 const state = {
@@ -718,6 +718,7 @@ function rollFish() {
 }
 
 function startFishing() {
+  if (state.fishing.active) return;
   audio.init();
   state.player.tx = 7.6; state.player.tz = 1.5;
   state.fishing.active = true;
@@ -1301,23 +1302,32 @@ const lanternGlowMat = new THREE.MeshStandardMaterial({
 
 // Painterly Sky Dome, Warm Horizon Glow & Drifting Layered Clouds
 const cloudGroups = [];
+let skyDome = null;
+let skyDomeMat = null;
+const skyTextures = [];
+let cloudMat = null;
 if (isRichWebGL) {
-  const skyTex = makeCanvasTex(512, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0.0, '#4c9dd2');
-    g.addColorStop(0.44, '#8acae8');
-    g.addColorStop(0.72, '#dcecf0');
-    g.addColorStop(1.0, '#f8e2bd');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-  }, 1, 1);
-  const skyDome = new THREE.Mesh(
+  const skyPalettes = [
+    [[0.0, '#4c9dd2'], [0.44, '#8acae8'], [0.72, '#dcecf0'], [1.0, '#f8e2bd']],
+    [[0.0, '#4a5586'], [0.42, '#c87763'], [0.72, '#f2a973'], [1.0, '#ffd894']],
+    [[0.0, '#091124'], [0.44, '#132446'], [0.74, '#1c3259'], [1.0, '#2a426b']],
+  ];
+  for (const stops of skyPalettes) {
+    skyTextures.push(makeCanvasTex(512, (ctx, s) => {
+      const g = ctx.createLinearGradient(0, 0, 0, s);
+      for (const [pos, col] of stops) g.addColorStop(pos, col);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    }, 1, 1));
+  }
+  skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTextures[0], side: THREE.BackSide, fog: false });
+  skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(120, 28, 18),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    skyDomeMat
   );
   scene.add(skyDome);
 
-  const cloudMat = new THREE.MeshStandardMaterial({ color: '#fffcf4', roughness: 0.94, emissive: '#ffe9cc', emissiveIntensity: 0.14 });
+  cloudMat = new THREE.MeshStandardMaterial({ color: '#fffcf4', roughness: 0.94, emissive: '#ffe9cc', emissiveIntensity: 0.14 });
   for (let i = 0; i < 8; i++) {
     const cg = new THREE.Group();
     const puffs = 4 + (i % 3);
@@ -2456,24 +2466,26 @@ function closeModal() { state.activeModal = null; document.getElementById('modal
 document.getElementById('closeModal').addEventListener('click', closeModal);
 document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
+function toggleMute() {
+  state.muted = !state.muted;
+  const lbl = document.getElementById('muteLabel');
+  if (lbl) lbl.textContent = `音效 ${state.muted ? '关' : '开'}`;
+  document.getElementById('btnMute').classList.toggle('is-muted', state.muted);
+}
+
 document.getElementById('btnFish').addEventListener('click', startFishing);
 document.getElementById('btnFarm').addEventListener('click', batchFarm);
 document.getElementById('btnCook').addEventListener('click', () => renderModal('cook'));
 document.getElementById('btnCodex').addEventListener('click', () => renderModal('codex'));
 document.getElementById('btnBuild').addEventListener('click', () => renderModal('build'));
-document.getElementById('btnMute').addEventListener('click', () => {
-  state.muted = !state.muted;
-  const lbl = document.getElementById('muteLabel');
-  if (lbl) lbl.textContent = `音效 ${state.muted ? '关' : '开'}`;
-  document.getElementById('btnMute').classList.toggle('is-muted', state.muted);
-});
+document.getElementById('btnMute').addEventListener('click', toggleMute);
 document.getElementById('reelBtn').addEventListener('click', () => reelFish(false));
 
 const moveKeys = { w: false, s: false, a: false, d: false, q: false, r: false };
 const TOD_PRESETS = [
-  { name: '晨光', bg: '#a6d8eb', fog: '#c6e5f0', sun: '#ffe8be', sunI: 1.65, rim: '#ffd7a8', rimI: 0.36, exp: 1.05, ffOp: 0.0 },
-  { name: '暮金', bg: '#e89d6c', fog: '#f0b88e', sun: '#ffbc72', sunI: 1.45, rim: '#ff8a66', rimI: 0.48, exp: 0.96, ffOp: 0.42 },
-  { name: '萤夜', bg: '#162442', fog: '#1c2f54', sun: '#7ea6ff', sunI: 0.72, rim: '#ffbe6e', rimI: 0.55, exp: 0.88, ffOp: 0.92 },
+  { name: '晨光', bg: '#a6d8eb', fog: '#c6e5f0', sun: '#ffe8be', sunI: 1.65, rim: '#ffd7a8', rimI: 0.36, exp: 1.05, ffOp: 0.0, cloud: '#fffcf4', cloudEm: '#ffe9cc' },
+  { name: '暮金', bg: '#e89d6c', fog: '#f0b88e', sun: '#ffbc72', sunI: 1.45, rim: '#ff8a66', rimI: 0.48, exp: 0.96, ffOp: 0.42, cloud: '#ffd8ba', cloudEm: '#ff9b6a' },
+  { name: '萤夜', bg: '#162442', fog: '#1c2f54', sun: '#7ea6ff', sunI: 0.72, rim: '#ffbe6e', rimI: 0.55, exp: 0.88, ffOp: 0.92, cloud: '#5e739e', cloudEm: '#1e2e52' },
 ];
 const rhSkyLanterns = [];
 const rhLanternGeo = new THREE.CylinderGeometry(0.18, 0.12, 0.34, 8);
@@ -2504,6 +2516,21 @@ function cycleTimeOfDay(idxOverride) {
   const p = TOD_PRESETS[state.todIdx];
   scene.background.set(p.bg);
   scene.fog.color.set(p.fog);
+  if (skyDomeMat) {
+    if (skyTextures[state.todIdx]) {
+      skyDomeMat.map = skyTextures[state.todIdx];
+      skyDomeMat.needsUpdate = true;
+    } else if (skyDomeMat.color) {
+      skyDomeMat.color.set(p.bg);
+    }
+  }
+  if (cloudMat) {
+    cloudMat.color.set(p.cloud);
+    cloudMat.emissive.set(p.cloudEm);
+  }
+  if (waterUniforms && waterUniforms.uFogColor) {
+    waterUniforms.uFogColor.value.set(p.fog);
+  }
   sun.color.set(p.sun);
   sun.intensity = p.sunI;
   rimLight.color.set(p.rim);
@@ -2520,12 +2547,21 @@ if (btnTod) btnTod.addEventListener('click', () => cycleTimeOfDay());
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (k === 'escape') { closeModal(); return; }
+  if (state.activeModal) return;
   if (k in moveKeys) moveKeys[k] = true;
   if (e.code === 'Space' && state.fishing.active) { e.preventDefault(); reelFish(false); }
-  if (k === 'e') triggerNearestInteract();
-  if (k === 't') cycleTimeOfDay();
-  if (k === 'h') { const hc = document.getElementById('helpCard'); if (hc) hc.classList.toggle('is-hidden'); }
-  if (k === 'escape') closeModal();
+  if (k === 'e' && !state.fishing.active) triggerNearestInteract();
+  if (k === 't' && !e.repeat) cycleTimeOfDay();
+  if (k === 'h' && !e.repeat) { const hc = document.getElementById('helpCard'); if (hc) hc.classList.toggle('is-hidden'); }
+  if (!e.repeat) {
+    if (k === '1' && !state.fishing.active) startFishing();
+    else if (k === '2') batchFarm();
+    else if (k === '3') renderModal('cook');
+    else if (k === '4') renderModal('codex');
+    else if (k === '5') renderModal('build');
+    else if (k === '6') toggleMute();
+  }
 });
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k in moveKeys) moveKeys[k] = false; });
 
@@ -2613,19 +2649,23 @@ function animate(ts) {
   const dt = Math.min(0.05, (ts - lastT) / 1000);
   lastT = ts;
 
-  // WASD manual movement overrides click target
-  const fwd = (moveKeys.w ? -1 : 0) + (moveKeys.s ? 1 : 0);
-  const side = (moveKeys.d ? 1 : 0) + (moveKeys.a ? -1 : 0);
-  if (fwd !== 0 || side !== 0) {
-    const sx = Math.sin(camYaw), cz = Math.cos(camYaw);
-    const vx = side * cz + fwd * sx;
-    const vz = -side * sx + fwd * cz;
-    const l = Math.hypot(vx, vz) || 1;
-    state.player.tx = clamp(state.player.x + (vx / l) * 2.5, -15, 9.2);
-    state.player.tz = clamp(state.player.z + (vz / l) * 2.5, -12, 12);
+  // WASD manual movement overrides click target (paused while modal open)
+  if (!state.activeModal) {
+    const fwd = (moveKeys.w ? -1 : 0) + (moveKeys.s ? 1 : 0);
+    const side = (moveKeys.d ? 1 : 0) + (moveKeys.a ? -1 : 0);
+    if (fwd !== 0 || side !== 0) {
+      const sx = Math.sin(camYaw), cz = Math.cos(camYaw);
+      const vx = side * cz + fwd * sx;
+      const vz = -side * sx + fwd * cz;
+      const l = Math.hypot(vx, vz) || 1;
+      state.player.tx = clamp(state.player.x + (vx / l) * 2.5, -15, 9.2);
+      state.player.tz = clamp(state.player.z + (vz / l) * 2.5, -12, 12);
+    }
+    if (moveKeys.q) camYaw -= 1.3 * dt;
+    if (moveKeys.r) camYaw += 1.3 * dt;
+  } else {
+    moveKeys.w = moveKeys.s = moveKeys.a = moveKeys.d = moveKeys.q = moveKeys.r = false;
   }
-  if (moveKeys.q) camYaw -= 1.3 * dt;
-  if (moveKeys.r) camYaw += 1.3 * dt;
 
   stepSimulation(dt);
 
@@ -2777,9 +2817,9 @@ function animate(ts) {
   // Update sky lanterns & twilight fireflies
   for (let i = rhSkyLanterns.length - 1; i >= 0; i--) {
     const ln = rhSkyLanterns[i];
-    ln.life -= 0.016;
-    ln.m.position.y += ln.vy * 0.016;
-    ln.m.position.x += Math.sin(t * 0.8 + ln.ph) * 0.006;
+    ln.life -= dt;
+    ln.m.position.y += ln.vy * dt;
+    ln.m.position.x += Math.sin(t * 0.8 + ln.ph) * 0.38 * dt;
     if (ln.life <= 0) { scene.remove(ln.m); rhSkyLanterns.splice(i, 1); }
   }
   if (rhFfMat.opacity > 0.02) {

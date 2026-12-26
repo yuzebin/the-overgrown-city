@@ -565,14 +565,69 @@
 
   const SAVE_KEY = 'elevated_v1';
   let saveData = { bestScore: 0, bestCombo: 0, presetIdx: 0, qualIdx: 0, muted: false };
-  try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = Object.assign(saveData, JSON.parse(r)); } catch (_) {}
+  try {
+    const r = localStorage.getItem(SAVE_KEY);
+    if (r) {
+      const parsed = JSON.parse(r);
+      if (parsed && typeof parsed === 'object') Object.assign(saveData, parsed);
+    }
+  } catch (_) {}
+  const _pIdx = Number(saveData.presetIdx);
+  saveData.presetIdx = Number.isInteger(_pIdx) && _pIdx >= 0 && _pIdx < PRESETS.length ? _pIdx : 0;
+  const _qIdx = Number(saveData.qualIdx);
+  saveData.qualIdx = Number.isInteger(_qIdx) && _qIdx >= 0 && _qIdx < QUALITIES.length ? _qIdx : 0;
+  const _bScore = Number(saveData.bestScore);
+  saveData.bestScore = Number.isFinite(_bScore) && _bScore >= 0 ? _bScore : 0;
+  const _bCombo = Number(saveData.bestCombo);
+  saveData.bestCombo = Number.isFinite(_bCombo) && _bCombo >= 0 ? _bCombo : 0;
+  saveData.muted = Boolean(saveData.muted);
   const persistSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {} };
   if (saveData.muted) AudioSys.muted = true;
 
+  // CPU mirror of GLSL terrainLow() & WATER_Y for exact Free-Roam camera altitude & beacon projection
+  const WATER_Y_JS = 0.28;
+  const fractJS = (x) => x - Math.floor(x);
+  function hashJS(px, py) {
+    let x = fractJS(px * 123.34), y = fractJS(py * 456.21);
+    const d = x * (x + 45.32) + y * (y + 45.32);
+    x += d; y += d;
+    return fractJS(x * y);
+  }
+  function noiseJS(px, py) {
+    const ix = Math.floor(px), iy = Math.floor(py);
+    const fx = px - ix, fy = py - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = hashJS(ix, iy), b = hashJS(ix + 1, iy);
+    const c = hashJS(ix, iy + 1), d = hashJS(ix + 1, iy + 1);
+    return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+  }
+  function terrainLowJS(px, pz) {
+    let qx = px * 0.22, qy = pz * 0.22;
+    let h = 0, a = 1.65;
+    for (let i = 0; i < 5; i++) {
+      const n = noiseJS(qx, qy);
+      const ridge = 1 - Math.abs(n * 2 - 1);
+      h += a * (n + (ridge * ridge - n) * 0.48);
+      // GLSL mat2(0.80, -0.60, 0.60, 0.80) * q (column-major)
+      const nx = (0.80 * qx + 0.60 * qy) * 2.04 + 1.7;
+      const ny = (-0.60 * qx + 0.80 * qy) * 2.04 + 9.2;
+      qx = nx; qy = ny;
+      a *= 0.48;
+    }
+    const valley = Math.abs(px - Math.sin(pz * 0.14) * 2.4);
+    const vt = Math.max(0, Math.min(1, (valley - 0.15) / (2.8 - 0.15)));
+    const vs = vt * vt * (3 - 2 * vt);
+    return h * (vs * 0.85 + 0.15);
+  }
+  function getFreeCamY(x, y, z) {
+    const gH = Math.max(WATER_Y_JS + 0.25, terrainLowJS(x, z) + 0.45);
+    return Math.max(gH, y);
+  }
+
   const state = {
-    presetIdx: saveData.presetIdx || 0, qualIdx: saveData.qualIdx || 0, camMode: 0,
+    presetIdx: saveData.presetIdx, qualIdx: saveData.qualIdx, camMode: 0,
     paused: false, director: false, clean: false,
-    simTime: 0, sunPhase: PRESETS[saveData.presetIdx || 0].phase, targetPhase: PRESETS[saveData.presetIdx || 0].phase,
+    simTime: 0, sunPhase: PRESETS[saveData.presetIdx].phase, targetPhase: PRESETS[saveData.presetIdx].phase,
     lookX: 0, lookY: 0, fov: 1.45,
     freePos: [0, 1.4, 0], dirTimer: 8,
     rally: false, rallyTime: 60, score: 0, rings: 0, combo: 0, maxCombo: 0, comboTimer: 0,
@@ -582,7 +637,8 @@
   function spawnBeacon() {
     const z = state.freePos[2] + 6.5 + Math.random() * 5.0;
     const x = state.freePos[0] + (Math.random() - 0.5) * 4.4;
-    const y = Math.max(1.5, Math.min(3.1, 1.65 + Math.random() * 1.1));
+    const minY = Math.max(WATER_Y_JS + 0.45, terrainLowJS(x, z) + 0.65);
+    const y = Math.max(minY, Math.min(3.1, 1.65 + Math.random() * 1.1));
     state.beacon = { x, y, z, r: 0.95 };
   }
 
@@ -606,6 +662,7 @@
   function stopRally() {
     state.rally = false;
     state.beacon = null;
+    state.camMode = 0;
     document.getElementById('rally-hud').classList.remove('show');
     document.getElementById('rally-modal').classList.remove('show');
     document.getElementById('btn-rally').classList.remove('active');
@@ -681,6 +738,10 @@
     if (e.code >= 'Digit1' && e.code <= 'Digit4') { state.director = false; setCamera(parseInt(e.code.slice(5), 10) - 1); }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+    dragging = false;
+  });
 
   canvas.addEventListener('pointerdown', (e) => { AudioSys.start(); pingHud(); dragging = true; lastX = e.clientX; lastY = e.clientY; });
   window.addEventListener('pointerup', () => { dragging = false; });
@@ -717,7 +778,7 @@
       const spd = 2.6 * turbo * dt;
       const yaw = state.lookX * 3.14;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
-      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      const rx = -Math.cos(yaw), rz = Math.sin(yaw);
       if (state.rally) {
         // Gentle forward cruise in rally mode
         state.freePos[0] += fx * 1.35 * turbo * dt;
@@ -736,7 +797,8 @@
       if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
       if (state.beacon) {
         const b = state.beacon;
-        const d = Math.hypot(state.freePos[0] - b.x, state.freePos[1] - b.y, state.freePos[2] - b.z);
+        const camY = getFreeCamY(state.freePos[0], state.freePos[1], state.freePos[2]);
+        const d = Math.hypot(state.freePos[0] - b.x, camY - b.y, state.freePos[2] - b.z);
         if (d < 1.35) {
           state.rings++; state.combo++; state.comboTimer = 10;
           if (state.combo > state.maxCombo) state.maxCombo = state.combo;
@@ -770,6 +832,7 @@
         document.getElementById('rally-hud').classList.remove('show');
         document.getElementById('rally-modal').classList.add('show');
         document.getElementById('btn-rally').classList.remove('active');
+        updateStatus();
       }
     }
     for (let i = state.sparks.length - 1; i >= 0; i--) {
@@ -789,17 +852,18 @@
     ctx2d.clearRect(0, 0, W, H);
     if (!state.rally && state.camMode !== 3) return;
 
-    // Subtle compass + altitude tape
+    // Subtle compass + altitude tape (using terrain-clamped ro.y matching GLSL)
+    const camY = getFreeCamY(state.freePos[0], state.freePos[1], state.freePos[2]);
     const yawDeg = Math.round(((state.lookX * 180) % 360 + 360) % 360);
     ctx2d.font = '600 10px "Helvetica Neue", monospace';
     ctx2d.fillStyle = 'rgba(246, 234, 212, 0.78)';
     ctx2d.textAlign = 'center';
-    ctx2d.fillText(`HDG ${String(yawDeg).padStart(3, '0')}°  ·  ALT ${(state.freePos[1] * 1000).toFixed(0)}M`, W * 0.5, 28);
+    ctx2d.fillText(`HDG ${String(yawDeg).padStart(3, '0')}°  ·  ALT ${(camY * 1000).toFixed(0)}M`, W * 0.5, 28);
 
     // 3D -> 2D Beacon projection matching FS free-roam camera basis
     if (state.rally && state.beacon) {
       const yaw = state.lookX * 3.14;
-      let fx = Math.sin(yaw) * 2.5, fy = state.lookY * 1.6, fz = Math.cos(yaw) * 2.5;
+      let fx = Math.sin(yaw), fy = state.lookY * 1.6, fz = Math.cos(yaw);
       const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
       // cu = normalize(cross(cw, up(0,1,0))) = (-fz, 0, fx) normalized
       let rx = -fz, rz = fx;
@@ -807,7 +871,7 @@
       // cv = cross(cu, cw)
       const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
       const vx = state.beacon.x - state.freePos[0];
-      const vy = state.beacon.y - state.freePos[1];
+      const vy = state.beacon.y - camY;
       const vz = state.beacon.z - state.freePos[2];
       const zc = vx * fx + vy * fy + vz * fz;
       const dist = Math.hypot(vx, vy, vz);
@@ -869,7 +933,7 @@
   let prev = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - prev) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000));
     prev = now;
     stepSim(dt);
     renderFrame();

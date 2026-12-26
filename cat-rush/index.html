@@ -192,6 +192,7 @@
     }
     .end-stats b { display: block; font-size: 15px; color: #ffe99c; }
   </style>
+  <link rel="stylesheet" href="../cat-bay-suite/cat-bay-kit.css">
 </head>
 <body>
   <div class="app-shell">
@@ -296,6 +297,7 @@
     </div>
   </div>
 
+<script src="../cat-bay-suite/cat-bay-kit.js"></script>
 <script>
 (() => {
   'use strict';
@@ -391,16 +393,18 @@
 
   let audioCtx = null, masterGain = null, lastShotSfx = 0, lastFlipSfx = 0;
   function ensureAudio() {
-    if (saveData.muted) return null;
+    const kitMuted = window.CatBayKit && CatBayKit.isMuted();
+    if (saveData.muted || kitMuted) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -16; comp.ratio.value = 6;
-      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.5;
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.5 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
       masterGain.connect(comp); comp.connect(audioCtx.destination);
     }
+    if (masterGain) masterGain.gain.value = 0.5 * (window.CatBayKit ? CatBayKit.getSfxGain() : 1);
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
@@ -707,7 +711,7 @@
     nextCoinDist = 180;
     nextMilestoneDist = 500;
     zoneStartDist = 0;
-    nextBossDist = 1100;
+    nextBossDist = st.dist || 1100;
     streamWorld();
 
     if (startPlaying) {
@@ -754,6 +758,9 @@
     const on = !saveData.muted;
     document.getElementById('muteOn').style.display = on ? 'block' : 'none';
     document.getElementById('muteOff').style.display = on ? 'none' : 'block';
+    if (window.CatBayKit && CatBayKit.bgm) {
+      CatBayKit.bgm.setIntensity(boss ? 'boss' : (feverT > 0 ? 'fever' : 'normal'));
+    }
   }
 
   function renderLevelGrid() {
@@ -913,6 +920,10 @@
       showToast(`🎁 雷霆猫闪电！瞬秒 ${zapped} 只暗影喵！`, 2.2);
     }
     if (squad > peakSquad) peakSquad = squad;
+    if (window.CatBayKit) {
+      if (surprisesOpened >= 3) CatBayKit.unlock('cr_crate3');
+      if (weaponLv >= 5) CatBayKit.unlock('cr_weapon5');
+    }
     syncHUD();
   }
 
@@ -953,6 +964,11 @@
     if (squad > peakSquad) peakSquad = squad;
     if (weaponLv < 5) weaponLv++;
     else fireRateMul = Math.min(2.2, fireRateMul + 0.15);
+    if (window.CatBayKit) {
+      CatBayKit.unlock('cr_boss1');
+      if (weaponLv >= 5) CatBayKit.unlock('cr_weapon5');
+      if (bossesDefeated >= 3) CatBayKit.unlock('cr_legend');
+    }
     feverT = Math.max(feverT, 5.5);
     speedBoostT = Math.max(speedBoostT, 5.5);
     horde = horde.filter(e => e.wz > 180);
@@ -1042,6 +1058,10 @@
     const dz = boss ? 0 : (st.scroll + Math.min(34, (zone - 1) * 5)) * boostMul * dt;
     distTraveled += dz;
     if (distTraveled > (saveData.bestDist || 0)) saveData.bestDist = Math.floor(distTraveled);
+    if (window.CatBayKit) {
+      if (distTraveled >= 500) CatBayKit.unlock('cr_dist500');
+      if (distTraveled >= 1500) CatBayKit.unlock('cr_legend');
+    }
 
     // 500m Celebratory Milestones
     if (distTraveled >= nextMilestoneDist) {
@@ -1386,7 +1406,9 @@
 
       // Center Horde Carpet -> iconic white-gold billowing impact smoke + pierce/splash!
       for (let j = horde.length - 1; j >= 0; j--) {
+        if (j >= horde.length) { j = horde.length - 1; if (j < 0) break; }
         const e = horde[j];
+        if (!e) continue;
         if (Math.abs(b.wz - e.wz) < 24 && Math.abs(b.wx - e.wx) < 0.11) {
           e.hp -= b.dmg; e.hitT = 0.1;
           if (e.hp <= 0) {
@@ -1398,9 +1420,10 @@
             spawnSmoke(b.wx, b.wz, 3, '#ffe99c');
             for (let k = horde.length - 1; k >= 0; k--) {
               const o = horde[k];
+              if (o === e) continue;
               if (Math.abs(o.wx - b.wx) < 0.22 && Math.abs(o.wz - b.wz) < 46) {
                 o.hp -= b.dmg * 0.7;
-                if (o.hp <= 0) { horde.splice(k, 1); kills++; score += 15; }
+                if (o.hp <= 0) { horde.splice(k, 1); kills++; score += 15; if (k < j) j--; }
               }
             }
           }
@@ -1841,8 +1864,9 @@
     ctx.fillStyle = bm.bgTop; ctx.fillRect(0, 0, viewRect.w, viewRect.h * 0.5);
     ctx.fillStyle = bm.bgBot; ctx.fillRect(0, viewRect.h * 0.5, viewRect.w, viewRect.h * 0.5);
 
-    const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
-    const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const shakeK = window.CatBayKit ? CatBayKit.getShakeScale() : 1;
+    const sx = shakeT > 0 ? (Math.random() - 0.5) * 6 * shakeK : 0;
+    const sy = shakeT > 0 ? (Math.random() - 0.5) * 6 * shakeK : 0;
     ctx.translate(viewRect.x + sx, viewRect.y + sy);
     ctx.scale(viewRect.s, viewRect.s);
 
@@ -1995,13 +2019,20 @@
   canvas.addEventListener('pointermove', e => { if (dragging) targetWX = pointerWX(e); });
   ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, () => { dragging = false; }));
 
+  function toggleMute() {
+    saveData.muted = !saveData.muted;
+    if (window.CatBayKit) CatBayKit.setSettings({ muted: saveData.muted });
+    persist(); syncHUD();
+  }
+
   window.addEventListener('keydown', e => {
+    if (window.CatBayKit && CatBayKit.isModalOpen()) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveDir = -1;
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveDir = 1;
     else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (mode === 'playing') openPause();
       else if (mode === 'paused') { mode = 'playing'; hideAllModals(); }
-    } else if (e.code === 'KeyM') { saveData.muted = !saveData.muted; persist(); syncHUD(); }
+    } else if (e.code === 'KeyM') toggleMute();
   });
   window.addEventListener('keyup', e => {
     if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && moveDir === -1) moveDir = 0;
@@ -2009,7 +2040,7 @@
   });
 
   document.getElementById('btnPause').onclick = openPause;
-  document.getElementById('btnMute').onclick = () => { saveData.muted = !saveData.muted; persist(); syncHUD(); };
+  document.getElementById('btnMute').onclick = toggleMute;
   document.getElementById('btnStart').onclick = () => loadStage(stageIdx, true);
   document.getElementById('btnResume').onclick = () => { mode = 'playing'; hideAllModals(); };
   document.getElementById('btnRestart').onclick = () => loadStage(stageIdx, true);
@@ -2066,6 +2097,49 @@
     stepSim(dt); render();
     requestAnimationFrame(loop);
   }
+  if (window.CatBayKit) {
+    CatBayKit.init({
+      gameId: 'cat-rush',
+      theme: 'rush',
+      controls: [
+        { action: '左右变道', kb: 'A / D / ← →', gp: '左摇杆 / 十字键' },
+        { action: '暂停冲锋', kb: 'P / Esc', gp: 'Start' },
+        { action: '开关音效', kb: 'M', gp: '—' },
+      ],
+      gamepad(gp) {
+        if (mode !== 'playing') {
+          if (gp.justA && mode === 'title') loadStage(stageIdx, true);
+          else if (gp.justStart && mode === 'paused') { mode = 'playing'; hideAllModals(); }
+          return;
+        }
+        const ax = Math.abs(gp.lx) > 0.08 ? gp.lx : (gp.left ? -1 : (gp.right ? 1 : 0));
+        if (ax !== 0) {
+          targetWX = Math.max(-0.78, Math.min(0.78, targetWX + ax * 0.032));
+          hasMoved = true;
+        }
+        if (gp.justStart) openPause();
+      },
+      onSettingsChange(s) {
+        saveData.muted = s.muted;
+        persist();
+        syncHUD();
+      },
+    });
+    CatBayKit.mountSidePanels({
+      leftTitle: '冲锋遥测',
+      rightTitle: '操作速查',
+      badge: '无尽 · 4 Boss',
+      getStats: () => [
+        { k: '当前海湾', v: BIOMES[activeBiomeIdx].name },
+        { k: '冲锋里程', v: `${Math.floor(distTraveled)}m` },
+        { k: '兵团规模', v: `${squad} 只` },
+        { k: '武器等级', v: `Lv.${weaponLv}` },
+        { k: '斩获猫王', v: `${bossesDefeated} 位` },
+        { k: '本次得分', v: score.toLocaleString() },
+      ],
+    });
+  }
+
   window.addEventListener('resize', resize);
   resize();
   loadStage(2, false);

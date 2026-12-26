@@ -2,8 +2,8 @@
 
 本教程拆解如何仅用一个独立的 `index.html` 文件（零图片、零音频文件、零第三方库），从零写出高细节程序化像素画、真实物理手感、20 间连通地图与纯代码 Web Audio 配乐的 2D 横版 Metroidvania 游戏。
 
-> 在线试玩：https://yuzebin.github.io/the-overgrown-city/  
-> 完整源码：[index.html](./index.html) ｜ 原始提示词：[PROMPT.md](./PROMPT.md)
+> 在线试玩：https://yuzebin.github.io/the-overgrown-city/overgrown-city/  
+> 完整源码：[overgrown-city/index.html](./overgrown-city/index.html) ｜ 原始提示词：[PROMPT.md](./PROMPT.md)
 
 ---
 

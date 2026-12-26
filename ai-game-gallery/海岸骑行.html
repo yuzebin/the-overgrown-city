@@ -1915,7 +1915,9 @@ function buildUI() {
       el._upd = upd; return el;
     })));
   G.pauseStats = card;
-  card.appendChild(H("div", { id: "cr-ach" }, ...ACH.map((a) => H("div", { class: "a" + (S.ach[a.id] ? "" : " off") }, H("span", { html: GK.icon(S.ach[a.id] ? "trophy" : "lock") }), H("div", null, H("b", null, a.nm), H("small", null, a.ds))))));
+  G.achBox = H("div", { id: "cr-ach" });
+  card.appendChild(G.achBox);
+  refreshAchBox();
   G.pauseEl.appendChild(card);
   // 触屏按钮
   I.touch([
@@ -1929,20 +1931,26 @@ function buildUI() {
   UI.esc(() => togglePause(!GK.paused));
   G.hintEl = hint;
 }
+function refreshAchBox() {
+  if (!G.achBox) return;
+  G.achBox.innerHTML = "";
+  for (const a of ACH) G.achBox.appendChild(H("div", { class: "a" + (S.ach[a.id] ? "" : " off") }, H("span", { html: GK.icon(S.ach[a.id] ? "trophy" : "lock") }), H("div", null, H("b", null, a.nm), H("small", null, a.ds))));
+}
 function togglePause(on) {
   if (GK.state !== "play" && on) return;
   GK.paused = on; on ? UI.show(G.pauseEl) : UI.hide(G.pauseEl);
-  if (on) { GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach }); G.pauseStats.querySelectorAll(".gk-stat").forEach((el) => el._upd && el._upd()); }
+  if (on) { GK.save({ best: S.best, fishLife: S.fishLife, ach: S.ach }); G.pauseStats.querySelectorAll(".gk-stat").forEach((el) => el._upd && el._upd()); refreshAchBox(); }
   GK.sfx("ui");
 }
 function restart() {
   UI.hide(G.pauseEl); GK.paused = false;
-  R_.score = 0; R_.fish = 0; R_.combo = 0; R_.comboT = 0; R_.dist = 0; R_.lane = 1;
-  R_.speed = 8; R_.vy = 0; R_.y = 0; R_.wheelie = 0; R_.wheelieT = 0; R_.invuln = 0; R_.boostT = 0; R_.boostCd = 0; R_.recordShown = false; R_.noHitT = 0; R_.topT = 0; R_.dayT = 0;
+  R_.score = 0; R_.fish = 0; R_.combo = 0; R_.comboT = 0; R_.dist = 0; R_.lane = 1; R_.lat = 0;
+  R_.speed = 8; R_.vy = 0; R_.y = 0; R_.wheelie = 0; R_.wheelieT = 0; R_.invuln = 0; R_.boostT = 0; R_.boostCd = 0; R_.recordShown = false; R_.noHitT = 0; R_.topT = 0; R_.dayT = 0; R_.airFish = false;
   for (const f of fishPool) f.on = false;
   for (const k of ["cone", "log", "crab"]) G.obs[k].list.length = 0;
   G.nextFishS = R_.s + 40; G.nextObsS = R_.s + 70;
   for (const b of G.basket) b.visible = false;
+  G.chipScore && G.chipScore.set(0); G.chipFish && G.chipFish.set(0); G.comboEl && G.comboEl.hide();
   GK.sfx("place"); UI.toast("新的一程，出发！", "ok");
 }
 
@@ -2128,7 +2136,8 @@ function update(dt) {
       if (air) unlock("air");
       unlock("first");
       if (S.fishLife >= 100) unlock("fish100");
-      const wp = new THREE.Vector3(...worldOf(f.s, f.lat).slice(0, 2), f.y);
+      const [fx, fz] = worldOf(f.s, f.lat);
+      const wp = new THREE.Vector3(fx, fy, fz);
       C.fx.burst(wp, { count: gold ? 26 : 14, colors: gold ? [0xffc84a, 0xfff2c8, 0xffffff] : [0xcfe4f0, 0xffffff, 0x9ac8e8], speed: 3.4, up: 4, life: .8, size: .9 });
       const sp = UI.project(G.cam, wp); if (sp && sp.visible) UI.pop(sp.x, sp.y, "+" + pts + (air ? " 空中!" : ""), gold ? "#ffc84a" : "#bfe8ff", gold ? 20 : 16);
       GK.sfx(gold ? "coin" : "pickup", { pitch: 1 + Math.min(.6, R_.combo * .04) });
@@ -2150,7 +2159,8 @@ function update(dt) {
         R_.speed = Math.max(2.2, R_.speed * .42); R_.invuln = 1.5; R_.combo = 0; G.comboEl.hide(); R_.noHitT = 0;
         R_.wheelie = 0; R_.wheelieT = 0;
         C.shake.add(.55); GK.hitStop(.06, .1); GK.sfx("bad"); GK.sfx("squish");
-        const wp = new THREE.Vector3(...worldOf(ob.s, ob.lat).slice(0, 2), .8);
+        const [ox, oz] = worldOf(ob.s, ob.lat);
+        const wp = new THREE.Vector3(ox, .8, oz);
         C.fx.burst(wp, { count: 22, colors: G.featherCols, speed: 4, up: 5, life: 1.2, size: 1.2 });
         UI.flash("bad");
         UI.toast(ob.kind === "crab" ? "被螃蟹夹了一下！" : ob.kind === "cone" ? "撞上雪糕筒！" : "碾过浮木，减速！", "bad", 1300);

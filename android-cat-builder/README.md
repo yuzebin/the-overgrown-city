@@ -5,10 +5,10 @@
 ## 包含游戏
 | 游戏 | 包名 | 输出 APK |
 | --- | --- | --- |
-| `#30` 喵喵泡泡湾 | `com.yuzebin.catbubble` | `apk/cat-bubble.apk` |
-| `#31` 喵喵坦克湾 | `com.yuzebin.cattank` | `apk/cat-tank.apk` |
-| `#33` 喵喵防线湾 | `com.yuzebin.catdefense` | `apk/cat-defense.apk` |
-| `#34` 喵喵冲锋湾 | `com.yuzebin.catrush` | `apk/cat-rush.apk` |
+| `#29` 喵喵泡泡湾 | `com.yuzebin.catbubble` | `apk/cat-bubble.apk` |
+| `#30` 喵喵坦克湾 | `com.yuzebin.cattank` | `apk/cat-tank.apk` |
+| `#32` 喵喵防线湾 | `com.yuzebin.catdefense` | `apk/cat-defense.apk` |
+| `#33` 喵喵冲锋湾 | `com.yuzebin.catrush` | `apk/cat-rush.apk` |
 
 ## 一键构建
 ```bash
@@ -25,6 +25,6 @@ python3 android-cat-builder/build_apks.py
 ```
 
 ## 说明
-- 仅请求零危险权限（无联网、无存储、无定位），游戏资源 100% 内置 `assets/index.html`。
+- 仅请求零危险权限（无联网、无存储、无定位），游戏资源 100% 内置 `assets/<slug>/index.html`；若页面引用 `../cat-bay-suite/cat-bay-kit.{css,js}`，打包器会自动将共享套件打入 `assets/cat-bay-suite/` 并通过 `file:///android_asset/` 离线解析。
 - 竖屏全屏沉浸式 WebView（兼容刘海屏与 API 24–35），双击返回键 2 秒内退出。
 - `android-cat-builder/build/` 与 `*.keystore` 已加入 `.gitignore`，不会提交入库。

@@ -1489,7 +1489,7 @@
         '<p class="narr">天将黑。老周从怀里摸出一张折了四折的纸，边角有点湿。</p>' +
         '<p class="line"><span class="who">老周</span>他托我的。给外头的人。</p>' +
         '<p class="line"><span class="who">老周</span>我不识字。你看写的什么，能递就递，别惹事。</p>' +
-        '<p class="line"><span class="who">老周</span>他给了我三十文。你拿着。</p>' +
+        '<p class="line"><span class="who">老周</span>他给了我三十文，原是托我递的。</p>' +
         '<div class="paper">某顿首。此间无酒。寒甚。腕痛，字丑，勿笑。<br>' +
         '吾妇勿来。来亦不见。须发白尽，恐君不识。<br>' +
         '若问归期，无。<span class="seal-mark soft">虚构</span></div>' +
@@ -1897,8 +1897,11 @@
   }
 
   document.addEventListener('click', function () {
-    if (AUDIO.enabled && !AUDIO.ctx) ensureAudio();
-  }, { passive: true });
+    if (AUDIO.enabled) {
+      if (!AUDIO.ctx) ensureAudio();
+      else if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(function () {});
+    }
+  }, { capture: true, passive: true });
 
   // 史料脚注层展开/收起（事件委托，不影响其他按钮；场五锁定期间被捕获拦截）
   document.addEventListener('click', function (e) {

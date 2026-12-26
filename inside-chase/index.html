@@ -213,7 +213,7 @@
     obstacles: [
       { id: 'log_1', kind: 'vault', x: 420, w: 42, h: 34, label: '倒木' },
       { id: 'wire_1', kind: 'overhead', x: 740, w: 78, clearance: 32, h: 95, label: '低垂铁网' },
-      { id: 'wall_1', kind: 'wall', x: 1245, w: 36, h: 92, needsCrate: true, label: '围墙' },
+      { id: 'wall_1', kind: 'wall', x: 1245, w: 36, h: 116, needsCrate: true, label: '围墙' },
       { id: 'log_2', kind: 'vault', x: 1550, w: 38, h: 32, label: '腐木' },
       { id: 'wire_2', kind: 'overhead', x: 2090, w: 86, clearance: 30, h: 110, label: '铁丝网豁口' },
       { id: 'crate_static_1', kind: 'vault', x: 2330, w: 48, h: 42, label: '废弃木箱' },
@@ -247,8 +247,8 @@
       act3GuardTriggerX: 2920,
       act4AlarmTriggerX: 4240,
       floodgateX: 4920,
-      floodgateOpenClearance: 120,
-      floodgateCloseDuration: 8.5,
+      floodgateOpenClearance: 64,
+      floodgateCloseDuration: 5.5,
       escapeGoalX: 5060,
     },
     hints: [
@@ -977,6 +977,7 @@
     truck: { x: -280, active: true, rumble: 0 },
     act2GateClosed: false,
     act2GateAnim: 0,
+    act3GuardSpawned: false,
     floodgate: { triggered: false, progress: 0, clearance: BLUEPRINT.events.floodgateOpenClearance, sealed: false },
     spotlightLock: { active: false, timer: 0, sourceX: 0, sourceY: 0 },
     player: {
@@ -1043,6 +1044,7 @@
     game.hounds = [];
     game.act2GateClosed = act.id >= 3;
     game.act2GateAnim = game.act2GateClosed ? 1 : 0;
+    game.act3GuardSpawned = false;
     game.floodgate = {
       triggered: false, progress: 0,
       clearance: BLUEPRINT.events.floodgateOpenClearance, sealed: false,
@@ -1059,10 +1061,7 @@
       // Hounds spawn when player crosses act2HoundTriggerX
     } else if (act.id === 3) {
       game.truck = { x: -999, active: false, rumble: 0 };
-      game.guards.push({
-        id: 'guard_3', x: 2520, y: terrainY(2520), vx: 0, speed: 90,
-        alert: false, searchAngle: 0.12, phase: 0, stopX: 3980,
-      });
+      // Act 3 guard spawns in front of the closed gate once player crosses act3GuardTriggerX
     } else if (act.id === 4) {
       game.truck = { x: -999, active: false, rumble: 0 };
     }
@@ -1272,6 +1271,12 @@
       const gy = terrainY(c.x + c.w * 0.5);
       c.y = gy;
       rects.push({ x: c.x, y: gy - c.h, w: c.w, h: c.h, kind: 'crate', crateRef: c, id: c.id });
+    }
+    // Act 2 closed steel gate (blocks player from walking back once shut)
+    if (game.act2GateClosed) {
+      const g2x = BLUEPRINT.events.act2GateX;
+      const g2y = terrainY(g2x);
+      rects.push({ x: g2x - 8, y: g2y - 260, w: 16, h: 260, kind: 'gate', id: 'act2_gate' });
     }
     // Act 4 floodgate descending steel door
     const fgx = BLUEPRINT.events.floodgateX;
@@ -1554,9 +1559,24 @@
     for (const r of rects) {
       if (pl.grabbingCrate && r.crateRef === pl.grabbingCrate) continue;
       if (rectOverlap(pl.x - hw, pl.y - pl.h + 3, pl.w, pl.h - 6, r.x, r.y, r.w, r.h)) {
+        // Crush check if descending floodgate traps player directly underneath
+        if (r.kind === 'floodgate') {
+          const wasUnderGate = oldX + hw > r.x + 2 && oldX - hw < r.x + r.w - 2;
+          if (wasUnderGate) {
+            if (game.floodgate.clearance < P.playerSlideH) {
+              killPlayer('floodgate');
+              return;
+            }
+            if (pl.h > P.playerCrouchH && game.floodgate.clearance >= P.playerCrouchH + 2) {
+              pl.crouching = true;
+              pl.h = P.playerCrouchH;
+              continue;
+            }
+          }
+        }
         // 8px top-edge auto-mantle / step-up forgiveness on obstacles & crates
         const stepDepth = pl.y - r.y;
-        if (r.kind !== 'overhead' && r.kind !== 'floodgate' && stepDepth > 0 && stepDepth <= 8 && pl.vy >= -90 && canStandAt(pl.x, r.y, rects)) {
+        if (r.kind !== 'overhead' && r.kind !== 'floodgate' && r.kind !== 'gate' && stepDepth > 0 && stepDepth <= 8 && pl.vy >= -90 && canStandAt(pl.x, r.y, rects)) {
           pl.y = r.y;
           pl.vy = Math.min(0, pl.vy);
           pl.onGround = true;
@@ -1579,9 +1599,11 @@
             sound.playCrateDrag();
           }
         } else {
-          // Solid wall/obstacle stop
-          if (pl.x > oldX) pl.x = r.x - hw;
-          else if (pl.x < oldX) pl.x = r.x + r.w + hw;
+          // Solid wall/obstacle stop (never teleport across a moving gate when already overlapping)
+          if (oldX + hw <= r.x + 2) pl.x = r.x - hw;
+          else if (oldX - hw >= r.x + r.w - 2) pl.x = r.x + r.w + hw;
+          else if (oldX <= r.x + r.w * 0.5) pl.x = r.x - hw;
+          else pl.x = r.x + r.w + hw;
           pl.vx = 0;
         }
       }
@@ -1722,15 +1744,13 @@
           // Slam Act 2 chainlink gate behind player, blocking hounds!
           game.act2GateClosed = true;
           game.act2GateAnim = 0.01;
+          game.act3GuardSpawned = false;
           game.hounds = [];
+          game.guards = [];
           sound.playImpact(true);
           game.shake = Math.max(game.shake, 9);
           triggerSlowmo(0.45, 0.26);
           emitSplash(BLUEPRINT.events.act2GateX, terrainY(BLUEPRINT.events.act2GateX), 12, '#3c4852', 120);
-          game.guards = [{
-            id: 'guard_3', x: 2520, y: terrainY(2520), vx: 0, speed: 90,
-            alert: false, searchAngle: 0.12, phase: 0, stopX: 3980,
-          }];
         }
       }
     }
@@ -1755,6 +1775,16 @@
     // Act 2 Hound pack release trigger
     if (game.actId === 2 && game.hounds.length === 0 && pl.x >= BLUEPRINT.events.act2HoundTriggerX) {
       spawnHounds(pl.x - 420);
+    }
+
+    // Act 3 Guard spawn strictly in front of the closed Act 2 gate
+    if (game.actId === 3 && !game.act3GuardSpawned && pl.x >= BLUEPRINT.events.act3GuardTriggerX) {
+      game.act3GuardSpawned = true;
+      const gx = BLUEPRINT.events.act2GateX + 24;
+      game.guards.push({
+        id: 'guard_3', x: gx, y: terrainY(gx), vx: 0, speed: 90,
+        alert: false, searchAngle: 0.12, phase: 0, stopX: 3980,
+      });
     }
 
     // Act 4 Floodgate alarm & final hound chase
@@ -1801,8 +1831,12 @@
       const spotted = dist > -15 && dist < 215 && !pl.inCover;
       g.alert = spotted;
       const spd = spotted ? 172 : g.speed;
-      if (g.x < Math.min(g.stopX, pl.x + 12)) {
-        g.x += spd * dt;
+      const gBarrierX = game.act2GateClosed && g.x < BLUEPRINT.events.act2GateX
+        ? BLUEPRINT.events.act2GateX - 18
+        : (game.floodgate.sealed && g.x < BLUEPRINT.events.floodgateX ? BLUEPRINT.events.floodgateX - 24 : g.stopX);
+      const maxAdvanceX = Math.min(g.stopX, gBarrierX, pl.x + 12);
+      if (g.x < maxAdvanceX) {
+        g.x = Math.min(maxAdvanceX, g.x + spd * dt);
         g.phase += spd * dt * 0.065;
       }
       g.y = terrainY(g.x);
@@ -4149,9 +4183,21 @@
     el.classList.add('show');
   }
 
+  function clearInputs() {
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
+    keys.down = false;
+    keys.grab = false;
+    prevJumpKey = false;
+    prevDownKey = false;
+    document.querySelectorAll('.t-btn.active').forEach(btn => btn.classList.remove('active'));
+  }
+
   document.getElementById('titleOverlay').addEventListener('click', startGame);
   document.getElementById('replayBtn').addEventListener('click', () => {
     document.getElementById('endOverlay').classList.remove('show');
+    clearInputs();
     game.escaped = false;
     game.runTime = 0;
     game.deaths = 0;
@@ -4177,6 +4223,7 @@
     mapKey(e.code, true);
   });
   window.addEventListener('keyup', e => mapKey(e.code, false));
+  window.addEventListener('blur', clearInputs);
 
   // Touch bindings
   document.querySelectorAll('.t-btn').forEach(btn => {

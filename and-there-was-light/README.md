@@ -21,10 +21,11 @@
 | **右键拖动 / `WASD` / 方向键** | 平移世界视角焦点 |
 | **`Q` / `E`** | 旋转视角方位角 |
 | **`1` / `2` / `3`** | 选择底部第 1 / 2 / 3 张地貌手牌 |
-| **`R`** | 顺时针旋转当前板块 90° |
+| **`R`** | 逆时针旋转当前板块 90° |
 | **`F`** | 刷新手牌（消耗 1 次重抽） |
+| **`H` / `Esc`** | 切换 / 退出纯享观景模式 |
 | **`Space`** | 镜头重置回创世起点岛 |
-| **时间快捷按钮** | 切换昼夜暂停/加速或跳转黎明/正午/黄昏/深夜 |
+| **时间快捷按钮** | 切换昼夜暂停/继续或跳转黎明/白昼/黄昏/深夜 |
 
 ## 自动化验证接口
 运行时暴露 `window.__game`，包含：
@@ -32,4 +33,5 @@
 - `selectCard(index)` / `rotateSelection()` / `rerollHand()`
 - `placeTile(gx, gz, cardIndex?, rotation?)`
 - `setZoom(zoomT)` / `setDayTime(t)`
+- `setPhotoMode(enabled)` / `togglePhotoMode()`
 - `stepSimulation(dt)`

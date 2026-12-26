@@ -1,58 +1,93 @@
-# THE OVERGROWN CITY
+# ARCADE ARCHIVE — 独立游戏藏馆（36 款全收录）
 
-A standalone, single-file HTML5 2D pixel-art Metroidvania slice — zero external assets, 100% procedurally rendered and synthesized in code.
+零构建步骤、开箱即玩的 HTML5 / Canvas 2D / WebGL2 / Three.js 独立游戏合集仓库。所有作品均可在现代浏览器中直接运行（纯代码程序化美术与 Web Audio 合成音效为主）。
 
-## Play
+## 在线游玩与本地启动
 
-- **Play Online (GitHub Pages)**: https://yuzebin.github.io/the-overgrown-city/
-- **Play Locally**: Open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) — no build step or server required.
+- **在线展厅（GitHub Pages）**：https://yuzebin.github.io/the-overgrown-city/
+- **统一展厅入口**：直接打开根目录 [index.html](./index.html)（支持分类筛选、PC/移动端筛选、关键词搜索、收藏、最近游玩与随机试玩）
+- **喵喵湾典藏合集大厅**：[cat-bay-suite/index.html](./cat-bay-suite/index.html)（5 款喵喵湾 / 云岫牧场作品互通 25 枚勋章通行证、动态多主题配乐与全手柄支持）
+- **本地静态服务（推荐，避免 ES Module / 相对路径跨域限制）**：
+  ```bash
+  python3 -m http.server 8000
+  ```
+  然后访问 `http://127.0.0.1:8000/`。
 
-## Documentation & More Games in This Repo
+---
 
-- **[ARCADE ARCHIVE 统一游戏展厅（28 款全收录）](./index.html)** — 分类筛选、搜索与精选导览入口 ([在线访问](https://yuzebin.github.io/the-overgrown-city/))
-- **[THE OVERGROWN CITY](./overgrown-city/index.html)** — 像素画 2D 横版 Metroidvania ([在线试玩](https://yuzebin.github.io/the-overgrown-city/overgrown-city/) · [原始提示词](./PROMPT.md) · [教程](./TUTORIAL.md))
-- **[Fjord Flight 复刻版](./fjord-flight/index.html)** — Three.js + GLSL 无限挪威峡湾 3D 飞行模拟 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/fjord-flight/) · [教程](./fjord-flight/TUTORIAL.md))
-- **[海路 · 东海航簿 复刻版](./hai-route/index.html)** — 零依赖古典东海大航海贸易与实时舷侧海战 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/hai-route/?demo=1) · [教程](./hai-route/TUTORIAL.md))
-- **[UNDERRUN 复刻版](./underrun/index.html)** — js13kGames 2018 经典纯原生 WebGL2 2.5D 动态 24 点光源双摇杆射击 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/underrun/) · [教程](./underrun/TUTORIAL.md))
-- **[ELEVATED 复刻版](./elevated/index.html)** — Demoscene 4KB 传奇单三角形纯 GLSL 光线步进阿尔卑斯雪山日出 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/elevated/) · [教程](./elevated/TUTORIAL.md))
-- **[OFF THE LINE 复刻版](./off-the-line/index.html)** — js13kGames 2018 总冠军极简单键几何轨道脱离动作游戏 ([在线试玩](https://yuzebin.github.io/the-overgrown-city/off-the-line/) · [教程](./off-the-line/TUTORIAL.md))
-- **[SWIPE CRYPT（手机竖屏单指）](./swipe-crypt/index.html)** — 移动端优先 9:16 单指滑动战术肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/swipe-crypt/) · [教程](./swipe-crypt/TUTORIAL.md))
-- **[SLING BOUNCE（手机竖屏单指）](./sling-bounce/index.html)** — 移动端优先 9:16 单指拖拽弹射肉鸽地牢 ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/sling-bounce/) · [教程](./sling-bounce/TUTORIAL.md))
-- **[纪念碑谷 · 错觉圣殿（手机竖屏单指）](./monument-valley/index.html)** — 10 章等距视错觉建筑解谜（转轮 + 三轴珊瑚滑块 + 乌鸦人 + 折跃拱门 + 埃舍尔不可能通路） ([手机在线试玩](https://yuzebin.github.io/the-overgrown-city/monument-valley/) · [教程](./monument-valley/TUTORIAL.md))
-- **[INSIDE · 暗影逃亡](./inside-chase/index.html)** — 致敬 Playdead《INSIDE》的 2.5D 暗黑电影氛围潜行追逐逃亡（体积光锥 + 2-Bone IK + 屏息窒息声景 + 恶犬/探照灯/闭合闸门 4 幕追逐） ([说明](./inside-chase/README.md))
-- **[HOLLOWCORE 复刻版](./hollowcore/index.html)** — 致敬 Kevin Ngo 的 90s 赛博动漫风 9 层双摇杆弹幕地牢射击（无敌翻滚 + Arc 导电电弧 + Flare 烈焰 + Overdrive 清弹 + 3 大核心守卫 Boss + 层间植入体三选一） ([说明](./hollowcore/README.md))
-- **[唐诗宇宙 RPG · 李白流放段「浔阳狱」](./tang-poem-universe/index.html)** — 历史叙事 RPG 竖切片可玩原型（抄诗交付决策 + 史料脚注 + 木刻生纸朱印视觉小样） ([可玩原型](./tang-poem-universe/prototype/李白_流放段_第一幕_原型.html) · [视觉小样](./tang-poem-universe/prototype/浔阳狱_风格小样.html) · [文档](./tang-poem-universe/README.md))
-- **[EMBERWICK · 余烬之灯](./emberwick/index.html)** — 致敬 Shikhar《Emberwick》的零精灵图纯代码骨骼 + Verlet 披风/藤蔓 + 实时暖光恶魔城（含 `WORLD.md` 与 `tools/roomcheck.mjs` 自动验关） ([说明](./emberwick/README.md))
-- **[河畔村落 · Riverside Hamlet](./riverside-hamlet/index.html)** — Three.js 温馨 3D 乡村模拟（河边钓鱼进图鉴 + 篝火烤鱼给村民加 +20%~50% 伐木提速 + 果园填满 3D 粮仓扩建风车小镇） ([说明](./riverside-hamlet/README.md))
-- **[古堡秘境 · Citadel of Mists](./citadel-of-mists/index.html)** — 战锤奇幻风电影级 Three.js 丛林古堡（三层空气透视 + GLSL 水波反光 + 3A 片头与 4 座烽火台探索） ([说明](./citadel-of-mists/README.md))
-- **[无尽之路 · Endless Road](./endless-road/index.html)** — Q 版 3D 丧尸半沙盒（AI 队友协同 + 3 武器 + 可驾驶升级武装吉普 + 营地交易商店） ([说明](./endless-road/README.md))
-- **[黑海巨兽 · Abyssal Kaiju](./abyssal-kaiju/index.html)** — 纯 Three.js 深夜怪兽袭击海面（橡皮艇第一人称 POV + REC 伪录屏 + 燃烧钻井平台 + 蓝光原子吐息生存） ([说明](./abyssal-kaiju/README.md))
-- **[铁拳机甲 · Kaiju Mecha](./kaiju-mecha/index.html)** — 零素材纯代码 3D 卡通渲染机甲大战怪兽（火箭飞拳击晕 + 三连重拳 + 胸口光束炮 + 可破坏城市） ([说明](./kaiju-mecha/README.md))
-- **[浮云剑境 · Pixel Xianxia 3D](./pixel-xianxia/index.html)** — Three.js `RenderPixelatedPass` + GLSL 翻涌云海与银河飞瀑像素风 3D 仙侠御剑探索（5 座浮岛 + 青莲剑气 + 聚灵阵碑飞升） ([说明](./pixel-xianxia/README.md))
-- **[创世微光 · AndThereWasLight](./and-there-was-light/index.html)** — 底层全 3D 模型渲染的像素风肉鸽造景上帝模拟（虚空拼 4 大生态 + 拉近拉远自动切投影视角 + 3D 像素村民昼夜作息） ([说明](./and-there-was-light/README.md))
-- **[Demoscene 64KB & js13kGames AI 复刻指南](./DEMOSCENE_JS13K_GUIDE.md)** — 精选宝藏作品与通用提示词模板
+## 全部 36 款作品目录（与 `index.html` 编号同步）
 
-Optional URL query parameter:
-- `?seed=1` — Deterministic PRNG seed for the fixed 60 Hz simulation.
+按分类统计：**3D 与着色器 10 款** · **动作射击 10 款** · **叙事策略 8 款** · **竖屏休闲 8 款**（共 36 款）。
 
-## Controls
+| # | 作品 | 分类 | 平台 | 说明 / 附件 |
+|---:|---|---|---|---|
+| 01 | [浮云剑境 · Pixel Xianxia 3D](./pixel-xianxia/index.html) | 3D 与着色器 | DESKTOP | [README](./pixel-xianxia/README.md) · [WORLD](./pixel-xianxia/WORLD.md) |
+| 02 | [创世微光 · AndThereWasLight](./and-there-was-light/index.html) | 叙事策略 | ALL | [README](./and-there-was-light/README.md) · [WORLD](./and-there-was-light/WORLD.md) |
+| 03 | [黑海巨兽 · Abyssal Kaiju](./abyssal-kaiju/index.html) | 3D 与着色器 | DESKTOP | [README](./abyssal-kaiju/README.md) · [WORLD](./abyssal-kaiju/WORLD.md) |
+| 04 | [铁拳机甲 · Kaiju Mecha](./kaiju-mecha/index.html) | 动作射击 | DESKTOP | [README](./kaiju-mecha/README.md) · [WORLD](./kaiju-mecha/WORLD.md) |
+| 05 | [古堡秘境 · Citadel of Mists](./citadel-of-mists/index.html) | 3D 与着色器 | ALL | [README](./citadel-of-mists/README.md) · [WORLD](./citadel-of-mists/WORLD.md) |
+| 06 | [无尽之路 · Endless Road](./endless-road/index.html) | 动作射击 | DESKTOP | [README](./endless-road/README.md) · [WORLD](./endless-road/WORLD.md) |
+| 07 | [河畔村落 · Riverside Hamlet](./riverside-hamlet/index.html) | 3D 与着色器 | ALL | [README](./riverside-hamlet/README.md) · [WORLD](./riverside-hamlet/WORLD.md) |
+| 08 | [EMBERWICK · 余烬之灯](./emberwick/index.html) | 动作射击 | ALL | [README](./emberwick/README.md) · [WORLD](./emberwick/WORLD.md) |
+| 09 | [HOLLOWCORE](./hollowcore/index.html) | 动作射击 | ALL | [README](./hollowcore/README.md) |
+| 10 | [INSIDE · 暗影逃亡](./inside-chase/index.html) | 动作射击 | ALL | [README](./inside-chase/README.md) |
+| 11 | [唐诗宇宙 RPG · 浔阳狱](./tang-poem-universe/index.html) | 叙事策略 | DESKTOP | [README](./tang-poem-universe/README.md) · [视觉小样](./tang-poem-universe/prototype/浔阳狱_风格小样.html) |
+| 12 | [THE OVERGROWN CITY](./overgrown-city/index.html) | 动作射击 | DESKTOP | [开发教程](./TUTORIAL.md) · [原始提示词](./PROMPT.md) |
+| 13 | [纪念碑谷 · 错觉圣殿](./monument-valley/index.html) | 叙事策略 | MOBILE 9:16 | [TUTORIAL](./monument-valley/TUTORIAL.md) |
+| 14 | [海路 · 东海航簿](./hai-route/index.html) | 叙事策略 | ALL | [TUTORIAL](./hai-route/TUTORIAL.md) |
+| 15 | [UNDERRUN](./underrun/index.html) | 动作射击 | ALL | [TUTORIAL](./underrun/TUTORIAL.md) |
+| 16 | [OFF THE LINE](./off-the-line/index.html) | 动作射击 | ALL | [TUTORIAL](./off-the-line/TUTORIAL.md) |
+| 17 | [SWIPE CRYPT](./swipe-crypt/index.html) | 竖屏休闲 | MOBILE 9:16 | [TUTORIAL](./swipe-crypt/TUTORIAL.md) |
+| 18 | [SLING BOUNCE](./sling-bounce/index.html) | 竖屏休闲 | MOBILE 9:16 | [TUTORIAL](./sling-bounce/TUTORIAL.md) |
+| 19 | [Fjord Flight](./fjord-flight/index.html) | 3D 与着色器 | DESKTOP | [TUTORIAL](./fjord-flight/TUTORIAL.md) |
+| 20 | [ELEVATED](./elevated/index.html) | 3D 与着色器 | DESKTOP | [TUTORIAL](./elevated/TUTORIAL.md) |
+| 21 | [三分天命 · 雁门守备图](./ai-game-gallery/slot-td.html) | 叙事策略 | ALL | 收录于 `ai-game-gallery/` |
+| 22 | [农场故事 3D](./ai-game-gallery/农场故事3D.html) | 3D 与着色器 | DESKTOP | [小镇教程](./ai-game-gallery/农场故事3D-小镇教程.md) |
+| 23 | [QQ 飞车 3D](./ai-game-gallery/QQ飞车3D.html) | 3D 与着色器 | ALL | 收录于 `ai-game-gallery/` |
+| 24 | [海岸骑行](./ai-game-gallery/海岸骑行.html) | 3D 与着色器 | DESKTOP | 收录于 `ai-game-gallery/` |
+| 25 | [星园（复刻版）](./ai-game-gallery/星园-复刻.html) | 叙事策略 | ALL | [教程](./ai-game-gallery/星园-教程.md) |
+| 26 | [我是搬砖王](./ai-game-gallery/我是搬砖王-复刻.html) | 竖屏休闲 | ALL | [教程](./ai-game-gallery/我是搬砖王-教程.md) |
+| 27 | [Pelican Bicycle](./ai-game-gallery/pelican-bicycle.html) | 竖屏休闲 | ALL | 纯 SVG 海岸骑行绘本 |
+| 28 | [新宿决战 · Shinjuku Showdown](./shinjuku-showdown/index.html) | 动作射击 | ALL | [README](./shinjuku-showdown/README.md) |
+| 29 | [喵喵泡泡湾 · Cat Bubble Rescue](./cat-bubble/index.html) | 竖屏休闲 | ALL | [README](./cat-bubble/README.md) · [APK](./apk/cat-bubble.apk) |
+| 30 | [喵喵坦克湾 · Cat Tank Battle](./cat-tank/index.html) | 动作射击 | ALL | [README](./cat-tank/README.md) · [APK](./apk/cat-tank.apk) |
+| 31 | [云岫牧场 · Cloudcrest Ranch](./cloudcrest-ranch/index.html) | 3D 与着色器 | ALL | [README](./cloudcrest-ranch/README.md) |
+| 32 | [喵喵防线湾 · Cat Pier Defense](./cat-defense/index.html) | 竖屏休闲 | ALL | [README](./cat-defense/README.md) · [APK](./apk/cat-defense.apk) |
+| 33 | [喵喵冲锋湾 · Cat Crowd Rush](./cat-rush/index.html) | 竖屏休闲 | ALL | [README](./cat-rush/README.md) · [APK](./apk/cat-rush.apk) |
+| 34 | [悬崖要塞 · Crimson Cliff Siege](./fortress-siege/index.html) | 竖屏休闲 | ALL | [README](./fortress-siege/README.md) |
+| 35 | [山河印记 · 铁笔游山河](./seal-carving/index.html) | 叙事策略 | ALL | [README](./seal-carving/README.md) |
+| 36 | [翰墨游九州 · 文房书艺](./calligraphy-craft/index.html) | 叙事策略 | ALL | [README](./calligraphy-craft/README.md) |
 
-| Action | Key / Gamepad |
+---
+
+## 目录结构与专题模块
+
+- **`index.html`**：ARCADE ARCHIVE 统一游戏展厅（36 款全索引）。
+- **`cat-bay-suite/`**：[喵喵湾典藏合集大厅](./cat-bay-suite/index.html) 与共享套件（`cat-bay-kit.js` / `cat-bay-kit.css`），串联 `#29` 喵喵泡泡湾、`#30` 喵喵坦克湾、`#31` 云岫牧场、`#32` 喵喵防线湾、`#33` 喵喵冲锋湾，提供 25 枚跨作勋章通行证、动态 Web Audio 配乐、手柄支持与桌面宽屏侧栏。
+- **`ai-game-gallery/`**：AI 游戏创作课旧版作品库与教学资料（入口：[作品库.html](./ai-game-gallery/作品库.html) · [说明](./ai-game-gallery/README.md)），同时托管 `#21`–`#27` 七款单文件网页游戏及历史归档 `archived/`。
+- **`apk/`**：四款猫咪系列安卓离线单机 APK（`cat-bubble.apk`、`cat-tank.apk`、`cat-defense.apk`、`cat-rush.apk`）。
+- **`android-cat-builder/`**：零 Gradle 安卓 APK 打包脚本（`build_apks.py` · [构建说明](./android-cat-builder/README.md)），自动将游戏及引用的 `cat-bay-suite/` 共享套件离线打包至 `file:///android_asset/`。
+- **根目录方法论文档**：
+  - [DEMOSCENE_JS13K_GUIDE.md](./DEMOSCENE_JS13K_GUIDE.md) — Demoscene 64KB & js13kGames AI 复刻指南
+  - [TUTORIAL.md](./TUTORIAL.md) — 《THE OVERGROWN CITY》480×270 软件帧缓冲像素画 Metroidvania 实战教程
+  - [PROMPT.md](./PROMPT.md) — 《THE OVERGROWN CITY》完整原始提示词
+
+---
+
+## 创刊代表作：THE OVERGROWN CITY（#12）
+
+本仓库最初以单文件像素画 Metroidvania 切片 **[THE OVERGROWN CITY](./overgrown-city/index.html)** 起步，保留如下说明与操作速查：
+
+- **在线试玩**：https://yuzebin.github.io/the-overgrown-city/overgrown-city/
+- **确定性种子**：支持 `?seed=1` URL 参数与 `window.__game`（`step(n)` / `input(keys)`）测试钩子。
+- **核心特色**：严格 480×270 `Uint32Array` 软件帧缓冲、32 色四时段调色板 LUT + 4×4 Bayer 抖动、5+ 层视差与行波树叶、Verlet 披风/藤蔓与 2-Bone IK、20 间连通密室与加载期物理校验器、纯代码 Web Audio 分区配乐。
+
+| 操作 | 按键 / 手柄 |
 |---|---|
-| Move | `A` / `D` or `←` / `→` (Left Stick / D-Pad) |
-| Jump / Wall-Jump / Double Jump | `Space`, `W`, or `↑` (A Button) |
-| Staff Attack | `J` or `Z` (X / B Button) |
-| Grappling Hook *(after finding Amulet)* | `K` or `X` + Direction (RB / Y Button) |
-| Climb Vines / Rest at Save Shrine | `W` / `S` or `E` |
-| Map | `Tab` |
-| Mute Audio | `M` |
-
-## Highlights
-
-- **Strict 480×270 Pixel-Art Engine**: Software `Uint32Array` framebuffer blitted at integer-only window scaling with black letterboxing, nearest-neighbor rendering (`image-rendering: pixelated`), zero anti-aliasing, zero smooth gradients, and a custom 1× bitmap pixel font.
-- **32-Color Cohesive Palette & 4-Row Time-of-Day LUT**: Continuous Day → Dusk → Night → Dawn palette interpolation with 4×4 ordered Bayer dithering and stepped pixel light pools.
-- **5+ Parallax Layers & Procedural Animation**: Sky-blended distant ridges (80%), mid hills & aqueducts (30%), near ruins & traveling-wave canopy trees (4%), action layer (0%), and foreground silhouettes (1.25× scroll). Verlet chains for scarf, cloak, banners, vines, and vine snakes; 2-bone IK legs for the explorer and legged enemies; vertically squashed scanline-shifted water reflections.
-- **20 Interconnected Rooms**: Jungle Canopy, Overgrown Terraces, Flooded Halls, Root-Choked Tunnels, Glowing Crystal Caverns (with the Crystal Colossus mini-boss), and the Sunken Grand Temple — complete with grappling hook pendulum physics, double jump, crumbling floors, levers & gates, breakable secret walls, 4 save shrines with Bayer transitions, and 5 relic shards.
-- **Tactile Combat & Movement**: 6-frame coyote time, 6-frame jump buffer, 4px ledge-nudge forgiveness, 5/9-frame hitstop, 2-frame pure-white flash, 12px/8-frame knockback, and decaying screen shake.
-- **Procedural Web Audio**: Lazy `AudioContext` routed through `master -> DynamicsCompressor -> AnalyserNode -> destination` (`window.__audio`), featuring biome-adaptive marimba/flute/pad music, rain, birds, cavern drips, surface-aware footsteps, and crisp combat/grapple SFX.
-- **Load-Time Physics Validator & Test Hooks**: Every room's spawn, gaps, and exits are validated at load against named physics constants. Live state and deterministic stepping are exposed via `window.__game` (`step(n)`, `input(keys)`).
+| 移动 | `A` / `D` 或 `←` / `→`（左摇杆 / 十字键） |
+| 跳跃 / 蹬墙跳 / 二段跳 | `Space`、`W` 或 `↑`（A 键） |
+| 短杖攻击 / 弹反 | `J` 或 `Z`（X / B 键） |
+| 抓钩 *(获得护符后)* | `K` 或 `X` + 方向（RB / Y 键） |
+| 攀爬藤蔓 / 神龛存档 | `W` / `S` 或 `E` |
+| 地图 | `Tab` |
+| 静音 | `M` |

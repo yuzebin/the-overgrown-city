@@ -423,6 +423,16 @@
       box-shadow: 0 0 22px rgba(245, 158, 11, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.4);
       transform: translateX(-50%) scale(1.04);
     }
+    .btn-ghost {
+      width: 100%; max-width: 268px; padding: 11px 16px;
+      background: rgba(20, 28, 46, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      border-radius: 13px; color: #cbd5e1;
+      font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-ghost:hover { border-color: var(--cyan); color: #f8fafc; }
+    .btn-ghost:active { transform: scale(0.96); }
     .overlay { overflow-y: auto; }
     .title-emblem { width: 46px; height: 46px; border-radius: 15px; }
     .overlay h1 { font-size: 23px; }
@@ -437,6 +447,7 @@
         <span class="stat-pill stat-score">★ <span id="ui-score">0</span></span>
       </div>
       <div class="top-actions">
+        <button type="button" class="btn-icon" id="btn-pause" aria-label="暂停与菜单">⏸</button>
         <button type="button" class="btn-icon" id="btn-mute" aria-label="静音开关">🔊</button>
         <button type="button" class="btn-icon" id="btn-restart" aria-label="重新开始">↻</button>
       </div>
@@ -454,7 +465,7 @@
         </div>
       </div>
 
-      <button type="button" id="btn-fast" class="btn-fast hidden" aria-label="加速收尾">⏩ 2× 加速收尾</button>
+      <button type="button" id="btn-fast" class="btn-fast hidden" aria-label="加速收尾">⏩ 2.5× 加速收尾</button>
 
       <div id="ov-start" class="overlay">
         <div class="title-emblem" id="title-emblem" aria-hidden="true">
@@ -520,6 +531,17 @@
         <div id="upg-list" class="upg-list"></div>
       </div>
 
+      <div id="ov-pause" class="overlay hidden">
+        <div class="upg-head">
+          <span class="upg-badge">PAUSED</span>
+          <h2>地牢休整</h2>
+          <span class="upg-sub">暂停中，可继续作战或返回标题切换职业与模式</span>
+        </div>
+        <button type="button" class="btn-big" id="btn-resume">继续战斗</button>
+        <button type="button" class="btn-ghost" id="btn-pause-restart">重新开始本局</button>
+        <button type="button" class="btn-ghost" id="btn-pause-title">返回标题 / 切换职业</button>
+      </div>
+
       <div id="ov-over" class="overlay hidden">
         <h1 style="background:linear-gradient(180deg,#fff,#ff4d6d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">防线失守</h1>
         <div class="over-card">
@@ -537,6 +559,7 @@
         </div>
         <p id="over-desc"></p>
         <button type="button" class="btn-big" id="btn-again">再战地牢</button>
+        <button type="button" class="btn-ghost" id="btn-over-title">返回标题 / 切换职业</button>
       </div>
     </div>
 
@@ -1017,6 +1040,7 @@
       const isFever = typeof game !== 'undefined' && game.fever;
       const stepDur = (60 / this.bpm) / 4; // 16th note
       const mul = this.pitchMul;
+      if (this.nextTime < c.currentTime - 0.1) this.nextTime = c.currentTime + 0.05;
       while (this.nextTime < c.currentTime + 0.14) {
         const idx = this.step % 16;
         const t = this.nextTime;
@@ -1093,7 +1117,7 @@
       id: 'speed', rarity: 'rare', rarityLabel: '稀有', icon: 'speed',
       title: '疾风蓄力弓',
       desc: '提升满蓄力弹射初速，穿透阵型更迅猛',
-      diff: (g) => `初速 ${Math.round(g.speedMul * 100)}% → ${Math.round((g.speedMul + 0.12) * 100)}%`,
+      diff: (g) => `初速 ${Math.round(g.speedMul * 100)}% → ${Math.round(Math.min(1.55, +(g.speedMul + 0.12).toFixed(2)) * 100)}%`,
       apply: (g) => { g.speedMul = Math.min(1.55, +(g.speedMul + 0.12).toFixed(2)); }
     }
   ];
@@ -1295,7 +1319,7 @@
     btn.classList.toggle('hidden', !visible);
     const active = visible && (game.fastHolding || game.fastToggled);
     btn.classList.toggle('active', active);
-    btn.textContent = active ? '⏩ 2.5× 加速中' : '⏩ 2× 加速收尾';
+    btn.textContent = active ? '⏩ 2.5× 加速中' : '⏩ 2.5× 加速收尾';
   }
 
   function renderRecordViews() {
@@ -2164,9 +2188,18 @@
     if (titleEl) titleEl.textContent = isBossReward ? '魔像击破 · 选择稀有遗物' : '波次肃清 · 选择遗物';
     if (subEl) subEl.textContent = isBossReward ? '击败巨型地牢魔像！以下全为稀有 / 史诗级强化' : '点击下方任意符文强化下一波作战';
 
-    const pool = isBossReward
-      ? UPGRADES.filter(u => u.rarity === 'rare' || u.rarity === 'epic')
-      : UPGRADES;
+    const isUpgradeAvailable = (u) => {
+      if (u.id === 'speed') return game.speedMul < 1.55 - 1e-6;
+      if (u.id === 'bounce') return game.friction < 0.994 - 1e-6;
+      return true;
+    };
+    let pool = isBossReward
+      ? UPGRADES.filter(u => (u.rarity === 'rare' || u.rarity === 'epic') && isUpgradeAvailable(u))
+      : UPGRADES.filter(isUpgradeAvailable);
+    if (pool.length < 3) {
+      const extras = UPGRADES.filter(u => isUpgradeAvailable(u) && !pool.includes(u));
+      pool = pool.concat(extras);
+    }
     const list = document.getElementById('upg-list');
     const upgRng = game.runMode === 'daily'
       ? createSeededRng(hashSeedStr(game.dailySeed, game.wave * 104729 + 53))
@@ -2300,6 +2333,7 @@
   }
 
   function stepSim() {
+    if (game.mode === 'paused') return;
     game.tick++;
 
     // Damped directional camera shake
@@ -3812,9 +3846,58 @@
     updateFastButtonUI();
   }
 
+  let pausedPrevMode = null;
+
+  function openPause() {
+    if (game.mode !== 'aim' && game.mode !== 'flying') return;
+    pausedPrevMode = game.mode;
+    game.mode = 'paused';
+    game.drag.active = false;
+    game.drag.pointerId = null;
+    game.fastHolding = false;
+    Sfx.resetPull();
+    Bgm.stop();
+    updateFastButtonUI();
+    document.getElementById('ov-pause').classList.remove('hidden');
+  }
+
+  function closePause() {
+    if (game.mode !== 'paused') return;
+    game.mode = pausedPrevMode || 'aim';
+    pausedPrevMode = null;
+    document.getElementById('ov-pause').classList.add('hidden');
+    if (!Sfx.muted) Bgm.start();
+    updateFastButtonUI();
+  }
+
+  function returnToTitle() {
+    pausedPrevMode = null;
+    Bgm.stop();
+    game.mode = 'title';
+    game.hitstop = 0;
+    game.shakeX = 0;
+    game.shakeY = 0;
+    game.drag.active = false;
+    game.drag.pointerId = null;
+    game.fastHolding = false;
+    game.fastToggled = false;
+    Sfx.resetPull();
+    document.getElementById('ov-pause').classList.add('hidden');
+    document.getElementById('ov-over').classList.add('hidden');
+    document.getElementById('ov-upg').classList.add('hidden');
+    const ovAch = document.getElementById('ov-ach');
+    if (ovAch) ovAch.classList.add('hidden');
+    document.getElementById('ov-start').classList.remove('hidden');
+    renderRecordViews();
+    renderAchievementsUI();
+    updateFastButtonUI();
+    updateUI();
+  }
+
   function startNewRun() {
     Sfx.ensure();
     Bgm.start();
+    pausedPrevMode = null;
     const cls = HERO_CLASSES[game.heroClass] || HERO_CLASSES.vanguard;
     runStartRecords = { ...getActiveRecords() };
     game.hp = 5;
@@ -3833,6 +3916,12 @@
     game.fever = false;
     game.feverFlash = 0;
     game.chromaShock = 0;
+    game.hitstop = 0;
+    game.shakeX = 0;
+    game.shakeY = 0;
+    game.drag.active = false;
+    game.drag.pointerId = null;
+    Sfx.resetPull();
     game.waveShots = 0;
     game.flightFrames = 0;
     game.fastHolding = false;
@@ -3848,6 +3937,7 @@
     game.floats = [];
     game.mode = 'aim';
     document.getElementById('ov-start').classList.add('hidden');
+    document.getElementById('ov-pause').classList.add('hidden');
     document.getElementById('ov-over').classList.add('hidden');
     document.getElementById('ov-upg').classList.add('hidden');
     const ovAch = document.getElementById('ov-ach');
@@ -3916,6 +4006,20 @@
   document.getElementById('btn-start').onclick = startNewRun;
   document.getElementById('btn-again').onclick = startNewRun;
   document.getElementById('btn-restart').onclick = startNewRun;
+  document.getElementById('btn-pause').onclick = () => {
+    if (game.mode === 'paused') closePause();
+    else if (game.mode === 'aim' || game.mode === 'flying') openPause();
+  };
+  document.getElementById('btn-resume').onclick = closePause;
+  document.getElementById('btn-pause-restart').onclick = startNewRun;
+  document.getElementById('btn-pause-title').onclick = returnToTitle;
+  document.getElementById('btn-over-title').onclick = returnToTitle;
+  window.addEventListener('keydown', (e) => {
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+      if (game.mode === 'paused') closePause();
+      else if (game.mode === 'aim' || game.mode === 'flying') openPause();
+    }
+  });
   document.getElementById('btn-mute').onclick = (e) => {
     Sfx.muted = !Sfx.muted;
     Bgm.setMuted(Sfx.muted);
@@ -3923,7 +4027,7 @@
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) Bgm.stop();
-    else if (!Sfx.muted && game.mode !== 'title') Bgm.start();
+    else if (!Sfx.muted && game.mode !== 'title' && game.mode !== 'paused') Bgm.start();
   });
 
   window.__game = {
@@ -3974,6 +4078,9 @@
       };
     },
     start: startNewRun,
+    openPause,
+    closePause,
+    returnToTitle,
     selectClass,
     setRunMode,
     setDailySeed,

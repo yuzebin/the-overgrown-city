@@ -543,7 +543,7 @@
       <div class="pill wave-pill">
         <span class="wave-label" id="stageTag">1/3</span>
         <div class="progress-track"><div class="progress-fill" id="waveFill"></div></div>
-        <span class="wave-num" id="waveLeft">1200</span>
+        <span class="wave-num" id="waveLeft">800</span>
       </div>
       <div class="pill" title="要塞防线">
         <div class="hp-pips" id="hpPips"></div>
@@ -898,7 +898,8 @@
       entry.lastColor = accentColor;
       const { c, ctx, tex } = entry;
       ctx.clearRect(0, 0, c.width, c.height);
-      ctx.font = '900 132px "Arial Black", "PingFang SC", system-ui, sans-serif';
+      const fontSize = text.length > 7 ? 74 : (text.length > 5 ? 92 : (text.length > 3 ? 114 : 132));
+      ctx.font = `900 ${fontSize}px "Arial Black", "PingFang SC", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
@@ -907,7 +908,7 @@
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.fillText(text, c.width / 2, c.height / 2 + 10);
       ctx.restore();
-      ctx.lineWidth = 26;
+      ctx.lineWidth = Math.max(14, Math.round(fontSize * 0.2));
       ctx.strokeStyle = '#1b1409';
       ctx.strokeText(text, c.width / 2, c.height / 2);
       ctx.fillStyle = accentColor;
@@ -2041,10 +2042,14 @@
       spawnRing(c.x, 0.08, c.z, c.spec.accent, 3.2, 0.48);
       spawnGoldBurst(c.x, 1.1, c.z, 8);
       state.gold += 14;
+      checkCannonEvolution();
       showToast(c.spec.toast, 1.55);
 
       if (c.type === 'charge') {
-        const targetSide = state.left.cost > 0 ? 'left' : 'right';
+        let targetSide = 'right';
+        if (state.left.level === 0 && state.left.cost > 0) targetSide = 'left';
+        else if (state.right.level === 0 && state.right.cost > 0) targetSide = 'right';
+        else if (state.left.cost > 0) targetSide = 'left';
         const tx = BP.stations[targetSide].x;
         const tz = BP.stations[targetSide].z;
         for (let k = 0; k < 7; k++) {
@@ -2096,16 +2101,19 @@
       spawnRing(0, 0.12, 2.0, '#67e8f9', 9.5, 0.68);
       spawnRing(-1.4, 0.18, -5.0, '#67e8f9', 7.2, 0.6);
       // Vaporize threatening reds on the bridge deck immediately!
+      let freezeGold = 0;
       for (let j = redPool.length - 1; j >= 0; j--) {
         const r = redPool[j];
         if (r.t >= 0.96 || r.z > -3.2) {
           spawnPart(r.x, r.y + 0.4, r.z, (rand() - 0.5) * 3, 2.8 + rand() * 2, (rand() - 0.5) * 3, '#a5f3fc', 0.7, 0.4, 10);
           redPool.splice(j, 1);
           state.kills++;
-          state.redRemaining = Math.max(0, state.redRemaining - 1);
           state.gold += 1;
+          freezeGold++;
         }
       }
+      if (freezeGold > 0) checkCannonEvolution();
+      state.redRemaining = Math.max(0, (state.totalRed - state.redSpawned) + redPool.length);
       if (fromUltimate) showToast('冰封千里！赤潮冻结', 1.6);
     }
 
@@ -2165,8 +2173,10 @@
       // Left turret cost label & active barrels
       if (state.left.level === 0) {
         updateLabelCanvas(leftLabelEntry, String(Math.max(0, state.left.cost)), '#ffffff');
+      } else if (state.left.cost > 0) {
+        updateLabelCanvas(leftLabelEntry, `LV.${state.left.level} · ${state.left.cost}`, '#ffe873');
       } else {
-        updateLabelCanvas(leftLabelEntry, `LV.${state.left.level}`, '#ffe873');
+        updateLabelCanvas(leftLabelEntry, `LV.${state.left.level} MAX`, '#ffe873');
       }
       const leftProgress = state.left.level > 0 ? 1 : clamp(1 - state.left.cost / state.left.maxCost, 0, 1);
       const visibleLeft = Math.max(7, Math.floor(7 + leftProgress * (leftBarrels.length - 7)));
@@ -2428,9 +2438,9 @@
       if (state.freezeTimer > 0) state.freezeTimer = Math.max(0, state.freezeTimer - dt);
       if (state.rapidTimer > 0) state.rapidTimer = Math.max(0, state.rapidTimer - dt);
       if (state.breachShieldTimer > 0) state.breachShieldTimer = Math.max(0, state.breachShieldTimer - dt);
-      if (state.feverTimer <= 0) state.freezeMeter = Math.min(100, state.freezeMeter + dt * (100 / 16));
+      if (state.freezeTimer <= 0) state.freezeMeter = Math.min(100, state.freezeMeter + dt * (100 / 16));
       state.strikeMeter = Math.min(100, state.strikeMeter + dt * (100 / 20));
-      state.feverMeter = Math.min(100, state.feverMeter + dt * 1.15);
+      if (state.feverTimer <= 0) state.feverMeter = Math.min(100, state.feverMeter + dt * 1.15);
 
       // Tint red soldiers icy cyan while frozen!
       if (state.freezeTimer > 0) {
@@ -2676,8 +2686,8 @@
           b.t -= dt * (b.speed / 28.5);
           if (b.t <= 0.01) {
             // Reached crimson plateau mouth — thin enemy reserve!
-            if (state.redRemaining > 0 && !st.endless) {
-              state.redRemaining = Math.max(0, state.redRemaining - 1);
+            if (!st.endless && state.redSpawned < state.totalRed) {
+              state.redSpawned = Math.min(state.totalRed, state.redSpawned + 1);
               state.kills++;
             }
             bluePool.splice(i, 1);
@@ -2752,8 +2762,10 @@
             redPool.splice(j, 1);
             bluePool.splice(i, 1);
             state.kills++;
-            state.gold += rand() < 0.28 ? 1 : 0;
-            state.redRemaining = Math.max(0, state.redRemaining - 1);
+            if (rand() < 0.28) {
+              state.gold += 1;
+              checkCannonEvolution();
+            }
             state.feverMeter = Math.min(100, state.feverMeter + 0.42);
             state.freezeMeter = Math.min(100, state.freezeMeter + 0.22);
             state.strikeMeter = Math.min(100, state.strikeMeter + 0.2);
@@ -2768,17 +2780,21 @@
         g.hitFlash = Math.max(0, g.hitFlash - dt * 5);
         if (g.team === 'red') {
           if (g.t < 1.0) {
-            g.t += dt * (g.speed / 27.5);
+            g.t += dt * (g.speed / 27.5) * freezeFactor;
             const s = sampleCanyon(g.t);
             g.x = s.x; g.y = s.y; g.z = s.z;
           } else {
-            g.y = 0; g.z += g.speed * 0.9 * dt;
+            g.y = 0; g.z += g.speed * 0.9 * freezeFactor * dt;
             if (g.z > BP.bridge.zMax - 0.6) {
               giantPool.splice(i, 1);
-              state.hp = Math.max(0, state.hp - 2);
-              state.shake = Math.max(state.shake, 0.7);
-              audio.boom();
-              if (state.hp <= 0) { endGame('defeat'); return; }
+              if (state.breachShieldTimer <= 0) {
+                state.hp = Math.max(0, state.hp - 2);
+                state.breachShieldTimer = 1.25;
+                state.shake = Math.max(state.shake, 0.7);
+                audio.boom();
+                spawnRing(0, 0.14, BP.bridge.zMax - 1.2, '#38bdf8', 7.5, 0.55);
+                if (state.hp <= 0) { endGame('defeat'); return; }
+              }
               continue;
             }
           }
@@ -2912,15 +2928,13 @@
       }
 
       // Stage victory / endless wave progression
+      state.redRemaining = st.endless ? 99999 : Math.max(0, (state.totalRed - state.redSpawned) + redPool.length);
       if (st.endless) {
         const nextWave = 1 + Math.floor(state.kills / 320);
         if (nextWave > state.endlessWave) {
           state.endlessWave = nextWave;
           showToast(`第 ${nextWave} 波赤潮！`);
-          try {
-            const best = Number(localStorage.getItem('fortress_best_kills') || 0);
-            if (state.kills > best) localStorage.setItem('fortress_best_kills', String(state.kills));
-          } catch {}
+          saveBestKills(state.kills);
         }
       } else if (state.redSpawned >= state.totalRed && redPool.length === 0 && !giantPool.some(g => g.team === 'red')) {
         state.redRemaining = 0;
@@ -2976,7 +2990,7 @@
         dummy.scale.setScalar(s);
         dummy.updateMatrix();
         giantInst.setMatrixAt(i, dummy.matrix);
-        tmpCol.set(g.hitFlash > 0.2 ? '#ffffff' : (g.team === 'red' ? '#9e1111' : '#1b6cff'));
+        tmpCol.set(g.hitFlash > 0.2 ? '#ffffff' : (g.team === 'red' ? (state.freezeTimer > 0 ? '#4ec5f1' : '#9e1111') : '#1b6cff'));
         giantInst.setColorAt(i, tmpCol);
       }
       giantInst.instanceMatrix.needsUpdate = true;
@@ -3090,12 +3104,36 @@
       hpPipsEl.appendChild(p);
     }
 
+    let cachedBestKills = 0;
+    function readBestKills() {
+      try {
+        const n = Number(localStorage.getItem('fortress_best_kills'));
+        cachedBestKills = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+      } catch {
+        cachedBestKills = 0;
+      }
+      return cachedBestKills;
+    }
+    function saveBestKills(kills) {
+      const prev = readBestKills();
+      const cur = Number.isFinite(kills) && kills >= 0 ? Math.floor(kills) : 0;
+      if (cur > prev) {
+        cachedBestKills = cur;
+        try { localStorage.setItem('fortress_best_kills', String(cur)); } catch {}
+      }
+      return cachedBestKills;
+    }
+    readBestKills();
+
     function syncHUD() {
       const st = getStage();
       stageTagEl.textContent = st.endless ? `W${state.endlessWave}` : `${state.stageIdx + 1}/3`;
-      const rem = st.endless ? `${state.kills}` : String(Math.max(0, state.totalRed - state.kills));
+      const actualRemaining = Math.max(0, (state.totalRed - state.redSpawned) + redPool.length);
+      state.redRemaining = st.endless ? 99999 : actualRemaining;
+      const endlessBest = Math.max(cachedBestKills, state.kills);
+      const rem = st.endless ? `${state.kills}/${endlessBest}` : String(actualRemaining);
       waveLeftEl.textContent = rem;
-      const pct = st.endless ? 100 : clamp(((state.totalRed - state.kills) / state.totalRed) * 100, 0, 100);
+      const pct = st.endless ? 100 : clamp((actualRemaining / state.totalRed) * 100, 0, 100);
       waveFillEl.style.width = `${pct.toFixed(1)}%`;
       goldValEl.textContent = String(state.gold);
       const pips = hpPipsEl.children;
@@ -3151,10 +3189,12 @@
       state.phase = outcome;
       if (outcome === 'victory') audio.victory();
       else audio.defeat();
+      const st = getStage();
       const rt = document.getElementById('resultTitle');
       rt.textContent = outcome === 'victory' ? '守卫胜利' : '防线失守';
       rt.classList.toggle('defeat', outcome !== 'victory');
-      document.getElementById('statKills').textContent = String(state.kills);
+      const best = st.endless ? saveBestKills(state.kills) : cachedBestKills;
+      document.getElementById('statKills').textContent = st.endless ? `${state.kills} (最高 ${best})` : String(state.kills);
       document.getElementById('statTurrets').textContent = `${(state.left.level > 0 ? 1 : 0) + (state.right.level > 0 ? 1 : 0)}/2`;
       document.getElementById('statPeak').textContent = `×${state.peakMult}`;
       const nextBtn = document.getElementById('btnNext');

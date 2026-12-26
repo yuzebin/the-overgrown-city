@@ -23,14 +23,20 @@ const noop = () => {};
 class Vec { constructor() { this.x = 0; this.y = 0; this.z = 0; } set(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 class Obj3D {
   constructor() { this.position = new Vec(); this.rotation = new Vec(); this.scale = new Vec(); this.visible = true; this.shadow = { mapSize: { set: noop }, camera: {} }; }
-  add() {} lookAt() {}
+  add() {} remove() {} lookAt() {}
 }
+class ColorStub { set() { return this; } }
 const THREE = {
   Scene: Obj3D, PerspectiveCamera: class extends Obj3D { updateProjectionMatrix() {} },
   WebGLRenderer: class { constructor() { this.domElement = { addEventListener: noop }; this.shadowMap = {}; } setSize() {} setPixelRatio() {} render() {} },
-  PCFSoftShadowMap: 1, Color: class {}, Fog: class {},
-  HemisphereLight: Obj3D, DirectionalLight: Obj3D, PointLight: Obj3D,
-  MeshStandardMaterial: class {}, MeshBasicMaterial: class {},
+  PCFSoftShadowMap: 1, AdditiveBlending: 2, Color: ColorStub, Fog: class { constructor() { this.color = new ColorStub(); } },
+  HemisphereLight: Obj3D, DirectionalLight: class extends Obj3D { constructor() { super(); this.color = new ColorStub(); } }, PointLight: Obj3D,
+  MeshStandardMaterial: class { constructor() { this.color = new ColorStub(); this.emissive = new ColorStub(); } },
+  MeshBasicMaterial: class { constructor() { this.color = new ColorStub(); } },
+  PointsMaterial: class { constructor(opts = {}) { this.opacity = opts.opacity ?? 1; this.color = new ColorStub(); } },
+  BufferGeometry: class { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } },
+  BufferAttribute: class { constructor(arr, itemSize) { this.array = arr; this.itemSize = itemSize; this.needsUpdate = false; } setXYZ(i, x, y, z) { this.array[i * 3] = x; this.array[i * 3 + 1] = y; this.array[i * 3 + 2] = z; } },
+  Points: Obj3D,
   BoxGeometry: class {}, CylinderGeometry: class {}, ConeGeometry: class {}, SphereGeometry: class {}, TorusGeometry: class {},
   Mesh: Obj3D, Group: Obj3D, Raycaster: class { setFromCamera() {} intersectObject() { return []; } }, Vector2: Vec,
 };

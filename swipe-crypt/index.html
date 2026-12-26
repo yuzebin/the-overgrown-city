@@ -608,7 +608,7 @@
         </div>
         <span class="footer-turn" id="ui-turn">回合 0</span>
       </div>
-      <button type="button" class="btn-ult" id="btn-ult" disabled title="击杀5敌充能，点击或按Space释放旋风斩">
+      <button type="button" class="btn-ult" id="btn-ult" disabled title="击杀充能，满怒点击或按Space释放旋风斩">
         <span class="btn-ult-top" id="ult-label">🌀 旋风斩 0/5</span>
         <span class="rage-pips" id="ult-pips">
           <i class="rage-pip"></i><i class="rage-pip"></i><i class="rage-pip"></i><i class="rage-pip"></i><i class="rage-pip"></i>
@@ -1253,6 +1253,7 @@
     killStreak: 0,
     gold: 0,
     totalGoldEarned: 0,
+    beatRecord: false,
     shake: 0,
     shakeX: 0,
     shakeY: 0,
@@ -1331,10 +1332,11 @@
   }
 
   function saveActiveRecord(floor, score) {
-    if (game.runMode === 'daily') {
-      return DailyRecords.save(game.dailyDate, floor, score);
-    }
-    return Records.save(floor, score);
+    const isNew = game.runMode === 'daily'
+      ? DailyRecords.save(game.dailyDate, floor, score)
+      : Records.save(floor, score);
+    if (isNew) game.beatRecord = true;
+    return isNew;
   }
 
   function makeFloorRng(floorNum, salt = 0) {
@@ -1625,10 +1627,10 @@
         continue;
       }
 
-      if (e.type === 'bull' && (dx === 0 || dy === 0) && dist <= 4) {
+      if (e.type === 'bull' && (dx === 0 || dy === 0) && dist <= 3) {
         let cx = e.x + Math.sign(dx), cy = e.y + Math.sign(dy), clear = true;
         while (cx !== p.x || cy !== p.y) {
-          if (isWall(cx, cy)) { clear = false; break; }
+          if (isWall(cx, cy) || enemyAt(cx, cy) || isMerchantAt(cx, cy)) { clear = false; break; }
           cx += Math.sign(dx); cy += Math.sign(dy);
         }
         if (clear) {
@@ -1717,14 +1719,14 @@
     if (p.hp <= 0) {
       game.mode = 'over';
       const finalScore = getScore();
-      const isNew = saveActiveRecord(game.floor, finalScore);
+      const isNew = saveActiveRecord(game.floor, finalScore) || game.beatRecord;
       updateRecordDisplay();
       Bgm.syncTempo();
       Sfx.gameover();
       document.getElementById('sum-fl').textContent = `B${game.floor}`;
       document.getElementById('sum-score').textContent = String(finalScore);
       document.getElementById('sum-kills').textContent = String(game.kills);
-      document.getElementById('sum-gold').textContent = String(game.gold);
+      document.getElementById('sum-gold').textContent = String(game.totalGoldEarned);
       const badge = document.getElementById('rec-new-badge');
       if (badge) badge.classList.toggle('hidden', !isNew);
       const modeTag = game.runMode === 'daily' ? `[每日挑战 ${formatDateKey(game.dailyDate)}] ` : '';
@@ -1989,7 +1991,10 @@
         if (e.cd > 0) { e.cd--; continue; }
         e.cd = 1;
       }
-      if (!it || it.wait) continue;
+      if (!it || it.wait) {
+        if (e.boss && e.bossCd > 0) e.bossCd--;
+        continue;
+      }
 
       if (it.bossCross) {
         // Boss unleashes Cross-Range Heavy Slam
@@ -2023,10 +2028,18 @@
           if (tx === p.x && ty === p.y) { hitP = true; break; }
           if (isWall(tx, ty) || enemyAt(tx, ty) || isMerchantAt(tx, ty)) break;
           e.x = tx; e.y = ty;
+          const tr = trapAt(e.x, e.y);
+          if (tr && tr.armed) {
+            Sfx.trap();
+            hitEnemy(e, 1, 0, -1, { noCrit: true, noSplash: true });
+            if (e.hp <= 0) break;
+          }
         }
-        if (e.x !== startX || e.y !== startY) startSlide(e, startX, startY, e.x, e.y, 0.16);
-        else startLunge(e, it.dx, it.dy, 0.45, 0.16);
-        if (hitP) damagePlayer(e.atk, it.dx, it.dy);
+        if (e.hp > 0) {
+          if (e.x !== startX || e.y !== startY) startSlide(e, startX, startY, e.x, e.y, 0.16);
+          else startLunge(e, it.dx, it.dy, 0.45, 0.16);
+          if (hitP) damagePlayer(e.atk, it.dx, it.dy);
+        }
       } else {
         const tx = e.x + it.dx, ty = e.y + it.dy;
         if (tx === p.x && ty === p.y) {
@@ -2209,6 +2222,7 @@
     const ready = (p.rage >= maxRage && game.mode === 'play');
     ultBtn.disabled = !ready;
     ultBtn.classList.toggle('ready', ready);
+    ultBtn.title = `击杀充能(${p.rage}/${maxRage})，满怒点击或按Space释放旋风斩`;
     ultLabel.textContent = ready ? '⚡ 旋风斩 · 释放' : `🌀 旋风斩 ${p.rage}/${maxRage}`;
     if (ultPips) {
       if (!ultPips.children || ultPips.children.length !== maxRage) {
@@ -3865,7 +3879,12 @@
     game.mode = 'play';
     game.kills = 0; game.killStreak = 0;
     game.gold = 0; game.totalGoldEarned = 0;
+    game.beatRecord = false;
     game.turn = 0;
+    game.shake = 0; game.shakeX = 0; game.shakeY = 0;
+    game.hitStop = 0;
+    game.floorTransition = null;
+    game.swipeHint = { dx: 0, dy: 0, life: 0 };
     game.particles = []; game.floats = []; game.slashes = [];
     game.whirlwinds = []; game.bolts = [];
     game.impactPulse = null;
@@ -3882,6 +3901,17 @@
   function backToTitle() {
     game.mode = 'title';
     Bgm.stop();
+    game.kills = 0; game.killStreak = 0;
+    game.gold = 0; game.totalGoldEarned = 0;
+    game.beatRecord = false;
+    game.turn = 0;
+    game.shake = 0; game.shakeX = 0; game.shakeY = 0;
+    game.hitStop = 0;
+    game.floorTransition = null;
+    game.impactPulse = null;
+    game.swipeHint = { dx: 0, dy: 0, life: 0 };
+    game.particles = []; game.floats = []; game.slashes = [];
+    game.whirlwinds = []; game.bolts = [];
     document.getElementById('ov-over').classList.add('hidden');
     document.getElementById('ov-upgrade').classList.add('hidden');
     document.getElementById('ov-shop').classList.add('hidden');
@@ -3889,7 +3919,7 @@
     document.getElementById('ov-start').classList.remove('hidden');
     game.player = makeInitialPlayer(game.selectedHero);
     updateRecordDisplay();
-    updateUI();
+    generateFloor(1);
   }
 
   const modeSwitchEl = document.getElementById('mode-switch');

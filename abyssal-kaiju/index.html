@@ -3741,6 +3741,7 @@
       el.addEventListener('pointerdown', () => { inputState[key] = true; });
       el.addEventListener('pointerup', () => { inputState[key] = false; });
       el.addEventListener('pointerleave', () => { inputState[key] = false; });
+      el.addEventListener('pointercancel', () => { inputState[key] = false; });
     };
     bindHold('btn-left', 'left');
     bindHold('btn-right', 'right');
@@ -3796,7 +3797,7 @@
     }
 
     function updateHUD(s) {
-      hudTimecode.textContent = formatTimecode(s.phase === 'playing' ? s.elapsed : s.time);
+      hudTimecode.textContent = formatTimecode(s.phase === 'title' ? s.time : s.elapsed);
 
       const remain = Math.max(0, s.targetDuration - s.elapsed);
       hudEta.textContent = s.phase === 'victory' ? 'RESCUE ON SITE' : `RESCUE ETA ${remain.toFixed(1)}s`;
@@ -3998,8 +3999,10 @@
         const dist = mouthWorldPos.distanceTo(beamTargetPos);
         beamGroup.position.copy(mouthWorldPos).lerp(beamTargetPos, 0.5);
         beamGroup.lookAt(beamTargetPos);
-        beamCore.scale.set(1 + Math.sin(t * 45) * 0.14, 1, dist);
-        beamOuter.scale.set(1 + Math.cos(t * 36) * 0.22, 1, dist);
+        const rCore = 1 + Math.sin(t * 45) * 0.14;
+        const rOuter = 1 + Math.cos(t * 36) * 0.22;
+        beamCore.scale.set(rCore, dist, rCore);
+        beamOuter.scale.set(rOuter, dist, rOuter);
 
         beamHitGlow.position.copy(beamTargetPos);
         beamHitGlow.scale.setScalar(0.85 + Math.sin(t * 32) * 0.3);
@@ -4038,7 +4041,7 @@
 
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
       lastTime = now;
 
       sim.stepSimulation(dt, inputState);

@@ -103,11 +103,11 @@
       <span><b>WASD</b> 移动</span>
       <span><b>鼠标左键</b> 瞄准射击</span>
       <span><b>1-4 / 滚轮</b> 切枪 (HORNET/KESTREL/BREAKER/LANCE)</span>
-      <span><b>SPACE / SHIFT / 右键</b> 无敌翻滚</span>
+      <span><b>SPACE / SHIFT / 右键</b> 无敌翻滚 (擦弹 GRAZE 慢放回弹)</span>
       <span><b>Q</b> 电弧 ARC</span>
-      <span><b>E</b> 烈焰 FLARE</span>
+      <span><b>E / 中键</b> 烈焰 FLARE</span>
       <span><b>F</b> 超载清弹 OVERDRIVE</span>
-      <span><b>R</b> 换弹</span>
+      <span><b>R / 读条点击左键</b> 换弹 / 完美换弹 ACTIVE RELOAD</span>
       <span><b>M</b> 静音</span>
     </div>
   </div>
@@ -153,7 +153,7 @@
     transit: { key: 'transit', name: 'RIVERGATE STATION', cn: '河门车站',     floorCol: '#12161d', gridCol: '#1e2734', wallCol: '#283342', accent: '#4cbfff', neon: '#ff8c33', hazard: 'train' },
     servers: { key: 'servers', name: 'SERVER CATACOMBS',  cn: '服务器墓穴',   floorCol: '#11121b', gridCol: '#212336', wallCol: '#2a2d45', accent: '#ff409e', neon: '#40f2d9', hazard: 'rack' },
     hydro:   { key: 'hydro',   name: 'HYDROPONIC VAULT',  cn: '水培穹顶',     floorCol: '#0e1b17', gridCol: '#193329', wallCol: '#204235', accent: '#59f28c', neon: '#40f2d9', hazard: 'nutrient' },
-    labs:    { key: 'labs',    name: 'RESEARCH WARD B',   cn: 'B号研究区',    floorCol: '#0d1923', gridCol: '#183042', wallCol: '#214059', accent: '#6cecff', neon: '#c77dff', hazard: 'cryo' },
+    labs:    { key: 'labs',    name: 'RESEARCH WARD B',   cn: 'B 号研究区',   floorCol: '#0d1923', gridCol: '#183042', wallCol: '#214059', accent: '#6cecff', neon: '#c77dff', hazard: 'cryo' },
     core:    { key: 'core',    name: 'THE CORE',          cn: '虚空核心',     floorCol: '#1e0d12', gridCol: '#361821', wallCol: '#471e2b', accent: '#ff3858', neon: '#ff9a2e', hazard: 'vent' },
   };
 
@@ -187,7 +187,7 @@
       { id: 0, gx: 0, gy: 1, role: 'start' }, { id: 1, gx: 1, gy: 1, role: 'combat', variant: 'BLITZ' },
       { id: 2, gx: 1, gy: 0, role: 'courier' }, { id: 3, gx: 1, gy: 2, role: 'safe' }, { id: 4, gx: 2, gy: 1, role: 'lift' },
     ]},
-    { floor: 3, zone: 'servers', objective: 'boss',       boss: 'OX',        radio: '服务器地下墓穴。打爆服务器机架可电晕周围敌人。前方检测到重装守卫 OX！', rooms: [
+    { floor: 3, zone: 'servers', objective: 'boss',       boss: 'OX',        radio: '服务器墓穴。打爆服务器机架可电晕周围敌人。前方检测到重装守卫 OX！', rooms: [
       { id: 0, gx: 0, gy: 1, role: 'start' }, { id: 1, gx: 1, gy: 1, role: 'combat', variant: 'SWARM' },
       { id: 2, gx: 1, gy: 0, role: 'safe' },  { id: 3, gx: 2, gy: 1, role: 'boss' },
     ]},
@@ -342,7 +342,7 @@
     floor: 1, floorDef: FLOORS[0], zone: ZONES.market,
     rooms: [], curRoom: null,
     keycardCollected: false, generatorsPowered: 0, generatorsNeeded: 0,
-    hitstop: 0, shake: 0, flash: 0,
+    hitstop: 0, shake: 0, flash: 0, grazeSlowT: 0,
     camKickX: 0, camKickY: 0, camLookX: 0, camLookY: 0,
     animeFlash: 0, animeOrigin: { x: W * 0.5, y: H * 0.5 }, chromaShift: 0,
     radioText: '', radioTimer: 0,
@@ -814,7 +814,7 @@
 
   function fireWeapon() {
     const pl = game.player;
-    if (pl.reloading) { tryActiveReload(); return; }
+    if (pl.reloading) return;
     if (pl.fireCd > 0) return;
     const gDef = GUNS[pl.gunId], gSt = pl.guns[pl.gunId];
     if (gSt.ammo <= 0) { startReload(); return; }
@@ -963,8 +963,16 @@
 
   function openImplants(source = 'lift') {
     game.paused = true;
+    keys.fire = false;
     game.implantSource = source;
-    game.implantChoices = [...IMPLANTS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const unowned = IMPLANTS.filter(imp => !game.ownedImplants.includes(imp.id));
+    if (unowned.length >= 3) {
+      game.implantChoices = [...unowned].sort(() => Math.random() - 0.5).slice(0, 3);
+    } else {
+      const stackableOwned = IMPLANTS.filter(imp => game.ownedImplants.includes(imp.id) && imp.id !== 'nanite')
+        .sort(() => Math.random() - 0.5);
+      game.implantChoices = [...unowned.sort(() => Math.random() - 0.5), ...stackableOwned].slice(0, 3);
+    }
     document.getElementById('implantSub').textContent = source === 'vault'
       ? 'VAULT CACHE UNLOCKED — 选择 1 枚额外赛博植入体'
       : `FLOOR 0${game.floor} CLEARED — 选择 1 枚植入体后乘电梯下潜至 FLOOR 0${game.floor + 1}`;
@@ -1003,7 +1011,16 @@
 
   const HC_BEST_KEY = 'hollowcore_best_v1';
   let hcBest = { score: 0, kills: 0 };
-  try { const raw = localStorage.getItem(HC_BEST_KEY); if (raw) hcBest = Object.assign(hcBest, JSON.parse(raw)); } catch (_) {}
+  try {
+    const raw = localStorage.getItem(HC_BEST_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (Number.isFinite(parsed.score) && parsed.score >= 0) hcBest.score = Math.floor(parsed.score);
+        if (Number.isFinite(parsed.kills) && parsed.kills >= 0) hcBest.kills = Math.floor(parsed.kills);
+      }
+    }
+  } catch (_) {}
 
   function showEnd(won) {
     if (game.score > hcBest.score) hcBest.score = game.score;
@@ -2623,17 +2640,20 @@
     }
 
     // Top-left: HP + Armor + Floor/Zone + Score/Combo
-    ctx.fillStyle = 'rgba(5, 8, 13, 0.84)'; ctx.fillRect(10, 6, 240, 28);
-    ctx.strokeStyle = 'rgba(64, 242, 217, 0.35)'; ctx.lineWidth = 1; ctx.strokeRect(10, 6, 240, 28);
-    ctx.fillStyle = '#182430'; ctx.fillRect(14, 10, 120, 10);
+    ctx.fillStyle = 'rgba(5, 8, 13, 0.84)'; ctx.fillRect(10, 6, 256, 28);
+    ctx.strokeStyle = 'rgba(64, 242, 217, 0.35)'; ctx.lineWidth = 1; ctx.strokeRect(10, 6, 256, 28);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(10, 6, 256, 28); ctx.clip();
+    ctx.fillStyle = '#182430'; ctx.fillRect(14, 10, 106, 10);
     ctx.fillStyle = pl.hp / pl.maxHp <= 0.35 ? '#ff3858' : '#40f2d9';
-    ctx.fillRect(14, 10, 120 * clamp(pl.hp / pl.maxHp, 0, 1), 10);
-    ctx.fillStyle = '#14202c'; ctx.fillRect(14, 22, 120, 6);
-    ctx.fillStyle = '#4cbfff'; ctx.fillRect(14, 22, 120 * clamp(pl.armor / Math.max(1, pl.maxArmor), 0, 1), 6);
+    ctx.fillRect(14, 10, 106 * clamp(pl.hp / pl.maxHp, 0, 1), 10);
+    ctx.fillStyle = '#14202c'; ctx.fillRect(14, 22, 106, 6);
+    ctx.fillStyle = '#4cbfff'; ctx.fillRect(14, 22, 106 * clamp(pl.armor / Math.max(1, pl.maxArmor), 0, 1), 6);
     ctx.fillStyle = '#ffffff'; ctx.font = '700 10px monospace'; ctx.textAlign = 'left';
-    ctx.fillText(`HP ${Math.ceil(pl.hp)}  ARM ${Math.ceil(pl.armor)}`, 140, 19);
-    ctx.fillStyle = game.zone.accent;
-    ctx.fillText(`F0${game.floor} ${game.zone.name}`, 140, 30);
+    ctx.fillText(`HP ${Math.ceil(pl.hp)}  ARM ${Math.ceil(pl.armor)}`, 126, 18);
+    ctx.fillStyle = game.zone.accent; ctx.font = '700 9px monospace';
+    ctx.fillText(`F0${game.floor} ${game.zone.name}`, 126, 30);
+    ctx.restore();
 
     // Score & pulsing Combo badge below top-left bar
     ctx.fillStyle = 'rgba(5, 8, 13, 0.78)'; ctx.fillRect(10, 37, 132, 17);
@@ -2642,26 +2662,29 @@
     ctx.fillText(`SCORE ${String(game.score).padStart(6, '0')}`, 16, 49);
     if (pl.combo > 1) {
       const cPulse = 0.72 + Math.sin(game.time * 16) * 0.28;
-      ctx.fillStyle = `rgba(255, 46, 107, ${0.22 + cPulse * 0.18})`; ctx.fillRect(146, 37, 104, 17);
-      ctx.strokeStyle = '#ff409e'; ctx.strokeRect(146, 37, 104, 17);
+      ctx.fillStyle = `rgba(255, 46, 107, ${0.22 + cPulse * 0.18})`; ctx.fillRect(146, 37, 120, 17);
+      ctx.strokeStyle = '#ff409e'; ctx.strokeRect(146, 37, 120, 17);
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-      ctx.fillText(`COMBO x${Math.min(5, pl.combo)} (${pl.combo}s)`, 198, 49);
+      ctx.fillText(`COMBO x${Math.min(5, pl.combo)} (${pl.comboT.toFixed(1)}s)`, 206, 49);
       ctx.textAlign = 'left';
     }
 
     // Operator Radio Banner with Live Animated Audio Waveform!
     if (game.radioTimer > 0 && game.started) {
-      ctx.fillStyle = 'rgba(6, 12, 18, 0.88)'; ctx.fillRect(256, 6, 468, 28);
-      ctx.strokeStyle = 'rgba(64, 242, 217, 0.55)'; ctx.lineWidth = 1; ctx.strokeRect(256, 6, 468, 28);
+      ctx.fillStyle = 'rgba(6, 12, 18, 0.88)'; ctx.fillRect(272, 6, 454, 28);
+      ctx.strokeStyle = 'rgba(64, 242, 217, 0.55)'; ctx.lineWidth = 1; ctx.strokeRect(272, 6, 454, 28);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(272, 6, 454, 28); ctx.clip();
       // Live jumping waveform bars (12 bars)
       for (let i = 0; i < 12; i++) {
         const wave = Math.abs(Math.sin(game.time * 14 + i * 0.9) * Math.cos(game.time * 7.5 - i * 0.6));
         const bh = Math.max(3, Math.round(wave * 18));
         ctx.fillStyle = i % 3 === 0 ? '#ff409e' : '#40f2d9';
-        ctx.fillRect(264 + i * 4, 20 - bh * 0.5, 2.5, bh);
+        ctx.fillRect(280 + i * 4, 20 - bh * 0.5, 2.5, bh);
       }
       ctx.fillStyle = '#40f2d9'; ctx.font = '700 9.5px monospace'; ctx.textAlign = 'left';
-      ctx.fillText('OPR // ' + game.radioText.slice(0, 64), 318, 24);
+      ctx.fillText('OPR // ' + game.radioText.slice(0, 62), 334, 24);
+      ctx.restore();
     }
 
     // Top-Right: Multi-Room Radar Minimap
@@ -2749,6 +2772,12 @@
     sound.init(); sound.resume();
     game.started = true; game.paused = false; game.over = false; game.victory = false;
     game.runTime = 0; game.score = 0; game.kills = 0; game.ownedImplants = [];
+    game.hitstop = 0; game.shake = 0; game.flash = 0;
+    game.animeFlash = 0; game.chromaShift = 0;
+    game.camKickX = 0; game.camKickY = 0; game.camLookX = 0; game.camLookY = 0;
+    game.grazeSlowT = 0;
+    keys.up = keys.down = keys.left = keys.right = keys.fire = false;
+    touchMove.x = 0; touchMove.y = 0; touchAim.active = false;
     game.player = createPlayer();
     document.getElementById('titleOverlay').classList.add('hidden');
     document.getElementById('endOverlay').classList.add('hidden');
@@ -2761,7 +2790,8 @@
 
   window.addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (!game.started) return;
+    if (e.code === 'KeyM') { sound.toggleMute(); return; }
+    if (!game.started || game.paused || game.over || game.victory) return;
     sound.resume();
     if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
     if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
@@ -2775,8 +2805,7 @@
     if (e.code === 'KeyQ') castArc();
     if (e.code === 'KeyE') castFlare();
     if (e.code === 'KeyF') castOverdrive();
-    if (e.code === 'KeyR') startReload();
-    if (e.code === 'KeyM') sound.toggleMute();
+    if (e.code === 'KeyR' && !e.repeat) startReload();
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
@@ -2785,7 +2814,7 @@
     if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
   });
   window.addEventListener('wheel', e => {
-    if (!game.started || game.paused) return;
+    if (!game.started || game.paused || game.over || game.victory) return;
     const idx = GUN_ORDER.indexOf(game.player.gunId);
     swapGun(GUN_ORDER[(idx + (e.deltaY > 0 ? 1 : -1) + GUN_ORDER.length) % GUN_ORDER.length]);
   });
@@ -2796,9 +2825,14 @@
     if (game.player) game.player.aim = Math.atan2(mouse.y - game.player.y, mouse.x - game.player.x);
   });
   canvas.addEventListener('mousedown', e => {
-    if (!game.started || game.paused) return;
+    if (!game.started || game.paused || game.over || game.victory) return;
     sound.resume();
-    if (e.button === 0) keys.fire = true;
+    if (e.button === 0) {
+      if (game.player.reloading) {
+        tryActiveReload();
+      }
+      keys.fire = true;
+    }
     if (e.button === 1) castFlare();
     if (e.button === 2) triggerRoll();
   });
@@ -2808,6 +2842,8 @@
   document.querySelectorAll('.ta-btn').forEach(b => {
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
+      if (!game.started || game.paused || game.over || game.victory) return;
+      sound.init(); sound.resume();
       const a = b.dataset.act;
       if (a === 'gun') { const i = GUN_ORDER.indexOf(game.player.gunId); swapGun(GUN_ORDER[(i + 1) % GUN_ORDER.length]); }
       if (a === 'roll') triggerRoll();
@@ -2855,6 +2891,7 @@
   }
   bindTouchStick('stickL', (nx, ny) => { touchMove.x = nx; touchMove.y = ny; }, () => { touchMove.x = 0; touchMove.y = 0; });
   bindTouchStick('stickR', (nx, ny, mag) => {
+    if (!game.started || game.paused || game.over || game.victory) { touchAim.active = false; keys.fire = false; return; }
     if (mag > 0.14) {
       touchAim.x = nx / Math.max(0.01, mag);
       touchAim.y = ny / Math.max(0.01, mag);

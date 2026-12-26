@@ -793,6 +793,7 @@
       constructor() {
         this.events = [];
         this.nextId = 1;
+        this.lastEffectiveDt = 0;
         this.input = {
           up: false, down: false, left: false, right: false,
           aimX: 0, aimZ: -10, useMouseAim: false,
@@ -921,7 +922,11 @@
             spawnScaled('striker', -15, -16);
           }
         }
-        this.emit('wave_start', { wave: waveNum, isBoss: waveNum === 3 || (waveNum > 3 && waveNum % 2 === 1) });
+        this.emit('wave_start', {
+          wave: waveNum,
+          isBoss: waveNum === 3 || (waveNum > 3 && waveNum % 2 === 1),
+          endless: Boolean(this.state.endless),
+        });
       }
 
       startEndlessWave() {
@@ -1281,6 +1286,7 @@
         let dt = Math.min(Math.max(rawDt, 0), 0.05);
         const s = this.state;
         if (s.phase !== 'playing') {
+          this.lastEffectiveDt = 0;
           if (s.phase !== 'paused') s.time += dt;
           return;
         }
@@ -1291,9 +1297,11 @@
 
         s.shake = Math.max(0, s.shake - dt * 3.8);
         if (s.hitstop > 0) {
+          this.lastEffectiveDt = 0;
           s.hitstop = Math.max(0, s.hitstop - dt);
           return;
         }
+        this.lastEffectiveDt = dt;
 
         s.time += dt;
         if (s.comboTimer > 0) {
@@ -1557,22 +1565,24 @@
 
             if (k.attackCooldown <= 0) {
               if (d <= (k.isBoss ? 11.5 : 8.5)) {
+                const windup = k.isBoss ? 0.85 : 0.72;
                 k.attackType = 'slam';
                 k.state = 'windup';
-                k.stateTimer = k.isBoss ? 0.85 : 0.72;
+                k.stateTimer = windup;
                 k.telegraphX = k.x + (dx / d) * Math.min(d, 4.0);
                 k.telegraphZ = k.z + (dz / d) * Math.min(d, 4.0);
                 k.telegraphRadius = k.isBoss ? 8.6 : 5.6;
                 this.emit('kaiju_telegraph', {
-                  kaijuId: k.id, x: k.telegraphX, z: k.telegraphZ, radius: k.telegraphRadius,
+                  kaijuId: k.id, x: k.telegraphX, z: k.telegraphZ, radius: k.telegraphRadius, duration: windup,
                 });
               } else if (k.type === 'volt' || k.isBoss) {
+                const windup = k.isBoss ? 0.7 : 0.65;
                 k.attackType = 'fireball';
                 k.state = 'windup';
-                k.stateTimer = k.isBoss ? 0.7 : 0.65;
+                k.stateTimer = windup;
                 k.telegraphX = p.x;
                 k.telegraphZ = p.z;
-                this.emit('kaiju_telegraph', { kaijuId: k.id, x: k.x, z: k.z, radius: k.radius + 1.5 });
+                this.emit('kaiju_telegraph', { kaijuId: k.id, x: k.x, z: k.z, radius: k.radius + 1.5, duration: windup });
               }
             }
           } else if (k.state === 'windup') {
@@ -3249,6 +3259,47 @@
       scorchDecals.length = 0;
     }
 
+    function clearTransientVisuals() {
+      for (const tg of telegraphs) {
+        scene.remove(tg.group);
+        tg.ringMat.dispose();
+        tg.discMat.dispose();
+      }
+      telegraphs.length = 0;
+
+      for (const pt of particles) {
+        scene.remove(pt.mesh);
+        if (pt.disposeMat) pt.mesh.material.dispose();
+      }
+      particles.length = 0;
+
+      for (const sw of shockwaves) {
+        scene.remove(sw.mesh);
+        sw.mesh.material.dispose();
+      }
+      shockwaves.length = 0;
+
+      for (const sa of slashArcs) {
+        scene.remove(sa.group);
+        sa.outerMat.dispose();
+        sa.coreMat.dispose();
+      }
+      slashArcs.length = 0;
+
+      for (const da of dashAfterimages) {
+        scene.remove(da.group);
+        da.mat.dispose();
+      }
+      dashAfterimages.length = 0;
+
+      for (const mesh of fireballMeshes.values()) {
+        scene.remove(mesh);
+      }
+      fireballMeshes.clear();
+
+      if (elFloatLayer) elFloatLayer.innerHTML = '';
+    }
+
     function spawnBurst(x, y, z, color, count = 16, speed = 14, size = 1, gravity = 28, glow = false) {
       const mat = getBurstMat(color, glow);
       for (let i = 0; i < count; i++) {
@@ -3471,12 +3522,14 @@
     }
 
     let bannerTimer = null;
-    function showBanner(text, color = '#ffc436') {
+    function showBanner(text, color = '#ffc436', persistent = false) {
       elBanner.textContent = text;
       elBanner.style.color = color;
       elBanner.classList.add('show');
       clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => elBanner.classList.remove('show'), 1450);
+      if (!persistent) {
+        bannerTimer = setTimeout(() => elBanner.classList.remove('show'), 1450);
+      }
     }
 
     function flashScreen(color, opacity = 0.28) {
@@ -3489,12 +3542,17 @@
       const evs = sim.drainEvents();
       for (const e of evs) {
         switch (e.type) {
-          case 'wave_start':
+          case 'wave_start': {
             syncKaijuMeshes();
             sound.setBossMode(Boolean(e.isBoss));
             sound.sfxKaijuRoar();
-            showBanner(e.isBoss ? 'WARNING! 红莲 BOSS 来袭!' : `WAVE ${e.wave} // 怪兽来袭`, e.isBoss ? '#ff3b4f' : '#ffc436');
+            const waveText = e.endless
+              ? (e.isBoss ? `ENDLESS WAVE ${e.wave} // BOSS 来袭!` : `ENDLESS WAVE ${e.wave} // 极限突击!`)
+              : (e.isBoss ? 'WARNING! 红莲 BOSS 来袭!' : `WAVE ${e.wave} // 怪兽来袭`);
+            const waveColor = e.isBoss ? '#ff3b4f' : (e.endless ? '#33f2ff' : '#ffc436');
+            showBanner(waveText, waveColor);
             break;
+          }
           case 'melee_swing':
             sound.sfxMeleeSwing(e.step);
             spawnSlashArc(e.x, e.z, e.yaw, e.step);
@@ -3578,7 +3636,7 @@
             break;
           }
           case 'kaiju_telegraph':
-            spawnTelegraph(e.x, e.z, e.radius, 0.72);
+            spawnTelegraph(e.x, e.z, e.radius, Number.isFinite(e.duration) && e.duration > 0 ? e.duration : 0.72);
             break;
           case 'kaiju_slam':
             sound.sfxCollapse();
@@ -3628,7 +3686,33 @@
 
     const KM_BEST_KEY = 'kaiju_mecha_best_v1';
     let kmBest = { score: 0, combo: 0 };
-    try { const raw = localStorage.getItem(KM_BEST_KEY); if (raw) kmBest = Object.assign(kmBest, JSON.parse(raw)); } catch (_) {}
+    try {
+      const raw = localStorage.getItem(KM_BEST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (Number.isFinite(parsed.score) && parsed.score >= 0) kmBest.score = parsed.score;
+          if (Number.isFinite(parsed.combo) && parsed.combo >= 0) kmBest.combo = parsed.combo;
+        }
+      }
+    } catch (_) {}
+
+    function clearInputKeys() {
+      sim.setInput({ up: false, down: false, left: false, right: false });
+    }
+
+    function setPaused(paused) {
+      if (paused && sim.state.phase === 'playing') {
+        sim.state.phase = 'paused';
+        clearInputKeys();
+        sound.stopBGM();
+        showBanner('PAUSED · 按 P / ESC / ENTER 继续', '#9db4d8', true);
+      } else if (!paused && sim.state.phase === 'paused') {
+        sim.state.phase = 'playing';
+        sound.startBGM();
+        showBanner('RESUME!', '#33f2ff', false);
+      }
+    }
 
     function showEndScreen(won) {
       const s = sim.state;
@@ -3647,9 +3731,11 @@
 
     function startOrRestart() {
       sound.unlock();
+      clearInputKeys();
       sim.resetGame('playing');
       clearRubble();
       clearScorchDecals();
+      clearTransientVisuals();
       for (const b of sim.state.buildings) {
         const bm = buildingMeshes.get(b.id);
         if (bm) bm.visible = true;
@@ -3659,18 +3745,19 @@
       sound.startBGM();
       elTitleOverlay.classList.add('hidden');
       elEndOverlay.classList.add('hidden');
-      showBanner('WAVE 1 // 怪兽来袭', '#ffc436');
+      handleEvents();
     }
 
     document.getElementById('start-btn').addEventListener('click', startOrRestart);
     document.getElementById('restart-btn').addEventListener('click', startOrRestart);
     document.getElementById('endless-btn').addEventListener('click', () => {
       sound.unlock();
+      clearInputKeys();
       sim.startEndlessWave();
       syncKaijuMeshes();
       sound.startBGM();
       elEndOverlay.classList.add('hidden');
-      showBanner(`ENDLESS WAVE ${sim.state.wave} // 极限突击!`, '#33f2ff');
+      handleEvents();
     });
     elMute.addEventListener('click', () => {
       sound.setMuted(!sound.muted);
@@ -3690,6 +3777,10 @@
         sim.setInput({ [keyMap[ev.code]]: true });
       }
       if (ev.code === 'Enter' && sim.state.phase !== 'playing') {
+        if (sim.state.phase === 'paused') {
+          setPaused(false);
+          return;
+        }
         startOrRestart();
         return;
       }
@@ -3698,8 +3789,8 @@
         elMute.textContent = sound.muted ? '🔇 MUTE' : '🔊 BGM';
       }
       if (ev.code === 'KeyP' || ev.code === 'Escape') {
-        if (sim.state.phase === 'playing') { sim.state.phase = 'paused'; showBanner('PAUSED · 按 P 继续', '#9db4d8'); return; }
-        if (sim.state.phase === 'paused') { sim.state.phase = 'playing'; showBanner('RESUME!', '#33f2ff'); return; }
+        if (sim.state.phase === 'playing') { setPaused(true); return; }
+        if (sim.state.phase === 'paused') { setPaused(false); return; }
       }
       if (sim.state.phase !== 'playing') return;
       if (performance.now() - lastMouseMoveTime > 1500) {
@@ -3719,6 +3810,8 @@
         sim.setInput({ [keyMap[ev.code]]: false });
       }
     });
+
+    window.addEventListener('blur', clearInputKeys);
 
     const raycaster = new THREE.Raycaster();
     const mouseNdc = new THREE.Vector2();
@@ -3764,7 +3857,7 @@
     const camBasePos = new THREE.Vector3(0, 29, 34);
     let camFovKick = 0;
 
-    function syncVisuals(dt) {
+    function syncVisuals(dt, camDt = dt) {
       const s = sim.state;
       const p = s.player;
 
@@ -4155,9 +4248,9 @@
       const desiredCamX = focusX + (s.phase === 'title' ? Math.sin(s.time * 0.35) * 14 : 0);
       const desiredCamZ = focusZ + 34;
       const desiredCamY = 29;
-      camBasePos.x += (desiredCamX - camBasePos.x) * Math.min(1, dt * 5);
-      camBasePos.y += (desiredCamY - camBasePos.y) * Math.min(1, dt * 5);
-      camBasePos.z += (desiredCamZ - camBasePos.z) * Math.min(1, dt * 5);
+      camBasePos.x += (desiredCamX - camBasePos.x) * Math.min(1, camDt * 5);
+      camBasePos.y += (desiredCamY - camBasePos.y) * Math.min(1, camDt * 5);
+      camBasePos.z += (desiredCamZ - camBasePos.z) * Math.min(1, camDt * 5);
 
       const trauma = Math.min(1, Math.max(0, s.shake / 1.4));
       const shakeMag = trauma * trauma * 2.1;
@@ -4166,7 +4259,7 @@
       const oz = shakeMag > 0 ? Math.sin(s.time * 43) * shakeMag * 0.45 : 0;
       camera.position.set(camBasePos.x + ox, camBasePos.y + oy, camBasePos.z + oz);
 
-      camFovKick *= Math.exp(-8 * dt);
+      camFovKick *= Math.exp(-8 * camDt);
       const targetFov = 42 + camFovKick;
       if (Math.abs(camera.fov - targetFov) > 0.02) {
         camera.fov = targetFov;
@@ -4265,6 +4358,7 @@
         const st = sim.resetGame(phase);
         clearRubble();
         clearScorchDecals();
+        clearTransientVisuals();
         for (const b of sim.state.buildings) {
           const bm = buildingMeshes.get(b.id);
           if (bm) bm.visible = true;
@@ -4275,7 +4369,9 @@
       stepSimulation: (dt = 1 / 60) => {
         sim.stepSimulation(dt);
         handleEvents();
-        syncVisuals(dt);
+        const visDt = sim.state.phase === 'playing' ? sim.lastEffectiveDt : (sim.state.phase === 'paused' ? 0 : dt);
+        const camDt = sim.state.phase === 'paused' ? 0 : dt;
+        syncVisuals(visDt, camDt);
         syncHUD();
         return sim.state;
       },
@@ -4304,10 +4400,13 @@
       if (sim.state.phase === 'playing') {
         sim.stepSimulation(dt);
         handleEvents();
+        syncVisuals(sim.lastEffectiveDt, dt);
+      } else if (sim.state.phase === 'paused') {
+        syncVisuals(0, 0);
       } else {
         sim.state.time += dt;
+        syncVisuals(dt, dt);
       }
-      syncVisuals(dt);
       syncHUD();
       composer.render();
     }

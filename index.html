@@ -477,7 +477,7 @@
   @media (max-width: 560px) {
     .shell { padding: 0 16px 56px; }
     .grid { grid-template-columns: 1fr; }
-    .hero-switcher { grid-template-columns: repeat(2, 1fr); }
+    .hero-switcher .hero-tab { flex: 1 1 calc(50% - 10px); }
     .search-box input { width: 160px; }
     .search-box input:focus { width: 190px; }
   }
@@ -489,7 +489,7 @@
     <div class="brand">
       <span class="brand-mark"></span>
       <h1>ARCADE ARCHIVE</h1>
-      <span class="brand-count" id="totalCount">37 TITLES</span>
+      <span class="brand-count" id="totalCount">36 TITLES</span>
     </div>
     <div class="header-right">
       <div class="search-box">
@@ -504,6 +504,17 @@
   <section class="hero" id="heroSection"></section>
 
   <section class="recent-bar" id="recentBar"></section>
+
+  <section style="margin: 14px 0 6px; padding: 14px 20px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: linear-gradient(125deg, #103258 0%, #1c5385 60%, #0c2642 100%); border: 1.5px solid #d79c3f; box-shadow: 0 10px 26px rgba(6, 18, 34, 0.28);">
+    <div style="display:flex; align-items:center; gap:12px; color:#fff6df;">
+      <span style="width:38px;height:38px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,#ffe9a8,#d79c3f);border:1.5px solid #fff5cf;">🐾</span>
+      <div>
+        <div style="font-size:15px;font-weight:800;letter-spacing:0.02em;">喵喵湾典藏合集 · Cat Bay Collection</div>
+        <div style="font-size:12px;color:rgba(255,232,175,0.86);margin-top:2px;">5 作互通 25 枚勋章通行证 · 动态多主题配乐 · 全手柄支持 · Steam Deck 宽屏适配</div>
+      </div>
+    </div>
+    <a href="./cat-bay-suite/index.html" style="text-decoration:none;padding:9px 18px;border-radius:999px;font-size:12.5px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff8561,#e24f2d);border:1.5px solid #9d3018;box-shadow:0 3px 0 #8a230e;white-space:nowrap;">进入典藏大厅 →</a>
+  </section>
 
   <section class="toolbar">
     <div class="filters" id="catFilters"></div>
@@ -555,7 +566,6 @@
     slottd: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#e6d9be"/><path d="M0 108 L76 48 L156 96 L236 42 L322 92 L400 54 V120 H0 Z" fill="#38665b" opacity=".42"/><path d="M205 90 Q230 165 198 250" fill="none" stroke="#6ea09e" stroke-width="26"/><path d="M0 162 Q120 185 210 155 T400 176" fill="none" stroke="#b8a482" stroke-width="22"/><rect x="332" y="102" width="68" height="148" fill="#5e5449"/><rect x="348" y="24" width="24" height="52" fill="#b63428"/><circle cx="118" cy="144" r="14" fill="#c98f32" opacity=".32"/><circle cx="118" cy="144" r="7" fill="#b63428"/></svg>`,
     farm3d: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#16211b"/><polygon points="200,56 320,124 200,192 80,124" fill="#2c4a34"/><polygon points="150,124 200,96 250,124 200,152" fill="#8f633e"/><rect x="176" y="72" width="48" height="36" fill="#c94a38"/><polygon points="170,72 200,48 230,72" fill="#ece9e2"/></svg>`,
     racing: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#11131a"/><polygon points="168,40 232,40 340,250 60,250" fill="#1f232e"/><line x1="200" y1="40" x2="200" y2="250" stroke="#e8b84b" stroke-width="3" stroke-dasharray="14 10"/><rect x="174" y="168" width="52" height="26" rx="4" fill="#d9483b"/></svg>`,
-    kart: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#12161d"/><ellipse cx="200" cy="130" rx="135" ry="72" fill="none" stroke="#2c3340" stroke-width="26"/><ellipse cx="200" cy="130" rx="135" ry="72" fill="none" stroke="#ece9e2" stroke-width="2" stroke-dasharray="8 8"/><circle cx="136" cy="70" r="10" fill="#d9483b"/><circle cx="270" cy="186" r="10" fill="#46b89c"/></svg>`,
     coast: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#16222c"/><rect y="140" width="400" height="110" fill="#1e3c4c"/><rect y="182" width="400" height="68" fill="#2c2d30"/><circle cx="300" cy="76" r="24" fill="#e8b84b"/><circle cx="152" cy="196" r="14" fill="none" stroke="#ece9e2" stroke-width="3"/><circle cx="216" cy="196" r="14" fill="none" stroke="#ece9e2" stroke-width="3"/><path d="M152 196L182 174L216 196" fill="none" stroke="#d9483b" stroke-width="3"/></svg>`,
     star: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#10131e"/><circle cx="200" cy="125" r="56" fill="none" stroke="#313954" stroke-width="1.5"/><circle cx="200" cy="125" r="96" fill="none" stroke="#23293d" stroke-width="1.5"/><polygon points="200,82 210,114 244,114 216,134 226,166 200,146 174,166 184,134 156,114 190,114" fill="#e8c868"/></svg>`,
     brick: `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="250" fill="#161412"/><g fill="#b84b39" stroke="#0b0c0e" stroke-width="2"><rect x="130" y="176" width="140" height="24"/><rect x="138" y="150" width="124" height="24" fill="#c95b45"/><rect x="148" y="124" width="104" height="24" fill="#d96e52"/><rect x="160" y="98" width="80" height="24" fill="#e8b84b"/></g></svg>`,
@@ -641,46 +651,43 @@
     { id: 'qqspeed', num: '23', title: 'QQ 飞车 3D', cat: 'sim3d', catLabel: '3D 漂移竞速', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '7 大主题赛道 + 3 辆差异化赛车 + 3 档 AI：三阶漂移小喷、尾流吸气、氮气晶石、实体碰撞火花、超车加分、街机合成 BGM 与评级存档。',
       url: './ai-game-gallery/QQ飞车3D.html', art: ART.racing },
-    { id: 'kart', num: '24', title: '卡丁车比赛', cat: 'sim3d', catLabel: '3D 卡丁车', plat: 'desktop', platLabel: 'DESKTOP',
-      desc: '多对手同场竞技的 3D 卡丁车绕圈竞速赛。',
-      url: './ai-game-gallery/卡丁车比赛.html', doc: './ai-game-gallery/TurboTails卡丁车-拆解与教案.md', art: ART.kart },
-    { id: 'coast', num: '25', title: '海岸骑行', cat: 'sim3d', catLabel: '3D 海岸兜风', plat: 'desktop', platLabel: 'DESKTOP',
+    { id: 'coast', num: '24', title: '海岸骑行', cat: 'sim3d', catLabel: '3D 海岸兜风', plat: 'desktop', platLabel: 'DESKTOP',
       desc: '阳光海岸公路 3D 自行车漫游：Shift/B 海风加速冲刺（21.5 极速 + 1.5× 得分 + FOV 拉升）、破纪录实时提醒、昼夜与鱼群连击。',
       url: './ai-game-gallery/海岸骑行.html', art: ART.coast },
-    { id: 'star', num: '26', title: '星园（复刻版）', cat: 'strategy', catLabel: '星空治愈收集', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'star', num: '25', title: '星园（复刻版）', cat: 'strategy', catLabel: '星空治愈收集', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '星空治愈收集：循环星语心愿委托、10 秒星潮极光时刻（×2 收益 + 3 倍流星雨）、萤火微光粒子、纯净观星与快捷键。',
       url: './ai-game-gallery/星园-复刻.html', doc: './ai-game-gallery/星园-教程.md', art: ART.star },
-    { id: 'brick', num: '27', title: '我是搬砖王', cat: 'mobile', catLabel: '单手节奏挑战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'brick', num: '26', title: '我是搬砖王', cat: 'mobile', catLabel: '单手节奏挑战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '极速节拍叠砖搬运，考验反应与手感的小游戏。',
       url: './ai-game-gallery/我是搬砖王-复刻.html', doc: './ai-game-gallery/我是搬砖王-教程.md', art: ART.brick },
-    { id: 'pelican', num: '28', title: 'Pelican Bicycle', cat: 'sim3d', catLabel: '海岸骑行绘本', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'pelican', num: '27', title: 'Pelican Bicycle', cat: 'mobile', catLabel: '海岸骑行绘本', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '纯 SVG 治愈系海岸骑行绘本：二段扑翼滑翔、黄金鱼冲刺、5 珍珠磁吸、寄居蟹与跳台、4 款可解锁围巾、300m 冲刺评级与海风木琴 BGM。',
       url: './ai-game-gallery/pelican-bicycle.html', art: ART.pelican },
-    { id: 'shinjuku', num: '29', featured: true, title: '新宿决战 · Shinjuku Showdown', cat: 'action', catLabel: '3D 连续出拳咒术沙盒', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'shinjuku', num: '28', featured: true, title: '新宿决战 · Shinjuku Showdown', cat: 'action', catLabel: '3D 连续出拳咒术沙盒', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: 'Three.js 连续出拳咒术动作沙盒：摄像头或键鼠左右交替挥拳，积攒黑闪节奏并施放解、伏魔御厨子、苍、赫、茈、无量空处，切开并摧毁野花村庄。',
       url: './shinjuku-showdown/index.html', doc: './shinjuku-showdown/README.md', art: ART.shinjuku },
-    { id: 'catbubble', num: '30', featured: true, title: '喵喵泡泡湾 · Cat Bubble Rescue', cat: 'mobile', catLabel: '竖屏泡泡龙救猫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
-      desc: '阳光海湾灯塔与海底礁石 9:16 泡泡龙：五色被困猫猫眨眼贴泡壁，双折反弹瞄准、连锁坠落猫爪降落伞救援、彩虹星光弹与 6 关手工阵型。',
+    { id: 'catbubble', num: '29', featured: true, title: '喵喵泡泡湾 · Cat Bubble Rescue', cat: 'mobile', catLabel: '竖屏泡泡龙救猫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '阳光海湾灯塔与海底礁石 9:16 泡泡龙：五色被困猫猫眨眼贴泡壁，双折反弹救猫 +50%、冰晶护盾皇冠猫、彩虹星光弹、8 关手工阵型与无尽海湾模式。',
       url: './cat-bubble/index.html', doc: './cat-bubble/README.md', extraUrl: './apk/cat-bubble.apk', extraLabel: 'APK', art: ART.catbubble },
-    { id: 'cattank', num: '31', featured: true, title: '喵喵坦克湾 · Cat Tank Battle', cat: 'action', catLabel: '海湾坦克大战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
-      desc: '继承喵喵泡泡湾灯塔黄铜美术的 13×13 战术坦克大战：2×2 半砖雕刻破坏、4 色海盗敌猫降落伞退场、6 种晶莹道具、彩虹鱼雷大招与 6 关手工海湾。',
+    { id: 'cattank', num: '30', featured: true, title: '喵喵坦克湾 · Cat Tank Battle', cat: 'action', catLabel: '海湾坦克大战', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+      desc: '继承喵喵泡泡湾灯塔黄铜美术的 13×13 战术坦克大战：2×2 半砖雕刻破坏、铁甲章鱼王 Boss、老兵模式 1.5×、6 种晶莹道具、彩虹鱼雷大招与 8 关手工海湾。',
       url: './cat-tank/index.html', doc: './cat-tank/README.md', extraUrl: './apk/cat-tank.apk', extraLabel: 'APK', art: ART.cattank },
-    { id: 'cloudcrest', num: '32', featured: true, title: '云岫牧场 · Cloudcrest Ranch', cat: 'sim3d', catLabel: '3D 彩铅水彩牧场', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'cloudcrest', num: '31', featured: true, title: '云岫牧场 · Cloudcrest Ranch', cat: 'sim3d', catLabel: '3D 彩铅水彩牧场', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '致敬云岫山居彩铅矿脉水彩 Three.js 架构的 3D 活态牧场：悬浮岩台飞瀑、2048px 手绘草甸图集、纸纹墨线与晨昏天灯、花斑奶牛/绵羊/母鸡自由漫步与风车茶亭扩建。',
       url: './cloudcrest-ranch/index.html', doc: './cloudcrest-ranch/README.md', art: ART.cloudcrest },
-    { id: 'catdefense', num: '33', featured: true, title: '喵喵防线湾 · Cat Pier Defense', cat: 'mobile', catLabel: '竖屏三路弹幕守卫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'catdefense', num: '32', featured: true, title: '喵喵防线湾 · Cat Pier Defense', cat: 'mobile', catLabel: '竖屏三路弹幕守卫', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '喵喵泡泡湾美术风格的三路水渠弹幕守卫：×3 / ×2 水渠倍率门裂变火力、爆桶招盆栽猫伙伴与扩编小队、冲浪车清场、彩虹星潮与 6 关海盗喵狂潮。',
       url: './cat-defense/index.html', doc: './cat-defense/README.md', extraUrl: './apk/cat-defense.apk', extraLabel: 'APK', art: ART.catdefense },
-    { id: 'catrush', num: '34', featured: true, title: '喵喵冲锋湾 · Cat Crowd Rush', cat: 'mobile', catLabel: '3D 纵深射门兵团', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'catrush', num: '33', featured: true, title: '喵喵冲锋湾 · Cat Crowd Rush', cat: 'mobile', catLabel: '3D 纵深射门兵团', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '喵喵泡泡湾海湾美术的 3D 纵深无尽冲锋射击：四季海湾无缝切换、三层敌人（重甲队长/三大途中精英/四大狂暴巨猫王带预警弹幕）、连射翻蓝多米诺门、5 阶武器进化与五大惊喜盲盒不断送奖励。',
       url: './cat-rush/index.html', doc: './cat-rush/README.md', extraUrl: './apk/cat-rush.apk', extraLabel: 'APK', art: ART.catrush },
-    { id: 'fortress', num: '35', featured: true, title: '悬崖要塞 · Crimson Cliff Siege', cat: 'mobile', catLabel: '3D 竖屏兵潮守城', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'fortress', num: '34', featured: true, title: '悬崖要塞 · Crimson Cliff Siege', cat: 'mobile', catLabel: '3D 竖屏兵潮守城', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: 'Three.js 3D 竖屏海岸峭壁兵潮防守：猩红大军沿 S 型峡谷俯冲而下，滑动蓝铁轮炮灌注 10 黄金火箭台与 290 巨型蓝金蜂巢炮台，借助 ×3→×99 黄门与过桥 ×2 浮门爆发蓝潮反推。',
       url: './fortress-siege/index.html', doc: './fortress-siege/README.md', art: ART.fortress },
-    { id: 'sealcarving', num: '36', featured: true, title: '山河印记 · 铁笔游山河', cat: 'strategy', catLabel: '国风篆刻手艺模拟', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'sealcarving', num: '35', featured: true, title: '山河印记 · 铁笔游山河', cat: 'strategy', catLabel: '国风篆刻手艺模拟', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '实时 256×256 高度场法线浮雕 + 切刀/冲刀弹簧顿挫物理 + 颗粒声学：游历九州五地采石磨面，购置名刀印床，雕刻五大篆刻风格与自定 1-4 字私印，蘸八宝朱砂落印生纸并导出 PNG。',
       url: './seal-carving/index.html', doc: './seal-carving/README.md', art: ART.sealcarving },
-    { id: 'calligraphy', num: '37', featured: true, title: '翰墨游九州 · 文房书艺', cat: 'strategy', catLabel: '国风书法学习模拟', plat: 'both', platLabel: 'DESKTOP / MOBILE',
+    { id: 'calligraphy', num: '36', featured: true, title: '翰墨游九州 · 文房书艺', cat: 'strategy', catLabel: '国风书法学习模拟', plat: 'both', platLabel: 'DESKTOP / MOBILE',
       desc: '弹性 7 毫毛笔物理 + 飞白枯笔与生宣洇墨 + 九州文房四宝游历：研习永字八法与五体真实书法字库（楷/隶/行/草/篆），访湖州/宣城/徽州/肇庆/琉璃厂采风购宝，接斗方/条屏/折扇/牌匾委托装裱藏卷。',
       url: './calligraphy-craft/index.html', doc: './calligraphy-craft/README.md', art: ART.calligraphy },
   ];
@@ -712,14 +719,23 @@
     renderFilters();
     renderGrid();
   }
+  function scopeArt(svg, prefix) {
+    return svg
+      .replace(/\bid="([^"]+)"/g, (_, id) => `id="${prefix}-${id}"`)
+      .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefix}-${id})`);
+  }
+
   function renderRecent() {
     const bar = document.getElementById('recentBar');
     const items = recentIds.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
     if (items.length === 0) { bar.classList.remove('show'); bar.innerHTML = ''; return; }
     bar.classList.add('show');
     bar.innerHTML = `<span class="recent-lbl">最近游玩</span>` + items.map(g =>
-      `<a class="recent-pill" href="${g.url}" data-id="${g.id}">${g.title}</a>`
+      `<a class="recent-pill" href="${g.url}" data-play-id="${g.id}">${g.title}</a>`
     ).join('');
+    bar.querySelectorAll('[data-play-id]').forEach(a => {
+      a.addEventListener('click', () => recordPlay(a.dataset.playId));
+    });
   }
 
   const state = { cat: 'all', plat: 'all', q: '', featuredIdx: 0 };
@@ -730,8 +746,8 @@
     const g = featuredList[state.featuredIdx] || featuredList[0];
     const hero = document.getElementById('heroSection');
     hero.innerHTML = `
-      <a class="hero-visual" href="${g.url}">
-        ${g.art}
+      <a class="hero-visual" href="${g.url}" data-play-id="${g.id}">
+        ${scopeArt(g.art, 'hero')}
         <span class="hero-index">FEATURED // ${g.num}</span>
       </a>
       <div class="hero-body">
@@ -765,8 +781,9 @@
         renderHero();
       });
     });
-    const hp = hero.querySelector('[data-play-id]');
-    if (hp) hp.addEventListener('click', () => recordPlay(hp.dataset.playId));
+    hero.querySelectorAll('[data-play-id]').forEach(a => {
+      a.addEventListener('click', () => recordPlay(a.dataset.playId));
+    });
   }
 
   function renderFilters() {
@@ -798,6 +815,10 @@
 
   function renderGrid() {
     const list = getFilteredList();
+    const isFiltered = state.cat !== 'all' || state.plat !== 'all' || state.q.trim() !== '';
+    document.getElementById('totalCount').textContent = isFiltered
+      ? `${list.length} / ${GAMES.length} TITLES`
+      : `${GAMES.length} TITLES`;
 
     const grid = document.getElementById('gameGrid');
     if (list.length === 0) {
@@ -807,14 +828,14 @@
 
     grid.innerHTML = list.map(g => `
       <article class="card">
-        <a class="card-cover" href="${g.url}">
-          ${g.art}
+        <a class="card-cover" href="${g.url}" data-play-id="${g.id}">
+          ${scopeArt(g.art, 'card')}
           <span class="card-num">${g.num}</span>
           <span class="card-plat">${g.plat === 'mobile' ? '9:16' : (g.plat === 'both' ? 'ALL' : 'PC')}</span>
         </a>
         <div class="card-body">
           <div class="card-cat">${g.catLabel}</div>
-          <h3 class="card-title"><a href="${g.url}">${g.title}</a></h3>
+          <h3 class="card-title"><a href="${g.url}" data-play-id="${g.id}">${g.title}</a></h3>
           <p class="card-desc">${g.desc}</p>
           <div class="card-foot">
             <a class="card-play" href="${g.url}" data-play-id="${g.id}">PLAY →</a>
@@ -822,7 +843,7 @@
               <button type="button" class="fav-btn ${favSet.has(g.id) ? 'on' : ''}" data-fav-id="${g.id}" title="收藏">${favSet.has(g.id) ? '★' : '☆'}</button>
               ${g.extraUrl ? `<a class="card-doc" href="${g.extraUrl}"${g.extraUrl.endsWith('.apk') ? ' download' : ''}>${g.extraLabel}</a>` : ''}
               ${g.doc ? `<a class="card-doc" href="${g.doc}">DOC</a>` : ''}
-              <a class="card-doc" href="${g.url}" target="_blank" rel="noopener" title="新窗口打开">↗</a>
+              <a class="card-doc" href="${g.url}" data-play-id="${g.id}" target="_blank" rel="noopener" title="新窗口打开">↗</a>
             </div>
           </div>
         </div>
@@ -874,7 +895,6 @@
     }
   }, 6500);
 
-  document.getElementById('totalCount').textContent = `${GAMES.length} TITLES`;
   renderHero();
   renderRecent();
   renderFilters();

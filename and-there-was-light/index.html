@@ -1847,6 +1847,11 @@
           this.scene.remove(this.ghostGroup);
           this.ghostGroup = null;
         }
+        this.focus.set(0, 0, 0);
+        this.targetFocus.set(0, 0, 0);
+        this.hoveredSlotKey = null;
+        const hoverTip = document.getElementById('hover-tip');
+        if (hoverTip) hoverTip.classList.remove('visible');
 
         this.state.score = 0;
         this.state.tilesCount = 0;
@@ -2136,7 +2141,7 @@
 
           const edgeGroup = new THREE.Group();
           edgeGroup.position.set(d.dx * (half - 0.16), 0, d.dz * (half - 0.16));
-          if (d.dz !== 0) edgeGroup.rotation.y = Math.PI / 2;
+          edgeGroup.rotation.y = d.angle;
 
           if (!isSelfWater && !isNbWater) {
             // Land <-> Land: cobblestone/wooden path bridge stitching both tiles
@@ -2900,24 +2905,30 @@
 
         window.addEventListener('keydown', (e) => {
           this.keysDown.add(e.code);
-          if (e.code === 'Digit1') this.selectCard(0);
-          else if (e.code === 'Digit2') this.selectCard(1);
-          else if (e.code === 'Digit3') this.selectCard(2);
-          else if (e.code === 'KeyR') this.rotateSelection();
-          else if (e.code === 'KeyF') this.rollHand(true);
-          else if (e.code === 'KeyH') this.togglePhotoMode();
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.targetFocus.set(0, 0, 0);
+          } else if (e.code === 'Digit1' && !e.repeat) this.selectCard(0);
+          else if (e.code === 'Digit2' && !e.repeat) this.selectCard(1);
+          else if (e.code === 'Digit3' && !e.repeat) this.selectCard(2);
+          else if (e.code === 'KeyR' && !e.repeat) this.rotateSelection();
+          else if (e.code === 'KeyF' && !e.repeat) this.rollHand(true);
+          else if (e.code === 'KeyH' && !e.repeat) this.togglePhotoMode();
           else if (e.code === 'Escape' && this.photoMode) this.setPhotoMode(false);
           else if (e.code === 'Equal' || e.code === 'NumpadAdd') {
             this.targetZoomT = THREE.MathUtils.clamp(this.targetZoomT + 0.16, 0, 1);
           } else if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
             this.targetZoomT = THREE.MathUtils.clamp(this.targetZoomT - 0.16, 0, 1);
-          } else if (e.code === 'Space') {
-            this.targetFocus.set(0, 0, 0);
           }
         });
 
         window.addEventListener('keyup', (e) => {
           this.keysDown.delete(e.code);
+        });
+
+        window.addEventListener('blur', () => {
+          this.keysDown.clear();
+          this.isPanning = false;
         });
 
         window.addEventListener('resize', () => {
@@ -2944,7 +2955,7 @@
           this.targetZoomT = this.zoomT < 0.5 ? 0.88 : 0.14;
         });
         bindClick('btn-cycle-time', () => {
-          const stops = [0.09, 0.34, 0.63, 0.84];
+          const stops = [0.14, 0.34, 0.63, 0.84];
           const next = stops.find((s) => s > this.dayTime + 0.04) ?? stops[0];
           this.setDayTime(next);
         });
@@ -2969,6 +2980,7 @@
           this.state.endlessMode = true;
           const m = document.getElementById('victory-modal');
           if (m) m.classList.remove('open');
+          this.syncHUD();
         });
         bindClick('btn-restart', () => {
           const m = document.getElementById('victory-modal');
@@ -3058,7 +3070,7 @@
           if (el) el.textContent = String(v);
         };
         set('modal-score', this.state.score);
-        set('modal-combo', `×${Math.max(1, this.state.maxSynergyCombo)}`);
+        set('modal-combo', this.state.maxSynergyCombo > 0 ? `×${this.state.maxSynergyCombo}` : '0');
         set('modal-folk', this.state.villagerCount);
         set('modal-biomes', `${distinctBiomes} / 4`);
         m.classList.add('open');

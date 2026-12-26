@@ -475,7 +475,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     {
       id: 'domain', num: 2, who: '宿傩', school: 0, name: '伏魔御厨子', sub: 'MALEVOLENT SHRINE',
       color: '#ff2838', glow: 0xff1e2d, punches: 6,
-      tip: '连续挥拳 6 次积攒领域咒印：第 6 拳将「伏魔神龛」从脚下升起，万千斩击风暴笼罩四周！'
+      tip: '连续挥拳 6 次积攒领域咒印：第 6 拳在前方唤起「伏魔神龛」，血红天穹与万千斩击风暴笼罩四周！'
     },
     {
       id: 'blue', num: 3, who: '五条悟', school: 1, name: '苍', sub: 'CURSED TECHNIQUE LAPSE · BLUE',
@@ -1235,6 +1235,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       ang: new THREE.Vector3(),
       mass,
       broken: false,
+      inActiveDebris: false,
       settled: false,
       frozen: false
     };
@@ -1245,10 +1246,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   function wakeBlock(b, impulse) {
     if (!b.broken) {
       b.broken = true;
-      b.settled = false;
+    }
+    if (!b.inActiveDebris) {
+      b.inActiveDebris = true;
       activeDebris.push(b);
       if (activeDebris.length > MAX_ACTIVE_DEBRIS) {
         const oldest = activeDebris.shift();
+        oldest.inActiveDebris = false;
         oldest.settled = true;
       }
     }
@@ -1282,6 +1286,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       const d = b.mesh.position.distanceTo(center);
       if (d > radius) continue;
       if (!b.broken && d < radius * 0.85) wakeBlock(b, new THREE.Vector3(0, 2.5, 0));
+      else if (b.broken && !b.inActiveDebris) wakeBlock(b, new THREE.Vector3(0, 0.5, 0));
       if (!b.broken) continue;
       toCenter.subVectors(center, b.mesh.position).normalize();
       tangent.set(-toCenter.z, 0.28, toCenter.x).normalize();
@@ -1470,8 +1475,35 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   const particles = [];
 
   const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.55);
+  const sparkMatCache = new Map();
+  function getSparkMat(colorHex) {
+    let mat = sparkMatCache.get(colorHex);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+      sparkMatCache.set(colorHex, mat);
+    }
+    return mat;
+  }
+  function disposeObject3D(obj, skipGeo = null) {
+    if (!obj) return;
+    obj.traverse((child) => {
+      if (child.geometry && child.geometry !== skipGeo) {
+        child.geometry.dispose();
+      }
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material.dispose();
+      }
+    });
+  }
+  function removeAndDispose(obj) {
+    if (!obj) return;
+    fxGroup.remove(obj);
+    disposeObject3D(obj, sparkGeo);
+  }
+
   function spawnBurst(pos, colorHex, count = 18, speed = 14, life = 0.45) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mat = getSparkMat(colorHex);
     for (let i = 0; i < count; i++) {
       if (particles.length > 260) {
         const old = particles.shift();
@@ -1606,8 +1638,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     pitch: 0.04,
     onGround: true,
     jumpsLeft: 2,
-    height: 1.85,
-    onShrine: false
+    height: 1.85
   };
 
   const game = {
@@ -1873,7 +1904,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
   function clearChargeOrb() {
     if (game.chargeOrb) {
-      fxGroup.remove(game.chargeOrb.group);
+      removeAndDispose(game.chargeOrb.group);
       game.chargeOrb = null;
     }
     fistRig.left.orbMat.opacity = 0;
@@ -1944,7 +1975,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     } else if (tech.id === 'domain') {
       sfx.playShrineGong();
       toastEl.classList.remove('show');
-      if (shrineHall) fxGroup.remove(shrineHall);
+      if (shrineHall) { removeAndDispose(shrineHall); shrineHall = null; }
       shrineHall = createShrineHall();
       const flatFwd = new THREE.Vector3(aim.dir.x, 0, aim.dir.z).normalize();
       const sx = player.pos.x + flatFwd.x * 13.5;
@@ -1959,7 +1990,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       game.domainTimer = 9.0;
       game.skyTarget = 'shrine';
       game.skyTimer = 9.0;
-      player.onShrine = false;
       showBanner('伏魔御厨子', '领域展开 · MALEVOLENT SHRINE', 2400);
     } else if (tech.id === 'blue') {
       sfx.playSlash(false);
@@ -2003,9 +2033,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       sfx.playVoidFreeze();
       toastEl.classList.remove('show');
       // Clear near-camera rings so frozen mid-air debris and cosmos read cleanly
-      slashes.forEach(s => fxGroup.remove(s.mesh));
+      slashes.forEach(s => removeAndDispose(s.mesh));
       slashes.length = 0;
-      if (voidHalo) fxGroup.remove(voidHalo);
+      if (voidHalo) { removeAndDispose(voidHalo); voidHalo = null; }
       voidHalo = createVoidHalo();
       voidHalo.position.set(player.pos.x, player.pos.y + 7, player.pos.z - 16);
       fxGroup.add(voidHalo);
@@ -2112,6 +2142,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
       b.broken = false;
+      b.inActiveDebris = false;
       b.settled = false;
       b.frozen = false;
       b.vel.set(0, 0, 0);
@@ -2119,25 +2150,37 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       b.mesh.position.copy(b.homePos);
       b.mesh.rotation.copy(b.homeRot);
     }
-    projectiles.forEach(p => fxGroup.remove(p.mesh));
+    projectiles.forEach(p => removeAndDispose(p.mesh));
     projectiles.length = 0;
-    pillars.forEach(p => fxGroup.remove(p.mesh));
+    pillars.forEach(p => removeAndDispose(p.mesh));
     pillars.length = 0;
-    slashes.forEach(s => fxGroup.remove(s.mesh));
+    slashes.forEach(s => removeAndDispose(s.mesh));
     slashes.length = 0;
-    if (shrineHall) { fxGroup.remove(shrineHall); shrineHall = null; }
-    if (voidHalo) { fxGroup.remove(voidHalo); voidHalo = null; }
+    particles.forEach(pt => fxGroup.remove(pt.mesh));
+    particles.length = 0;
+    clearChargeOrb();
+    if (shrineHall) { removeAndDispose(shrineHall); shrineHall = null; }
+    if (voidHalo) { removeAndDispose(voidHalo); voidHalo = null; }
     game.domainActive = 'none';
     game.domainTimer = 0;
     game.skyTarget = 'meadow';
     game.skyTimer = 0;
-    player.onShrine = false;
+    game.comboCount = 0;
+    game.cadenceStreak = 0;
+    game.hitstop = 0;
+    game.shake = 0;
+    game.fovKick = 0;
+    energyLight.intensity = 0;
+    grassUniforms.uBlastStr.value = 0;
+    bfTimer = 0;
+    flashCtx.clearRect(0, 0, flashFx.width, flashFx.height);
     player.pos.y = getTerrainY(player.pos.x, player.pos.z) + player.height;
+    updateHud();
     showToast('山野与村庄已复原');
   }
 
   // =========================================================================
-  // 12. WEBCAM CONTINUOUS PUNCH TRACKER (Pure-JS Optical Flow + MediaPipe Opt)
+  // 12. WEBCAM CONTINUOUS PUNCH TRACKER (Pure-JS Local Optical Flow)
   // =========================================================================
   const camBox = document.getElementById('cam-box');
   const camCanvas = document.getElementById('cam-canvas');
@@ -2157,32 +2200,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     leftFlash: 0,
     rightFlash: 0,
     cooldownL: 0,
-    cooldownR: 0,
-    handLandmarker: null,
-    prevWristY: [0, 0]
+    cooldownR: 0
   };
   webcam.offCanvas.width = 96;
   webcam.offCanvas.height = 72;
   webcam.offCtx = webcam.offCanvas.getContext('2d', { willReadFrequently: true });
-
-  async function tryInitMediaPipe() {
-    try {
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
-      const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-      webcam.handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU'
-        },
-        runningMode: 'VIDEO',
-        numHands: 2
-      });
-      if (webcam.active) camStatusEl.textContent = '摄像头就绪 · 光流+手势双检测';
-    } catch {
-      // Pure-JS optical flow continues seamlessly without error!
-      if (webcam.active) camStatusEl.textContent = '摄像头就绪 · 挥拳光流追踪中';
-    }
-  }
 
   async function startWebcamMode() {
     if (webcam.active) return true;
@@ -2201,8 +2223,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       webcam.prevLuma = null;
       camBox.classList.add('on');
       document.getElementById('btn-cam-toggle').textContent = '关闭摄像头';
-      camStatusEl.textContent = '对着镜头左右挥拳出招！';
-      tryInitMediaPipe();
+      camStatusEl.textContent = '摄像头就绪 · 光流挥拳追踪中';
       return true;
     } catch {
       showToast('未检测到摄像头或被拒绝，已切换为键鼠连续出拳');
@@ -2382,6 +2403,21 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     if (e.code === 'KeyQ') closeQWheel();
   });
 
+  document.addEventListener('pointerlockchange', () => {
+    pointer.locked = document.pointerLockElement === renderer.domElement;
+  });
+
+  window.addEventListener('blur', () => {
+    for (const k of Object.keys(keys)) keys[k] = false;
+    pointer.dragging = false;
+    touchMove.x = 0;
+    touchMove.y = 0;
+    if (wheelOpen) {
+      wheelOpen = false;
+      qWheelEl.classList.remove('open');
+    }
+  });
+
   renderer.domElement.addEventListener('mousedown', (e) => {
     if (game.mode !== 'playing') return;
     sfx.ensure();
@@ -2498,14 +2534,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
     skyUniforms.uShrine.value = THREE.MathUtils.lerp(skyUniforms.uShrine.value, sTarget, Math.min(1, dt * 3.5));
     skyUniforms.uPurple.value = THREE.MathUtils.lerp(skyUniforms.uPurple.value, pTarget, Math.min(1, dt * 4.5));
     skyUniforms.uVoid.value = THREE.MathUtils.lerp(skyUniforms.uVoid.value, vTarget, Math.min(1, dt * 4.2));
-    skyUniforms.uTime.value = nowMs * 0.001;
-    waterUniforms.uTime.value = nowMs * 0.001;
-    grassUniforms.uTime.value = nowMs * 0.001;
-    grassUniforms.uBlastStr.value = Math.max(0, grassUniforms.uBlastStr.value - dt * 2.8);
-
     const freezeVal = game.domainActive === 'void' ? 1 : 0;
     waterUniforms.uFreeze.value = freezeVal;
     grassUniforms.uFreeze.value = freezeVal;
+
+    skyUniforms.uTime.value = nowMs * 0.001;
+    if (freezeVal < 0.5) {
+      waterUniforms.uTime.value += dt;
+      grassUniforms.uTime.value += dt;
+    }
+    grassUniforms.uBlastStr.value = Math.max(0, grassUniforms.uBlastStr.value - dt * 2.8);
 
     // Sky timer auto-decay
     if (game.skyTimer > 0) {
@@ -2521,9 +2559,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         const ease = 1 - Math.pow(1 - riseT, 3);
         shrineHall.position.y = THREE.MathUtils.lerp(game.shrineYStart, game.shrineYEnd, ease);
         shrineHall.userData.seal.rotation.z += dt * 0.65;
-        if (player.onShrine) {
-          player.pos.y = Math.max(player.pos.y, shrineHall.position.y + 8.95 + player.height);
-        }
         shrineSlashAccum += dt;
         if (shrineSlashAccum > 0.14) {
           shrineSlashAccum = 0;
@@ -2545,10 +2580,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       if (game.domainTimer <= 0) {
         if (game.domainActive === 'void') {
           activeDebris.forEach(b => { b.frozen = false; });
-          if (voidHalo) { fxGroup.remove(voidHalo); voidHalo = null; }
+          if (voidHalo) { removeAndDispose(voidHalo); voidHalo = null; }
         }
         if (game.domainActive === 'domain') {
-          player.onShrine = false;
+          if (shrineHall) { removeAndDispose(shrineHall); shrineHall = null; }
         }
         game.domainActive = 'none';
         game.skyTarget = 'meadow';
@@ -2667,7 +2702,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         }
       }
       if (s.life <= 0) {
-        fxGroup.remove(s.mesh);
+        removeAndDispose(s.mesh);
         slashes.splice(i, 1);
       }
     }
@@ -2726,7 +2761,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
           game.skyTimer = 3.8;
           game.shake = Math.min(1, game.shake + 0.95);
         }
-        fxGroup.remove(p.mesh);
+        removeAndDispose(p.mesh);
         projectiles.splice(i, 1);
       }
     }
@@ -2742,7 +2777,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
       pil.mesh.scale.set(0.75 + (1 - k) * 0.6, 1, 0.75 + (1 - k) * 0.6);
       if (pil.life > 1.2) applyPull(pil.origin.clone().add(new THREE.Vector3(0, 14, 0)), 34, 24, 1.8, dt);
       if (pil.life <= 0) {
-        fxGroup.remove(pil.mesh);
+        removeAndDispose(pil.mesh);
         pillars.splice(i, 1);
       }
     }
