@@ -298,78 +298,79 @@
        ============================================================ */
     #view-bench {
       position: relative;
-      align-items: stretch;
+      align-items: center;
       justify-content: center;
       padding: 12px 16px;
-      gap: 14px;
+      gap: 16px;
       background:
         repeating-linear-gradient(90deg, rgba(20, 12, 6, 0.08) 0 2px, transparent 2px 18px),
         radial-gradient(ellipse at 34% 18%, rgba(255, 224, 152, 0.14) 0%, transparent 52%),
         linear-gradient(180deg, #4f3a2a 0%, #3a291d 55%, #2b1e14 100%);
     }
 
-    .tool-rail {
-      width: 58px;
+    .bench-left,
+    .bench-right {
+      width: 206px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
-      gap: 10px;
-      z-index: 32;
+      position: relative;
     }
-    .rail-btn {
-      width: 56px;
-      padding: 10px 4px 8px;
-      border-radius: 10px;
-      border: 1.5px solid rgba(182, 150, 108, 0.55);
-      background: rgba(248, 240, 222, 0.9);
-      color: var(--ink);
-      font-family: var(--serif);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      box-shadow: 0 4px 12px rgba(18, 10, 4, 0.28);
-      transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
-    }
-    .rail-btn:hover { background: #fff9eb; transform: translateY(-1px); }
-    .rail-btn.active {
-      background: var(--cinnabar);
-      color: #fdf6e8;
-      border-color: var(--cinnabar-dk);
-      box-shadow: 0 4px 14px rgba(143, 29, 20, 0.42);
-    }
-    .rail-label { font-size: 13px; font-weight: 800; letter-spacing: 0.06em; }
-    .rail-sub {
-      font-size: 10px;
-      color: var(--ink-soft);
-      font-variant-numeric: tabular-nums;
-      max-width: 48px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .rail-btn.active .rail-sub { color: rgba(253, 246, 232, 0.88); }
 
-    .drawer-panel {
+    .ctrl-sec {
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px dashed #bfa686;
+    }
+
+    .mini-stats-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-soft);
+      padding-top: 6px;
+      margin-top: 8px;
+      border-top: 1px dashed #bfa686;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-stats-line strong { color: var(--ink); }
+
+    .meter-clickable {
+      cursor: pointer;
+      border-radius: 5px;
+      padding: 2px 4px;
+      margin: 0 -4px;
+      transition: background 0.12s ease;
+    }
+    .meter-clickable:hover { background: rgba(196, 50, 36, 0.08); }
+
+    .popover-panel {
       position: absolute;
-      left: 82px;
-      top: 50%;
-      transform: translateY(-50%);
-      max-height: calc(100% - 28px);
-      width: 262px;
-      z-index: 30;
-      padding: 14px;
+      z-index: 45;
+      padding: 13px;
       border-radius: 11px;
       overflow-y: auto;
       display: none;
       flex-direction: column;
-      gap: 11px;
-      box-shadow: 0 18px 42px rgba(14, 8, 2, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      gap: 10px;
+      box-shadow: 0 18px 42px rgba(14, 8, 2, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.78);
     }
-    .drawer-panel.open { display: flex; }
+    .popover-panel.open { display: flex; }
+    .popover-draft {
+      top: calc(100% + 6px);
+      right: 0;
+      width: 274px;
+      max-height: min(440px, calc(100dvh - 140px));
+    }
+    .popover-gear {
+      right: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 248px;
+      max-height: min(420px, calc(100dvh - 100px));
+    }
+
     .drawer-head {
       display: flex;
       align-items: center;
@@ -389,21 +390,39 @@
     }
     .drawer-close:hover { background: #efe2c8; color: var(--ink); }
 
-    .task-strip {
-      max-width: 600px;
+    .stage-head-wrap {
+      position: relative;
       width: 100%;
-      padding: 6px 12px;
+      max-width: 560px;
       margin-bottom: 8px;
+    }
+
+    .task-strip {
+      width: 100%;
+      padding: 5px 10px;
+      margin-bottom: 0;
       border-radius: 999px;
       background: rgba(28, 19, 12, 0.78);
       border: 1px solid rgba(206, 174, 122, 0.45);
       color: #f6eedc;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-size: 12px;
       box-shadow: 0 4px 14px rgba(10, 6, 2, 0.3);
     }
+    .step-btn {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(206, 174, 122, 0.5);
+      background: rgba(255, 248, 232, 0.12);
+      color: #f6eedc;
+      font-size: 13px; line-height: 1;
+      cursor: pointer;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .step-btn:hover { background: rgba(223, 170, 63, 0.28); }
     .task-title { font-weight: 800; white-space: nowrap; }
     .task-desc {
       flex: 1; min-width: 0; color: rgba(246, 238, 220, 0.74);
@@ -420,14 +439,8 @@
       cursor: pointer; white-space: nowrap;
     }
     .task-btn:hover { background: rgba(223, 170, 63, 0.3); }
+    .task-btn.active { border-color: #dfaa3f; background: rgba(223, 170, 63, 0.36); color: #fff6d6; }
 
-    .bench-right {
-      width: 204px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
     .equip-chip {
       width: 100%;
       padding: 6px 8px;
@@ -445,6 +458,7 @@
       gap: 4px;
     }
     .equip-chip:hover { border-color: var(--cinnabar); background: #fff9eb; }
+    .equip-chip.active { border-style: solid; border-color: var(--cinnabar); background: rgba(196, 50, 36, 0.12); }
     .dock-sep { width: 1px; height: 22px; background: rgba(246, 238, 220, 0.24); margin: 0 2px; }
 
     .help-popover {
@@ -511,7 +525,7 @@
     }
 
     .bench-center {
-      flex: 1;
+      flex: 0 1 auto;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -522,8 +536,8 @@
 
     #carve-canvas {
       display: block;
-      max-width: 100%;
-      max-height: calc(100dvh - 170px);
+      width: min(560px, calc(100dvh - 178px), calc(100vw - 472px));
+      height: auto;
       aspect-ratio: 1 / 1;
       border-radius: 10px;
       cursor: crosshair;
@@ -854,33 +868,30 @@
     }
 
       /* Responsive Mobile Layout: show stone bench right away above controls */
-      @media (max-width: 900px) {
+      @media (max-width: 980px) {
         .brand-title { display: none; }
         #view-bench {
           flex-direction: column;
+          align-items: stretch;
           justify-content: flex-start;
           overflow-y: auto;
           padding: 8px;
           gap: 8px;
         }
         .bench-center { order: -1; flex: 0 0 auto; width: 100%; }
+        .stage-head-wrap { max-width: 100%; }
         .task-strip { border-radius: 10px; flex-wrap: wrap; gap: 6px; padding: 6px 10px; }
         .task-desc { display: none; }
-        .tool-rail {
-          width: 100%;
-          flex-direction: row;
-          justify-content: stretch;
-          gap: 6px;
-        }
-        .rail-btn { flex: 1; padding: 7px 6px; flex-direction: row; justify-content: center; gap: 5px; }
-        .drawer-panel {
+        .bench-left, .bench-right { width: 100%; }
+        .popover-panel.popover-draft,
+        .popover-panel.popover-gear {
           position: static;
           transform: none;
           width: 100%;
           max-height: none;
+          margin-top: 8px;
           box-shadow: 0 6px 18px rgba(14, 8, 2, 0.28);
         }
-        .bench-right { width: 100%; }
         .bench-side {
           width: 100%;
           flex-direction: row;
@@ -888,7 +899,7 @@
           overflow: visible;
         }
         .side-card { flex: 1; min-width: 150px; }
-        #carve-canvas { max-height: 50dvh; }
+        #carve-canvas { width: min(94vw, 460px); max-height: 50dvh; }
         #preview-canvas { width: 92px; height: 92px; }
         #view-map { flex-direction: column; overflow-y: auto; }
         .map-canvas-wrap { min-height: 260px; }
@@ -952,145 +963,104 @@
 
   <main class="workspace hidden" id="workspace">
 
-    <!-- 1. CARVING BENCH (聚焦案台 + 左侧按需抽屉 + 右侧单卡) -->
+    <!-- 1. CARVING BENCH (对称直控 + 原地锚定浮层) -->
     <section class="view active" id="view-bench">
-      <!-- Left compact 3-tab rail -->
-      <nav class="tool-rail" aria-label="工具抽屉">
-        <button class="rail-btn" data-drawer="blade" id="railBlade">
-          <span class="rail-label">刀法</span>
-          <span class="rail-sub" id="railBladeBadge">35°</span>
-        </button>
-        <button class="rail-btn" data-drawer="gear" id="railGear">
-          <span class="rail-label">器物</span>
-          <span class="rail-sub" id="railGearBadge">封门青</span>
-        </button>
-        <button class="rail-btn" data-drawer="draft" id="railDraft">
-          <span class="rail-label">印稿</span>
-          <span class="rail-sub" id="railDraftBadge">汉篆</span>
-        </button>
-      </nav>
+      <!-- Left always-visible direct blade controls -->
+      <aside class="bench-left">
+        <div class="side-card paper-panel" id="panel-blade">
+          <div class="side-title"><span>刀法直控</span><span class="tag gold" id="curStyleTag">汉满白文</span></div>
+          <div>
+            <div class="meter-row" style="margin-top:0;">
+              <span>转刀角</span>
+              <strong id="knifeAngleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">35°</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+              <canvas id="angle-dial" width="38" height="38" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid #9d8263;background:#fbf5e8;cursor:pointer;" title="点按旋转 15°"></canvas>
+              <input type="range" id="knifeAngleSlider" min="0" max="179" step="1" value="35" style="flex:1;min-width:0;" />
+            </div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <button class="ghost-btn angle-preset" data-ang="0" style="flex:1;height:24px;padding:0;font-size:11px;">0°</button>
+              <button class="ghost-btn angle-preset" data-ang="45" style="flex:1;height:24px;padding:0;font-size:11px;">45°</button>
+              <button class="ghost-btn angle-preset" data-ang="90" style="flex:1;height:24px;padding:0;font-size:11px;">90°</button>
+              <button class="ghost-btn angle-preset" data-ang="135" style="flex:1;height:24px;padding:0;font-size:11px;">135°</button>
+            </div>
+            <button class="ghost-btn active" id="btnBladeTilt" style="width:100%;height:27px;margin-top:5px;font-size:11.5px;">角入出锋 · 三角锋</button>
+          </div>
+          <div class="ctrl-sec">
+            <div class="meter-row" style="margin-top:0;">
+              <span>下刀力度</span>
+              <strong id="forceVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">75%</strong>
+            </div>
+            <input type="range" id="forceSlider" min="25" max="100" step="1" value="75" style="width:100%;margin-top:4px;" />
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <button class="ghost-btn force-preset" data-force="0.35" style="flex:1;height:24px;padding:0;font-size:11px;">轻</button>
+              <button class="ghost-btn force-preset" data-force="0.75" style="flex:1;height:24px;padding:0;font-size:11px;">中</button>
+              <button class="ghost-btn force-preset" data-force="1.0"  style="flex:1;height:24px;padding:0;font-size:11px;">重</button>
+              <button class="ghost-btn active" id="btnAutoTaper" style="flex:1.15;height:24px;padding:0 4px;font-size:11px;" title="收笔自动减力 (T)">减力</button>
+            </div>
+          </div>
+          <div class="mini-stats-line">
+            <span>切刀 <strong id="biteStat">0</strong></span>
+            <span>滑刀 <strong id="slipStat">0</strong></span>
+          </div>
+        </div>
+      </aside>
 
-      <!-- Drawer 1: Blade angle & force -->
-      <div class="drawer-panel paper-panel" id="drawer-blade">
-        <div class="drawer-head"><span>刀法精调</span><button class="drawer-close" data-close-drawer>×</button></div>
-        <div>
-          <div class="meter-row" style="margin-top:0;">
-            <span>转刀角</span>
-            <strong id="knifeAngleVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">35°</strong>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
-            <canvas id="angle-dial" width="38" height="38" style="width:36px;height:36px;flex-shrink:0;border-radius:50%;border:1px solid #9d8263;background:#fbf5e8;cursor:pointer;" title="点按旋转 15°"></canvas>
-            <input type="range" id="knifeAngleSlider" min="0" max="179" step="1" value="35" style="flex:1;min-width:0;" />
-          </div>
-          <div style="display:flex;gap:4px;margin-top:6px;">
-            <button class="ghost-btn angle-preset" data-ang="0" style="flex:1;height:26px;padding:0;font-size:11px;">0°</button>
-            <button class="ghost-btn angle-preset" data-ang="45" style="flex:1;height:26px;padding:0;font-size:11px;">45°</button>
-            <button class="ghost-btn angle-preset" data-ang="90" style="flex:1;height:26px;padding:0;font-size:11px;">90°</button>
-            <button class="ghost-btn angle-preset" data-ang="135" style="flex:1;height:26px;padding:0;font-size:11px;">135°</button>
-          </div>
-          <button class="ghost-btn active" id="btnBladeTilt" style="width:100%;height:30px;margin-top:6px;font-size:11.5px;">角入出锋 · 三角锋</button>
-        </div>
-        <div style="padding-top:8px;border-top:1px dashed #bfa686;">
-          <div class="meter-row" style="margin-top:0;">
-            <span>下刀力度</span>
-            <strong id="forceVal" style="color:var(--cinnabar-dk);font-variant-numeric:tabular-nums;">75%</strong>
-          </div>
-          <input type="range" id="forceSlider" min="25" max="100" step="1" value="75" style="width:100%;margin-top:4px;" />
-          <div style="display:flex;gap:4px;margin-top:6px;">
-            <button class="ghost-btn force-preset" data-force="0.35" style="flex:0 0 38px;height:26px;padding:0;font-size:11px;">轻</button>
-            <button class="ghost-btn force-preset" data-force="0.75" style="flex:0 0 38px;height:26px;padding:0;font-size:11px;">中</button>
-            <button class="ghost-btn force-preset" data-force="1.0"  style="flex:0 0 38px;height:26px;padding:0;font-size:11px;">重</button>
-            <button class="ghost-btn active" id="btnAutoTaper" style="flex:1;height:26px;padding:0 4px;font-size:11px;">收笔减力</button>
-          </div>
-        </div>
-        <div class="stat-chips" style="padding-top:8px;border-top:1px dashed #bfa686;">
-          <div class="stat-chip"><strong id="biteStat">0</strong>切刀咬石</div>
-          <div class="stat-chip"><strong id="slipStat">0</strong>滑刀</div>
-        </div>
-        <div style="font-size:11px;color:var(--ink-soft);line-height:1.45;">行刀时按住鼠标，用 <strong>↑/↓</strong> 调力、<strong>←/→</strong> 转刀；右上 <strong>?</strong> 查看全部快捷键。</div>
-      </div>
-
-      <!-- Drawer 2: Stone, knife & clamp -->
-      <div class="drawer-panel paper-panel" id="drawer-gear">
-        <div class="drawer-head"><span>印石与器物</span><button class="drawer-close" data-close-drawer>×</button></div>
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <strong id="curStoneName" style="font-size:15px;">封门青</strong>
-            <span class="tag" id="stoneRegionTag">浙江</span>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px;">
-            <span id="curStoneNote" style="font-size:11.5px;color:var(--ink-soft);">松脆爽利，清脆咔嚓</span>
-            <span class="tag gold" id="curStyleTag">汉满白文</span>
-          </div>
-          <div class="meter-row" style="margin-top:8px;"><span>更换印石</span></div>
-          <div class="custom-row"><select class="custom-input" id="stoneSelect" title="切换石库"></select></div>
-        </div>
-        <div style="padding-top:8px;border-top:1px dashed #bfa686;">
-          <div class="meter-row" style="margin-top:0;"><span>刻刀</span></div>
-          <div class="custom-row"><select class="custom-input" id="knifeSelect" title="选择刻刀"></select></div>
-          <div class="meter-row" style="margin-top:6px;"><span>印床夹具</span></div>
-          <div class="custom-row"><select class="custom-input" id="clampSelect" title="选择印床"></select></div>
-          <div id="lampRow" style="display:none;margin-top:8px;">
-            <div class="meter-row"><span>斜灯角度</span><span id="lampVal">-42°</span></div>
-            <input type="range" id="lampSlider" min="-160" max="20" value="-42" style="width:100%;" />
-          </div>
-        </div>
-        <button class="ghost-btn" id="btnToMap" style="width:100%;height:32px;margin-top:auto;">寻石采料（九州地图）</button>
-      </div>
-
-      <!-- Drawer 3: Custom seal & ancient masters -->
-      <div class="drawer-panel paper-panel" id="drawer-draft">
-        <div class="drawer-head"><span>印稿与名家</span><span class="tag" id="curFontTag">汉篆</span><button class="drawer-close" data-close-drawer>×</button></div>
-        <div>
-          <div class="meter-row" style="margin-top:0;"><span>自定私印（1–4字）</span></div>
-          <div class="custom-row">
-            <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
-            <select class="custom-input" id="customStyleSelect" style="flex:0 0 68px;">
-              <option value="baiwen">白文</option>
-              <option value="zhuwen">朱文</option>
-              <option value="zhepai">浙派</option>
-              <option value="wanpai">皖派</option>
-              <option value="guxi">古玺</option>
-            </select>
-          </div>
-          <div class="custom-row">
-            <select class="custom-input" id="customFontSelect" title="选择印文字体">
-              <option value="xiaozhuan">秦小篆 · 峄山碑</option>
-              <option value="miaozhuan" selected>说文汉篆 · 崇羲</option>
-              <option value="yuanzhu">元朱细篆 · 铁线</option>
-              <option value="guzhuan">战国古篆 · 中山王</option>
-              <option value="hanli">汉隶 · 临海隶书</option>
-              <option value="weibei">碑刻方楷 · 奏章</option>
-              <option value="xingkai">行楷闲章 · 静龙</option>
-            </select>
-            <label style="display:flex;align-items:center;gap:2px;font-size:11px;white-space:nowrap;cursor:pointer;color:var(--ink-soft);">
-              <input type="checkbox" id="customGridCheck" />界格
-            </label>
-          </div>
-          <button class="ghost-btn" id="btnApplyCustom" style="width:100%;height:32px;margin-top:6px;">拓入印面</button>
-        </div>
-        <div style="padding-top:8px;border-top:1px dashed #bfa686;">
-          <div class="meter-row" style="margin-top:0;"><span>古代名家印文</span><span id="masterIdxTag">1/12</span></div>
-          <div class="custom-row">
-            <button class="ghost-btn" id="btnMasterPrev" style="width:28px;height:30px;padding:0;flex-shrink:0;" title="上一印">‹</button>
-            <select class="custom-input" id="masterSelect" style="height:30px;font-size:11.5px;" title="切换古代名家印文"></select>
-            <button class="ghost-btn" id="btnMasterNext" style="width:28px;height:30px;padding:0;flex-shrink:0;" title="下一印">›</button>
-          </div>
-        </div>
-        <button class="ghost-btn" id="btnToComm" style="width:100%;height:32px;margin-top:auto;">浏览全部委托与名印</button>
-      </div>
-
-      <!-- Center Stage: Compact task strip + expanded stone canvas + crisp dock -->
+      <!-- Center Stage: Header strip with 1-click cycling + anchored draft popover + canvas + dock -->
       <div class="bench-center">
-        <div class="task-strip">
-          <span class="task-title" id="activeDraftTitle">清风斋印 · 清风</span>
-          <span class="task-desc" id="commissionDesc">两字满白，初学者宜用青田石试刀。</span>
-          <span style="color:#fde6a6;font-weight:700;white-space:nowrap;" id="commissionRewardTag">68两</span>
-          <div class="task-acc">
-            <span>契合 <strong id="accText">0%</strong></span>
-            <div class="task-mini-bar"><div class="task-mini-fill" id="accFill" style="width:0%"></div></div>
+        <div class="stage-head-wrap">
+          <div class="task-strip">
+            <button class="step-btn" id="btnPrevDraft" title="上一印稿">‹</button>
+            <span class="task-title" id="activeDraftTitle">清风斋印 · 清风</span>
+            <button class="step-btn" id="btnNextDraft" title="下一印稿">›</button>
+            <span class="task-desc" id="commissionDesc">两字满白，初学者宜用青田石试刀。</span>
+            <span style="color:#fde6a6;font-weight:700;white-space:nowrap;" id="commissionRewardTag">68两</span>
+            <div class="task-acc">
+              <span>契合 <strong id="accText">0%</strong></span>
+              <div class="task-mini-bar"><div class="task-mini-fill" id="accFill" style="width:0%"></div></div>
+            </div>
+            <button class="task-btn" id="btnQuickDraft">改稿 ▾</button>
           </div>
-          <button class="task-btn" id="btnQuickDraft">换印稿</button>
+          <div class="popover-panel popover-draft paper-panel" id="drawer-draft">
+            <div class="drawer-head"><span>印稿与名家</span><span class="tag" id="curFontTag">汉篆</span><button class="drawer-close" data-close-drawer>×</button></div>
+            <div>
+              <div class="meter-row" style="margin-top:0;"><span>自定私印（1–4字）</span></div>
+              <div class="custom-row">
+                <input class="custom-input" id="customTextInput" maxlength="4" placeholder="1-4汉字" value="江山如画" />
+                <select class="custom-input" id="customStyleSelect" style="flex:0 0 68px;">
+                  <option value="baiwen">白文</option>
+                  <option value="zhuwen">朱文</option>
+                  <option value="zhepai">浙派</option>
+                  <option value="wanpai">皖派</option>
+                  <option value="guxi">古玺</option>
+                </select>
+              </div>
+              <div class="custom-row">
+                <select class="custom-input" id="customFontSelect" title="选择印文字体">
+                  <option value="xiaozhuan">秦小篆 · 峄山碑</option>
+                  <option value="miaozhuan" selected>说文汉篆 · 崇羲</option>
+                  <option value="yuanzhu">元朱细篆 · 铁线</option>
+                  <option value="guzhuan">战国古篆 · 中山王</option>
+                  <option value="hanli">汉隶 · 临海隶书</option>
+                  <option value="weibei">碑刻方楷 · 奏章</option>
+                  <option value="xingkai">行楷闲章 · 静龙</option>
+                </select>
+                <label style="display:flex;align-items:center;gap:2px;font-size:11px;white-space:nowrap;cursor:pointer;color:var(--ink-soft);">
+                  <input type="checkbox" id="customGridCheck" />界格
+                </label>
+              </div>
+              <button class="ghost-btn" id="btnApplyCustom" style="width:100%;height:32px;margin-top:6px;">拓入印面</button>
+            </div>
+            <div style="padding-top:8px;border-top:1px dashed #bfa686;">
+              <div class="meter-row" style="margin-top:0;"><span>古代名家印文</span><span id="masterIdxTag">1/12</span></div>
+              <div class="custom-row">
+                <button class="ghost-btn" id="btnMasterPrev" style="width:28px;height:30px;padding:0;flex-shrink:0;" title="上一印">‹</button>
+                <select class="custom-input" id="masterSelect" style="height:30px;font-size:11.5px;" title="切换古代名家印文"></select>
+                <button class="ghost-btn" id="btnMasterNext" style="width:28px;height:30px;padding:0;flex-shrink:0;" title="下一印">›</button>
+              </div>
+            </div>
+            <button class="ghost-btn" id="btnToComm" style="width:100%;height:32px;margin-top:auto;">浏览全部委托与名印</button>
+          </div>
         </div>
         <canvas id="carve-canvas" width="560" height="560"></canvas>
         <div class="bench-hud-row">
@@ -1105,7 +1075,7 @@
         </div>
       </div>
 
-      <!-- Right single refined action card -->
+      <!-- Right single refined action card + anchored gear popover -->
       <aside class="bench-right">
         <div class="side-card paper-panel">
           <div class="side-title"><span>朱砂试拓</span><span id="rotLabel">0°</span></div>
@@ -1113,16 +1083,43 @@
             <canvas id="preview-canvas" width="200" height="200"></canvas>
             <button class="equip-chip" id="gearSummaryBtn" title="点击切换印石/刻刀/印床">
               <span id="gearSummaryText">封门青 · 青田铁刀</span>
-              <span style="color:var(--ink-soft);">›</span>
+              <span style="color:var(--ink-soft);">▾</span>
             </button>
             <div style="width:100%;">
-              <div class="meter-row" style="margin-top:2px;"><span>刀刃锋利</span><span id="sharpText">100%</span></div>
-              <div class="meter-bar"><div class="meter-fill" id="sharpFill" style="width:100%"></div></div>
-              <div class="meter-row"><span>石面石粉</span><span id="dustText">0%</span></div>
-              <div class="meter-bar"><div class="meter-fill warn" id="dustFill" style="width:0%"></div></div>
+              <div class="meter-clickable" id="sharpMeterBtn" title="点击立即磨刀 (H)">
+                <div class="meter-row" style="margin-top:0;"><span>刀刃锋利</span><span id="sharpText">100%</span></div>
+                <div class="meter-bar"><div class="meter-fill" id="sharpFill" style="width:100%"></div></div>
+              </div>
+              <div class="meter-clickable" id="dustMeterBtn" title="点击立即拂粉 (B)" style="margin-top:3px;">
+                <div class="meter-row" style="margin-top:0;"><span>石面石粉</span><span id="dustText">0%</span></div>
+                <div class="meter-bar"><div class="meter-fill warn" id="dustFill" style="width:0%"></div></div>
+              </div>
             </div>
             <button class="primary-btn" id="btnFinishStamp" style="width:100%;height:40px;font-size:15px;padding:0 12px;margin-top:4px;">蘸泥钤印</button>
           </div>
+        </div>
+        <div class="popover-panel popover-gear paper-panel" id="drawer-gear">
+          <div class="drawer-head"><span>印石与器物</span><button class="drawer-close" data-close-drawer>×</button></div>
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong id="curStoneName" style="font-size:15px;">封门青</strong>
+              <span class="tag" id="stoneRegionTag">浙江</span>
+            </div>
+            <div id="curStoneNote" style="font-size:11.5px;color:var(--ink-soft);margin-top:3px;">松脆爽利，清脆咔嚓</div>
+            <div class="meter-row" style="margin-top:8px;"><span>更换印石</span></div>
+            <div class="custom-row"><select class="custom-input" id="stoneSelect" title="切换石库"></select></div>
+          </div>
+          <div style="padding-top:8px;border-top:1px dashed #bfa686;">
+            <div class="meter-row" style="margin-top:0;"><span>刻刀</span></div>
+            <div class="custom-row"><select class="custom-input" id="knifeSelect" title="选择刻刀"></select></div>
+            <div class="meter-row" style="margin-top:6px;"><span>印床夹具</span></div>
+            <div class="custom-row"><select class="custom-input" id="clampSelect" title="选择印床"></select></div>
+            <div id="lampRow" style="display:none;margin-top:8px;">
+              <div class="meter-row"><span>斜灯角度</span><span id="lampVal">-42°</span></div>
+              <input type="range" id="lampSlider" min="-160" max="20" value="-42" style="width:100%;" />
+            </div>
+          </div>
+          <button class="ghost-btn" id="btnToMap" style="width:100%;height:32px;margin-top:auto;">寻石采料（九州地图）</button>
         </div>
       </aside>
     </section>
@@ -3660,21 +3657,36 @@
     }
 
     function openDrawer(name) {
-      const targetId = name ? `drawer-${name}` : '';
-      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (name === 'blade') {
+        closeDrawer();
+        drawAngleDial();
+        return;
+      }
+      const targetEl = name ? document.getElementById(`drawer-${name}`) : null;
       const alreadyOpen = targetEl && targetEl.classList.contains('open');
-      document.querySelectorAll('#view-bench .drawer-panel').forEach(p => p.classList.remove('open'));
-      document.querySelectorAll('#view-bench .rail-btn').forEach(b => b.classList.remove('active'));
+      closeDrawer();
       if (targetEl && !alreadyOpen) {
+        helpPop.classList.add('hidden');
         targetEl.classList.add('open');
-        const btn = document.querySelector(`#view-bench .rail-btn[data-drawer="${name}"]`);
-        if (btn) btn.classList.add('active');
-        if (name === 'blade') drawAngleDial();
+        if (name === 'draft') document.getElementById('btnQuickDraft')?.classList.add('active');
+        if (name === 'gear') document.getElementById('gearSummaryBtn')?.classList.add('active');
       }
     }
     function closeDrawer() {
-      document.querySelectorAll('#view-bench .drawer-panel').forEach(p => p.classList.remove('open'));
-      document.querySelectorAll('#view-bench .rail-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#view-bench .popover-panel').forEach(p => p.classList.remove('open'));
+      document.getElementById('btnQuickDraft')?.classList.remove('active');
+      document.getElementById('gearSummaryBtn')?.classList.remove('active');
+    }
+
+    function stepDraft(delta) {
+      if (!game.activeDraft.isCustom) {
+        const nextIdx = (game.activeCommissionIdx + delta + COMMISSIONS.length) % COMMISSIONS.length;
+        startCommission(nextIdx);
+      } else if (game.activeDraft.id && game.activeDraft.id !== 'custom') {
+        loadMasterSeal(game.activeMasterIdx + delta);
+      } else {
+        loadMasterSeal(delta >= 0 ? 0 : MASTER_SEALS.length - 1);
+      }
     }
 
     function openTab(tabName) {
@@ -3764,14 +3776,15 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { audio.init(); openTab(b.dataset.tab); }));
     document.getElementById('btnToMap').addEventListener('click', () => { closeDrawer(); openTab('map'); });
     document.getElementById('btnToComm').addEventListener('click', () => { closeDrawer(); openTab('commissions'); });
-    document.querySelectorAll('#view-bench .rail-btn').forEach(btn => {
-      btn.addEventListener('click', () => { audio.init(); openDrawer(btn.dataset.drawer); });
-    });
     document.querySelectorAll('#view-bench [data-close-drawer]').forEach(btn => {
       btn.addEventListener('click', closeDrawer);
     });
-    document.getElementById('gearSummaryBtn').addEventListener('click', () => { audio.init(); openDrawer('gear'); });
-    document.getElementById('btnQuickDraft').addEventListener('click', () => { audio.init(); openDrawer('draft'); });
+    document.getElementById('btnPrevDraft').addEventListener('click', () => { audio.init(); stepDraft(-1); });
+    document.getElementById('btnNextDraft').addEventListener('click', () => { audio.init(); stepDraft(1); });
+    document.getElementById('sharpMeterBtn').addEventListener('click', () => { audio.init(); honeKnife(); });
+    document.getElementById('dustMeterBtn').addEventListener('click', () => { audio.init(); brushDust(); });
+    document.getElementById('gearSummaryBtn').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); openDrawer('gear'); });
+    document.getElementById('btnQuickDraft').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); openDrawer('draft'); });
     const helpPop = document.getElementById('helpPopover');
     document.getElementById('btnHelp').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -3781,6 +3794,10 @@
     document.addEventListener('click', (e) => {
       if (!helpPop.classList.contains('hidden') && !helpPop.contains(e.target) && e.target.id !== 'btnHelp') {
         helpPop.classList.add('hidden');
+      }
+      const openPop = document.querySelector('#view-bench .popover-panel.open');
+      if (openPop && !openPop.contains(e.target) && !e.target.closest('#btnQuickDraft') && !e.target.closest('#gearSummaryBtn')) {
+        closeDrawer();
       }
     });
     document.getElementById('btnGoRegionShop').addEventListener('click', () => openTab('shop'));
@@ -3892,6 +3909,7 @@
         document.getElementById('customFontSelect').value,
         document.getElementById('customGridCheck').checked
       );
+      closeDrawer();
     });
     document.getElementById('customFontSelect').addEventListener('change', (e) => {
       audio.init();
@@ -3908,7 +3926,7 @@
     // Ancient Master Seal selector & prev/next quick cycling
     const masterSelEl = document.getElementById('masterSelect');
     masterSelEl.innerHTML = MASTER_SEALS.map((m, i) => `<option value="${i}">${m.era}·${m.master} — ${m.text}</option>`).join('');
-    masterSelEl.addEventListener('change', (e) => { audio.init(); loadMasterSeal(Number(e.target.value)); });
+    masterSelEl.addEventListener('change', (e) => { audio.init(); loadMasterSeal(Number(e.target.value)); closeDrawer(); });
     document.getElementById('btnMasterPrev').addEventListener('click', () => { audio.init(); loadMasterSeal(game.activeMasterIdx - 1); });
     document.getElementById('btnMasterNext').addEventListener('click', () => { audio.init(); loadMasterSeal(game.activeMasterIdx + 1); });
 
@@ -4160,6 +4178,7 @@
       openTab: (t) => openTab(t),
       openDrawer: (name) => openDrawer(name),
       closeDrawer: () => closeDrawer(),
+      stepDraft: (d) => stepDraft(d),
       startCommission: (i) => startCommission(i),
       startCustom: (txt, style, font, grid) => startCustom(txt, style, font, grid),
       setFont: (f) => setFont(f),
@@ -4209,7 +4228,7 @@
         if (btn) {
           const angled = game.bladeTilt > 0.1;
           btn.classList.toggle('active', angled);
-          btn.textContent = angled ? '角入出锋 (F) · 三角锋' : '平刃 (F) · 方折头';
+          btn.textContent = angled ? '角入出锋 · 三角锋' : '平刃 · 方折头';
         }
         drawAngleDial();
       },
