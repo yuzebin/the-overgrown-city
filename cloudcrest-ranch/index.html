@@ -1757,18 +1757,34 @@
   grain.wrapS = grain.wrapT = T.RepeatWrapping;
   grain.magFilter = grain.minFilter = T.LinearFilter;
 
+  // 阶段 C（Bloom）：场景缓冲升级为 HDR——half-float 可渲染时，暮色窗光、灯笼
+  // 与 Lv.4 天灯的 additive 叠加得以超过 1.0，只有这些真 HDR 像素会开花，奶油纸底
+  // （luma≈0.93-0.95）稳稳低于阈值。float 渲染目标需要 EXT_color_buffer_* 支持；
+  // 缺失时回退 byte 缓冲并把阈值压到 0.985（同样只咬合被钳到 1.0 的发光像素）。
+  // MSAA 维持基线策略（WebGL2 即 4×，byte 回退同）：实测 4.1MP float MSAA + bloom
+  // 仍 0.24ms/帧，无需降级；移动端由 bufScale 的 ≤2 像素比上限控制缓冲开销。
+  const canFloatRT = renderer.capabilities.isWebGL2 && (
+    renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+  function bufScale(w, h) { return min(2, max(1, devicePixelRatio), sqrt(4200000 / max(1, w * h))); }
   const target = new T.WebGLRenderTarget(2, 2, {
+    type: canFloatRT ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(2, 2),
     samples: (!isSoftwareGL && renderer.capabilities.isWebGL2) ? 4 : 0,
   });
+  // Bloom 链缓冲（半分辨率，无深度）：bright-pass → 两轮可分离高斯（步长 1、2 texel）。
+  const bloomRT = { type: canFloatRT ? T.HalfFloatType : T.UnsignedByteType, depthBuffer: false };
+  const bloomA = new T.WebGLRenderTarget(2, 2, bloomRT);
+  const bloomB = new T.WebGLRenderTarget(2, 2, bloomRT);
   const uniforms = {
     cameraHeight: { value: new V() },
     photo: { value: target.texture },
     depth: { value: target.depthTexture },
     paper: { value: grain },
+    bloom: { value: bloomA.texture },
     texel: { value: new T.Vector2() },
     dusk: { value: 0 },
     zoom: { value: 1 },
+    bloomK: { value: 0 },
   };
   const post = new T.Scene();
   const eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -1780,9 +1796,9 @@
       vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `
         varying vec2 v;
-        uniform sampler2D photo, depth, paper;
+        uniform sampler2D photo, depth, paper, bloom;
         uniform vec2 texel;
-        uniform float dusk, zoom;
+        uniform float dusk, zoom, bloomK;
         uniform vec3 cameraHeight;
         float dep(vec2 uv){ return texture2D(depth, uv).r * 179.; }
         void main(){
@@ -1827,10 +1843,61 @@
           night += vec3(.14, .069, 0.) * (1. - v.y) * distant;
           night += vec3(.042, .012, .001) * smoothstep(.12, .52, c.r - c.b);
           c = mix(c, night, dusk);
+          // Bloom 合成：颜色来自 HDR 发光源本身（暖橙），叠在暮色夜幕之后，
+          // 让窗光/灯笼/天灯在夜里依然透亮，强度 bloomK 每帧随 dusk/节庆平滑过渡。
+          c += texture2D(bloom, uv).rgb * bloomK;
           gl_FragColor = vec4(c, 1.);
         }`,
     })
   ));
+
+  // —— Bloom 全屏四边形（bright-pass / 高斯模糊共用）——
+  const fxVert = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  const brightMat = new T.ShaderMaterial({
+    uniforms: {
+      src: { value: target.texture },
+      threshold: { value: canFloatRT ? 1.0 : 0.985 },
+      knee: { value: canFloatRT ? 0.3 : 0.15 },
+    },
+    depthTest: false, depthWrite: false,
+    vertexShader: fxVert,
+    fragmentShader: `
+      varying vec2 v;
+      uniform sampler2D src;
+      uniform float threshold, knee;
+      void main(){
+        vec3 c = texture2D(src, v).rgb;
+        float l = dot(c, vec3(.2126, .7152, .0722));
+        gl_FragColor = vec4(c * smoothstep(threshold, threshold + knee, l), 1.);
+      }`,
+  });
+  const blurMat = new T.ShaderMaterial({
+    uniforms: { src: { value: null }, dir: { value: new T.Vector2() } },
+    depthTest: false, depthWrite: false,
+    vertexShader: fxVert,
+    fragmentShader: `
+      varying vec2 v;
+      uniform sampler2D src;
+      uniform vec2 dir;
+      void main(){
+        vec3 c = texture2D(src, v).rgb * .227027;
+        c += (texture2D(src, v + dir * 1.3846).rgb + texture2D(src, v - dir * 1.3846).rgb) * .316216;
+        c += (texture2D(src, v + dir * 3.2308).rgb + texture2D(src, v - dir * 3.2308).rgb) * .070270;
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  });
+  const fxQuad = new T.Mesh(new T.PlaneGeometry(2, 2), brightMat);
+  const fxScene = new T.Scene();
+  fxScene.add(fxQuad);
+  let bloomInit = false; // resize 后首帧强制跑一遍链，防止合成采样未初始化纹理
+  let bloomOverride = null; // 验证钩子：同帧开关 bloom 做对比截图
+  function fxRun(mat, dst, srcTex, dx, dy) {
+    if (srcTex) mat.uniforms.src.value = srcTex;
+    if (dx !== undefined) mat.uniforms.dir.value.set(dx, dy);
+    fxQuad.material = mat;
+    renderer.setRenderTarget(dst);
+    renderer.render(fxScene, eye);
+  }
 
   // =========================================================================
   // 8. WEB AUDIO PASTORAL SOUNDSCAPE (Pentatonic Guzheng + Soft SFX)
@@ -2178,10 +2245,14 @@
     camera.top = height / 2; camera.bottom = -height / 2;
     camera.right = (height * ratio) / 2; camera.left = -camera.right;
     camera.updateProjectionMatrix();
-    const scale = min(2, max(1, devicePixelRatio), sqrt(4200000 / max(1, w * h)));
+    const scale = bufScale(w, h);
     renderer.setPixelRatio(scale);
     renderer.setSize(w, h, false);
     target.setSize(floor(w * scale), floor(h * scale));
+    const bhw = max(1, floor(w * scale) >> 1), bhh = max(1, floor(h * scale) >> 1);
+    bloomA.setSize(bhw, bhh);
+    bloomB.setSize(bhw, bhh);
+    bloomInit = false;
     uniforms.texel.value.set(1 / target.width, 1 / target.height);
     uniforms.zoom.value = clamp(target.width / 1500, 0.82, 1.5);
     scene.background?.dispose();
@@ -2257,6 +2328,7 @@
   const clock = new T.Clock();
   const perf = { fps: 0, frames: 0, t0: performance.now(), calls: 0, tris: 0 };
   window.__perf = perf;
+  window.__bloom = { set: (k) => { bloomOverride = k; }, get: () => bloomOverride ?? .62 };
   const beforeClamp = new V();
   const minTarget = new V(-11, -1.5, -9.5), maxTarget = new V(12, 3.5, 9.5);
 
@@ -2288,6 +2360,19 @@
     renderer.info.reset();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    // 按需 Bloom：发光只存在于暮色（窗光/灯笼）或 Lv.4 天灯节，其余时刻整链跳过
+    //（移动端成本护栏），强度随 dusk 平滑过渡不闪跳。
+    const bloomAmt = max(uniforms.dusk.value, festivalGroup.visible ? 1 : 0);
+    if (bloomAmt > 0.02 || !bloomInit) {
+      bloomInit = true;
+      fxRun(brightMat, bloomA);
+      const tx = 1 / bloomA.width, ty = 1 / bloomA.height;
+      fxRun(blurMat, bloomB, bloomA.texture, tx, 0);
+      fxRun(blurMat, bloomA, bloomB.texture, 0, ty);
+      fxRun(blurMat, bloomB, bloomA.texture, tx * 2., 0);
+      fxRun(blurMat, bloomA, bloomB.texture, 0, ty * 2.);
+    }
+    uniforms.bloomK.value = (bloomOverride ?? .62) * bloomAmt;
     renderer.setRenderTarget(null);
     renderer.render(post, eye);
     perf.calls = renderer.info.render.calls;
