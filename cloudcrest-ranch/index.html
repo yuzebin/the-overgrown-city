@@ -542,8 +542,15 @@
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  // Whole-frame GPU stats (scene + post quad); reset manually in renderFrame.
+  renderer.info.autoReset = false;
 
   const scene = new T.Scene();
+  // Depth fog: warm cream matched to the panorama sky. Color is written as raw
+  // linear values (setHex with LinearSRGBColorSpace) so it blends with the raw
+  // vertex-color pipeline instead of being double-converted.
+  scene.fog = new T.Fog(0xf7eecb, 66, 88);
+  scene.fog.color.setHex(0xf7eecb, T.LinearSRGBColorSpace);
   const camera = new T.OrthographicCamera(-20, 20, 11, -11, 1, 180);
   const paints = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
 
@@ -689,19 +696,27 @@
     return [p.x + (q * p.x) / 14, p.z + (q * p.z) / 14];
   }
 
-  // Mineral strata shader (faithful to taoyuan-threejs)
+  // Mineral strata shader (faithful to taoyuan-threejs). Shared fog uniform
+  // clone: renderer refreshes fogColor/fogNear/fogFar into it every frame.
+  const fogUniforms = T.UniformsUtils.clone(T.UniformsLib.fog);
   const minerals = new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
+    fog: true,
+    uniforms: T.UniformsUtils.clone(T.UniformsLib.fog),
     vertexShader: `
       attribute vec2 strata;
       varying vec2 layer; varying vec3 pigment;
+      #include <fog_pars_vertex>
       void main(){
         layer = strata; pigment = color;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }`,
     fragmentShader: `
       varying vec2 layer; varying vec3 pigment;
+      #include <fog_pars_fragment>
       float stripe(float q, float width){
         float aa = clamp(fwidth(q) * .67, .001, .12);
         return 1. - smoothstep(width - aa * .45, width + aa, abs(fract(q + .5) - .5));
@@ -721,6 +736,7 @@
         vec3 c = pigment + stroke*(.036*sin(6.28318*q-.94) + .069*rim - .17*cut - .059*marks);
         c += .014*sin(6.28318*q*3.+a*2.) + .012*sin(38.*a+14.*v);
         gl_FragColor = vec4(c, 1.);
+        #include <fog_fragment>
       }`,
   });
 
@@ -1059,26 +1075,31 @@
       geo.setAttribute('offset', new T.Float32BufferAttribute(offset, 2));
       geo.setIndex(idx);
       const mesh = new T.Mesh(geo, new T.ShaderMaterial({
-        uniforms: { map: { value: map }, time: breeze },
+        uniforms: Object.assign({ map: { value: map }, time: breeze }, fogUniforms),
+        fog: true,
         vertexShader: `
           attribute vec2 offset;
           varying vec2 vUv;
           uniform float time;
+          #include <fog_pars_vertex>
           void main(){
             vUv = uv;
-            vec4 center = modelViewMatrix * vec4(position, 1.);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
             float t = time * 1.94 - position.x * .55 + position.z * .42;
             float br = .58 * sin(t) + .26 * sin(t * 1.74 + position.y * 1.6) + .16 * sin(t * 3.19);
-            center.xy += offset + vec2(.034, .011) * br * (.18 * position.y + uv.y * .67);
-            gl_Position = projectionMatrix * center;
+            mvPosition.xy += offset + vec2(.034, .011) * br * (.18 * position.y + uv.y * .67);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <fog_vertex>
           }`,
         fragmentShader: `
           uniform sampler2D map;
           varying vec2 vUv;
+          #include <fog_pars_fragment>
           void main(){
             vec4 c = texture2D(map, vUv);
             if(c.a < .38) discard;
             gl_FragColor = c;
+            #include <fog_fragment>
           }`,
       }));
       mesh.frustumCulled = false;
@@ -2228,6 +2249,8 @@
 
   // Main Simulation & Render Loop
   const clock = new T.Clock();
+  const perf = { fps: 0, frames: 0, t0: performance.now(), calls: 0, tris: 0 };
+  window.__perf = perf;
   const beforeClamp = new V();
   const minTarget = new V(-11, -1.5, -9.5), maxTarget = new V(12, 3.5, 9.5);
 
@@ -2256,16 +2279,25 @@
     camera.position.add(controls.target).sub(off);
     const pitch = controls.getPolarAngle();
     uniforms.cameraHeight.value.set(camera.position.y, (sin(pitch) * camera.top) / camera.zoom, cos(pitch));
+    renderer.info.reset();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(post, eye);
+    perf.calls = renderer.info.render.calls;
+    perf.tris = renderer.info.render.triangles;
   }
 
   function loop() {
     const dt = min(0.075, clock.getDelta());
     stepSim(dt);
     renderFrame(dt);
+    perf.frames++;
+    const now = performance.now();
+    if (now - perf.t0 >= 500) {
+      perf.fps = perf.frames * 1000 / (now - perf.t0);
+      perf.frames = 0; perf.t0 = now;
+    }
     requestAnimationFrame(loop);
   }
 
